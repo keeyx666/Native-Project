@@ -118,7 +118,7 @@ public final class MusicEqualizer {
     public void apply(Context c) {
         boolean on = enabled(c);
         String runtimeStatus;
-        int outputBoostMb = AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput);
+        int outputBoostMb = AudioOutputDevicePolicy.equalizerMakeupGainMb(on, gains(c), bluetoothSpeakerOutput);
         // Apply Bluetooth loudness compensation before enabling the EQ curve so the output
         // does not momentarily fall to the unassisted effect level.
         if (loudnessEnhancer != null) {
@@ -193,8 +193,8 @@ public final class MusicEqualizer {
                 runtimeStatus += " · Bass Boost tidak mendapat kontrol";
         }
         if (outputBoostMb > 0) {
-            runtimeStatus += loudnessControl ? " · Boost speaker BT +6 dB"
-                    : " · Boost speaker BT: efek gain tidak didukung";
+            runtimeStatus += loudnessControl ? " · EQ loudness +" + (outputBoostMb / 100f) + " dB"
+                    : " · EQ loudness: efek gain tidak didukung";
         }
         publishStatus(c, runtimeStatus);
     }

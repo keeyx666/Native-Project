@@ -29,6 +29,17 @@ public class AudioOutputDevicePolicyTest {
                 "Unknown BLE audio", true, false, false, false, false));
     }
 
+    @Test public void eqMakeupCompensatesAverageCutsOnAllOutputTypes() {
+        assertEquals(300, AudioOutputDevicePolicy.equalizerMakeupGainMb(true,
+                new int[]{-6,-6,-6,-6,-6}, false));
+        assertEquals(600, AudioOutputDevicePolicy.equalizerMakeupGainMb(true,
+                new int[]{-12,-12,-12,-12,-12}, true));
+        assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(true,
+                new int[]{6,6,6,6,6}, false));
+        assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(false,
+                new int[]{-12,-12,-12,-12,-12}, true));
+    }
+
     @Test public void bluetoothSpeakerGainIsLimitedAndRouteSpecific() {
         assertEquals(600, AudioOutputDevicePolicy.bluetoothSpeakerGainMb(true, true));
         assertEquals(0, AudioOutputDevicePolicy.bluetoothSpeakerGainMb(false, true));

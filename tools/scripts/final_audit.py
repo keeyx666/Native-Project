@@ -169,25 +169,22 @@ splash_ok = (
 volume_path = ROOT / "app/src/main/java/com/keey/x/VolumeService.java"
 volume_source = volume_path.read_text(errors="ignore") if volume_path.exists() else ""
 volume_ok = (
-    "ball = new DockView(this)" in volume_source
-    and "ball.setOnTouchListener(new DockTouch())" in volume_source
-    and "private final class DockView extends View" in volume_source
-    and "private void drawVinyl" in volume_source
-    and "KxMusicAnimationClock.angleDegrees()" in volume_source
-    and "armAnimator.setDuration(320L)" in volume_source
-    and "volumeSlider = new SeekBar(this)" in volume_source
-    and "down.setOnTouchListener" in volume_source
+    "ball.setOnClickListener(v -> setOpen(!open));" in volume_source
+    and "ball.setOnTouchListener" in volume_source
     and "up.setOnTouchListener" in volume_source
-    and "muteButton.setOnClickListener(v -> toggleMute())" in volume_source
-    and 'musicButton = label("♫")' in volume_source
-    and "musicButton.setOnClickListener(v -> openMusicOverlay())" in volume_source
-    and "fraction >= 0.67f" in volume_source
-    and "fraction <= 0.33f" in volume_source
+    and "down.setOnTouchListener" in volume_source
+    and "controlRow.addView(down);" in volume_source
+    and "controlRow.addView(volumeLevel);" in volume_source
+    and "controlRow.addView(up);" in volume_source
+    and "musicButton.setOnTouchListener(new Touch(false" in volume_source
+    and "♫  PANEL MUSIK" in volume_source
+    and "level + \"/15\"" in volume_source
+    and "v.performClick()" in volume_source
     and "adjustStreamVolume(AudioManager.STREAM_MUSIC" in volume_source
     and "startActivity(new Intent(this, KxMusicPanelActivity.class)" in volume_source
-    and "volumeLevel" not in volume_source
-    and "PANEL MUSIK" not in volume_source
-    and 'level + "/15"' not in volume_source
+    and "private void launchMusicPanel()" not in volume_source
+    and "longPress" not in volume_source
+    and "AudioManager.FLAG_SHOW_UI" not in volume_source
 )
 music_path = ROOT / "app/src/main/java/com/keey/x/KxMusicOverlay.java"
 music_source = music_path.read_text(errors="ignore") if music_path.exists() else ""
@@ -197,16 +194,7 @@ music_ok = (
     and "vol.setOnSeekBarChangeListener" in music_source
     and "MusicPlaybackService.setVolume(a, v)" in music_source
 )
-dock_settings_path = ROOT / "app/src/main/java/com/keey/x/GameScreens.java"
-dock_settings_source = dock_settings_path.read_text(errors="ignore") if dock_settings_path.exists() else ""
-dock_settings_ok = (
-    "Pilihan Compact Dock" in dock_settings_source
-    and "Vinyl (Artwork)" in dock_settings_source
-    and 'putString("dock_style"' in dock_settings_source
-    and "tone arm menyentuh alur" in dock_settings_source
-)
-check("splash, KeeyX floating Dock/Vinyl, separate volume/music actions and music controls are wired",
-      splash_ok and volume_ok and dock_settings_ok and music_ok)
+check("splash, separate KeeyX volume HUD/music-panel actions and music controls are wired", splash_ok and volume_ok and music_ok)
 
 # Body v11 is not exposed while its current release asset is unavailable.
 body_paths = [

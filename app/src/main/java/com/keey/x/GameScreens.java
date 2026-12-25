@@ -6195,7 +6195,7 @@ public final class GameScreens implements GameShell.Renderer {
             return vipBenefitLocked("TOMBOL VOLUME VIP", "Tombol volume mengambang di atas aplikasi lain merupakan benefit VIP. Status VIP diverifikasi melalui entitlement KeeyX.");
         LinearLayout p = newPage();
         addPageIntro(p, "PENGATURAN / KONTROL TERPADU", "Tombol Volume & Musik",
-                "Pilih desain Compact Dock. Ikon speaker membuka kontrol volume, ikon musik langsung membuka KeeyX Music Panel, dan dock dapat digeser.",
+                "Atur tampilan kontrol mengambang. Ketuk membuka volume, tahan membuka player, geser untuk memindahkan.",
                 "VIP · Overlay");
         final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
         if (!"custom".equals(vp.getString("cmode", "app")) && !"album".equals(vp.getString("cmode", "app")))
@@ -6205,7 +6205,8 @@ public final class GameScreens implements GameShell.Renderer {
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
 
         LinearLayout st = idxCard("Tombol volume melayang");
-        st.addView(ui.text("Dock ringkas di tepi layar, tampil di atas aplikasi. Ketuk ikon speaker untuk membuka kontrol volume, ikon musik untuk langsung membuka KeeyX Music Panel, atau geser dock untuk memindahkan posisinya.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text("Satu tombol gabungan di tepi layar, tampil di atas semua aplikasi (termasuk saat main PES). "
+                + "Ketuk membuka panel volume Android, tahan membuka pemutar musik KeeyX, dan geser untuk memindahkan tombol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
         st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
                 15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
         android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);
@@ -6271,35 +6272,17 @@ public final class GameScreens implements GameShell.Renderer {
             body.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
             body.addView(volSlider(vp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
             body.addView(volSlider(vp, "gap", "Jarak tombol", 0, 100, 12, " dp"));
-            final String[] dockNames = {"Kapsul Minimal", "Ikon Bulat", "Pill Transparan", "Wave / Equalizer",
-                    "Vinyl (Artwork)", "Neon Frame", "Floating Bar", "Mini Player"};
-            final String[] dockKeys = {"capsule", "circles", "glass", "wave", "vinyl", "neon", "bar", "mini"};
-            int selectedDock = 4;
-            String savedDock = vp.getString("dock_style", "vinyl");
-            for (int i = 0; i < dockKeys.length; i++) if (dockKeys[i].equals(savedDock)) selectedDock = i;
-            final String currentDock = dockNames[selectedDock];
-            body.addView(ui.text("Pilihan Compact Dock", 13, ui.TEXT, true), ui.margins(0, 10, 0, 4));
-            body.addView(chipRow(dockNames, currentDock, it -> {
-                for (int i = 0; i < dockNames.length; i++) if (dockNames[i].equals(it)) {
-                    vp.edit().putString("dock_style", dockKeys[i]).apply();
-                    if (settingsDialog[0] != null) settingsDialog[0].dismiss();
-                    setButton.postDelayed(() -> setButton.performClick(), 160);
-                    break;
-                }
-            }));
-            body.addView(ui.text("Vinyl menampilkan artwork lagu di tengah piringan. Saat musik diputar, piringan berputar dan tone arm menyentuh alur; saat berhenti atau dijeda, piringan berhenti dan tone arm kembali ke posisi istirahat.",
-                    11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
             String[] models = new String[30];
             for (int n = 0; n < 30; n++) models[n] = "Model " + (n + 1);
-            body.addView(ui.text("Gaya permukaan kontrol panel (6 bentuk × 5 gaya)", 12, ui.MUTED, false), ui.margins(0, 10, 0, 4));
+            body.addView(ui.text("Model (6 bentuk × 5 gaya)", 12, ui.MUTED, false), ui.margins(0, 10, 0, 4));
             body.addView(chipRow(models, models[Math.max(0, Math.min(29, vp.getInt("model", 0)))], it -> {
                 vp.edit().putInt("model", Integer.parseInt(it.substring(6)) - 1).apply();
                 if (settingsDialog[0] != null) settingsDialog[0].dismiss();
                 setButton.postDelayed(() -> setButton.performClick(), 160);
             }));
-            body.addView(volSwitch(vp, "bubble", "Compact Dock (tampilan ringkas)", true), ui.margins(0, 8, 0, 0));
+            body.addView(volSwitch(vp, "bubble", "Satu tombol gabungan (bulatan)", true), ui.margins(0, 8, 0, 0));
             body.addView(ui.divider(), ui.margins(0, 12, 0, 8));
-            body.addView(ui.text("Gambar cadangan dock", 13, ui.TEXT, true));
+            body.addView(ui.text("Gambar di tombol", 13, ui.TEXT, true));
             final String[] srcs = {"Logo klub", "Gambar album", "Gambar dari HP", "Tanpa gambar"};
             final String[] keys = {"club", "album", "image", "none"};
             String cur = vp.getBoolean("logo", true) ? vp.getString("logo_src", "club") : "none";
@@ -6313,7 +6296,7 @@ public final class GameScreens implements GameShell.Renderer {
                     if ("image".equals(keys[n])) host.pickVolumeImage();
                 }
             }));
-            body.addView(ui.text("Mode Vinyl selalu memprioritaskan artwork lagu yang sedang diputar di tengah piringan. Gambar cadangan dipakai saat artwork belum tersedia; gambar HP dipilih dari galeri.",
+            body.addView(ui.text("Gambar album mengikuti lagu yang sedang diputar. Gambar HP dipilih dari galeri.",
                     11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
             android.widget.Switch visible = new android.widget.Switch(a);
             visible.setText(Lang.t("Tampilkan tombol volume"));

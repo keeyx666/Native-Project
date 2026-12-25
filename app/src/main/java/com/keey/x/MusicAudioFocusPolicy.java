@@ -16,4 +16,9 @@ public final class MusicAudioFocusPolicy {
         return change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
     }
+
+    /** Preserve the user's play intent for any focus hand-off; resume only after Android grants focus back. */
+    public static boolean shouldPreservePlaybackIntent(int change) {
+        return shouldPauseForInterruption(change);
+    }
 }

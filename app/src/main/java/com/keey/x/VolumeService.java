@@ -38,7 +38,6 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
@@ -57,10 +56,9 @@ public class VolumeService extends Service {
     private WindowManager wm;
     private AudioManager audio;
     private SharedPreferences prefs;
-    private LinearLayout root, panel, headerRow, controlRow, actionRow;
+    private LinearLayout root, controlRow, actionRow;
     private View ball;
-    private TextView up, down, musicButton, closeButton, muteButton, panelTitle, eqIndicator;
-    private SeekBar volumeSlider;
+    private TextView up, down, volumeLevel, musicButton, closeButton;
     private WindowManager.LayoutParams lp;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
@@ -71,10 +69,12 @@ public class VolumeService extends Service {
             new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {
                     applyStyle();
-                    if ("logo_src".equals(k) || "cmode".equals(k) || "dock_style".equals(k)) {
+                    if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
-                        if (!"album".equals(p.getString("logo_src", "club"))) albumShown = null;
-                        if (ready) h.post(albumWatch);
+                        if (("album".equals(p.getString("logo_src", "club"))
+                                || "album".equals(p.getString("cmode", "app"))) && ready)
+                            h.postDelayed(albumWatch, 1200);
+                        else albumShown = null;
                     }
                 }
             };
@@ -84,28 +84,35 @@ public class VolumeService extends Service {
     private String lastAlbumColorUri = "";
     private int lastAlbumAccent = 0;
 
-    /** Sinkronisasi artwork, accent dan status putar untuk dock Vinyl. */
+    /** Refresh only when the active track changes; avoid rebuilding the overlay every poll. */
     private final Runnable albumWatch = new Runnable() {
         public void run() {
             if (!ready || prefs == null) return;
+            boolean watchLogo = "album".equals(prefs.getString("logo_src", "club"));
+            boolean watchColor = "album".equals(prefs.getString("cmode", "app"));
+            if (!watchLogo && !watchColor) return;
             try {
                 MusicNow.Snap snap = MusicNow.poll(VolumeService.this, false);
-                boolean playing = MusicPlaybackService.isPlaying();
-                if (ball instanceof DockView) {
-                    ((DockView) ball).setTrack(snap == null ? null : snap.art, playing);
-                    ((DockView) ball).setFallback(logo());
-                }
-                if ("album".equals(prefs.getString("cmode", "app"))) {
+                boolean changed = false;
+                if (watchColor) {
                     String uri = snap == null ? "" : snap.uri;
                     int accent = snap != null && snap.art != null && !snap.art.isRecycled()
                             ? KxArtworkPalette.accent(snap.art, 0xFFE6EAF0) : 0xFFE6EAF0;
                     if (!uri.equals(lastAlbumColorUri) || accent != lastAlbumAccent) {
-                        lastAlbumColorUri = uri; lastAlbumAccent = accent;
-                        if (ball instanceof DockView) ((DockView) ball).setAccent(accent);
+                        lastAlbumColorUri = uri;
+                        lastAlbumAccent = accent;
+                        changed = true;
                     }
                 }
+                if (watchLogo) {
+                    android.graphics.Bitmap now = logo();
+                    if (now != albumShown) { albumShown = now; changed = true; }
+                }
+                if (changed) applyStyle();
             } catch (Throwable ignored) { }
-            if (ready) h.postDelayed(this, MusicPlaybackService.isPlaying() ? 350L : 1100L);
+            if (ready && ("album".equals(prefs.getString("logo_src", "club"))
+                    || "album".equals(prefs.getString("cmode", "app"))))
+                h.postDelayed(this, 1500);
         }
     };
 
@@ -246,75 +253,45 @@ public class VolumeService extends Service {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
-        ball = new DockView(this);
-        ball.setContentDescription("Dock KeeyX: ikon volume membuka kontrol, ikon musik membuka KeeyX Music Panel");
-        ball.setOnTouchListener(new DockTouch());
+        ball = new View(this);
+        ball.setClickable(true);
+        ball.setContentDescription("Ketuk untuk membuka kontrol volume, geser untuk memindahkan tombol");
+        ball.setOnClickListener(v -> setOpen(!open));
+        ball.setOnTouchListener(new CombinedTouch());
 
         down = label("−");
+        volumeLevel = label("1/15");
         up = label("+");
-        muteButton = label("◖×");
-        musicButton = label("♫");
-        musicButton.setContentDescription("Buka KeeyX Music Panel");
+        musicButton = label("♫  PANEL MUSIK");
+        musicButton.setContentDescription("Buka Panel Musik KeeyX");
         closeButton = label("×");
-        closeButton.setContentDescription("Tutup panel kontrol volume");
-        panelTitle = label("KeeyX");
-        eqIndicator = label("≋");
-        volumeSlider = new SeekBar(this);
-        volumeSlider.setMax(Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
-        volumeSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser && audio != null) {
-                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
-                    if (progress > 0) prefs.edit().putInt("last_volume_before_mute", progress).apply();
-                    updateVolumeControls();
-                    armCollapse();
-                }
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) { h.removeCallbacks(collapse); }
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { armCollapse(); }
-        });
-
+        closeButton.setContentDescription("Tutup kontrol volume");
         closeButton.setOnClickListener(v -> setOpen(false));
-        musicButton.setOnClickListener(v -> openMusicOverlay());
-        muteButton.setOnClickListener(v -> toggleMute());
+
         down.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_LOWER); } }));
         up.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
+        musicButton.setOnTouchListener(new Touch(false, new Runnable() {
+            public void run() { openMusicOverlay(); } }));
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER_HORIZONTAL);
-        panel.setPadding(dp(12), dp(8), dp(12), dp(10));
-        panel.setBackground(panelBackground());
-
-        headerRow = new LinearLayout(this);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.addView(panelTitle, new LinearLayout.LayoutParams(0, dp(30), 1f));
-        headerRow.addView(eqIndicator, new LinearLayout.LayoutParams(dp(34), dp(30)));
-        headerRow.addView(closeButton, new LinearLayout.LayoutParams(dp(34), dp(30)));
         controlRow = new LinearLayout(this);
         controlRow.setOrientation(LinearLayout.HORIZONTAL);
         controlRow.setGravity(Gravity.CENTER_VERTICAL);
         controlRow.addView(down);
-        controlRow.addView(volumeSlider, new LinearLayout.LayoutParams(0, dp(38), 1f));
+        controlRow.addView(volumeLevel);
         controlRow.addView(up);
-        controlRow.addView(muteButton);
         actionRow = new LinearLayout(this);
         actionRow.setGravity(Gravity.CENTER);
         actionRow.addView(musicButton);
+        actionRow.addView(closeButton);
 
-        panel.addView(headerRow);
-        panel.addView(controlRow, new LinearLayout.LayoutParams(-1, dp(42)));
-        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(-1, dp(42));
-        actionLp.topMargin = dp(2);
-        panel.addView(actionRow, actionLp);
         root.addView(ball);
-        root.addView(panel);
+        root.addView(controlRow);
+        root.addView(actionRow);
 
         lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -334,10 +311,10 @@ public class VolumeService extends Service {
         lastHeight = screenHeight();
         wm.addView(root, lp);
         ready = true;
-        prefs.registerOnSharedPreferenceChangeListener(listener);
-        updateVolumeControls();
         applyStyle();
-        h.postDelayed(albumWatch, 500L);
+        prefs.registerOnSharedPreferenceChangeListener(listener);
+        if ("album".equals(prefs.getString("logo_src", "club")) || "album".equals(prefs.getString("cmode", "app")))
+            h.postDelayed(albumWatch, 1200);
     }
 
     // ---------- warna ----------
@@ -483,223 +460,6 @@ public class VolumeService extends Service {
         return style == 4 ? colorA() : Color.WHITE;
     }
 
-    /** Small native artwork dock. Volume and music are separate tap targets; vinyl arm parks when stopped. */
-    private final class DockView extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final RectF rect = new RectF();
-        private android.graphics.Bitmap artwork, fallbackArtwork;
-        private boolean playing;
-        private float armPosition;
-        private ValueAnimator armAnimator;
-        private int accent = DEF_C1;
-        private String style = "vinyl";
-
-        DockView(Context c) {
-            super(c);
-            setLayerType(View.LAYER_TYPE_HARDWARE, null);
-            setClickable(true);
-        }
-        void setStyle(String value) { if (!style.equals(value)) { style = value; invalidate(); } }
-        void setAccent(int value) { if (accent != value) { accent = value; invalidate(); } }
-        void setFallback(android.graphics.Bitmap value) { if (fallbackArtwork != value) { fallbackArtwork = value; invalidate(); } }
-        void setTrack(android.graphics.Bitmap value, boolean active) {
-            android.graphics.Bitmap valid = value != null && !value.isRecycled() ? value : null;
-            if (artwork != valid) { artwork = valid; invalidate(); }
-            if (playing != active) {
-                playing = active;
-                if (armAnimator != null) armAnimator.cancel();
-                armAnimator = ValueAnimator.ofFloat(armPosition, active ? 1f : 0f);
-                armAnimator.setDuration(320L);
-                armAnimator.addUpdateListener(animation -> {
-                    armPosition = (Float) animation.getAnimatedValue();
-                    invalidate();
-                });
-                armAnimator.start();
-            }
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            super.onDraw(c);
-            float d = getResources().getDisplayMetrics().density;
-            float w = getWidth(), h = getHeight();
-            if (w <= 0 || h <= 0) return;
-            rect.set(1.5f*d, 1.5f*d, w-1.5f*d, h-1.5f*d);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor("glass".equals(style) ? 0xA91B2D48 : "bar".equals(style) ? 0xE8142235 : 0xEF0A1222);
-            p.setShadowLayer("neon".equals(style) ? 12*d : 6*d, 0, 0, KxUi.alpha(accent, 0x88));
-            c.drawRoundRect(rect, h*.48f, h*.48f, p);
-            p.clearShadowLayer();
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth("neon".equals(style) ? 2.8f*d : 1.25f*d);
-            p.setColor(KxUi.alpha(accent, 0xF0));
-            c.drawRoundRect(rect, h*.48f, h*.48f, p);
-            p.setStyle(Paint.Style.FILL);
-
-            float side = Math.min(h*.27f, 18*d);
-            float cy = h*.5f, left = h*.48f, right = w-left;
-            drawSideIcon(c, left, cy, side, true, d);
-            drawSideIcon(c, right, cy, side, false, d);
-
-            if ("vinyl".equals(style)) drawVinyl(c, w*.5f, cy, Math.min(h*.4f, 25*d), d);
-            else if ("mini".equals(style)) drawArtwork(c, w*.5f, cy, h*.31f, d, true);
-            else if ("neon".equals(style)) drawNeonMark(c, w*.5f, cy, h*.30f, d);
-            else if ("circles".equals(style)) drawCircleDots(c, w*.5f, cy, h*.15f, d);
-            else if ("bar".equals(style)) drawFloatingBar(c, w*.5f, cy, h*.14f, d);
-            else drawWave(c, w*.5f, cy, "wave".equals(style) ? h*.24f : h*.17f, d, "wave".equals(style));
-            if (playing || KxMusicAnimationClock.isAnimating()) postInvalidateOnAnimation();
-        }
-
-        private void drawSideIcon(Canvas c, float x, float y, float r, boolean volume, float d) {
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xE6162438);
-            c.drawCircle(x, y, r, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.1f*d);
-            p.setColor(KxUi.alpha(accent, 0xD8));
-            c.drawCircle(x, y, r, p);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.WHITE);
-            if (volume) {
-                Path path = new Path();
-                path.moveTo(x-r*.62f,y-r*.24f); path.lineTo(x-r*.32f,y-r*.24f);
-                path.lineTo(x+r*.04f,y-r*.52f); path.lineTo(x+r*.04f,y+r*.52f);
-                path.lineTo(x-r*.32f,y+r*.24f); path.lineTo(x-r*.62f,y+r*.24f);
-                path.close(); c.drawPath(path,p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f*d);
-                c.drawArc(x-r*.12f,y-r*.42f,x+r*.55f,y+r*.42f,-55,110,false,p);
-                p.setStyle(Paint.Style.FILL);
-            } else {
-                p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD);
-                p.setTextSize(r*1.35f); c.drawText("♫",x,y+r*.43f,p);
-            }
-        }
-
-        private void drawWave(Canvas c, float cx, float cy, float maxH, float d, boolean colorful) {
-            int[] levels = {4,8,12,7,14,9,5};
-            float bw=2.8f*d,gap=2*d,x=cx-(levels.length*bw+(levels.length-1)*gap)/2f;
-            for(int i=0;i<levels.length;i++) {
-                float pulse=playing?(float)(.55+.45*Math.abs(Math.sin(System.nanoTime()/230000000.0+i*.82))):.55f;
-                float bh=maxH*levels[i]/14f*pulse;
-                p.setColor(colorful&&i>4?0xFF9B73FF:accent);
-                c.drawRoundRect(x,cy-bh/2f,x+bw,cy+bh/2f,bw,bw,p); x+=bw+gap;
-            }
-        }
-
-        private void drawCircleDots(Canvas c, float cx, float cy, float r, float d) {
-            for (int i = -2; i <= 2; i++) {
-                float radius = (i == 0 ? r : r*.70f);
-                p.setColor(KxUi.alpha(accent, (i == 0 ? 0xFF : 0xB8)));
-                c.drawCircle(cx + i*r*1.65f, cy, radius, p);
-            }
-        }
-
-        private void drawFloatingBar(Canvas c, float cx, float cy, float height, float d) {
-            float half = Math.min(getWidth()*.17f, 22*d);
-            float left = cx-half, right = cx+half;
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(3*d);
-            p.setColor(0xFF344B67);
-            c.drawLine(left,cy,right,cy,p);
-            float ratio = .5f;
-            if (audio != null) {
-                int max = Math.max(1,audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-                ratio = Math.max(0f,Math.min(1f,audio.getStreamVolume(AudioManager.STREAM_MUSIC)/(float)max));
-            }
-            p.setColor(accent);
-            c.drawLine(left,cy,left+(right-left)*ratio,cy,p);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.WHITE);
-            c.drawCircle(left+(right-left)*ratio,cy,4*d,p);
-        }
-
-        private void drawNeonMark(Canvas c, float cx, float cy, float size, float d) {
-            float r = size*.88f;
-            rect.set(cx-r,cy-r,cx+r,cy+r);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(2*d);
-            p.setColor(KxUi.alpha(accent,0xE8));
-            c.drawRoundRect(rect,5*d,5*d,p);
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
-            p.setTextSize(size*1.15f);
-            p.setColor(Color.WHITE);
-            c.drawText("X",cx,cy+size*.4f,p);
-            p.setStyle(Paint.Style.FILL);
-        }
-
-        private void drawArtwork(Canvas c, float cx, float cy, float radius, float d, boolean square) {
-            android.graphics.Bitmap bm = artwork != null ? artwork : fallbackArtwork;
-            rect.set(cx-radius,cy-radius,cx+radius,cy+radius);
-            p.setColor(0xFF14243A); c.drawRoundRect(rect, square?5*d:radius, square?5*d:radius,p);
-            if (bm != null && !bm.isRecycled()) {
-                c.save();
-                Path clip=new Path();
-                if (square) clip.addRoundRect(rect,5*d,5*d,Path.Direction.CW);
-                else clip.addCircle(cx,cy,radius,Path.Direction.CW);
-                c.clipPath(clip);
-                float scale=Math.max(rect.width()/bm.getWidth(),rect.height()/bm.getHeight());
-                RectF dst=new RectF(cx-bm.getWidth()*scale/2f,cy-bm.getHeight()*scale/2f,
-                        cx+bm.getWidth()*scale/2f,cy+bm.getHeight()*scale/2f);
-                p.setColor(Color.WHITE); c.drawBitmap(bm,null,dst,p); c.restore();
-            } else {
-                p.setColor(accent); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD);
-                p.setTextSize(8*d); c.drawText("KEEYX",cx,cy+3*d,p);
-            }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1*d); p.setColor(KxUi.alpha(accent,0xE8));
-            c.drawRoundRect(rect,square?5*d:radius,square?5*d:radius,p); p.setStyle(Paint.Style.FILL);
-        }
-
-        @Override public boolean performClick() {
-            super.performClick();
-            return true;
-        }
-
-        @Override protected void onDetachedFromWindow() {
-            if (armAnimator != null) armAnimator.cancel();
-            super.onDetachedFromWindow();
-        }
-
-        private void drawVinyl(Canvas c, float cx, float cy, float r, float d) {
-            p.setColor(0xFF020711); c.drawCircle(cx,cy,r*1.13f,p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f*d);
-            p.setColor(KxUi.alpha(accent,0xE8)); c.drawCircle(cx,cy,r*1.13f,p);
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF05080F); c.drawCircle(cx,cy,r,p);
-            c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(),cx,cy); p.setStyle(Paint.Style.STROKE);
-            for(int i=0;i<7;i++) {
-                p.setStrokeWidth((i%2==0?.9f:.55f)*d);
-                p.setColor(i%2==0?0x6678BFFF:0x334F729A);
-                c.drawCircle(cx,cy,r*(.43f+i*.075f),p);
-            }
-            c.restore(); p.setStyle(Paint.Style.FILL);
-            float labelRadius=r*.39f;
-            android.graphics.Bitmap bm=artwork!=null?artwork:fallbackArtwork;
-            p.setColor(0xFF17263B); c.drawCircle(cx,cy,labelRadius,p);
-            if(bm!=null&&!bm.isRecycled()) {
-                c.save(); Path clip=new Path(); clip.addCircle(cx,cy,labelRadius-1*d,Path.Direction.CW); c.clipPath(clip);
-                float scale=Math.max(labelRadius*2/bm.getWidth(),labelRadius*2/bm.getHeight());
-                RectF dst=new RectF(cx-bm.getWidth()*scale/2f,cy-bm.getHeight()*scale/2f,
-                        cx+bm.getWidth()*scale/2f,cy+bm.getHeight()*scale/2f);
-                p.setColor(Color.WHITE); c.drawBitmap(bm,null,dst,p); c.restore();
-            } else {
-                p.setColor(accent); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD);
-                p.setTextSize(8*d); c.drawText("KEEYX",cx,cy+3*d,p);
-            }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.8f*d); p.setColor(0x99E7F4FF);
-            c.drawCircle(cx,cy,labelRadius,p); p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF050A13); c.drawCircle(cx,cy,1.6f*d,p);
-
-            float pivotX=cx+r*1.28f,pivotY=cy-r*.88f;
-            float tipX=cx+r*1.18f+(cx+r*.64f-cx-r*1.18f)*armPosition;
-            float tipY=cy+r*.72f+(cy+r*.62f-cy-r*.72f)*armPosition;
-            p.setColor(0xFF080C14); c.drawCircle(pivotX,pivotY,4.1f*d,p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(2.7f*d); p.setColor(0xFFC3D0E0); c.drawLine(pivotX,pivotY,tipX,tipY,p);
-            p.setStrokeWidth(.8f*d); p.setColor(0xFFF4F7FC); c.drawLine(pivotX-.5f*d,pivotY,tipX-.5f*d,tipY,p);
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF5C6D83);
-            c.drawCircle(pivotX,pivotY,3.2f*d,p); c.drawCircle(tipX,tipY,2*d,p);
-        }
-    }
-
     private TextView label(String t) {
         TextView v = new TextView(this);
         v.setText(t);
@@ -709,39 +469,21 @@ public class VolumeService extends Service {
         return v;
     }
 
+    /** Perbarui angka volume pada skala tetap 1–15 (0 hanya saat audio benar-benar mute). */
+    private void updateVolumeLevel() {
+        if (volumeLevel == null) return;
+        int max = audio == null ? 0 : audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int current = audio == null ? 0 : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        int level = max > 0 && current > 0
+                ? Math.max(1, Math.min(15, Math.round(current * 15f / max))) : 0;
+        volumeLevel.setText(level + "/15");
+        volumeLevel.setContentDescription("Volume " + level + " dari 15");
+    }
+
     private void adjust(int dir) {
+        // Floating +/- controls Android's shared media stream, just like hardware keys.
         if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
-        updateVolumeControls();
-        armCollapse();
-    }
-
-    private void updateVolumeControls() {
-        if (audio == null) return;
-        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-        int current = Math.max(0, Math.min(max, audio.getStreamVolume(AudioManager.STREAM_MUSIC)));
-        if (volumeSlider != null) {
-            if (volumeSlider.getMax() != max) volumeSlider.setMax(max);
-            if (volumeSlider.getProgress() != current) volumeSlider.setProgress(current);
-        }
-        if (muteButton != null) {
-            muteButton.setText(current == 0 ? "◖×" : "◖))");
-            muteButton.setContentDescription(current == 0 ? "Aktifkan suara" : "Bisukan suara");
-        }
-    }
-
-    private void toggleMute() {
-        if (audio == null) return;
-        int current = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
-        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-        if (current > 0) {
-            prefs.edit().putInt("last_volume_before_mute", current).apply();
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
-        } else {
-            int restore = prefs.getInt("last_volume_before_mute", Math.max(1, max / 2));
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.min(max, restore)), 0);
-        }
-        KxHaptics.tick(muteButton);
-        updateVolumeControls();
+        updateVolumeLevel();
         armCollapse();
     }
 
@@ -769,42 +511,23 @@ public class VolumeService extends Service {
         return m.heightPixels;
     }
 
-    private int dockWidth() {
-        return Math.min(screenWidth(), Math.max(dp(176), sizePx() * 3 + dp(18)));
-    }
-    private int dockHeight() { return Math.max(dp(56), sizePx() + dp(12)); }
-
     private int targetX() {
+        int s = sizePx();
         int w = screenWidth();
-        return rightSide() ? Math.max(0, w - dockWidth()) : 0;
+        return rightSide() ? Math.max(0, w - s) : 0;
     }
 
     private boolean portraitLayout() { return screenHeight() >= screenWidth(); }
 
     private int stackHeight() {
-        return open || !prefs.getBoolean("bubble", true) ? dp(154) : dockHeight();
+        int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
+        // Portrait: three circular controls stacked vertically, then the music button.
+        return portraitLayout() ? s * 5 + gap * 4 : s * 2 + gap;
     }
 
     private int expandedWidth() {
-        int screen = screenWidth();
-        int available = Math.max(1, screen - dp(12));
-        int preferred = Math.max(dp(196), Math.round(screen * 0.68f));
-        return Math.min(available, preferred);
-    }
-
-    private String dockStyle() {
-        String style = prefs.getString("dock_style", "vinyl");
-        String[] allowed = {"capsule", "circles", "glass", "wave", "vinyl", "neon", "bar", "mini"};
-        for (String item : allowed) if (item.equals(style)) return style;
-        return "vinyl";
-    }
-
-    private GradientDrawable panelBackground() {
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xF51A2940, 0xF10A1222, 0xF50A1020});
-        bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), KxUi.alpha(colorA(), 0xE8));
-        return bg;
+        int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
+        return portraitLayout() ? Math.max(dp(168), s) : s * 3 + gap * 2;
     }
 
     private int initialY() {
@@ -834,49 +557,73 @@ public class VolumeService extends Service {
             lastHeight = height;
         }
         int s = sizePx();
-        int button = Math.max(dp(32), Math.min(dp(42), s));
         boolean bubble = prefs.getBoolean("bubble", true);
-        int hidden = Math.round(dockWidth() * (1f - show()));
+        int gap = dp(prefs.getInt("gap", 12));
+        int hidden = Math.round(s * (1f - show()));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
-        if (ball instanceof DockView) {
-            ((DockView) ball).setStyle(dockStyle());
-            ((DockView) ball).setAccent(colorA());
-        }
-        ball.setLayoutParams(new LinearLayout.LayoutParams(dockWidth(), dockHeight()));
-        panel.setBackground(panelBackground());
-        panel.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), -2));
-        panelTitle.setTextColor(Color.WHITE);
-        panelTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        eqIndicator.setTextColor(colorA());
-        eqIndicator.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
-        closeButton.setBackground(skin(0));
+        ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
         down.setBackground(skin(2));
+        volumeLevel.setBackground(skin(0));
         up.setBackground(skin(1));
-        muteButton.setBackground(skin(0));
         musicButton.setBackground(skin(1));
-        for (TextView t : new TextView[]{down, up, muteButton, closeButton, musicButton}) {
-            t.setTextColor(Color.WHITE);
+        closeButton.setBackground(skin(0));
+
+        int fg = textColor();
+        down.setTextColor(fg);
+        volumeLevel.setTextColor(fg);
+        up.setTextColor(fg);
+        musicButton.setTextColor(fg);
+        closeButton.setTextColor(fg);
+        updateVolumeLevel();
+
+        ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(s, s);
+        boolean portrait = portraitLayout();
+        controlRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        controlRow.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
+        controlRow.setLayoutParams(new LinearLayout.LayoutParams(
+                portrait ? s : expandedWidth(), portrait ? (s * 3 + gap * 2) : s));
+        down.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        LinearLayout.LayoutParams levelLp = new LinearLayout.LayoutParams(s, s);
+        if (portrait) levelLp.topMargin = gap; else levelLp.leftMargin = gap;
+        volumeLevel.setLayoutParams(levelLp);
+        LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
+        if (portrait) upLp.topMargin = gap; else upLp.leftMargin = gap;
+        up.setLayoutParams(upLp);
+        actionRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actionRow.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
+        actionRow.setLayoutParams(new LinearLayout.LayoutParams(
+                expandedWidth(), portrait ? (s * 2 + gap) : s));
+        LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(
+                portrait ? expandedWidth() : Math.max(s, expandedWidth() - s - gap), s);
+        musicButton.setLayoutParams(musicLp);
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(s, s);
+        if (portrait) closeLp.topMargin = gap; else closeLp.leftMargin = gap;
+        closeButton.setLayoutParams(closeLp);
+        LinearLayout.LayoutParams actionLp = (LinearLayout.LayoutParams) actionRow.getLayoutParams();
+        actionLp.topMargin = gap;
+        actionRow.setLayoutParams(actionLp);
+
+        for (TextView t : new TextView[]{up, down}) {
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
             t.setGravity(Gravity.CENTER);
-            t.setIncludeFontPadding(false);
             t.setPadding(0, 0, 0, 0);
         }
-        down.setLayoutParams(new LinearLayout.LayoutParams(button, button));
-        up.setLayoutParams(new LinearLayout.LayoutParams(button, button));
-        muteButton.setLayoutParams(new LinearLayout.LayoutParams(button, button));
-        LinearLayout.LayoutParams seekLp = new LinearLayout.LayoutParams(0, dp(38), 1f);
-        seekLp.leftMargin = dp(6);
-        seekLp.rightMargin = dp(6);
-        volumeSlider.setLayoutParams(seekLp);
-        volumeSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(colorA()));
-        volumeSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
-        closeButton.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(30)));
-        musicButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-        musicButton.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(40)));
-        controlRow.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(42)));
-        actionRow.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(42)));
-        updateVolumeControls();
+        volumeLevel.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.25f);
+        volumeLevel.setGravity(Gravity.CENTER);
+        volumeLevel.setPadding(0, 0, 0, 0);
+        musicButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.22f);
+        musicButton.setGravity(Gravity.CENTER);
+        musicButton.setPadding(dp(4), 0, dp(4), 0);
+        closeButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
+        closeButton.setGravity(Gravity.CENTER);
+        closeButton.setPadding(0, 0, 0, 0);
+
         ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
-        panel.setVisibility(!bubble || open ? View.VISIBLE : View.GONE);
+        boolean controlsVisible = !bubble || open;
+        controlRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+        actionRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+
         if (open || !bubble) {
             lp.x = rightSide() ? Math.max(0, screenWidth() - expandedWidth()) : 0;
         } else {
@@ -890,7 +637,7 @@ public class VolumeService extends Service {
         open = o;
         applyStyle();
         if (o) {
-            View[] items = {panel};
+            View[] items = {controlRow, actionRow};
             for (int i = 0; i < items.length; i++) {
                 View item = items[i];
                 item.setAlpha(0f);
@@ -937,8 +684,8 @@ public class VolumeService extends Service {
         }, 1500L);
     }
 
-    /** Ketuk kiri dock membuka volume, kanan membuka Music Panel; geser memindahkan dock. */
-    private final class DockTouch implements View.OnTouchListener {
+    /** Ketuk membuka kontrol volume; geser tetap memindahkan tombol. Panel musik punya tombol sendiri. */
+    private final class CombinedTouch implements View.OnTouchListener {
         private float sx, sy;
         private int px, py;
         private boolean moved;
@@ -952,7 +699,7 @@ public class VolumeService extends Service {
                     py = lp.y;
                     moved = false;
                     v.animate().cancel();
-                    v.animate().scaleX(0.96f).scaleY(0.96f).alpha(0.88f)
+                    v.animate().scaleX(0.86f).scaleY(0.86f).alpha(0.85f)
                             .setStartDelay(0).setDuration(animMs(90)).start();
                     h.removeCallbacks(collapse);
                     return true;
@@ -977,9 +724,6 @@ public class VolumeService extends Service {
                     if (moved) snap();
                     else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                         KxHaptics.tick(v);
-                        float fraction = v.getWidth() <= 0 ? 0.5f : e.getX() / (float) v.getWidth();
-                        if (fraction >= 0.67f) openMusicOverlay();
-                        else if (fraction <= 0.33f) setOpen(true);
                         v.performClick();
                     }
                     armCollapse();
@@ -1066,14 +810,14 @@ public class VolumeService extends Service {
 
     private void snap() {
         int w = screenWidth();
-        String side = (lp.x + (open ? expandedWidth() : dockWidth()) / 2 < w / 2) ? "left" : "right";
+        String side = (lp.x + (open ? expandedWidth() : sizePx()) / 2 < w / 2) ? "left" : "right";
         prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
         // Pertahankan persentase tombol yang terlihat setelah drag.
-        int hidden = Math.round(dockWidth() * (1f - show()));
+        int hidden = Math.round(sizePx() * (1f - show()));
         int from = lp.x;
         int to = (open || !prefs.getBoolean("bubble", true))
                 ? ("right".equals(side) ? Math.max(0, w - expandedWidth()) : 0)
-                : ("right".equals(side) ? Math.max(0, w - dockWidth()) + hidden : -hidden);
+                : ("right".equals(side) ? targetX() + hidden : targetX() - hidden);
         lp.x = from;
         ValueAnimator a = ValueAnimator.ofInt(from, to);
         a.setDuration(animMs(200));

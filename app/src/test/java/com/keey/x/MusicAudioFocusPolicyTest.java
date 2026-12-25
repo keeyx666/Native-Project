@@ -17,6 +17,13 @@ public class MusicAudioFocusPolicyTest {
         assertTrue(MusicAudioFocusPolicy.shouldResumeAfterTransientLoss(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK));
     }
 
+    @Test public void allFocusLossKindsKeepPlayIntentForAutomaticReturn() {
+        assertTrue(MusicAudioFocusPolicy.shouldPreservePlaybackIntent(AudioManager.AUDIOFOCUS_LOSS));
+        assertTrue(MusicAudioFocusPolicy.shouldPreservePlaybackIntent(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT));
+        assertTrue(MusicAudioFocusPolicy.shouldPreservePlaybackIntent(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK));
+        assertFalse(MusicAudioFocusPolicy.shouldPreservePlaybackIntent(AudioManager.AUDIOFOCUS_GAIN));
+    }
+
     @Test public void focusGainIsNotTreatedAsALoss() {
         assertFalse(MusicAudioFocusPolicy.shouldPauseForInterruption(AudioManager.AUDIOFOCUS_GAIN));
         assertFalse(MusicAudioFocusPolicy.shouldResumeAfterTransientLoss(AudioManager.AUDIOFOCUS_GAIN));

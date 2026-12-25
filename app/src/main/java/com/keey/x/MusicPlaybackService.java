@@ -783,12 +783,15 @@ public final class MusicPlaybackService extends Service {
             return;
         }
         if(MusicAudioFocusPolicy.shouldPauseForInterruption(change)){
-            boolean temporary=MusicAudioFocusPolicy.shouldResumeAfterTransientLoss(change);
-            // Pause and preserve the play intent for temporary external media.
-            // Android sends AUDIOFOCUS_GAIN when that video/audio session finishes.
-            // Permanent focus loss still requires an explicit user Play action.
-            playbackRequested=temporary&&playbackRequested;
-            resumeOnFocusGain=playbackRequested&&temporary;
+            // Keep the original Play intent through the hand-off. Facebook and some
+            // video apps report a permanent focus loss even for a short clip; retaining
+            // our listener lets Android notify us when that foreground audio releases focus.
+            boolean shouldResume = playbackRequested
+                    && MusicAudioFocusPolicy.shouldPreservePlaybackIntent(change);
+            playbackRequested=shouldResume;
+            resumeOnFocusGain=shouldResume;
+            hasAudioFocus=false;
+            focusRequestPending=false;
             audioDucked=false;
             completionPending=false;
             stateHandler.removeCallbacks(completionNext);
@@ -796,7 +799,7 @@ public final class MusicPlaybackService extends Service {
             if(player!=null&&prepared){
                 try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}
             }
-            if(!temporary)abandonFocus();
+            // Do not abandon here: we need the focus-gain callback to resume automatically.
             persistPlaybackState();
             notifyState();
         }
