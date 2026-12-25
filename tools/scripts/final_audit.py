@@ -302,8 +302,8 @@ bluetooth_eq_ok = (
     "new LoudnessEnhancer(sessionId)" in eq_source
     and "setTargetGain(outputBoostMb)" in eq_source
     and "AudioOutputDevicePolicy.equalizerMakeupGainMb(on, gains(c), bluetoothSpeakerOutput)" in eq_source
-    and "EQ_MAKEUP_GAIN_MB = 600" in eq_policy_source
-    and "Math.min(EQ_MAKEUP_GAIN_MB, averageAdjustmentDb * 100)" in eq_policy_source
+    and "EQ_MAKEUP_GAIN_MB = 600" in output_policy
+    and "Math.min(EQ_MAKEUP_GAIN_MB, averageAdjustmentDb * 100)" in output_policy
     and "addOnRoutingChangedListener" in playback_source
     and "applyEqualizerOutputRoute(player, player.getRoutedDevice())" in playback_source
 )
