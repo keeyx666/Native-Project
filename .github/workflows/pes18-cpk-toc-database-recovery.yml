@@ -395,10 +395,10 @@ jobs:
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_content_rar_nested_face_cpk_audit.py \
-            --archive work/content.rar \\
-            --output reports/pes18-content-rar-nested-face-cpk-audit.json \\
-            --package-index 16 \\
-            --max-child-cpk-mb 16 \\
+            --archive work/content.rar \
+            --output reports/pes18-content-rar-nested-face-cpk-audit.json \
+            --package-index 16 \
+            --max-child-cpk-mb 16 \
             --max-total-toc-read-mb 256
 
       - name: Upload focused PES18 TOC recovery evidence
