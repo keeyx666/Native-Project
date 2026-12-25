@@ -225,6 +225,12 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
             "bone_index": a["bone_index"],
             "bone_name": name,
             "parent_index": a["parent_index"],
+            "anim_record_parent_field": a["record_parent_field"],
+            "render_record_parent_field": r["record_parent_field"],
+            "anim_record_tail_u32_be": a["record_tail_u32_be"],
+            "render_record_tail_u32_be": r["record_tail_u32_be"],
+            "anim_pointer_target_offset": a["pointer_target_offset"],
+            "render_pointer_target_offset": r["pointer_target_offset"],
             "anim_rest_offset_xyz": a["rest_offset_xyz"],
             "render_rest_offset_xyz": r["rest_offset_xyz"],
             "render_minus_anim_delta_xyz": delta,
@@ -298,7 +304,11 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
 
 def write_csv(path: Path, report: dict[str, Any]) -> None:
     fields = [
-        "bone_index", "bone_name", "parent_index", "anim_x", "anim_y", "anim_z",
+        "bone_index", "bone_name", "parent_index",
+        "anim_record_parent_field", "render_record_parent_field",
+        "anim_record_tail_u32_be", "render_record_tail_u32_be",
+        "anim_pointer_target_offset", "render_pointer_target_offset",
+        "anim_x", "anim_y", "anim_z",
         "render_x", "render_y", "render_z", "delta_x", "delta_y", "delta_z",
         "delta_length_source_units", "anim_pointer_span_size_bytes", "render_pointer_span_size_bytes",
         "anim_pointer_span_sha256", "render_pointer_span_sha256",
@@ -312,6 +322,12 @@ def write_csv(path: Path, report: dict[str, Any]) -> None:
             writer.writerow({
                 "bone_index": row["bone_index"], "bone_name": row["bone_name"],
                 "parent_index": row["parent_index"],
+                "anim_record_parent_field": row["anim_record_parent_field"],
+                "render_record_parent_field": row["render_record_parent_field"],
+                "anim_record_tail_u32_be": ";".join(f"0x{value:08x}" for value in row["anim_record_tail_u32_be"]),
+                "render_record_tail_u32_be": ";".join(f"0x{value:08x}" for value in row["render_record_tail_u32_be"]),
+                "anim_pointer_target_offset": "" if row["anim_pointer_target_offset"] is None else hex(row["anim_pointer_target_offset"]),
+                "render_pointer_target_offset": "" if row["render_pointer_target_offset"] is None else hex(row["render_pointer_target_offset"]),
                 "anim_x": format(a[0], ".9g"), "anim_y": format(a[1], ".9g"), "anim_z": format(a[2], ".9g"),
                 "render_x": format(r[0], ".9g"), "render_y": format(r[1], ".9g"), "render_z": format(r[2], ".9g"),
                 "delta_x": format(d[0], ".9g"), "delta_y": format(d[1], ".9g"), "delta_z": format(d[2], ".9g"),
