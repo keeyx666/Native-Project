@@ -15,7 +15,7 @@ on:
       - tools/pes_model/pes18_x360_database_extract.py
 
 concurrency:
-  group: pes18-dt36-nested-cpk-inventory-\${{ github.ref }}
+  group: pes18-dt36-nested-cpk-inventory-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
