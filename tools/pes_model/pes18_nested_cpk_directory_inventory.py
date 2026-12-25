@@ -61,6 +61,7 @@ def safe_entry_path(value: Any) -> PurePosixPath:
         not text
         or "\x00" in text
         or path.is_absolute()
+        or (len(text) >= 2 and text[0].isalpha() and text[1] == ":")
         or any(part in ("", ".", "..") for part in parts)
     ):
         raise NestedCpkInventoryError(f"unsafe nested CPK path: {value!r}")
