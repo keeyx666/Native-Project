@@ -10,6 +10,8 @@ on:
       - tools/pes_model/pes18_face_ask_crosswalk.py
       - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
       - tools/pes_model/pes18_common_face_model_source_extract.py
+      - tools/pes_model/pes18_facebonepoint_source_extract.py
+      - tools/pes_model/tests/test_pes18_facebonepoint_source_extract.py
       - tools/pes_model/pes18_common_face_model_crosscheck.py
       - tools/pes_model/tests/test_pes18_common_face_model_source_extract.py
       - tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py
@@ -59,7 +61,9 @@ jobs:
             tools/pes_model/pes18_face_100117_inverse_reference_audit.py \
             tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py \
             tools/pes_model/pes18_common_face_model_source_extract.py \
+            tools/pes_model/pes18_facebonepoint_source_extract.py \
             tools/pes_model/pes18_common_face_model_crosscheck.py \
+            tools/pes_model/tests/test_pes18_facebonepoint_source_extract.py \
             tools/pes_model/tests/test_pes18_common_face_model_source_extract.py \
             tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py \
             tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py \
@@ -155,6 +159,15 @@ jobs:
             --output-dir work/common-face-models \
             --output-json reports/dt32-common-face-models/source-verification.json
 
+      - name: Extract exact pinned common facebonepoint payload
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_facebonepoint_source_extract.py \
+            --cpk work/cpk/dt32_x36.cpk \
+            --inventory reports/dt32_x36.cpk.inventory.json \
+            --output work/facebonepoint.bin \
+            --manifest reports/dt32-common-face-models/facebonepoint-source.json
+
       - name: Extract exact face and hair candidates from dt36
         shell: bash
         run: |
@@ -232,7 +245,9 @@ jobs:
             reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
             reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
             reports/dt32-common-face-models/source-verification.json
+            reports/dt32-common-face-models/facebonepoint-source.json
             work/common-face-models/*.model
+            work/facebonepoint.bin
             reports/dt36-cpk-map/source-asset-verification.json
             reports/dt36-cpk-map/face-100117-toc.csv
             reports/dt36-cpk-map/sample-face-assets/100117/**

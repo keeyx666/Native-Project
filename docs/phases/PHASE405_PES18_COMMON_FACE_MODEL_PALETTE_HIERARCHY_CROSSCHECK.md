@@ -95,3 +95,8 @@ All four inverse translations are closer than the raw fourth-column values. This
 True: pinned dt32 source verified, player100117/body.skl hashes verified, all six common v19 assets parsed, helper matrices found, both eye helper names present in common assets, and all four external candidate position comparisons favor inverse translation.
 
 Still false: common-model renderParent source present, player100117 renderParent edges verified by common models, full player100117 bind space verified, runtime animated vertex deformation verified, and production skinning approved. The common model audit reports no parent relation and never writes one into the player hierarchy.
+
+
+## Additional opaque FACE bone-point payload identified
+
+The dt32 inventory contains an exact entry `common/character1/model/character/face/montage/facebonepoint.bin` (directory entry ID 3741, relative CPK offset 225,796,096, stored/extracted size 5,086 bytes). A separate exact-path extractor has been added with the same pinned dt32 CPK SHA-256 and strict entry-ID/offset/size verification. It writes the payload and a hash manifest without interpreting its records. It is intentionally treated as opaque; no bone names, coordinates, transform or parent semantics will be claimed until a bounded format parser is independently established.
