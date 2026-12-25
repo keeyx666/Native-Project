@@ -97,7 +97,9 @@ android {
 
     buildTypes {
         debug {
-            // Debug tetap mudah dibaca untuk pengembangan.
+            // UI preview installs side-by-side with the production app; it must not replace or erase it.
+            applicationIdSuffix ".uipreview"
+            versionNameSuffix "-ui-preview"
         }
         release {
             signingConfig signingConfigs.release
