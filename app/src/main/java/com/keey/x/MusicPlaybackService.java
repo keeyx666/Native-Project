@@ -504,8 +504,14 @@ public final class MusicPlaybackService extends Service {
             if (checkSelfPermission(android.Manifest.permission.WAKE_LOCK) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             if (Build.VERSION.SDK_INT >= 23) {
-                candidate.setOnRoutingChangedListener((router, routedDevice) ->
-                        applyEqualizerOutputRoute(candidate, routedDevice), stateHandler);
+                candidate.setOnRoutingChangedListener(router -> {
+                    AudioDeviceInfo routedDevice = null;
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        try { routedDevice = router.getRoutedDevice(); }
+                        catch (RuntimeException ignored) { }
+                    }
+                    applyEqualizerOutputRoute(candidate, routedDevice);
+                }, stateHandler);
             }
             Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
             candidate.setDataSource(this,src);
