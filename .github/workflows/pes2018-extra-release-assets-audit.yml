@@ -2,9 +2,18 @@ name: PES2018 Extra Release Asset Audit
 
 on:
   workflow_dispatch:
-  # This workflow reassembles and audits a ~12 GB split RAR. Keep it manual:
-  # parser changes are covered by PES18 Parser Regression and must not trigger
-  # a full release-asset download/reassembly on every commit.
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes2018-extra-release-assets-audit.yml
+      - tools/pes_model/content_rar_model_asset_probe.py
+      - tools/pes_model/tests/test_content_rar_model_asset_probe.py
+      - tools/pes_model/pes2018_wesys_asset_decoder.py
+      - tools/pes_model/tests/test_pes2018_wesys_asset_decoder.py
+      - tools/pes_model/pes18_animation_skeleton_asset_inventory.py
+      - tools/pes_model/tests/test_pes18_animation_skeleton_asset_inventory.py
+  # The 10.95 GiB reassembly is deliberately restricted to an explicit batch
+  # change on KeeyX-PES-New or a manual dispatch, never to unrelated commits.
 
 permissions:
   actions: read
@@ -40,7 +49,13 @@ jobs:
             tools.pes_model.tests.test_pes18_save_dpfile_audit \
             tools.pes_model.tests.test_pes18_callname_crosswalk_join \
             tools.pes_model.tests.test_content_rar_model_asset_probe \
+            tools.pes_model.tests.test_pes2018_wesys_asset_decoder \
+            tools.pes_model.tests.test_pes18_animation_skeleton_asset_inventory \
             tools.pes_model.tests.test_pes18_reference_rig_probe -v
+          python -m py_compile \
+            tools/pes_model/content_rar_model_asset_probe.py \
+            tools/pes_model/pes2018_wesys_asset_decoder.py \
+            tools/pes_model/pes18_animation_skeleton_asset_inventory.py
 
       - name: Read live release manifest and verify split metadata
         env:
@@ -119,76 +134,78 @@ jobs:
           pathlib.Path("work/assets.json").write_text(json.dumps(assets),encoding="utf-8")
           PY
 
-      - name: Download and verify all seven RAR volumes
+      - name: Download, verify and append the seven RAR volumes one at a time
         shell: bash
         run: |
           set -euo pipefail
           base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          mkdir -p work/rar-volumes
+          target="work/content.rar"
+          : > "$target"
+
           for i in 1 2 3 4 5 6 7; do
             name="content.rar.part$i"
             file="work/rar-volumes/$name"
             echo "Downloading $name"
-            curl --fail --location --retry-all-errors --retry 12 --retry-delay 5 --retry-max-time 3600 --connect-timeout 60 --continue-at - "$base/$name" -o "$file"
+            curl --fail --location --retry-all-errors --retry 12 --retry-delay 5 \
+              --retry-max-time 3600 --connect-timeout 60 --continue-at - \
+              "$base/$name" -o "$file"
+
             python - "$name" "$file" <<'PY'
           import hashlib,json,pathlib,sys
           name,path=sys.argv[1:]
           assets=json.loads(pathlib.Path("work/assets.json").read_text())
           asset=assets[name]
-          p=pathlib.Path(path)
-          size=p.stat().st_size
-          hasher=hashlib.sha256()
-          with p.open("rb") as stream:
-              for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-                  hasher.update(chunk)
-          digest=hasher.hexdigest()
-          expected_size=asset["size"]
-          expected_digest=(asset.get("digest") or "").removeprefix("sha256:")
-          if size != expected_size:
-              raise SystemExit(f"{name}: size mismatch actual={size} expected={expected_size}")
-          if not expected_digest or digest != expected_digest:
-              raise SystemExit(f"{name}: SHA-256 mismatch actual={digest} expected={expected_digest}")
-          print(f"VERIFIED {name} size={size} sha256={digest}")
+          source=pathlib.Path(path)
+          digest=hashlib.sha256()
+          with source.open("rb") as stream:
+              for block in iter(lambda:stream.read(8*1024*1024),b""):
+                  digest.update(block)
+          actual=digest.hexdigest()
+          expected=str(asset.get("digest","")).removeprefix("sha256:")
+          if source.stat().st_size != asset["size"] or not expected or actual != expected:
+              raise SystemExit(f"{name}: release size/SHA-256 mismatch")
+          print(f"VOLUME_VERIFIED {name} size={source.stat().st_size} sha256={actual}")
           PY
+
+            cat "$file" >> "$target"
+            rm "$file"
+            echo "APPENDED_AND_REMOVED $name"
           done
 
-      - name: Reassemble split RAR and test without extracting game data
+          python - <<'PY'
+          import hashlib,json,pathlib
+          metadata=json.loads(pathlib.Path("work/original-rar-metadata.json").read_text())
+          target=pathlib.Path("work/content.rar")
+          expected_size=int(metadata["originalSize"])
+          expected_hash=str(metadata["originalHash"]).removeprefix("sha256:")
+          digest=hashlib.sha256()
+          with target.open("rb") as stream:
+              for block in iter(lambda:stream.read(8*1024*1024),b""):
+                  digest.update(block)
+          actual_hash=digest.hexdigest()
+          if target.stat().st_size != expected_size:
+              raise SystemExit("Reassembled RAR size mismatch")
+          if not expected_hash or actual_hash != expected_hash:
+              raise SystemExit("Reassembled RAR SHA-256 mismatch")
+          report={
+            "file":"content.rar",
+            "size_bytes":target.stat().st_size,
+            "sha256":actual_hash,
+            "source_part_order":[f"content.rar.part{i}" for i in range(1,8)],
+            "all_part_hashes_verified":True,
+            "original_archive_hash_verified":True,
+          }
+          pathlib.Path("reports/content-rar-assembly-verification.json").write_text(
+            json.dumps(report,indent=2)+"\\n",encoding="utf-8")
+          print("REASSEMBLED_RAR_VERIFIED",json.dumps(report))
+          PY
+          rm -rf work/rar-volumes
+
+      - name: Test reassembled RAR integrity without extracting game data
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
-          import hashlib,json,pathlib,shutil
-          source=pathlib.Path("work/rar-volumes")
-          target=pathlib.Path("work/content.rar")
-          part_order=json.loads(pathlib.Path("work/parts.json").read_text())
-          assets=json.loads(pathlib.Path("work/assets.json").read_text())
-          metadata=json.loads(pathlib.Path("work/original-rar-metadata.json").read_text())
-          expected_size=metadata["originalSize"]
-          if sum(assets[name]["size"] for name in part_order) != expected_size:
-              raise SystemExit("Release split sizes do not add up to originalSize")
-          with target.open("wb") as out:
-              for name in part_order:
-                  part=source/name
-                  if not part.is_file():
-                      raise SystemExit(f"Missing split volume: {part}")
-                  with part.open("rb") as stream:
-                      shutil.copyfileobj(stream,out,length=8*1024*1024)
-                  part.unlink()
-                  print(f"APPENDED_AND_REMOVED {part.name}")
-          actual_size=target.stat().st_size
-          if actual_size != expected_size:
-              raise SystemExit(f"Reassembled size mismatch: actual={actual_size} expected={expected_size}")
-          hasher=hashlib.sha256()
-          with target.open("rb") as stream:
-              for chunk in iter(lambda: stream.read(8*1024*1024),b""):
-                  hasher.update(chunk)
-          actual_hash=hasher.hexdigest()
-          expected_hash=str(metadata["originalHash"]).removeprefix("sha256:")
-          if actual_hash != expected_hash:
-              raise SystemExit(f"Original RAR SHA-256 mismatch: actual={actual_hash} expected={expected_hash}")
-          print("REASSEMBLED_SIZE",actual_size)
-          print("REASSEMBLED_SHA256_OK",actual_hash)
-          print("REASSEMBLED_SOURCE_ORDER",json.dumps(part_order))
-          PY
           7z l -slt work/content.rar | tee reports/content-rar-archive-listing.txt
           7z t -bb1 work/content.rar 2>&1 | tee reports/content-rar-integrity-test.txt
           echo "RAR_ARCHIVE_TEST=PASS" | tee reports/content-rar-result.txt
@@ -219,7 +236,15 @@ jobs:
             --max-total-mb 512
           python tools/pes_model/pes2018_wesys_asset_decoder.py \
             reports/content-rar-model-assets/raw \
-            --output reports/content-rar-model-assets/decoded
+            --output reports/content-rar-model-assets/decoded \
+            --max-decoded-mb 128 \
+            --max-total-decoded-mb 512
+          python tools/pes_model/pes18_animation_skeleton_asset_inventory.py \
+            reports/content-rar-model-assets/raw \
+            reports/content-rar-model-assets/decoded \
+            --output reports/content-rar-model-assets/animation-skeleton-asset-inventory.json \
+            --max-file-mb 128 \
+            --max-total-mb 1024
           python tools/pes_model/pes2018_model_header_inventory.py \
             reports/content-rar-model-assets/decoded \
             --output reports/content-rar-model-assets/model-header-inventory.json
