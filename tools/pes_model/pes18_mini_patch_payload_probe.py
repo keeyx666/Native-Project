@@ -232,6 +232,12 @@ def summarize_cpk_report(report: dict) -> dict:
         "nested_cpk_candidates": nested_cpks,
         "skeleton_clip_count": len(skeleton_clips),
         "skeleton_clip_candidates": skeleton_clips,
+        "header_values": report.get("header_values", {}),
+        "tables": report.get("tables", []),
+        "directory_table_validation": report.get("directory_table_validation", {}),
+        "packets": report.get("packets", []),
+        "limitations": report.get("limitations", []),
+        "usable_directory": has_usable_cpk_directory(report),
     }
 
 
