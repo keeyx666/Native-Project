@@ -589,8 +589,8 @@ public final class GameScreens implements GameShell.Renderer {
     /** .stat: kotak --bg2, label kecil abu, nilai tebal 17. */
     private View idxStat(String label, String value) {
         LinearLayout t = ui.vbox();
-        t.setBackground(ui.card(ui.BG2, 9));
-        t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        t.setBackground(ui.card(ui.BG2, 5));
+        t.setPadding(ui.dp(9), ui.dp(8), ui.dp(9), ui.dp(8));
         t.addView(ui.single(label, 11, ui.MUTED, false));
         TextView v = ui.single(value, 17, ui.TEXT, true);
         v.setPadding(0, ui.dp(2), 0, 0);
@@ -615,10 +615,10 @@ public final class GameScreens implements GameShell.Renderer {
     private View qaTile(String icon, String title, String desc, View.OnClickListener l) {
         LinearLayout t = ui.hbox();
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setBackground(ui.card(ui.PANEL, 10));
+        t.setBackground(ui.card(ui.PANEL, 5));
         t.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         FrameLayout box = new FrameLayout(a);
-        box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 8, KxUi.alpha(ui.ACCENT, 0.32f)));
+        box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 4, KxUi.alpha(ui.ACCENT, 0.32f)));
         KxIconView ic = new KxIconView(a, icon, ui.ACCENT);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
         il.gravity = Gravity.CENTER;
@@ -644,18 +644,18 @@ public final class GameScreens implements GameShell.Renderer {
     View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
         FrameLayout frame = new FrameLayout(a);
         LinearLayout row = ui.hbox();
-        row.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
-        row.setBackground(ui.rect(primary ? KxUi.mix(ui.ACCENT, ui.PANEL, 0.16f) : ui.PANEL, 16, primary ? KxUi.mix(ui.ACCENT, ui.LINE, 0.6f) : ui.LINE));
+        row.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        row.setBackground(ui.rect(primary ? KxUi.mix(ui.ACCENT, ui.PANEL, 0.16f) : ui.PANEL, 6, primary ? KxUi.mix(ui.ACCENT, ui.LINE, 0.6f) : ui.LINE));
         TextView n = ui.num(no, 18, primary ? KxUi.GOLD : ui.MUTED);
         n.setMinWidth(ui.dp(34));
         row.addView(n);
         FrameLayout circle = new FrameLayout(a);
-        circle.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 24, 0));
+        circle.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 6, 0));
         KxIconView ic = new KxIconView(a, icon, primary ? ui.ON_ACCENT : ui.TEXT);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(22), ui.dp(22));
         il.gravity = Gravity.CENTER;
         circle.addView(ic, il);
-        row.addView(circle, new LinearLayout.LayoutParams(ui.dp(46), ui.dp(46)));
+        row.addView(circle, new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
         LinearLayout texts = ui.vbox();
         texts.setPadding(ui.dp(14), 0, 0, 0);
         TextView t = ui.text(title, 18, ui.TEXT, true);
@@ -894,7 +894,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout summaryContent = ui.vbox();
         android.graphics.drawable.GradientDrawable base = new android.graphics.drawable.GradientDrawable();
         base.setColor(ui.PANEL);
-        base.setCornerRadius(ui.dp(12));
+        base.setCornerRadius(ui.dp(6));
         base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.22f));
 
         android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
@@ -902,13 +902,13 @@ public final class GameScreens implements GameShell.Renderer {
         glow.setGradientCenter(0.90f, 0.0f);
         glow.setGradientRadius(ui.dp(360));
         glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.18f), 0x00000000});
-        glow.setCornerRadius(ui.dp(14));
+        glow.setCornerRadius(ui.dp(6));
 
         FrameLayout summaryCard = new FrameLayout(a);
         summaryCard.setBackground(new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[]{base, glow}));
         summaryCard.setElevation(ui.dp(2));
-        summaryContent.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
+        summaryContent.setPadding(ui.dp(13), ui.dp(13), ui.dp(13), ui.dp(13));
 
         // Club identity and season line are the focal point; stats are limited to match-day essentials.
         LinearLayout clubIntro = ui.hbox();
@@ -1226,7 +1226,7 @@ public final class GameScreens implements GameShell.Renderer {
         double saldo = 0;
         try { saldo = repo.walletBalance(); } catch (Exception ignored) { }
         LinearLayout money = ui.vbox();
-        money.setBackground(ui.rect(ui.BG2, 12, ui.LINE));
+        money.setBackground(ui.rect(ui.BG2, 5, ui.LINE));
         money.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         money.addView(ui.single("Dana klub (budget)", 11, ui.MUTED, false));
         TextView bv = ui.single(KxUi.money(safeBudget()), 17, ui.TEXT, true);
