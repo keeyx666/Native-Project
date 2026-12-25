@@ -29,7 +29,7 @@ jobs:
           python-version: "3.12"
 
       - name: Test bounded ZIP metadata reader
-        run: python -m unittest tools.pes_model.tests.test_pes18_release_zip_metadata_inventory tools.pes_model.tests.test_pes18_release_nested_cpk_inventory -v
+        run: python -m unittest tools.pes_model.tests.test_pes18_release_zip_metadata_inventory tools.pes_model.tests.test_pes18_release_nested_cpk_inventory tools.pes_model.tests.test_pes18_reference_rig_probe -v
 
       - name: Inventory release ZIP/APK central directories by HTTP range
         env:
@@ -114,6 +114,78 @@ jobs:
           for item in unresolved:
               print("UNRESOLVED_CPK_MEMBER", json.dumps(item, ensure_ascii=False, sort_keys=True))
           PY
+
+      - name: Verify and structurally probe the 0.zip face-rig reference candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/reference reports
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/0.zip"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 --connect-timeout 45 "$url" -o work/reference/0.zip
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          path=pathlib.Path("work/reference/0.zip")
+          digest=hashlib.sha256(path.read_bytes()).hexdigest()
+          expected="04d642ba059d6912b5e0423793b9fcc8fb56e2b6f87938f4fab1c52bbd661699"
+          if path.stat().st_size != 2798624 or digest != expected:
+              raise SystemExit(f"0.zip provenance mismatch: size={path.stat().st_size} sha256={digest}")
+          with zipfile.ZipFile(path) as zf:
+              bad=zf.testzip()
+              if bad is not None:
+                  raise SystemExit(f"0.zip CRC failure: {bad}")
+              names=zf.namelist()
+              if len(names)!=69:
+                  raise SystemExit(f"0.zip entry count mismatch: {len(names)}")
+              required=["face.skl","body.skl","boots.skl","hand_l.skl","hand_r.skl","facial.fmdl"]
+              report={
+                  "archive":"0.zip",
+                  "size_bytes":path.stat().st_size,
+                  "sha256":digest,
+                  "zip_crc":"verified",
+                  "entry_count":len(names),
+                  "skl_count":sum(n.lower().endswith(".skl") for n in names),
+                  "fmdl_count":sum(n.lower().endswith(".fmdl") for n in names),
+                  "members":[],
+              }
+              for name in required:
+                  try: data=zf.read(name)
+                  except KeyError: raise SystemExit(f"required reference member missing: {name}")
+                  report["members"].append({
+                      "path":name,
+                      "size_bytes":len(data),
+                      "sha256":hashlib.sha256(data).hexdigest(),
+                      "crc32":f"{__import__('zlib').crc32(data)&0xffffffff:08x}",
+                  })
+              pathlib.Path("reports/0zip-reference-source-verification.json").write_text(
+                  json.dumps(report,indent=2)+"\n",encoding="utf-8")
+              print("0ZIP_SOURCE_VERIFIED",json.dumps(report,sort_keys=True))
+          PY
+          python tools/pes_model/pes18_reference_rig_probe.py \
+            --archive work/reference/0.zip \
+            --output reports/0zip-reference-rig-probe.json
+          python - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("reports/0zip-reference-rig-probe.json").read_text())
+          for row in report.get("skeletons",[]):
+              print("0ZIP_SKELETON_EVIDENCE",json.dumps({
+                  "file":row.get("file"),
+                  "size_bytes":row.get("size_bytes"),
+                  "sha256":row.get("sha256"),
+                  "ascii_strings":row.get("ascii_strings"),
+                  "utf16le_strings":row.get("utf16le_strings"),
+              },ensure_ascii=False,sort_keys=True))
+          face=next((row for row in report.get("skeletons",[]) if row.get("file")=="face.skl"),None)
+          if not face:
+              raise SystemExit("face.skl was not parsed by reference probe")
+          if face.get("sha256")=="869d1c481cd311444734e91764c9713f52fe994db5eb616b416dfe8793e2c11b":
+              print("FACE_SKL_MATCHES_KNOWN_LEGACY_REFERENCE yes")
+          else:
+              print("FACE_SKL_MATCHES_KNOWN_LEGACY_REFERENCE no")
+          print("REFERENCE_PROBE_STATUS",report.get("probe_status"))
+          print("REFERENCE_ARCHIVE_ROLE",report.get("archive_role"))
+          print("REFERENCE_PRODUCTION_COPY",report.get("production_asset_copy_performed"))
+          PY
+          rm -rf work/reference
 
       - name: Upload compact release metadata inventory
         uses: actions/upload-artifact@v4
