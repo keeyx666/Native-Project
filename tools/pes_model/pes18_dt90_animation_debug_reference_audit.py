@@ -318,9 +318,22 @@ def build_audit(
                 bool((row.get("content_evidence") or {}).get("keyword_line_hits"))
                 for row in results
             ),
-            "lua_animation_debug_registry_control_count": sum(
+            "lua_debug_registry_entry_count": sum(
                 len((row.get("content_evidence") or {}).get("animation_debug_registry_controls", []))
                 for row in results
+            ),
+            "manual_bone_rotation_control_count": sum(
+                1
+                for row in results
+                for control in (row.get("content_evidence") or {}).get("animation_debug_registry_controls", [])
+                if str(control.get("member", "")).startswith("animeBone")
+                and all(field in control for field in ("add", "min", "max"))
+            ),
+            "anime_mode_debug_member_reference_count": sum(
+                1
+                for row in results
+                for control in (row.get("content_evidence") or {}).get("animation_debug_registry_controls", [])
+                if control.get("member") in ("AnimeMoveMode", "useAnimeTrans", "defenceAnimeCheck")
             ),
             "frame_angle_movement_test_record_count": sum(
                 int((row.get("content_evidence") or {}).get("frame_angle_movement_test_record_count", 0))
