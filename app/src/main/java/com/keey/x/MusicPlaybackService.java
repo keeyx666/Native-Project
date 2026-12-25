@@ -504,7 +504,7 @@ public final class MusicPlaybackService extends Service {
             if (checkSelfPermission(android.Manifest.permission.WAKE_LOCK) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             if (Build.VERSION.SDK_INT >= 23) {
-                candidate.setOnRoutingChangedListener(router -> {
+                candidate.addOnRoutingChangedListener(router -> {
                     AudioDeviceInfo routedDevice = null;
                     if (Build.VERSION.SDK_INT >= 28) {
                         try { routedDevice = router.getRoutedDevice(); }
