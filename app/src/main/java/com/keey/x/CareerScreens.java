@@ -434,7 +434,7 @@ public final class CareerScreens {
         TextView c = text(label, 12, on ? kx.ON_ACCENT : TEXT, true);
         c.setGravity(Gravity.CENTER);
         c.setPadding(dp(14), dp(8), dp(14), dp(8));
-        c.setBackground(kx.rect(on ? kx.ACCENT : kx.PANEL2, 18, on ? 0 : LINE));
+        c.setBackground(kx.rect(on ? kx.ACCENT : kx.PANEL2, 4, on ? 0 : LINE));
         c.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
         l.rightMargin = dp(6);
