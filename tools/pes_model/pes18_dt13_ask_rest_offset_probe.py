@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Extract source XYZ rest-offset vectors from the two pinned PES18 Face ASK v2 payloads.
+"""Extract inline XYZ positions from the two pinned PES2018 X360 Face ASK v2 files.
 
-Auxiliary per-bone byte ranges are bounds-checked and hashed, but not decoded as
-rotations, bind matrices, or renderer transforms.
+The 30 record-pointer targets are retained as opaque, bounded byte spans and hashed;
+their runtime semantics are not inferred.
 """
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ EXPECTED_NAME_START = 0x570
 
 
 class AskProbeError(ValueError):
-    """Invalid or unsupported pinned Face ASK structure."""
+    """Invalid or unsupported pinned PES2018 X360 ASK v2 structure."""
 
 
 def sha256(data: bytes) -> str:
@@ -241,6 +241,15 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
     if {row["bone_name"] for row in changed} != {"skf_lip_b_l", "skf_lip_b_r", "skf_lip_b_c"}:
         raise AskProbeError("animation/render rest-offset difference set changed from pinned Phase399 evidence")
 
+    pointer_span_rows = [
+        row for row in comparisons
+        if row["bone_name"] != "skf_head"
+    ]
+    pointer_spans_identical = sum(
+        row["anim_pointer_span_size_bytes"] == row["render_pointer_span_size_bytes"]
+        and row["anim_pointer_span_sha256"] == row["render_pointer_span_sha256"]
+        for row in pointer_span_rows
+    )
     return {
         "format": FORMAT,
         "status": "3d_rest_offset_vectors_extracted_and_compared",
@@ -254,6 +263,9 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
             "rest_offset_vectors_per_variant": 31,
             "animation_render_offset_vectors_equal": 28,
             "animation_render_offset_vectors_different": 3,
+            "pointer_delimited_spans_compared": len(pointer_span_rows),
+            "pointer_delimited_spans_byte_identical": pointer_spans_identical,
+            "pointer_delimited_spans_different": len(pointer_span_rows) - pointer_spans_identical,
         },
         "animation_render_offset_differences": changed,
         "bones": comparisons,
@@ -277,7 +289,7 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
             "The three inline big-endian float32 fields are preserved as the X360 ASK local-position/rest-offset XYZ vector; coordinate basis and engine-unit interpretation remain unverified.",
             "The X360 v2 file layout is a 0x30-byte big-endian header followed by 31 28-byte records and a trailing ordered name table; this is not the little-endian 44-byte PES19/21 PC reader layout.",
             "The 30 record pointers define bounded pointer-delimited byte spans; these spans are SHA-256 hashed only and are not asserted to be standalone bones, quaternions, matrices, or bind transforms.",
-            "The root parent sentinel is stored in the ASK header; its per-record auxiliary pointer is zero.",
+            "The root parent sentinel is stored in the ASK header; the root record has a zero pointer field and a separate raw parent field.",
             "No vector is treated as an X360 face-mesh bind matrix.",
             "No real face-mesh skinning, renderer hierarchy, runtime timing, or production asset approval is established.",
         ],
@@ -304,10 +316,10 @@ def write_csv(path: Path, report: dict[str, Any]) -> None:
                 "render_x": format(r[0], ".9g"), "render_y": format(r[1], ".9g"), "render_z": format(r[2], ".9g"),
                 "delta_x": format(d[0], ".9g"), "delta_y": format(d[1], ".9g"), "delta_z": format(d[2], ".9g"),
                 "delta_length_source_units": format(row["delta_length_source_units"], ".9g"),
-                "anim_auxiliary_data_size": row["anim_auxiliary_data_size"],
-                "render_auxiliary_data_size": row["render_auxiliary_data_size"],
-                "anim_auxiliary_data_sha256": row["anim_auxiliary_data_sha256"],
-                "render_auxiliary_data_sha256": row["render_auxiliary_data_sha256"],
+                "anim_pointer_span_size_bytes": row["anim_pointer_span_size_bytes"],
+                "render_pointer_span_size_bytes": row["render_pointer_span_size_bytes"],
+                "anim_pointer_span_sha256": row["anim_pointer_span_sha256"],
+                "render_pointer_span_sha256": row["render_pointer_span_sha256"],
             })
 
 
