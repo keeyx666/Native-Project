@@ -1,3 +1,15 @@
+# KeeyX Native — Checkpoint 25 December 2026: Phase401 ASK XYZ audit integrated
+
+- Repository: `keeyx666/Native-Project`; work branch: `KeeyX-Update`. Do not modify `main`; main baseline remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- PHASE400 Face-Hair correspondence CI: run `51790407930` **SUCCESS**, 20 tests, artifact `17850516101`.
+- PHASE400/401 bounded DT13 source + XYZ audit CI: run `51790886620` **SUCCESS**, 52 tests, all 184 source hash comparisons pass.
+- Verified selected payloads: 181 GANI, 2 ASK, 1 FRIG; decoded bytes 2,464,014; aggregate extraction cap 4 MiB; no CPK source retained in artifacts.
+- Phase401 compares 31 animation/render ASK XYZ offsets: 28 equal, three lower lip vectors differ in X/Y only; `skf_lip_b_l` 0.161983313, `skf_lip_b_r` 0.161983321, `skf_lip_b_c` 0.178907327 source units. All `delta_z=0`.
+- Artifact `17849967957`, ZIP SHA-256 `736f7700c21d78d6af90326e36533cb0fbd0b970115513b73624d0d8145e94e4`.
+- Face mesh bind, auxiliary quaternion semantics, full 3D orientation, coordinate units/basis, renderer parenting, posed skinning, animation timing and production approval remain NOT VERIFIED.
+- Native unit tests run `51790886617` were pending at the time of this checkpoint; verify before treating repository-wide CI as fully green.
+- Implementation source HEAD for these changes: `d589fdf11306eaf2aa586295941e139517d80bb7`; subsequent documentation commits may advance HEAD.
+
 # KeeyX Native — Checkpoint 25 December 2026: Phase400 Face-Hair integration hardening
 
 - Repository: `keeyx666/Native-Project`; working branch `KeeyX-Update`. **Do not touch `main`.**
