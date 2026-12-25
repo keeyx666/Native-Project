@@ -24,6 +24,7 @@ export function isChatAccountId(value) {
 }
 
 export function clampInt(value, fallback, min, max) {
+  if (value === null || value === undefined || value === "") return fallback;
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed)) return fallback;
   return Math.max(min, Math.min(max, parsed));
