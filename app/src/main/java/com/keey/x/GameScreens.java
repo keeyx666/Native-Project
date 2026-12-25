@@ -6634,7 +6634,7 @@ public final class GameScreens implements GameShell.Renderer {
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
 
         LinearLayout st = idxCard("DOCK KEEYX · VOLUME / VINYL / MUSIK");
-        st.addView(ui.text("Ketuk gelembung vinyl untuk membuka tiga tombol sekaligus. Kontrol volume mengubah STREAM_MUSIC Android yang sama dengan tombol fisik; vinyl memutar atau menjeda musik; ikon musik membuka pemutar KeeyX lengkap. Ketuk area kosong di luar dock untuk menutup tampilan kontrol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text("Dock ringkas menampilkan ikon Volume, Vinyl, dan Musik seperti referensi. Ikon Volume membuka slider +/− dan mute; Vinyl memutar atau menjeda; Musik membuka pemutar lengkap. Ketuk area kosong di luar dock untuk merapikan panel.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
         st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
                 15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
         android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);
@@ -6697,13 +6697,23 @@ public final class GameScreens implements GameShell.Renderer {
                 }), ui.margins(0, 8, 0, 0));
             }
             body.addView(volSwitch(vp, "tap_to_expand",
-                    "Ketuk gelembung untuk tampilkan semua kontrol", true),
+                    "Gunakan mode satu vinyl (ketuk untuk tampilkan kontrol)", false),
                     ui.margins(0, 0, 0, 8));
-            body.addView(ui.text(vp.getBoolean("tap_to_expand", true)
-                            ? "Aktif: dock tampil sebagai satu gelembung vinyl. Ketuk untuk membuka Volume, Vinyl, dan Musik; ketuk area luar untuk menutup."
-                            : "Nonaktif: semua tombol Volume, Vinyl, dan Musik selalu terlihat.",
+            body.addView(ui.text(vp.getBoolean("tap_to_expand", false)
+                            ? "Aktif: dock ringkas menjadi satu vinyl. Ketuk vinyl untuk menampilkan Volume dan Musik."
+                            : "Nonaktif: tiga ikon Volume, Vinyl, dan Musik selalu terlihat seperti desain referensi.",
                     11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
-            body.addView(volSlider(vp, "size", "Ukuran dock", 32, 80, 48, " dp"));
+            int savedDockSize = Math.max(32, Math.min(80, vp.getInt("size", 48)));
+            String dockSizeLabel = savedDockSize < 45 ? "S" : savedDockSize < 59 ? "M" : "L";
+            final String[] dockSizes = {"S", "M", "L"};
+            body.addView(ui.text("Ukuran dock", 12, ui.MUTED, false), ui.margins(0, 0, 0, 4));
+            body.addView(chipRow(dockSizes, dockSizeLabel, selected -> {
+                int value = "S".equals(selected) ? 40 : "M".equals(selected) ? 52 : 68;
+                vp.edit().putInt("size", value).apply();
+                if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+                setButton.postDelayed(() -> setButton.performClick(), 160);
+            }), ui.margins(0, 0, 0, 6));
+            body.addView(volSlider(vp, "size", "Ukuran dock (presisi)", 32, 80, 48, " dp"));
             body.addView(volSlider(vp, "opacity", "Transparansi dock", 20, 100, 80, "%"));
             body.addView(volSlider(vp, "show", "Persentase dock yang terlihat saat menempel di tepi", 30, 100, 100, "%"));
             body.addView(ui.text("30% = sebagian kecil dock tetap terlihat; 100% = seluruh dock terlihat. Pengaturan ini berlaku saat dock menempel di sisi kiri/kanan layar.",
