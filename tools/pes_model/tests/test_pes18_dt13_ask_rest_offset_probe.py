@@ -59,7 +59,7 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(result["bone_count"], 31)
         self.assertEqual(result["record_table"]["end"], 0x394)
         self.assertEqual(len(result["bones"]), 31)
-        self.assertEqual(result["record_order"], "ASK bone indices 1..30 followed by root index 0")
+        self.assertEqual(result["record_order"], "child bone indices 1..30 followed by the root record for bone index 0")
         self.assertEqual(result["format_variant"], "PES2018_X360_big_endian_v2")
         self.assertEqual(result["header_byte_order"], "big_endian")
         self.assertEqual(result["record_table"], {
