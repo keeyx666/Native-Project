@@ -922,6 +922,8 @@ public final class KxMusicOverlay {
         }
         card.addView(panelWallpaper, new FrameLayout.LayoutParams(-1, -1));
         if (overlayGlass) panelWallpaper.setVisibility(View.GONE);
+        final int panelSolid = ui.PANEL | 0xFF000000;
+        final int panelDeep = ui.BG | 0xFF000000;
         panelWallpaperShade = new View(a);
         android.graphics.drawable.GradientDrawable wallpaperShade =
                 new android.graphics.drawable.GradientDrawable(
@@ -988,9 +990,7 @@ public final class KxMusicOverlay {
             top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
             top.addView(seekRow(), lp(-1, dp(22), 0, 0, 0, 1));
             top.addView(controls(), lp(-1, dp(30), 0, 0, 0, 1));
-            top.addView(volumeRow(), lp(-1, dp(26), 0, 0, 0, 2));
-            top.addView(outputStatusRow(true), lp(-1, -2, 0, 0, 0, 2));
-            top.addView(playerModelPicker(true), lp(-1, -2, 0, 0, 0, 3));
+            top.addView(volumeRow(), lp(-1, dp(24), 0, 0, 0, 1));
         }
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
@@ -1033,7 +1033,7 @@ public final class KxMusicOverlay {
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
             pl.setPadding(dp(10), dp(10), dp(10), dp(12));
-            main.addView(pl, lp(-1, dp(280), 0, 0, 0, 0));
+            main.addView(pl, lp(-1, compactPanel ? -2 : dp(280), 0, 0, 0, 0));
             ScrollView sv = new ScrollView(a);
             sv.setVerticalScrollBarEnabled(false);
             sv.setFillViewport(fullScreenPlayer);
@@ -1049,21 +1049,18 @@ public final class KxMusicOverlay {
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
             main.addView(pl);
-            if (compactPanel) {
-                LinearLayout credit = row();
-                credit.setGravity(Gravity.CENTER);
-                credit.addView(ui.single("Designed by ", 9, ui.MUTED, false));
-                credit.addView(ui.single("Keey", 9, ui.TEXT, true));
-                KxBoltX bolt = new KxBoltX(a, 9, ui.ACCENT, true);
-                credit.addView(bolt, bolt.tight(credit));
-                main.addView(credit, lp(-1, -2, 0, 5, 0, 0));
-            }
             ScrollView sv = new ScrollView(a);
             sv.setVerticalScrollBarEnabled(false);
             sv.setFillViewport(fullScreenPlayer);
             sv.addView(main);
             card.addView(sv, new FrameLayout.LayoutParams(-1, -1));
             panelBody = sv;
+        }
+        if (compactPanel && !musicColumns) {
+            // Keep the device identity and model choices available below the playlist,
+            // so the video-sized panel still opens directly on playback + song list.
+            main.addView(outputStatusRow(true), lp(-1, -2, 0, 5, 0, 2));
+            main.addView(playerModelPicker(true), lp(-1, -2, 0, 2, 0, 2));
         }
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
         FrameLayout.LayoutParams cl;
