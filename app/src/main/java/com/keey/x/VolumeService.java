@@ -277,6 +277,9 @@ public class VolumeService extends Service {
         controlRow = new LinearLayout(this);
         controlRow.setOrientation(LinearLayout.HORIZONTAL);
         controlRow.setGravity(Gravity.CENTER_VERTICAL);
+        controlRow.addView(down);
+        controlRow.addView(volumeLevel);
+        controlRow.addView(up);
         root.addView(ball);
         root.addView(controlRow);
         root.addView(musicButton);
