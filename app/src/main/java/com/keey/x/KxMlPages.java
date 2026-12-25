@@ -74,8 +74,10 @@ final class KxMlPages {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(ui.dp(8), ui.dp(header ? 4 : 6), ui.dp(8), ui.dp(header ? 4 : 6));
-        boolean portrait = a.getResources().getConfiguration().orientation
-                != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        // Treat narrow landscape phones like compact layouts too; tables keep a stable
+        // minimum width and scroll horizontally instead of squeezing/overlapping columns.
+        float density = a.getResources().getDisplayMetrics().density;
+        boolean portrait = a.getResources().getDisplayMetrics().widthPixels / Math.max(0.1f, density) < 620f;
         if (portrait) r.setMinimumWidth(ui.dp(560));
         for (int i = 0; i < cols.length; i++) {
             View v = cells[i];
@@ -90,8 +92,9 @@ final class KxMlPages {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.9f), 4, KxMasterLeague.LINE));
-        boolean portrait = a.getResources().getConfiguration().orientation
-                != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        // Column visibility follows the actual usable width, not only orientation.
+        float density = a.getResources().getDisplayMetrics().density;
+        boolean portrait = a.getResources().getDisplayMetrics().widthPixels / Math.max(0.1f, density) < 620f;
         List<Integer> visible = new ArrayList<>();
         for (int i = 0; i < cols.length; i++) if (!portrait || !cols[i].landOnly) visible.add(i);
         Col[] shownCols = new Col[visible.size()];
@@ -112,8 +115,7 @@ final class KxMlPages {
             }
             box.addView(r);
         }
-        if (a.getResources().getConfiguration().orientation
-                != android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+        if (portrait) {
             HorizontalScrollView horizontal = new HorizontalScrollView(a);
             horizontal.setHorizontalScrollBarEnabled(false);
             horizontal.setFillViewport(false);
