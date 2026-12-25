@@ -9,6 +9,7 @@ block SHA-1 values). Child payload files are not extracted.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path, PurePosixPath
