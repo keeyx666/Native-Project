@@ -771,22 +771,24 @@ public final class MusicPlaybackService extends Service {
         if(destroyed)return;
         if(change==AudioManager.AUDIOFOCUS_GAIN){
             focusRequestPending=false;
-            // An external app may release focus after playing a video. Never restart
-            // music from a delayed gain: the user must explicitly press Play again.
+            // A temporary interruption (for example, a Facebook/TikTok video) has
+            // ended. Resume only when playback was active before that interruption.
             if(!playbackRequested){abandonFocus();notifyState();return;}
             hasAudioFocus=true;
             audioDucked=false;
+            boolean resumeAfterInterruption=resumeOnFocusGain;
             resumeOnFocusGain=false;
-            if(player!=null&&prepared)startIfReady();
-            else notifyState();
+            if(resumeAfterInterruption&&player!=null&&prepared)startIfReady();
+            else if(player==null||!prepared)notifyState();
             return;
         }
-        if(MusicAudioFocusPolicy.shouldPauseWithoutResume(change)){
-            // Covers permanent loss, transient loss, and duckable loss (e.g. a
-            // foreground Facebook/TikTok video). Keep the current track/position,
-            // clear the play intent, and do not auto-resume when focus returns.
-            playbackRequested=false;
-            resumeOnFocusGain=false;
+        if(MusicAudioFocusPolicy.shouldPauseForInterruption(change)){
+            boolean temporary=MusicAudioFocusPolicy.shouldResumeAfterTransientLoss(change);
+            // Pause and preserve the play intent for temporary external media.
+            // Android sends AUDIOFOCUS_GAIN when that video/audio session finishes.
+            // Permanent focus loss still requires an explicit user Play action.
+            playbackRequested=temporary&&playbackRequested;
+            resumeOnFocusGain=playbackRequested&&temporary;
             audioDucked=false;
             completionPending=false;
             stateHandler.removeCallbacks(completionNext);
@@ -794,7 +796,7 @@ public final class MusicPlaybackService extends Service {
             if(player!=null&&prepared){
                 try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}
             }
-            abandonFocus();
+            if(!temporary)abandonFocus();
             persistPlaybackState();
             notifyState();
         }

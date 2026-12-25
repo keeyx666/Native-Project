@@ -2,13 +2,18 @@ package com.keey.x;
 
 import android.media.AudioManager;
 
-/** Audio interruptions from another foreground media app require an explicit Play to resume. */
+/** Distinguishes temporary interruptions (video/other media) from a permanent focus takeover. */
 public final class MusicAudioFocusPolicy {
     private MusicAudioFocusPolicy() { }
 
-    public static boolean shouldPauseWithoutResume(int change) {
+    public static boolean shouldPauseForInterruption(int change) {
         return change == AudioManager.AUDIOFOCUS_LOSS
                 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
+    }
+
+    public static boolean shouldResumeAfterTransientLoss(int change) {
+        return change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
     }
 }
