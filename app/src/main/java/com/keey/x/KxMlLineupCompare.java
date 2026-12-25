@@ -204,7 +204,7 @@ final class KxMlLineupCompare {
                 KxMasterLeague.RED, true));
         head.addView(name);
         box.addView(head);
-        box.addView(KxMasterLeague.emptyPanel(
+        box.addView(ml.emptyPanel(
                 "Klub ini tidak memiliki daftar pemain di save sumber. KeeyX sengaja tidak menampilkan pemain contoh."),
                 margins(0, 10, 0, 0));
         return box;
