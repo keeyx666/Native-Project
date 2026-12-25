@@ -130,7 +130,7 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
         frame = 0
         keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
         terminal_form = "payload_boundary"
-        while reader.remaining >= 8:
+        while frame < frames * CANDIDATE_TICKS_PER_FRAME and reader.remaining >= 8:
             step = reader.read(8)
             if step == 0:
                 terminal_form = "zero_delta_terminal"
@@ -168,7 +168,7 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
     pos = value_bytes
     frame = 0
     terminal_form = "static_single_key" if pos >= len(data) else "payload_boundary"
-    while pos < len(data):
+    while frame < frames * CANDIDATE_TICKS_PER_FRAME and pos < len(data):
         step = data[pos]
         pos += 1
         if step == 0:
@@ -321,6 +321,7 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
             "ticks_per_frame": ticks_per_frame,
             "fps_candidate": fps,
             "duration_seconds_candidate": frame_count / fps,
+            "key_timebase_ticks_per_frame_candidate": CANDIDATE_TICKS_PER_FRAME,
         },
         "groups": group_rows,
         "summary": {
