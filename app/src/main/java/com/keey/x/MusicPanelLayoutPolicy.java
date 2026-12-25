@@ -5,7 +5,7 @@ public final class MusicPanelLayoutPolicy {
     /** A phone in landscape should already use the multi-column game navigation layout. */
     public static final float MIN_LANDSCAPE_COLUMN_WIDTH_DP = 360f;
     /** The Music Player needs more width before its playlist can sit beside the turntable. */
-    public static final float MIN_MUSIC_SIDE_COLUMN_WIDTH_DP = 600f;
+    public static final float MIN_MUSIC_SIDE_COLUMN_WIDTH_DP = 440f;
 
     private MusicPanelLayoutPolicy() { }
 

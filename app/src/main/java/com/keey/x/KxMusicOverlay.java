@@ -933,14 +933,16 @@ public final class KxMusicOverlay {
         if (land) {
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            int artworkSize = dp(!musicColumns ? 120 : compactLandscape ? 146 : 196);
+            int artworkSize = dp(!musicColumns ? 120
+                    : safeWidthDp < 540f ? 112 : compactLandscape ? 146 : 196);
             hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
 
             View separator = new View(a);
             separator.setBackgroundColor(ui.LINE);
-            hero.addView(separator, lp(Math.max(1, dp(1)), dp(!musicColumns ? 108 : compactLandscape ? 130 : 172),
-                    !musicColumns ? 6 : compactLandscape ? 7 : 10, 0,
-                    !musicColumns ? 6 : compactLandscape ? 7 : 10, 0));
+            hero.addView(separator, lp(Math.max(1, dp(1)),
+                    dp(!musicColumns ? 108 : safeWidthDp < 540f ? 104 : compactLandscape ? 130 : 172),
+                    !musicColumns ? 6 : safeWidthDp < 540f ? 6 : compactLandscape ? 7 : 10, 0,
+                    !musicColumns ? 6 : safeWidthDp < 540f ? 6 : compactLandscape ? 7 : 10, 0));
 
             LinearLayout playerControls = col();
             playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
@@ -996,7 +998,8 @@ public final class KxMusicOverlay {
             ScrollView ls = new ScrollView(a);
             ls.setVerticalScrollBarEnabled(false);
             ls.addView(main);
-            row.addView(ls, new LinearLayout.LayoutParams(0, -1, compactLandscape ? 1.35f : 1.55f));
+            float playerColumnWeight = safeWidthDp < 540f ? 1.25f : compactLandscape ? 1.35f : 1.55f;
+            row.addView(ls, new LinearLayout.LayoutParams(0, -1, playerColumnWeight));
             View div = new View(a);
             div.setBackgroundColor(ui.LINE);
             row.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), -1));

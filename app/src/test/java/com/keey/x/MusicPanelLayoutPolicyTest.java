@@ -18,9 +18,13 @@ public class MusicPanelLayoutPolicyTest {
         assertTrue(MusicPanelLayoutPolicy.useLandscapeColumns(950, 700, 2.5f));
     }
 
-    @Test public void phoneLandscapeKeepsMusicPlaylistBelowThePlayer() {
-        // The same 466dp phone viewport is wide enough for game grids, not two music panes.
-        assertFalse(MusicPanelLayoutPolicy.useMusicSideColumns(1058, 476, 2.268f));
+    @Test public void phoneLandscapeUsesMusicSideColumnsWhenBothPanesFit() {
+        // The 466dp landscape viewport from the target phone can fit the player and playlist.
+        assertTrue(MusicPanelLayoutPolicy.useMusicSideColumns(1058, 476, 2.268f));
+    }
+
+    @Test public void narrowerLandscapeKeepsMusicPlaylistBelowThePlayer() {
+        assertFalse(MusicPanelLayoutPolicy.useMusicSideColumns(900, 600, 2.4f));
     }
 
     @Test public void wideLandscapeUsesIndependentMusicColumns() {
