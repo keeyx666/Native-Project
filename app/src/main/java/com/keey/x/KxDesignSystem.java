@@ -154,6 +154,19 @@ public final class KxDesignSystem {
         return tile;
     }
 
+    public TextView textButton(String label, boolean primary) {
+        TextView button = text(label, 12.5f, primary ? ui.ON_ACCENT : ui.TEXT, true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7));
+        button.setMinHeight(ui.dp(36));
+        button.setBackground(ui.ripple(surface(primary ? ui.ACCENT : ui.PANEL2,
+                CONTROL_RADIUS, primary ? KxUi.alpha(ui.ACCENT, 0.20f) : ui.LINE),
+                CONTROL_RADIUS));
+        button.setFocusable(true);
+        button.setClickable(true);
+        return button;
+    }
+
     public Button button(String label, boolean primary) {
         Button button = new Button(ui.a);
         button.setText(Lang.t(label));
