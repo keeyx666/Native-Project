@@ -180,7 +180,11 @@
     "signed_axis_basis_resolves_ask_block": false,
     "x360_28_byte_ask_record_boundary_confirmed": true,
     "pes19_21_44_byte_ask_layout_rejected_for_x360": true,
-    "vector_byte7_shift_hypothesis_rejected": true
+    "vector_byte7_shift_hypothesis_rejected": true,
+    "frig_unit31_size_corrected": true,
+    "face_constraint_block_separated": true,
+    "word16be_quaternion_candidate_decoded": true,
+    "ask_position_coordinate_basis_proven": false
   },
   "ask_record_layout_crosscheck": {
     "format_version": 2,
@@ -222,5 +226,88 @@
       "absolute_values_gt_100": 517
     },
     "decision": "one-byte shift rejected; no timestamp/padding/sentinel/translation semantics inferred"
+  },
+  "frig_layout_recheck_20261226": {
+    "unit_record_count": 32,
+    "unit_record_size_bytes": 32,
+    "unit_records_start": 176,
+    "unit_records_end_exclusive": 1200,
+    "unit31": {
+      "offset": 1168,
+      "end_exclusive": 1200,
+      "size_bytes": 32
+    },
+    "face_constraint_block": {
+      "offset": 1200,
+      "size_bytes": 748,
+      "end_exclusive": 1948,
+      "sha256": "62e1562c1c761251a139bfb9df55915e47a3d970aa755d5b6274bae577b42be9",
+      "record_count": 5,
+      "record_width_bytes": 28,
+      "subblock_offsets_relative": [
+        172,
+        316,
+        460,
+        604
+      ],
+      "subblock_names": [
+        "Eye",
+        "Eyelid",
+        "Mouth",
+        "MirrorL",
+        "MirrorR"
+      ],
+      "trailing_u32_hex": "1e7cbe3d",
+      "semantic_status": "bounded; numeric subblock semantics unresolved"
+    },
+    "bone_table": {
+      "offset": 1948,
+      "count": 31,
+      "entry_stride_bytes": 8,
+      "end_exclusive": 2200
+    }
+  },
+  "quaternion_word16be_candidate_20261226": {
+    "status": "all_quaternion_channels_decoded_exact_frame_span",
+    "bit_order": "LSB-first within big-endian 16-bit words",
+    "clip_count": 181,
+    "decoded_clip_count": 181,
+    "decode_errors": 0,
+    "dynamic_quaternion_channels": 4871,
+    "static_quaternion_channels": 921,
+    "total_quaternion_keys": 134437,
+    "dynamic_tracks_ending_exactly_at_frame_count": 4871,
+    "base_normal_degrees": {
+      "jaw": 1.494505,
+      "upper_eyelids": 25.010989,
+      "lower_eyelids": 5.010989,
+      "NMdriverB": 120
+    },
+    "clip_samples": {
+      "jaw_open_max_degrees": 7.472527,
+      "jaw_open_frame_count": 48,
+      "blink_upper_right_max_degrees": 25.010989,
+      "blink_frame_count": 8
+    },
+    "translations_applied": false,
+    "real_gani_cpu_skinning_validated": false,
+    "playback_approved": false
+  },
+  "ask_record_position_candidate_20261226": {
+    "observed_float_fields": "leading float at record+0; two intervening floats at record+4/+8 (zero in pinned records); trailing floats at record+20/+24",
+    "candidate_source_vector": "[leading_float, trailing_float_0, trailing_float_1]",
+    "candidate_model_local_axis_mapping": "[trailing_float_0, trailing_float_1, -leading_float]",
+    "crosscheck": {
+      "mapped_bones": 29,
+      "median_residual_m": 0.008059,
+      "rms_residual_m": 0.058643,
+      "max_residual_m": 0.181212,
+      "outlier_bones": [
+        "skf_lip_b_l",
+        "skf_lip_b_r",
+        "skf_lip_b_c"
+      ]
+    },
+    "accepted_runtime_semantics": false
   }
 }
