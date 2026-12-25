@@ -12,6 +12,10 @@ permissions:
   actions: read
   contents: read
 
+concurrency:
+  group: pes18-cpk-toc-database-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   recover-cpk-toc:
     runs-on: ubuntu-latest
@@ -232,12 +236,14 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           import json
+          import pathlib
           from collections import Counter
           from pathlib import PurePosixPath
 
           source = pathlib.Path("reports/content-cpk-audit/content-cpk-batch-audit.json")
           data = json.loads(source.read_text(encoding="utf-8"))
           rows = data.get("cpks", [])
+          source_metadata = json.loads(pathlib.Path("work/metadata.json").read_text(encoding="utf-8"))
           if len(rows) != 36:
               raise SystemExit(f"expected 36 CPK rows, got {len(rows)}")
 
@@ -338,7 +344,8 @@ jobs:
           result = {
               "format": "keeyx-pes18-content-rar-source-path-index-v1",
               "source_archive": "leeyx-body-v11/content.rar (7 verified split volumes)",
-              "source_archive_sha256": data.get("source_archive_sha256"),
+              "source_archive_sha256": source_metadata.get("originalHash"),
+              "source_archive_size": source_metadata.get("originalSize"),
               "archive_integrity": {
                   "listed_package_count": data.get("listed_package_count"),
                   "outer_crc_verified_count": data.get("extracted_and_crc_verified_count"),
@@ -367,7 +374,7 @@ jobs:
               ),
           }
           out = pathlib.Path("reports/pes18-content-rar-source-path-index.json")
-          out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+          out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           print(json.dumps({
               "source_toc_status": result["cpk_toc_search"]["status"],
               "parsed": parsed,
