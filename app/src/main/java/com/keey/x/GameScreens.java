@@ -218,7 +218,6 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Tentang": return aboutScreen();
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
-                case "settings/Tampilan": return displaySettings();
                 case "settings/Aset": return KxBodyAssetsScreen.build(a, ui);
                 case "settings/Tema": return themeSettings();
                 case "settings/Musik": return musicScreen();
