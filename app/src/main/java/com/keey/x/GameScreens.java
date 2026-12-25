@@ -4503,7 +4503,14 @@ public final class GameScreens implements GameShell.Renderer {
                 11.5f, ui.MUTED, false));
         page.addView(ownership);
         if (audiusTracks.isEmpty() && !audiusBusy && audiusStatus.isEmpty()) {
-            audiusLoad(AudiusApi.trendingUrl(), "Trending");
+            // Defer the first request until the page is attached; audiusLoad() refreshes
+            // the shell when it changes loading state and must not re-enter render().
+            page.post(() -> {
+                if ("KeeyX Online".equals(shell.tab())
+                        && audiusTracks.isEmpty() && !audiusBusy && audiusStatus.isEmpty()) {
+                    audiusLoad(AudiusApi.trendingUrl(), "Trending");
+                }
+            });
         }
         return wrap(page);
     }
