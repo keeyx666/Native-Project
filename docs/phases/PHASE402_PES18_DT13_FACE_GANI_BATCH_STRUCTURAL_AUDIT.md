@@ -49,3 +49,8 @@ The first source-workflow execution confirmed that all 184 selected payload hash
 The re-audit also compares clip counts, frame bounds/rate, stream/key totals, type histograms, terminal classifications, overshoot metrics, quaternion candidate norm error, and available FRIG/ASK mapping counts against the PHASE399 JSON snapshot. Newly observed half-float marker occurrences (including `0xFD36` and `0xFF0F`) are emitted as explained historical-snapshot deltas with per-pattern counts; the earlier PHASE399 non-finite count is never silently rewritten.
 
 Production gates remain closed: no bone-name inference, full 3D bind matrix proof, renderer-parent equivalence, real player 100117 vertex/weight deformation, runtime timing proof, or production approval is asserted by this parser.
+
+
+## Tick-domain decoding correction
+
+The PHASE402 batch run verified all 181 source hashes and all 59 channel/type and 32 group/channel-set cross-checks, but initially decoded only 24,723 keys. The difference was traced to an incorrect parser loop bound: GANI delta values are ticks, while the header's declared frame count is a different unit. The decoder now follows the bounded channel stream until an explicit zero-delta terminal or the bounded payload boundary; it does not stop by comparing accumulated ticks to frame count. This preserves terminal samples, including those beyond the candidate clip end. The candidate 96 ticks/frame is used only for summary reconciliation, not as an unproven parser stop rule.

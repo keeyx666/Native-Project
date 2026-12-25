@@ -65,6 +65,17 @@ class X360GaniProbeTests(unittest.TestCase):
         self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
                          {"0x7E00": 1})
 
+    def test_decodes_tick_deltas_beyond_declared_frame_count(self):
+        payload = bytes.fromhex("003c003c003c05004000400040")
+        data = bytearray(synthetic_gani(3, 16, payload))
+        struct.pack_into(">I", data, 0x9C, 1)
+        result = parse_gani(bytes(data), "tick-domain-test.gani")
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 2)
+        self.assertEqual([key["frame"] for key in channel["keys"]], [0, 5])
+        self.assertEqual(channel["keys"][1]["value"], [2.0, 2.0, 2.0])
+        self.assertEqual(channel["terminal_form"], "payload_boundary")
+
     def test_rejects_float32_nan_even_when_low_half_looks_like_fd36(self):
         payload = struct.pack("<f", float("nan"))
         with self.assertRaisesRegex(GaniProbeError, "non-finite float32 scalar"):
