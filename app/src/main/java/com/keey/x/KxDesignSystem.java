@@ -1,5 +1,6 @@
 package com.keey.x;
 
+import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -60,13 +61,23 @@ public final class KxDesignSystem {
 
     /** Flat, theme-aware surface: one fill, one restrained border, no decorative glow. */
     public GradientDrawable surface(int fill, float radiusDp, int stroke) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
+        GradientDrawable shape;
+        if (Color.alpha(fill) == 0) {
+            shape = new GradientDrawable();
+            shape.setColor(fill);
+        } else {
+            // Deep stadium-blue surfaces with a small illuminated edge, not flat maroon cards.
+            int upper = KxUi.mix(fill, ui.ACCENT, 0.075f);
+            int lower = KxUi.mix(fill, ui.BG, 0.18f);
+            shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{upper, fill, lower});
+        }
         // Preserve authored radii: chips are pills (99dp) while charts/progress rails
         // can be nearly square. The design system normalizes colors, not component geometry.
         shape.setCornerRadius(ui.dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
-            shape.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(stroke, ui.ACCENT, 0.12f));
+            int edge = KxUi.mix(stroke, ui.ACCENT, 0.26f);
+            shape.setStroke(Math.max(1, ui.dp(1)), edge);
         }
         shape.setDither(true);
         return shape;
@@ -90,6 +101,7 @@ public final class KxDesignSystem {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
         card.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
+        if (!ui.lite) card.setElevation(ui.dp(2));
         card.setClipChildren(false);
         card.setClipToPadding(false);
         return card;
@@ -272,7 +284,8 @@ public final class KxDesignSystem {
             int base = KxUi.mix(0xFF000000, ui.BG, darkness / 100f);
             return new ColorDrawable(KxUi.alpha(base, 1f - transparency / 100f));
         }
-        return new ColorDrawable(ui.BG);
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(ui.BG, ui.ACCENT2, 0.08f), ui.BG, 0xFF020610});
     }
 
     /** Width is dp after system insets and navigation rails have been removed. */
