@@ -119,6 +119,51 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(evidence["nested_cpk_partial_count"], 1)
         self.assertEqual(evidence["nested_cpk_parsed_count"], 1)
 
+    def test_evidence_summary_accepts_a_valid_embedded_cpk_after_prefix(self):
+        evidence = summarize_evidence([
+            {
+                "status": "parsed",
+                "selected_payloads": [{"status": "extracted"}],
+                "nested_cpk_probe": {
+                    "children": [
+                        {
+                            "status": "embedded_cpk_parsed",
+                            "marker_count": 3,
+                            "embedded_cpk_parsed_count": 1,
+                            "embedded_cpk_partial_count": 0,
+                            "marker_scan_truncated": False,
+                        }
+                    ]
+                },
+            }
+        ])
+        self.assertEqual(evidence["status"], "complete")
+        self.assertEqual(evidence["nested_cpk_parsed_count"], 1)
+        self.assertEqual(evidence["nested_cpk_opaque_no_marker_count"], 0)
+        self.assertEqual(evidence["unresolved_nested_cpk_count"], 0)
+
+    def test_evidence_summary_keeps_embedded_marker_without_usable_toc_partial(self):
+        evidence = summarize_evidence([
+            {
+                "status": "parsed",
+                "selected_payloads": [{"status": "extracted"}],
+                "nested_cpk_probe": {
+                    "children": [
+                        {
+                            "status": "partial",
+                            "marker_count": 1,
+                            "embedded_cpk_parsed_count": 0,
+                            "embedded_cpk_partial_count": 1,
+                            "marker_scan_truncated": False,
+                        }
+                    ]
+                },
+            }
+        ])
+        self.assertEqual(evidence["status"], "partial")
+        self.assertEqual(evidence["nested_cpk_partial_count"], 1)
+        self.assertEqual(evidence["unresolved_nested_cpk_count"], 2)
+
     def test_evidence_summary_is_complete_only_when_every_selected_payload_and_child_is_resolved(self):
         evidence = summarize_evidence([
             {
