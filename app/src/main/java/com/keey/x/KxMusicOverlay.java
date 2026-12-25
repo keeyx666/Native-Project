@@ -859,16 +859,13 @@ public final class KxMusicOverlay {
         panelWindowWidthPx = w;
         panelWindowHeightPx = hgt;
         boolean land = w > hgt;
-        // This is always a floating card; two-column desktop layout is intentionally
-        // not selected from the full-screen viewport, only from the card's own bounds.
-        boolean musicColumns = false;
+        // This is always a compact floating card, never a full-screen destination.
         boolean fullScreenPlayer = false;
         compactPanel = true;
         int[] in = insets();
         int safeWidth = Math.max(1, w - in[0] - in[2]);
         int safeHeight = Math.max(1, hgt - in[1] - in[3]);
         float safeWidthDp = safeWidth / Math.max(0.1f, den);
-        boolean compactLandscape = land;
 
         scrim = new FrameLayout(a);
         // Dim, but do not replace, the underlying game/app. This is an overlay, not a destination page.
@@ -954,51 +951,21 @@ public final class KxMusicOverlay {
         // Urutan panel mengikuti index.html: judul, seekbar, kontrol, volume, playlist.
         // Online, timer, lirik, EQ, dan model tetap tersedia melalui tombol dan Pengaturan.
         LinearLayout top = col();
-        // The artwork and transport controls sit side-by-side only when the viewport
-        // can give each a real minimum width. Compact screens keep the readable stack.
-        if (musicColumns) {
-            LinearLayout hero = row();
-            hero.setGravity(Gravity.CENTER_VERTICAL);
-            int artworkSize = dp(146);
-            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
-
-            View separator = new View(a);
-            separator.setBackgroundColor(ui.LINE);
-            hero.addView(separator, lp(Math.max(1, dp(1)),
-                    dp(!musicColumns ? 108 : safeWidthDp < 540f ? 104 : compactLandscape ? 130 : 172),
-                    !musicColumns ? 6 : safeWidthDp < 540f ? 6 : compactLandscape ? 7 : 10, 0,
-                    !musicColumns ? 6 : safeWidthDp < 540f ? 6 : compactLandscape ? 7 : 10, 0));
-
-            LinearLayout playerControls = col();
-            playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
-            playerControls.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 5));
-            playerControls.addView(seekRow(), lp(-1, -2, 0, 0, 0, 2));
-            playerControls.addView(controls(), lp(-1, dp(44), 0, 0, 0, 0));
-            playerControls.addView(volumeRow(), lp(-1, -2, 0, 3, 0, 0));
-            hero.addView(playerControls, new LinearLayout.LayoutParams(0, -2, 1f));
-            top.addView(hero, lp(-1, -2, 0, 2, 0, 6));
-            top.addView(outputStatusRow(), lp(-1, -2, 0, 6, 0, 2));
-            top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
-        } else {
-            // Compact vertical floating player: model artwork + track, seek, transport,
-            // volume/EQ and output information, matching the video panel proportions.
-            LinearLayout hero = row();
-            hero.setGravity(Gravity.CENTER_VERTICAL);
-            int artworkSize = dp(Math.max(46f, Math.min(68f, safeWidthDp * 0.15f)));
-            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
-            hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
-            top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
-            top.addView(seekRow(), lp(-1, dp(22), 0, 0, 0, 1));
-            top.addView(controls(), lp(-1, dp(30), 0, 0, 0, 1));
-            top.addView(volumeRow(), lp(-1, dp(24), 0, 0, 0, 1));
-        }
+        // Video-sized floating player: small turntable/artwork with the track and controls,
+        // keeping the selected model, EQ and playlist reachable inside the same card.
+        LinearLayout hero = row();
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        int artworkSize = dp(Math.max(46f, Math.min(68f, safeWidthDp * 0.15f)));
+        hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
+        hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
+        top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
+        top.addView(seekRow(), lp(-1, dp(22), 0, 0, 0, 1));
+        top.addView(controls(), lp(-1, dp(30), 0, 0, 0, 1));
+        top.addView(volumeRow(), lp(-1, dp(24), 0, 0, 0, 1));
         main.addView(top);
-        // The playback controls are the collapsible section in both orientations.
-        // In landscape the playlist/search column remains visible while the keyboard is open.
         topPart = top;
 
-        LinearLayout pl = playlist(musicColumns, compactPanel);
-        if (!compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
+        LinearLayout pl = playlist(false, true);
         // Fit the card to the actual safe viewport. A hard minimum size can exceed a
         // split-screen / compact window and push the player outside the screen.
         int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(
@@ -1008,60 +975,26 @@ public final class KxMusicOverlay {
                 safeWidth, dp(16),
                 MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
         int centeredSideGap = dp(8);
-        if (musicColumns) {
-            LinearLayout row = new LinearLayout(a);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            ScrollView ls = new ScrollView(a);
-            ls.setVerticalScrollBarEnabled(false);
-            ls.addView(main);
-            float playerColumnWeight = safeWidthDp < 540f ? 1.25f : compactLandscape ? 1.35f : 1.55f;
-            row.addView(ls, new LinearLayout.LayoutParams(0, -1, playerColumnWeight));
-            View div = new View(a);
-            div.setBackgroundColor(ui.LINE);
-            row.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), -1));
-            pl.setPadding(dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 14),
-                    dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 12));
-            row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
-            card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
-            panelBody = row;
-        } else if (land) {
-            // Phone landscape: use the whole width for the turntable/controls row,
-            // then put the playlist underneath in the same scrollable page.
-            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
-                    MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
-            View sep = new View(a);
-            sep.setBackgroundColor(ui.LINE);
-            main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
-            pl.setPadding(dp(10), dp(10), dp(10), dp(12));
-            main.addView(pl, lp(-1, compactPanel ? -2 : dp(280), 0, 0, 0, 0));
-            ScrollView sv = new ScrollView(a);
-            sv.setVerticalScrollBarEnabled(false);
-            sv.setFillViewport(fullScreenPlayer);
-            sv.setClipToPadding(false);
-            sv.addView(main);
-            card.addView(sv, new FrameLayout.LayoutParams(-1, -1));
-            panelBody = sv;
-        } else {
-            // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
-            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
-                    MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
-            View sep = new View(a);
-            sep.setBackgroundColor(ui.LINE);
-            main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
-            main.addView(pl);
-            ScrollView sv = new ScrollView(a);
-            sv.setVerticalScrollBarEnabled(false);
-            sv.setFillViewport(fullScreenPlayer);
-            sv.addView(main);
-            card.addView(sv, new FrameLayout.LayoutParams(-1, -1));
-            panelBody = sv;
-        }
-        if (compactPanel && !musicColumns) {
-            // Keep the device identity and model choices available below the playlist,
-            // so the video-sized panel still opens directly on playback + song list.
-            main.addView(outputStatusRow(true), lp(-1, -2, 0, 5, 0, 2));
-            main.addView(playerModelPicker(true), lp(-1, -2, 0, 2, 0, 2));
-        }
+        int cw = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                safeWidth, dp(16),
+                MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
+        int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                safeHeight, dp(16),
+                MusicOverlayLayoutPolicy.panelHeightPx(safeHeight, land, den), 1);
+        int centeredSideGap = dp(8);
+        View sep = new View(a);
+        sep.setBackgroundColor(ui.LINE);
+        main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 7, 0, 6));
+        main.addView(pl, lp(-1, -2, 0, 0, 0, 0));
+        main.addView(outputStatusRow(true), lp(-1, -2, 0, 5, 0, 2));
+        main.addView(playerModelPicker(true), lp(-1, -2, 0, 2, 0, 2));
+        ScrollView panelScroll = new ScrollView(a);
+        panelScroll.setVerticalScrollBarEnabled(false);
+        panelScroll.setFillViewport(false);
+        panelScroll.setClipToPadding(false);
+        panelScroll.addView(main);
+        card.addView(panelScroll, new FrameLayout.LayoutParams(-1, -1));
+        panelBody = panelScroll;
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
         FrameLayout.LayoutParams cl;
         if (fullScreenPlayer) {
@@ -2063,6 +1996,7 @@ public final class KxMusicOverlay {
         TextView eqButton = ui.design().textButton("EQ", false);
         eqButton.setTextSize(12);
         eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
+        eqButton.setBackground(musicSurface(ui.PANEL2, 9, ui.LINE));
         eqButton.setOnClickListener(v -> showEqualizerDialog());
         r.addView(eqButton, new LinearLayout.LayoutParams(dp(44), dp(32)));
         return r;
