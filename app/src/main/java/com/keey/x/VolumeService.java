@@ -522,7 +522,7 @@ public class VolumeService extends Service {
     private int stackHeight() {
         int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
         // Portrait: three circular controls stacked vertically, then the music button.
-        return portraitLayout() ? s * 5 + gap * 3 : s * 2 + gap;
+        return portraitLayout() ? s * 5 + gap * 4 : s * 2 + gap;
     }
 
     private int expandedWidth() {

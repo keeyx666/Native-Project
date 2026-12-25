@@ -579,7 +579,10 @@ public final class GameScreens implements GameShell.Renderer {
         return tile;
     }
 
-    private View qaGrid(View[] tiles) { return idxGrid(tiles, 2); }
+    private View qaGrid(View[] tiles) {
+        int columns = !land ? 2 : wide ? Math.min(4, tiles.length) : Math.min(3, tiles.length);
+        return idxGrid(tiles, Math.max(1, columns));
+    }
 
     View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
         FrameLayout frame = new FrameLayout(a);

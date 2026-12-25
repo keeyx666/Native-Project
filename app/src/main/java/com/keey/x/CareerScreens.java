@@ -912,11 +912,8 @@ public final class CareerScreens {
             for (int k = 0; k < natIds.size(); k++) natLabels[k] = GameData.nationName(natIds.get(k));
             Pick nat = new Pick("Negara", natLabels, Math.max(0, natIds.indexOf(curNat)));
             Pick foot = new Pick("Kaki dominan", new String[]{"Kanan", "Kiri"}, NativeCareerRepository.param(p, 43) == 1 ? 1 : 0);
-            LinearLayout natFoot = new LinearLayout(a);
-            natFoot.addView(pickField("Negara", nat), weight(0));
-            LinearLayout.LayoutParams footLp = weight(10);
-            footLp.weight = 0.7f;
-            natFoot.addView(pickField("Kaki dominan", foot), footLp);
+            LinearLayout natFoot = fieldRow(
+                    pickField("Negara", nat), pickField("Kaki dominan", foot));
             prof.addView(natFoot, lp(0, 14, 0, 0));
             EditText ovr = makeInput(String.valueOf(p.optInt("_overall", 0)), true);
             int[] cp = NativeCareerRepository.caPa(p);
@@ -2283,10 +2280,20 @@ public final class CareerScreens {
         return l;
     }
 
-    /** Beberapa kolom sama lebar dalam satu baris. */
+    /** Form fields stack top-to-bottom in portrait and become columns in landscape. */
     private LinearLayout fieldRow(View... cells) {
+        boolean landscape = host.availableContentWidthPx() > host.availableContentHeightPx();
         LinearLayout row = new LinearLayout(a);
-        for (int k = 0; k < cells.length; k++) row.addView(cells[k], weight(k == 0 ? 0 : 10));
+        row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        for (int k = 0; k < cells.length; k++) {
+            if (landscape) {
+                row.addView(cells[k], weight(k == 0 ? 0 : 10));
+            } else {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                if (k > 0) lp.topMargin = dp(9);
+                row.addView(cells[k], lp);
+            }
+        }
         return row;
     }
 
