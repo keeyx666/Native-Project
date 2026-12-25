@@ -31,6 +31,11 @@ def fake_structural_report():
         "bone_name_count": 2,
         "bone_names": ["sk_root", "sk_head"],
         "bone_matrix_count": 2,
+        "bone_matrices_in_file_order": [{
+            "bone_name": "sk_head",
+            "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+            "raw_float32_values": [1.0000001192092896, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+        }],
         "bone_groups": [{"global_ids": [0, 1], "names": ["sk_root", "sk_head"]}],
         "bone_group_sizes": [2],
         "geometry_count": 1,
@@ -168,6 +173,9 @@ class NestedModelStructuralCensusTests(unittest.TestCase):
         self.assertEqual(row["structural_summary"]["model_version"], 19)
         self.assertEqual(row["structural_summary"]["bone_names"], ["sk_root", "sk_head"])
         self.assertEqual(row["structural_summary"]["active_weight_bone_names"], ["sk_head", "sk_root"])
+        anchor = row["structural_summary"]["body_anchor_matrix_records"][0]
+        self.assertEqual(anchor["values"][0], 1.0)
+        self.assertEqual(anchor["raw_float32_values"][0], 1.0000001192092896)
         self.assertEqual(result["summary"]["strict_wesys_and_model_v19_validated_count"], 1)
         self.assertEqual(result["summary"]["total_triangle_count"], 1)
         self.assertFalse(result["summary"]["production_asset_approved"])
