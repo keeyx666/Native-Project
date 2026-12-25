@@ -143,11 +143,21 @@ def _model_structure_summary(report: dict[str, Any]) -> dict[str, Any]:
         for geometry in geometries
     )
     matrix_records = [
-        {"bone_name": str(row.get("bone_name")), "values": row.get("values")}
+        {
+            "bone_name": str(row.get("bone_name")),
+            "values": row.get("values"),
+            "raw_float32_values": row.get(
+                "raw_float32_values", row.get("values")
+            ),
+        }
         for row in report.get("bone_matrices_in_file_order", [])
         if str(row.get("bone_name")) in BODY_ANCHOR_MATRIX_BONES
         and isinstance(row.get("values"), list)
         and len(row.get("values")) == 12
+        and isinstance(
+            row.get("raw_float32_values", row.get("values")), list
+        )
+        and len(row.get("raw_float32_values", row.get("values"))) == 12
     ]
     return {
         "model_version": report.get("model_version"),
