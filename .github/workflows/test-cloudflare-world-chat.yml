@@ -2,12 +2,12 @@ name: KeeyX World Chat Cloudflare checks
 
 on:
   push:
-    branches: [KeeyX-World-Chat]
+    branches: [KeeyX-World-Chat, KeeyX-World-Chat-UI-Audit]
     paths:
       - "cloudflare/world-chat/**"
       - ".github/workflows/test-cloudflare-world-chat.yml"
   pull_request:
-    branches: [KeeyX-Duel]
+    branches: [KeeyX-Duel, KeeyX-World-Chat]
     paths:
       - "cloudflare/world-chat/**"
       - ".github/workflows/test-cloudflare-world-chat.yml"
