@@ -147,3 +147,15 @@ This proves that the candidate hierarchy and original weighted vertex streams ca
 
 PHASE400 remains **PARTIAL**. The 181-GANI structural audit, 31-bone ASK records, 32-unit FRIG map, 40 MODEL matrices, and complete synthetic 2,258-vertex skinning experiment are retained. However, the 32×4 block semantics, row-to-unit binding, the seven priority bone transforms, quaternion axis/sign and angle convention, vector units/timebase, real-GANI-driven deformation, and mesh-boundary continuity are still unproven. No production GLB/APK, roster, or XSave was changed; `main` was not touched. Do not promote this candidate to production.
 
+
+
+## Additional PHASE400 basis rejection — render-parent and signed-axis tests (2026-12-26)
+
+A further read-only probe tested the seven priority bones against the candidate FACE renderer parent map (including `skf_eye_l`, `skf_eye_r`, and `skf_lip_volume`) rather than only the ASK parent map. It also tested signed permutations of the three quaternion vector axes, both matrix orientations, and all four possible scalar-component positions.
+
+- Workflow run `51844542725`: **SUCCESS**; artifact `17870104698`, SHA-256 `2186aa1d61e78cb17729c256c4f9030598b84b48b092044c48c46058a08376f1`.
+- Using the ASK parent map, the best signed-axis convention remains 13/29 bones within 5° (median 13.340126°, p90 140.124911°, max 144.182594°).
+- Using the candidate render parent map, the best signed-axis convention has only 1/29 within 5° (median 108.741366°, p90 134.828873°, max 146.442690°). The best direct-global signed-axis comparison has 0/29 within 5°.
+- This rejects the simple explanation that the seven mismatches are caused only by using ASK parents instead of the known candidate render parents, or by a signed axis permutation. The render-parent hypothesis is not accepted as the answer; the 32×4 block semantics and row-to-FRIG binding remain unproven.
+
+The evidence summary is updated in `docs/phases/data/PHASE400_FACE_TRANSFORM_AND_CONTROLLED_POSE_PROBE_20261226.json`. The successful signed-axis diagnostic is still evidence-only and does not change the PHASE400 gate decision: **PARTIAL**.
