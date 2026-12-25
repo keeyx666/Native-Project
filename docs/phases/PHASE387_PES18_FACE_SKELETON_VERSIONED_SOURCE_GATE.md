@@ -112,3 +112,8 @@ The additional CPK TOCs and dt90 debug files therefore do not close the PES18 fa
 5. Decode at least one PES18 face animation clip and validate a known posed deformation before any skinned GLB/renderer promotion.
 
 No source skeleton, face model, animation asset, GLB, player registry, roster entry, Android runtime asset, or .Xsave is changed by this phase. The face-skeleton and animation gates remain closed.
+
+
+## Follow-up source-target correction (PHASE390)
+
+A subsequent review identified the dedicated `dt13` animation archive family as an important gap in the prior search coverage. The PC `dt13_x64.cpk` file list contains face `.ask` / `.frig` character assets and numerous `.gani` clips. That evidence is a PC discovery lead only; it does not verify the Xbox 360 archive. Accordingly, the absence findings above apply only to the CPKs enumerated in this phase and must not be read as a claim that PES18 lacks face-rig or facial-animation assets. The X360 `dt13_x36.cpk` source gate and bounded investigation plan are recorded in [PHASE390](PHASE390_PES18_DT13_FACE_ANIMATION_SKELETON_TARGET_DISCOVERY.md).
