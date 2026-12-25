@@ -115,6 +115,7 @@ public final class KxMusicOverlay {
     private TextView outLabel, outMeta, batLabel, phoneBatLabel;
     private long outAt;
     private boolean btBatteryReceiverRegistered;
+    private boolean btPermissionRequestedThisInstance;
     private static final String ACTION_BT_BATTERY_LEVEL_CHANGED =
             "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED";
     private final BroadcastReceiver btBatteryReceiver = new BroadcastReceiver() {
@@ -1642,8 +1643,9 @@ public final class KxMusicOverlay {
         phoneBatLabel.setTextColor(phoneAvailable && o.phoneBatteryLevel <= 20 ? 0xFFFF6464 : ui.MUTED);
 
         if (bluetooth && KxAudioOut.btPermissionMissing(a)
-                && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
-            prefs().edit().putBoolean("bt_asked", true).apply();
+                && !btPermissionRequestedThisInstance && android.os.Build.VERSION.SDK_INT >= 31) {
+            // Ask once per overlay Activity; a denial must not permanently suppress a later retry.
+            btPermissionRequestedThisInstance = true;
             try { a.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 77); }
             catch (RuntimeException ignored) { }
         }
