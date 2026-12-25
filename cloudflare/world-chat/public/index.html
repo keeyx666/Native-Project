@@ -281,6 +281,7 @@
             state.seen.clear();
           }
           const messages = result.messages || [];
+          if (messages.length) feed.querySelector(".empty")?.remove();
           for (const item of messages) {
             const id = String(item.id);
             if (state.seen.has(id)) continue;
