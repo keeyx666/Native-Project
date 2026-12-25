@@ -7,6 +7,7 @@ and referenced CRI UTF directory packets. It does not extract child payloads.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import PurePosixPath
@@ -219,6 +220,7 @@ def inventory_nested_cpk_entries(
 
     with outer_cpk_path.open("rb") as source:
         for path, entry in selected:
+            accounting = None
             row: dict[str, Any] = {
                 "path": path.as_posix(),
                 "entry_id": entry.get("id"),
@@ -284,7 +286,7 @@ def inventory_nested_cpk_entries(
                         extract_size=extract_size,
                         max_output_size=max_single_cpk_bytes,
                     )
-                    row["stored_sha256"] = __import__("hashlib").sha256(stored).hexdigest()
+                    row["stored_sha256"] = hashlib.sha256(stored).hexdigest()
                     total_payload_bytes += len(stored)
                 else:
                     if prefix[:4] != b"CPK ":
@@ -364,7 +366,7 @@ def inventory_nested_cpk_entries(
                     "status": "failed",
                     "error": str(exc)[:700],
                 })
-                if "accounting" in locals():
+                if accounting is not None:
                     metadata_bytes_read += accounting["bytes_read"]
             results.append(row)
             status_counts[row["status"]] += 1
