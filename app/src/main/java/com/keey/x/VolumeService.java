@@ -82,7 +82,7 @@ public class VolumeService extends Service {
             new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {
                     if ("tap_to_expand".equals(k)) {
-                        expanded = !p.getBoolean("tap_to_expand", true);
+                        expanded = !p.getBoolean("tap_to_expand", false);
                     }
                     if ("dock_size".equals(k) || "dock_gap".equals(k)
                             || "tap_to_expand".equals(k)) closeVolumePanel();
@@ -271,7 +271,7 @@ public class VolumeService extends Service {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         // Default compact: tap the floating orb to reveal Volume, Vinyl and Music.
-        expanded = !prefs.getBoolean("tap_to_expand", true);
+        expanded = !prefs.getBoolean("tap_to_expand", false);
 
         // One horizontal dock: volume / playable turntable / full music panel.
         ball = new KxMusicOverlay.Disc(this);
@@ -279,7 +279,7 @@ public class VolumeService extends Service {
         ball.setClickable(true);
         ball.setContentDescription("KeeyX vinyl. Ketuk untuk putar atau jeda, tahan untuk membuka panel musik, geser untuk memindahkan dock");
         ball.setOnClickListener(v -> {
-            if (prefs.getBoolean("tap_to_expand", true) && !expanded) {
+            if (prefs.getBoolean("tap_to_expand", false) && !expanded) {
                 setDockExpanded(true);
             } else {
                 toggleDockPlayback();
@@ -298,7 +298,7 @@ public class VolumeService extends Service {
         root.setPadding(dp(5), dp(5), dp(5), dp(5));
         root.setOnTouchListener((v, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_OUTSIDE) {
-                if (expanded && prefs.getBoolean("tap_to_expand", true)) {
+                if (expanded && prefs.getBoolean("tap_to_expand", false)) {
                     setDockExpanded(false);
                 }
                 return true;
@@ -932,7 +932,7 @@ public class VolumeService extends Service {
     }
 
     private void setDockExpanded(boolean value) {
-        boolean canExpand = prefs != null && prefs.getBoolean("tap_to_expand", true);
+        boolean canExpand = prefs != null && prefs.getBoolean("tap_to_expand", false);
         boolean target = canExpand ? value : true;
         if (expanded == target) return;
         expanded = target;
