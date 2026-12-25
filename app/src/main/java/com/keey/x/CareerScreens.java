@@ -1924,15 +1924,26 @@ public final class CareerScreens {
                 try { repo().setBudget(Double.parseDouble(bNew.getText().toString().trim())); toast("Budget diubah"); showMoney(); }
                 catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 8, 0, 8));
-            LinearLayout quick = new LinearLayout(a);
             String[] lbl = {"+100 jt", "+1 M", "+10 M", "−100 jt"};
             double[] val = {1e8, 1e9, 1e10, -1e8};
+            int quickColumns = a.getResources().getDisplayMetrics().widthPixels
+                    / Math.max(1, Math.round(a.getResources().getDisplayMetrics().density)) >= 420 ? 4 : 2;
+            LinearLayout quick = new LinearLayout(a);
+            quick.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout quickRow = null;
             for (int k = 0; k < lbl.length; k++) {
+                if (k % quickColumns == 0) {
+                    quickRow = new LinearLayout(a);
+                    quickRow.setOrientation(LinearLayout.HORIZONTAL);
+                    quick.addView(quickRow, lp(0, 0, 0, k == 0 ? 0 : 6));
+                }
                 final double v = val[k];
-                quick.addView(smallButton(lbl[k], () -> {
+                LinearLayout.LayoutParams actionLp = weight(k % quickColumns == 0 ? 0 : 6);
+                actionLp.height = dp(42);
+                quickRow.addView(smallButton(lbl[k], () -> {
                     if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                     try { repo().addBudget(v); showMoney(); } catch (Exception e) { toast(msg(e)); }
-                }), weight(k == 0 ? 0 : 6));
+                }), actionLp);
             }
             b.addView(quick);
 
