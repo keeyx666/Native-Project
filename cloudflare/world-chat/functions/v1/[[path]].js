@@ -26,6 +26,7 @@ export async function onRequest({ request, env }) {
     if (path === "/v1/chat/reports" && request.method === "POST") return await chatReport(request, sql);
     if (path === "/v1/chat/blocks" && request.method === "POST") return await chatBlock(request, sql);
     return json({ error: "not_found" }, 404);
+  } catch (error) {
     const message = String(error?.message || "");
     if (message === "invalid_json_body" || message === "request_body_too_large") return json({ error: message }, 400);
     console.error("world_chat_request_failed", { name: error?.name || "Error" });
