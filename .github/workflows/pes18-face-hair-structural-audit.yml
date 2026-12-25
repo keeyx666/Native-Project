@@ -12,6 +12,8 @@ on:
       - tools/pes_model/tests/test_pes18_face_ask_crosswalk.py
       - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
+      - docs/phases/data/PHASE400_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.csv
+      - docs/phases/PHASE400_PES18_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.md
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/cpk_model_asset_census.py
