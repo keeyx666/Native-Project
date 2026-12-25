@@ -48,6 +48,73 @@ jobs:
           python tools/pes_model/pes18_release_nested_cpk_inventory.py \
             --output reports/pes18-release-nested-cpk-inventory.json
 
+      - name: Print face-rig and animation candidates from Release CPK directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("reports/pes18-release-nested-cpk-inventory.json").read_text())
+          wanted = {".skl", ".ask", ".frig", ".gani", ".mtar", ".mot", ".anim", ".anm", ".motion"}
+          sidecar_exts = {".bin", ".dat", ".json", ".xml"}
+          tokens = ("face", "body", "anime", "animation", "skeleton", "bone")
+          relevant = []
+          unresolved = []
+          parsed_rows = 0
+          for asset in report.get("assets", []):
+              for member in asset.get("members", []):
+                  inner = member.get("inner_cpk_reports")
+                  rows = inner if isinstance(inner, list) else ([member] if member.get("wrapper_type") == "raw_cpk" else [])
+                  if not rows and member.get("status") != "parsed":
+                      unresolved.append({
+                          "asset": asset.get("asset"),
+                          "member": member.get("member"),
+                          "status": member.get("status"),
+                          "error": member.get("error"),
+                      })
+                  for row in rows:
+                      if row.get("status") == "parsed":
+                          parsed_rows += 1
+                      elif row.get("status") != "parsed":
+                          unresolved.append({
+                              "asset": asset.get("asset"),
+                              "member": row.get("member"),
+                              "status": row.get("status"),
+                              "error": row.get("error"),
+                          })
+                      for candidate in row.get("animation_skeleton_asset_candidates", []):
+                          ext = str(candidate.get("extension", "")).lower()
+                          candidate_path = str(candidate.get("path", ""))
+                          path_lower = candidate_path.lower()
+                          if ext in wanted or (ext in sidecar_exts and any(t in path_lower for t in tokens)):
+                              relevant.append({
+                                  "asset": asset.get("asset"),
+                                  "cpk": row.get("member"),
+                                  "status": row.get("status"),
+                                  **candidate,
+                              })
+          print("RELEASE_ZIP_CPK_SCAN_STATUS", report.get("status"))
+          print("RELEASE_ZIP_ASSETS", report.get("archive_asset_count"))
+          print("CPK_MEMBERS", report.get("nested_cpk_member_count"))
+          print("CPK_PARSED_PARTIAL_FAILED_SKIPPED",
+                report.get("nested_cpk_parsed_count"),
+                report.get("nested_cpk_partial_count"),
+                report.get("nested_cpk_failed_count"),
+                report.get("nested_cpk_skipped_count"))
+          print("INNER_CPK_PARSED_PARTIAL_FAILED_SKIPPED",
+                report.get("nested_inner_cpk_parsed_count"),
+                report.get("nested_inner_cpk_partial_count"),
+                report.get("nested_inner_cpk_failed_count"),
+                report.get("nested_inner_cpk_skipped_count"))
+          print("PARSED_DIRECTORY_ROWS", parsed_rows)
+          print("FACE_RIG_ANIMATION_CANDIDATE_COUNT", len(relevant))
+          for item in relevant:
+              print("FACE_RIG_ANIMATION_CANDIDATE", json.dumps(item, ensure_ascii=False, sort_keys=True))
+          print("UNRESOLVED_MEMBER_COUNT", len(unresolved))
+          for item in unresolved:
+              print("UNRESOLVED_CPK_MEMBER", json.dumps(item, ensure_ascii=False, sort_keys=True))
+          PY
+
       - name: Upload compact release metadata inventory
         uses: actions/upload-artifact@v4
         with:
