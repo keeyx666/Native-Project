@@ -1926,8 +1926,9 @@ public final class CareerScreens {
             }), lp(0, 8, 0, 8));
             String[] lbl = {"+100 jt", "+1 M", "+10 M", "−100 jt"};
             double[] val = {1e8, 1e9, 1e10, -1e8};
-            int quickColumns = a.getResources().getDisplayMetrics().widthPixels
-                    / Math.max(1, Math.round(a.getResources().getDisplayMetrics().density)) >= 420 ? 4 : 2;
+            android.util.DisplayMetrics quickMetrics = a.getResources().getDisplayMetrics();
+            int quickWidthDp = Math.round(quickMetrics.widthPixels / Math.max(0.1f, quickMetrics.density));
+            int quickColumns = quickWidthDp >= 420 ? 4 : 2;
             LinearLayout quick = new LinearLayout(a);
             quick.setOrientation(LinearLayout.VERTICAL);
             LinearLayout quickRow = null;
