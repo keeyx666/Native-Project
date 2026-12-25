@@ -392,7 +392,13 @@ def inspect_zip_asset(
         reader.close()
 
 
-def build_inventory(manifest: dict) -> dict:
+def build_inventory(
+    manifest: dict,
+    selected_names: set[str] | None = None,
+    *,
+    max_single_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
+    max_total_cpk_budget_bytes: int = MAX_TOTAL_CPK_BUDGET_BYTES,
+) -> dict:
     assets = manifest.get("assets")
     if not isinstance(assets, list):
         raise ValueError("release manifest has no assets list")
@@ -401,16 +407,25 @@ def build_inventory(manifest: dict) -> dict:
             asset for asset in assets
             if isinstance(asset, dict)
             and str(asset.get("name", "")).lower().endswith(ARCHIVE_SUFFIXES)
+            and (selected_names is None or asset.get("name") in selected_names)
         ),
         key=lambda asset: str(asset.get("name", "")).lower(),
     )
-    remaining_budget = MAX_TOTAL_CPK_BUDGET_BYTES
+    if selected_names is not None:
+        found = {asset.get("name") for asset in archive_assets}
+        missing = sorted(selected_names - found)
+        if missing:
+            raise ValueError(f"selected release archives not found: {missing}")
+    if max_single_cpk_bytes <= 0 or max_total_cpk_budget_bytes <= 0:
+        raise ValueError("CPK scan byte budgets must be positive")
+    remaining_budget = max_total_cpk_budget_bytes
     asset_reports = []
     for asset in archive_assets:
         report, used = inspect_zip_asset(
             str(asset["browser_download_url"]),
             str(asset["name"]),
             int(asset["size"]),
+            max_single_cpk_bytes=max_single_cpk_bytes,
             remaining_budget_bytes=remaining_budget,
         )
         asset_reports.append(report)
@@ -467,9 +482,21 @@ def build_inventory(manifest: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--asset", action="append", default=None,
+        help="Limit to an exact release ZIP/APK name; repeatable.",
+    )
+    parser.add_argument("--max-single-cpk-mb", type=int, default=MAX_SINGLE_CPK_BYTES // (1024 * 1024))
+    parser.add_argument("--max-total-cpk-mb", type=int, default=MAX_TOTAL_CPK_BUDGET_BYTES // (1024 * 1024))
     args = parser.parse_args()
     try:
-        report = build_inventory(fetch_release_manifest())
+        selected = set(args.asset) if args.asset else None
+        report = build_inventory(
+            fetch_release_manifest(),
+            selected,
+            max_single_cpk_bytes=args.max_single_cpk_mb * 1024 * 1024,
+            max_total_cpk_budget_bytes=args.max_total_cpk_mb * 1024 * 1024,
+        )
     except Exception as exc:
         report = {"status": "rejected", "error": str(exc)}
         args.output.parent.mkdir(parents=True, exist_ok=True)
