@@ -662,6 +662,8 @@ def main() -> int:
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     comparison = report["named_single_point_crosscheck"]
+    common_comparison = report["common_faceHi_named_single_point_crosscheck"]
+    head_pairing = report["head_stream_candidate_pairing_diagnostic"]
     summary = {
         "status": report["status"],
         "descriptor_count": report["facebonepoint_structure"]["descriptor_count"],
@@ -672,8 +674,24 @@ def main() -> int:
             if report["common_faceHi_reference_model"] else None
         ),
         "head_stream_candidate_pairing_beats_all_random_controls": (
-            report["head_stream_candidate_pairing_diagnostic"]["candidate_pairing_beats_all_random_controls"]
-            if report["head_stream_candidate_pairing_diagnostic"] else None
+            head_pairing["candidate_pairing_beats_all_random_controls"]
+            if head_pairing else None
+        ),
+        "head_stream_relative_rms_improvement_vs_random_median": (
+            head_pairing["relative_rms_improvement_vs_random_median"]
+            if head_pairing else None
+        ),
+        "common_faceHi_anchor_matrix_match_count": (
+            common_comparison["matrix_name_match_count"]
+            if common_comparison else None
+        ),
+        "common_faceHi_stream_a_anchor_matches_within_5e_5": (
+            common_comparison["stream_a_matches_within_5e_5"]
+            if common_comparison else None
+        ),
+        "common_faceHi_stream_c_anchor_matches_within_5e_5": (
+            common_comparison["stream_c_matches_within_5e_5"]
+            if common_comparison else None
         ),
         "matrix_name_match_count": comparison["matrix_name_match_count"],
         "exact_name_match_count": comparison["exact_name_match_count"],
