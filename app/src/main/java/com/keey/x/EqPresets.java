@@ -29,10 +29,43 @@ public final class EqPresets {
         for(int i=0;i<centers.length;i++){double d=Math.abs(Math.log(Math.max(1,centers[i]))-target);if(d<bestD){bestD=d;best=i;}}
         return best;
     }
+    /**
+     * Map the five authored EQ points onto every Android device band.
+     * Interpolation is logarithmic in frequency (the way audio EQ bands are spaced),
+     * so 10/13-band hardware equalizers do not leave half their bands stuck at 0 dB.
+     */
     public static int[] toDevice(int[] centers, int[] gains) {
-        int n=centers.length; int[] sum=new int[n],cnt=new int[n],out=new int[n];
-        for(int b=0;b<BANDS;b++){int d=nearestBand(centers,b);sum[d]+=clampDb(gains[b]);cnt[d]++;}
-        for(int i=0;i<n;i++)out[i]=cnt[i]==0?0:Math.round(sum[i]/(float)cnt[i]);
+        if (centers == null || centers.length == 0) return new int[0];
+        int[] out = new int[centers.length];
+        for (int i = 0; i < centers.length; i++) {
+            double target = Math.log(Math.max(1, centers[i]));
+            int lower = -1, upper = -1;
+            double lowerLog = -Double.MAX_VALUE, upperLog = Double.MAX_VALUE;
+            for (int band = 0; band < BANDS; band++) {
+                double point = Math.log(CENTER_HZ[band]);
+                if (point <= target && point > lowerLog) {
+                    lower = band;
+                    lowerLog = point;
+                }
+                if (point >= target && point < upperLog) {
+                    upper = band;
+                    upperLog = point;
+                }
+            }
+            int lowGain = clampDb(gains != null && gains.length > (lower < 0 ? 0 : lower)
+                    ? gains[lower < 0 ? 0 : lower] : 0);
+            int highGain = clampDb(gains != null && gains.length > (upper < 0 ? BANDS - 1 : upper)
+                    ? gains[upper < 0 ? BANDS - 1 : upper] : 0);
+            if (lower < 0) {
+                out[i] = highGain;
+            } else if (upper < 0 || lower == upper) {
+                out[i] = lowGain;
+            } else {
+                double span = upperLog - lowerLog;
+                double amount = span <= 0d ? 0d : (target - lowerLog) / span;
+                out[i] = clampDb((int) Math.round(lowGain + (highGain - lowGain) * amount));
+            }
+        }
         return out;
     }
     public static String encode(int[] gains) {
