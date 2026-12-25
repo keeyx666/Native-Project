@@ -1,0 +1,270 @@
+name: PHASE400 Face ASK-FRIG-MODEL Transform Probe
+run-name: PHASE400 paired ASK block crosswalk against FRIG units and FACE v19 matrices
+
+on:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/phase400-face-ask-frig-model-transform-probe.yml
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: phase400-face-ask-frig-model-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  transform-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download hash-pinned PHASE400 Face source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/ask work/model reports/phase400-transform
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17864623377/zip" \
+            -o work/phase400-face-source.zip
+          echo "3b2e8e390dd6f122b5a7bbaae1b55ecda6189ac090a8a3c7b52812d168ad3e32  work/phase400-face-source.zip" | sha256sum --check -
+
+      - name: Download hash-pinned FACE v19 100013 sample artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17834145373/zip" \
+            -o work/face-100013-sample.zip
+          echo "81d5720f4361377711d365431dfeba693ebb9c4c2778b341a0485adf156a9993  work/face-100013-sample.zip" | sha256sum --check -
+
+      - name: Extract only the three pinned ASK-FRIG files and FACE v19 sample
+        run: |
+          python - <<'PY'
+          import pathlib, zipfile
+          source = pathlib.Path("work/phase400-face-source.zip")
+          with zipfile.ZipFile(source) as zf:
+              wanted = {
+                  "face_anim_skel.ask": pathlib.Path("work/ask/face_anim_skel.ask"),
+                  "face_render_skel.ask": pathlib.Path("work/ask/face_render_skel.ask"),
+                  "face_skel.frig": pathlib.Path("work/ask/face_skel.frig"),
+              }
+              for basename, target in wanted.items():
+                  matches = [n for n in zf.namelist() if n.endswith("/" + basename)]
+                  if len(matches) != 1:
+                      raise SystemExit(f"expected one {basename}, found {matches}")
+                  target.write_bytes(zf.read(matches[0]))
+          with zipfile.ZipFile("work/face-100013-sample.zip") as zf:
+              suffix = "/100013/01_face_high_x360.model.cpk-payload.bin"
+              matches = [n for n in zf.namelist() if n.endswith(suffix)]
+              decoded = [n for n in zf.namelist() if n.endswith("/100013/01_face_high_x360.model.decoded.bin")]
+              if len(matches) != 1 or len(decoded) != 1:
+                  raise SystemExit(f"FACE 100013 model members missing: {matches}, {decoded}")
+              pathlib.Path("work/model/face_high_x360.model").write_bytes(zf.read(matches[0]))
+              pathlib.Path("work/model/face_high_x360.model.decoded.bin").write_bytes(zf.read(decoded[0]))
+          PY
+
+      - name: Run evidence-only ASK block, FRIG unit and FACE v19 matrix comparison
+        run: |
+          python - <<'PY'
+          import csv, hashlib, itertools, json, math, pathlib, struct
+          from tools.pes_model.pes18_x360_phase400_ask_layout import parse_ask_bytes
+          from tools.pes_model.pes2018_face_model_body_skl_matrix_crosswalk import parse_model, _matrix3x4
+          from tools.pes_model.dt_cpk_face_v19_mesh_geometry_audit import decode_wesys
+
+          root = pathlib.Path(".")
+          anim_path = root / "work/ask/face_anim_skel.ask"
+          render_path = root / "work/ask/face_render_skel.ask"
+          frig_path = root / "work/ask/face_skel.frig"
+          model_path = root / "work/model/face_high_x360.model"
+          decoded_path = root / "work/model/face_high_x360.model.decoded.bin"
+          expected = {
+              anim_path: "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad",
+              render_path: "81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1",
+              frig_path: "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a",
+              decoded_path: "e30a5f06f374115eb9fb6bd4b4c416a82a2b620ec6cace98b38b683da6b3ceb5",
+          }
+          for path, digest in expected.items():
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"pinned input hash mismatch for {path}: {actual}")
+          decoded_payload = decode_wesys(model_path.read_bytes())
+          if hashlib.sha256(decoded_payload).hexdigest() != expected[decoded_path]:
+              raise SystemExit("WESYS-decoded FACE v19 payload hash mismatch")
+          if decoded_payload != decoded_path.read_bytes():
+              raise SystemExit("WESYS model payload differs from pinned decoded sample")
+
+          anim = parse_ask_bytes(anim_path.read_bytes(), anim_path.name)
+          render = parse_ask_bytes(render_path.read_bytes(), render_path.name)
+          model = parse_model(model_path)
+          model_names = model["bone_names"]
+          matrices = model["bone_matrices_12f"]
+          if len(model_names) != 40 or len(matrices) != 40:
+              raise SystemExit("expected exactly 40 FACE v19 names and matrices")
+          model_by_name = {name: _matrix3x4(values) for name, values in zip(model_names, matrices)}
+
+          csv_path = root / "docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv"
+          with csv_path.open("r", encoding="utf-8", newline="") as stream:
+              channels = list(csv.DictReader(stream))
+          units = {}
+          for row in channels:
+              unit = int(row["frig_unit_index"])
+              ask_index = row["ask_bone_index"].strip()
+              identity = (None if not ask_index else int(ask_index), row["ask_bone_name"])
+              prior = units.setdefault(unit, identity)
+              if prior != identity:
+                  raise SystemExit(f"FRIG unit {unit} has inconsistent channel-to-bone identity")
+          if set(units) != set(range(32)):
+              raise SystemExit(f"FRIG crosswalk does not cover units 0..31: {sorted(units)}")
+          if len(channels) != 59:
+              raise SystemExit(f"expected 59 FRIG channel-map rows, got {len(channels)}")
+
+          ask_by_index = {row["index"]: row for row in anim["bones"]}
+          for unit, (bone_index, bone_name) in units.items():
+              if bone_index is None:
+                  if unit != 0 or bone_name != "RIG_ROOT":
+                      raise SystemExit(f"unexpected non-bone FRIG unit {unit}: {bone_name}")
+              elif ask_by_index[bone_index]["name"] != bone_name:
+                  raise SystemExit(f"FRIG/ASK crosswalk mismatch at unit {unit}")
+
+          def quat_from_matrix(m):
+              a = [[m[r][c] for c in range(3)] for r in range(3)]
+              trace = a[0][0] + a[1][1] + a[2][2]
+              if trace > 0:
+                  s = math.sqrt(trace + 1.0) * 2
+                  q = [(a[2][1]-a[1][2])/s, (a[0][2]-a[2][0])/s,
+                       (a[1][0]-a[0][1])/s, 0.25*s]
+              elif a[0][0] > a[1][1] and a[0][0] > a[2][2]:
+                  s = math.sqrt(max(0.0,1+a[0][0]-a[1][1]-a[2][2]))*2
+                  q = [0.25*s, (a[0][1]+a[1][0])/s,
+                       (a[0][2]+a[2][0])/s, (a[2][1]-a[1][2])/s]
+              elif a[1][1] > a[2][2]:
+                  s = math.sqrt(max(0.0,1+a[1][1]-a[0][0]-a[2][2]))*2
+                  q = [(a[0][1]+a[1][0])/s, 0.25*s,
+                       (a[1][2]+a[2][1])/s, (a[0][2]-a[2][0])/s]
+              else:
+                  s = math.sqrt(max(0.0,1+a[2][2]-a[0][0]-a[1][1]))*2
+                  q = [(a[0][2]+a[2][0])/s, (a[1][2]+a[2][1])/s,
+                       0.25*s, (a[1][0]-a[0][1])/s]
+              length = math.sqrt(sum(x*x for x in q))
+              return [x/length for x in q]
+
+          def angle_degrees(a, b):
+              na = math.sqrt(sum(x*x for x in a))
+              nb = math.sqrt(sum(x*x for x in b))
+              if na < 1e-12 or nb < 1e-12:
+                  return None
+              dot = abs(sum(x*y for x,y in zip(a,b)) / (na*nb))
+              return math.degrees(2*math.acos(max(-1.0,min(1.0,dot))))
+
+          def summarize_block(block, label):
+              rows = block["opaque_block"]["rows"]
+              row_details, comparisons = [], []
+              for index, (unit, (bone_index,bone_name)) in enumerate(sorted(units.items())):
+                  values = rows[index]["values_f32_be"]
+                  row_details.append({
+                      "row_index": index, "frig_unit_index_candidate": unit,
+                      "bone_index": bone_index, "bone_name": bone_name,
+                      "values": values, "norm": rows[index]["norm_diagnostic_only"],
+                      "raw_hex": rows[index]["raw_hex"],
+                  })
+                  target = "sk_head" if bone_name == "skf_head" else bone_name
+                  if bone_index is not None and target in model_by_name:
+                      comparisons.append((index, bone_name, values, model_by_name[target]))
+              conventions = []
+              for perm in itertools.permutations(range(4)):
+                  for transpose in (False, True):
+                      errors = []
+                      for index,bone_name,values,matrix in comparisons:
+                          row_q = [values[i] for i in perm]
+                          target_matrix = [[matrix[c][r] if transpose else matrix[r][c] for c in range(3)] for r in range(3)]
+                          target_q = quat_from_matrix(target_matrix)
+                          error = angle_degrees(row_q,target_q)
+                          if error is not None:
+                              errors.append(error)
+                      if errors:
+                          ordered = sorted(errors)
+                          p90 = ordered[min(len(ordered)-1, math.ceil(0.90*len(ordered))-1)]
+                          conventions.append({
+                              "component_permutation_to_xyzw": list(perm),
+                              "matrix_transposed": transpose,
+                              "compared_bones": len(errors),
+                              "median_angle_degrees": ordered[len(ordered)//2],
+                              "p90_angle_degrees": p90,
+                              "max_angle_degrees": max(errors),
+                              "within_1deg": sum(e <= 1.0 for e in errors),
+                              "within_5deg": sum(e <= 5.0 for e in errors),
+                          })
+              conventions.sort(key=lambda x:(x["median_angle_degrees"],x["p90_angle_degrees"],x["max_angle_degrees"]))
+              return {"unit_rows":row_details,"quaternion_hypothesis_ranked":conventions[:8],
+                      "comparison_bones":[x[1] for x in comparisons]}
+
+          report = {
+              "format":"keeyx-pes18-x360-phase400-ask-frig-model-transform-probe-v1",
+              "source":{
+                  "face_anim_ask_sha256":expected[anim_path],
+                  "face_render_ask_sha256":expected[render_path],
+                  "face_frig_sha256":expected[frig_path],
+                  "face_model_decoded_sha256":expected[decoded_path],
+                  "face_model_name_count":len(model_names),
+                  "face_model_names":model_names,
+                  "face_model_matrix_count":len(matrices),
+              },
+              "frig_unit_crosswalk":{
+                  "unit_count":len(units),"channel_count":len(channels),
+                  "units":[{"unit_index":i,"ask_bone_index":units[i][0],"ask_bone_name":units[i][1]} for i in range(32)],
+                  "channel_index_used_as_bone_index":False,
+                  "row_to_unit_link":"tested only as ordinal candidate; not assumed accepted",
+              },
+              "ask_animation":{
+                  "bone_count":len(anim["bones"]),
+                  "bones":anim["bones"],
+                  "block":summarize_block(anim,"animation"),
+              },
+              "ask_render":{
+                  "bone_count":len(render["bones"]),
+                  "bones":render["bones"],
+                  "block":summarize_block(render,"render"),
+              },
+              "row_ordinal_binding_proven":False,
+              "quaternion_block_semantics_proven":False,
+              "production_skinning_validated":False,
+              "production_assets_modified":False,
+          }
+          out = root / "reports/phase400-transform/ask-frig-model-transform-probe.json"
+          out.parent.mkdir(parents=True,exist_ok=True)
+          out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          for label in ("ask_animation","ask_render"):
+              block=report[label]["block"]
+              print(label.upper(),"BLOCK ROWS")
+              for row in block["unit_rows"]:
+                  print(json.dumps(row,sort_keys=True))
+              print(label.upper(),"QUATERNION HYPOTHESIS RANKING")
+              print(json.dumps(block["quaternion_hypothesis_ranked"],indent=2,sort_keys=True))
+          print("FACE_V19_BONE_NAMES",json.dumps(model_names))
+          print("PROBE_REPORT",out)
+          PY
+
+      - name: Upload transform-probe evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase400-face-ask-frig-model-transform-probe
+          path: reports/phase400-transform/ask-frig-model-transform-probe.json
+          if-no-files-found: error
+          retention-days: 14
