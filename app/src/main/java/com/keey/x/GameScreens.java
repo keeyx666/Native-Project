@@ -9216,10 +9216,10 @@ public final class GameScreens implements GameShell.Renderer {
                 }));
                 android.content.SharedPreferences categoryPrefs =
                         a.getSharedPreferences(PesModInstaller.PREFS, Context.MODE_PRIVATE);
-                String category = categoryPrefs.getString("asset_category_filter", "Semua");
-                if ("Semua".equals(category)) category = "Lainnya";
-                categoryPrefs.edit().putString("asset_category:" + plan.folder, category).apply();
-                a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label + " · " + category); choosePlans(z, idx + 1); });
+                String pickedCategory = categoryPrefs.getString("asset_category_filter", "Semua");
+                final String installedCategory = "Semua".equals(pickedCategory) ? "Lainnya" : pickedCategory;
+                categoryPrefs.edit().putString("asset_category:" + plan.folder, installedCategory).apply();
+                a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label + " · " + installedCategory); choosePlans(z, idx + 1); });
             } catch (Exception e) {
                 a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + GameLabels.msg(e)); z.close(); shell.refresh(); });
             }
