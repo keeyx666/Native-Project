@@ -341,7 +341,7 @@ public final class KxMasterLeague {
     LinearLayout pageBox() {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(ui.dp(14), ui.dp(10), ui.dp(18), ui.dp(16));
+        p.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(16));
         return p;
     }
 
