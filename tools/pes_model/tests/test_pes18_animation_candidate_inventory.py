@@ -7,6 +7,7 @@ from tools.pes_model.pes18_animation_candidate_inventory import (
     inspect_payload,
     probe_header,
 )
+from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
 
 
 def make_wesys(payload: bytes) -> bytes:
@@ -48,6 +49,25 @@ class AnimationCandidateInventoryTests(unittest.TestCase):
         result = inspect_payload(b"not-a-valid-wrapper", 100, 4096)
         self.assertEqual(result["status"], "cpk_decode_rejected")
         self.assertEqual(result["classification"], "unclassified_bin_payload")
+
+    def test_enabled_cpk_file_crc_must_match_stored_payload(self):
+        payload = b"verified source binary"
+        crc = cri_cpk_file_crc32(payload)
+        result = inspect_payload(
+            payload, len(payload), 1024, toc_crc=crc, crc_enabled=True
+        )
+        self.assertEqual(result["cpk_crc"]["status"], "matched")
+        self.assertEqual(result["status"], "decoded_for_header_inventory")
+
+    def test_enabled_cpk_file_crc_mismatch_is_fail_closed(self):
+        payload = b"tampered source binary"
+        crc = cri_cpk_file_crc32(payload) ^ 1
+        result = inspect_payload(
+            payload, len(payload), 1024, toc_crc=crc, crc_enabled=True
+        )
+        self.assertEqual(result["cpk_crc"]["status"], "mismatch")
+        self.assertEqual(result["status"], "cpk_crc_rejected")
+        self.assertNotIn("decoded_sha256", result)
 
     def test_probe_collects_header_tokens_but_does_not_interpret_them(self):
         result = probe_header(b"xxxxANIMxxxx body.skl sk_chest")
