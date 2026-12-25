@@ -45,8 +45,8 @@ public final class Lang {
     static String cleanLegacyBrandLabel(String s) {
         if (s == null) return null;
         // Strip obsolete implementation branding from all fixed UI labels.
-        String cleaned = s.replaceAll("(?i)\\s+NATIVE\\b", "")
-                .replaceAll("\\s{2,}", " ").trim();
+        // Keep leading/trailing whitespace: exact translation keys may rely on it.
+        String cleaned = s.replaceAll("(?i)\\s+NATIVE\\b", "");
         return "EDISI".equalsIgnoreCase(cleaned) ? "EDISI KEEYX" : cleaned;
     }
 

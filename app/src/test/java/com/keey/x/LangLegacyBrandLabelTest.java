@@ -19,7 +19,7 @@ public class LangLegacyBrandLabelTest {
 
     @Test public void normalizesObsoleteEditionAndOfflineBranding() {
         assertEquals("EDISI KEEYX", Lang.cleanLegacyBrandLabel("EDISI NATIVE"));
-        assertEquals("KEEYX / OFFLINE",
+        assertEquals("KEEYX  /  OFFLINE",
                 Lang.cleanLegacyBrandLabel("KEEYX NATIVE  /  OFFLINE"));
     }
 
@@ -27,6 +27,13 @@ public class LangLegacyBrandLabelTest {
         assertEquals("KEEYX  /  OFFLINE",
                 Lang.cleanLegacyBrandLabel("KEEYX  /  OFFLINE"));
         assertEquals("Pemain", Lang.cleanLegacyBrandLabel("Pemain"));
+    }
+
+    @Test public void preservesWhitespaceUsedByExactTranslationKeys() {
+        assertEquals("\\nYOUR CLUB POSITION\\n",
+                Lang.cleanLegacyBrandLabel("\\nYOUR CLUB POSITION\\n"));
+        assertEquals("Account number: ",
+                Lang.cleanLegacyBrandLabel("Account number: "));
     }
 
     @Test public void handlesNullSafely() {
