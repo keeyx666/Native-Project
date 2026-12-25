@@ -79,7 +79,14 @@
     .composer input:focus { border-color:rgba(79,224,163,.6); }
     .send { border:0; background:var(--green); color:#052419; font-weight:900; border-radius:13px; min-width:48px; height:46px; }
     .send:disabled { opacity:.4; cursor:not-allowed; }
-    .foot { text-align:center; color:#62766b; font-size:11px; padding:18px 8px 0; }
+    .foot { text-align:center; color:#91a59b; font-size:11px; padding:18px 8px 0; }
+    .skip-link { position:absolute; left:12px; top:-60px; z-index:10; padding:10px 14px; border-radius:10px; color:#052419; background:var(--green); font-weight:800; }
+    .skip-link:focus { top:12px; }
+    :focus-visible { outline:2px solid var(--green); outline-offset:3px; }
+    .retry { min-height:42px; margin-top:12px; padding:9px 16px; border:1px solid rgba(79,224,163,.45); border-radius:11px; color:var(--green); background:#102019; font-weight:700; }
+    .logout { min-height:42px; }
+    .tab { min-height:42px; }
+    .actions button { min-height:38px; padding:7px 6px; }
     .toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0; pointer-events:none; transition:.2s ease; border:1px solid var(--line); background:#17231e; color:var(--text); border-radius:12px; padding:11px 15px; width:max-content; max-width:calc(100% - 32px); font-size:12px; box-shadow:0 12px 36px #0008; z-index:5; }
     .toast.show { opacity:1; transform:translate(-50%,0); }
     .hidden { display:none !important; }
@@ -88,17 +95,29 @@
       .hero { padding:21px 17px; border-radius:18px; }
       .feed { min-height:280px; max-height:58vh; padding:10px; }
       .chat-head { padding:13px; }
+      .composer { gap:7px; padding:10px; }
+      .composer input { padding:12px 11px; }
+    }
+    @media (max-width:380px) {
+      header { align-items:flex-start; }
+      .brand { gap:9px; }
+      .brand h1 { font-size:15px; }
+      .brand small { font-size:11px; }
+      .logo { width:38px; height:38px; }
+      .status { padding:6px 8px; font-size:10px; }
+      .hero h2 { font-size:25px; }
     }
   </style>
 </head>
 <body>
-  <main class="shell">
+  <a class="skip-link" href="#mainContent">Lewati ke konten</a>
+  <main class="shell" id="mainContent" tabindex="-1">
     <header>
       <div class="brand">
         <div class="logo" aria-hidden="true">K</div>
         <div><h1>KeeyX World Chat</h1><small>One community. One world.</small></div>
       </div>
-      <div class="status" id="serviceStatus">Connecting</div>
+      <div class="status" id="serviceStatus" role="status" aria-live="polite">Connecting</div>
     </header>
 
     <section class="hero">
@@ -138,8 +157,9 @@
   <script>
     (() => {
       const state = {
-        config: null, accessToken: null, accountId: null, room: "global",
-        lastId: "0", seen: new Set(), timer: null, loading: false
+        config: null, accessToken: null, refreshToken: null, expiresAt: 0,
+        accountId: null, room: "global", lastId: "0", seen: new Set(),
+        timer: null, refreshTimer: null, loadingRooms: new Set()
       };
       const $ = (id) => document.getElementById(id);
       const feed = $("feed");
@@ -167,8 +187,37 @@
           return data;
         });
       }
+      function scheduleSessionRefresh() {
+        clearTimeout(state.refreshTimer);
+        if (!state.refreshToken || !state.expiresAt) return;
+        const secondsRemaining = state.expiresAt - Math.floor(Date.now() / 1000);
+        const delay = Math.max(15000, (secondsRemaining - 60) * 1000);
+        state.refreshTimer = setTimeout(refreshSession, delay);
+      }
+      async function refreshSession() {
+        if (!state.refreshToken) return;
+        clearTimeout(state.refreshTimer);
+        try {
+          const grant = await api("/v1/auth/refresh", {
+            method: "POST", body: JSON.stringify({ refresh_token: state.refreshToken })
+          });
+          state.accessToken = grant.access_token;
+          state.refreshToken = grant.refresh_token;
+          state.expiresAt = Number(grant.expires_at) || 0;
+          scheduleSessionRefresh();
+        } catch (error) {
+          if (error.status === 401) {
+            showLogin();
+            toast("Sesi berakhir. Silakan login lagi.");
+          } else {
+            state.refreshTimer = setTimeout(refreshSession, 15000);
+            toast("Koneksi terputus. Mencoba memperbarui sesi…");
+          }
+        }
+      }
       function showChat(accountId) {
         state.accountId = accountId;
+        scheduleSessionRefresh();
         $("loginCard").classList.add("hidden");
         $("chatPanel").classList.remove("hidden");
         $("signedInAs").textContent = "Masuk sebagai Player-" + String(accountId).replaceAll("-", "").slice(0, 6).toUpperCase();
@@ -182,6 +231,11 @@
         clearInterval(state.timer);
         state.timer = null;
         state.accessToken = null;
+        state.refreshToken = null;
+        state.expiresAt = 0;
+        clearTimeout(state.refreshTimer);
+        state.refreshTimer = null;
+        state.loadingRooms.clear();
         state.accountId = null;
         $("chatPanel").classList.add("hidden");
         $("loginCard").classList.remove("hidden");
@@ -197,6 +251,8 @@
             body: JSON.stringify({ provider: "google", identity_token: response.credential })
           });
           state.accessToken = grant.access_token;
+          state.refreshToken = grant.refresh_token;
+          state.expiresAt = Number(grant.expires_at) || 0;
           showChat(grant.account_id);
         } catch (error) {
           loginMessage.textContent = error.message === "google_auth_not_configured"
@@ -210,8 +266,14 @@
           loginMessage.textContent = "GOOGLE_WEB_CLIENT_ID belum diatur pada Cloudflare Pages.";
           return;
         }
+        let attempts = 0;
         const ready = () => {
           if (!window.google || !google.accounts || !google.accounts.id) {
+            attempts += 1;
+            if (attempts >= 40) {
+              loginMessage.textContent = "Google Sign-In gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.";
+              return;
+            }
             setTimeout(ready, 250);
             return;
           }
@@ -271,11 +333,13 @@
         return article;
       }
       async function loadMessages(initial) {
-        if (!state.accessToken || state.loading) return;
-        state.loading = true;
+        const room = state.room;
+        if (!state.accessToken || state.loadingRooms.has(room)) return;
+        state.loadingRooms.add(room);
         try {
-          const query = new URLSearchParams({ room: state.room, after_id: initial ? "0" : state.lastId, limit: "50" });
+          const query = new URLSearchParams({ room, after_id: initial ? "0" : state.lastId, limit: "50" });
           const result = await api("/v1/chat/messages?" + query.toString());
+          if (room !== state.room) return;
           if (initial) {
             feed.replaceChildren();
             state.seen.clear();
@@ -299,14 +363,23 @@
             feed.scrollTop = feed.scrollHeight;
           }
         } catch (error) {
+          if (room !== state.room) return;
           if (error.status === 401) {
             showLogin();
             toast("Sesi berakhir. Silakan login lagi.");
           } else if (initial) {
-            feed.innerHTML = '<div class="empty">Chat belum dapat dimuat. Coba lagi sebentar.</div>';
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "Chat belum dapat dimuat. Periksa koneksi lalu coba lagi.";
+            const retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "retry";
+            retry.textContent = "Coba lagi";
+            retry.addEventListener("click", () => loadMessages(true));
+            feed.replaceChildren(empty, retry);
           }
         } finally {
-          state.loading = false;
+          state.loadingRooms.delete(room);
         }
       }
       async function reportMessage(messageId) {
@@ -352,6 +425,11 @@
           if (state.room === button.dataset.room) return;
           state.room = button.dataset.room;
           state.lastId = "0";
+          state.seen.clear();
+          const loading = document.createElement("div");
+          loading.className = "empty";
+          loading.textContent = "Memuat percakapan…";
+          feed.replaceChildren(loading);
           document.querySelectorAll(".tab").forEach(tab =>
             tab.setAttribute("aria-selected", String(tab === button)));
           $("roomTitle").textContent = state.room === "global" ? "Global Chat" : "Chat Indonesia";
