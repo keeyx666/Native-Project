@@ -53,17 +53,17 @@ The absence of bit-exact equality is expected for floating-point payloads and is
 
 | Bone | Comparisons | Max absolute difference | Within 1e-5 | Within 1e-4 |
 |---|---:|---:|---:|---:|
-| dsk_clavicle_l | 1,681 | 0.000000644 | 1,681 | 1,681 |
-| dsk_clavicle_r | 1,681 | 0.000000689 | 1,681 | 1,681 |
+| dsk_clavicle_l | 1,681 | 0.000000645 | 1,681 | 1,681 |
+| dsk_clavicle_r | 1,681 | 0.000000681 | 1,681 | 1,681 |
 | dsk_neckback | 3,340 | 0.000022637 | 0 | 3,340 |
 | dsk_scm | 3,340 | 0.000000416 | 3,340 | 3,340 |
-| sk_chest | 3,340 | 0.000000456 | 3,340 | 3,340 |
+| sk_chest | 3,340 | 0.000000417 | 3,340 | 3,340 |
 | sk_head | 5,009 | 0.000001343 | 5,009 | 5,009 |
-| sk_neck | 5,000 | 0.000000455 | 5,000 | 5,000 |
+| sk_neck | 5,000 | 0.000000442 | 5,000 | 5,000 |
 
-The dsk_neckback outlier is systematic: all 3,340 comparisons have the same recorded component-difference maximum, approximately 2.2637e-5. It is not a random set of large mismatches. It warrants a focused check of the exact source matrix payload and float conversion/rounding, but it remains inside the 1e-4 band.
+The dsk_neckback outlier is systematic: after retaining and comparing full-precision MODEL binary32 values, all 3,340 comparisons have the same component-difference vector. Exactly two components exceed 1e-5 in every row: row_2_col_1 (maximum 2.2637001e-5) and row_3_col_2 (maximum 2.2636998e-5). This is not a random set of large mismatches, and the two exact MODEL samples independently show binary32 zeros at those positions. The full-precision batch result is documented in PHASE389.
 
-The remaining 20,051 comparisons are all within 1e-5, with maximum differences no larger than approximately 1.343e-6.
+All remaining 20,051 comparisons are within 1e-5; all 23,391 are within 1e-4. The largest non-neckback component difference is approximately 1.342674e-6 on sk_head. The exact raw comparison result did not broaden tolerances.
 
 ## Interpretation
 
@@ -76,7 +76,7 @@ The matrix evidence is materially stronger than name overlap alone:
 - It does not prove whether the MODEL matrices are local, global, inverse-bind, or another engine-space transform.
 - It does not validate joint-index interpretation, helper-bone runtime behavior, face animation track mapping, interpolation, or non-bind-pose deformation.
 
-The dsk_neckback systematic difference must not be fixed by altering source values or broadening tolerances. Preserve the raw source and investigate its exact float payload independently.
+The dsk_neckback systematic difference must not be fixed by altering source values or broadening tolerances. Preserve the raw source. PHASE389 records the raw float32 payloads and the successful full-batch component audit.
 
 ## Gate status
 
