@@ -256,8 +256,8 @@ public class VolumeService extends Service {
 
         ball = new View(this);
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk panel volume Android, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
-        ball.setOnClickListener(v -> showSystemVolumeUi());
+        ball.setContentDescription("Ketuk untuk menampilkan bar volume KeeyX, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
+        ball.setOnClickListener(v -> showKeeyXVolumeBar());
         up = label("+");
         down = label("−");
         ball.setOnTouchListener(new CombinedTouch());
@@ -447,15 +447,9 @@ public class VolumeService extends Service {
         return v;
     }
 
-    /** Ketuk tombol gabungan meminta panel volume Android tanpa mengubah level audio. */
-    private void showSystemVolumeUi() {
-        if (audio == null) return;
-        try {
-            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
-                    AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
-        } catch (RuntimeException ignored) {
-            // Beberapa ROM menolak perintah panel sistem; tombol volume tetap aman dan tidak mengubah level.
-        }
+    /** Ketuk tombol gabungan menampilkan indikator volume milik KeeyX, bukan HUD Android. */
+    private void showKeeyXVolumeBar() {
+        showBar();
     }
 
     private void adjust(int dir) {
