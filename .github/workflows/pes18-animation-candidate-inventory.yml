@@ -13,6 +13,10 @@ on:
       - tools/pes_model/crilayla.py
       - tools/pes_model/pes18_x360_database_extract.py
 
+concurrency:
+  group: pes18-animation-candidate-inventory-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
