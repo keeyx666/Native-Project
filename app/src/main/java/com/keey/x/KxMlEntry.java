@@ -116,8 +116,9 @@ final class KxMlEntry {
 
     private void goMenu() { shell.open("ml", "Menu"); }
 
-    private GradientDrawable heroBg() {
-        return ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
+    private android.graphics.drawable.Drawable heroBg() {
+        // Stadium-light atmosphere uses the active KeeyX palette; never imports PES colors.
+        return new KxMasterLeague.Bg(ui.dp(1));
     }
 
     // ================================================================== MENU
@@ -273,7 +274,7 @@ final class KxMlEntry {
         final NewCareer.League lg = leagues[pickLeague];
 
         LinearLayout page = ui.vbox();
-        page.setBackgroundColor(ui.BG);
+        page.setBackground(new KxMasterLeague.Bg(ui.dp(1)));
         page.addView(topBar("Game baru", "Pilih liga dan klub"), ui.match());
 
         // Mode Offline: karier lokal tetap terpisah dari keanggotaan Liga Online.
@@ -376,7 +377,7 @@ final class KxMlEntry {
         LinearLayout body = landscape ? ui.hbox() : ui.vbox();
         if (landscape) {
             ScrollView ls = new ScrollView(a);
-            ls.setBackgroundColor(KxUi.alpha(ui.PANEL, 0.35f));
+            ls.setBackgroundColor(KxUi.alpha(KxMasterLeague.PANEL, 0.72f));
             ls.addView(leagueList);
             body.addView(ls, new LinearLayout.LayoutParams(ui.dp(230), -1));
             body.addView(gridScroll, new LinearLayout.LayoutParams(0, -1, 1f));
@@ -384,7 +385,7 @@ final class KxMlEntry {
             HorizontalScrollView ls = new HorizontalScrollView(a);
             ls.setHorizontalScrollBarEnabled(false);
             ls.setFillViewport(false);
-            ls.setBackgroundColor(KxUi.alpha(ui.PANEL, 0.35f));
+            ls.setBackgroundColor(KxUi.alpha(KxMasterLeague.PANEL, 0.72f));
             ls.addView(leagueList);
             body.addView(ls, new LinearLayout.LayoutParams(-1, -2));
             body.addView(gridScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -395,7 +396,7 @@ final class KxMlEntry {
         LinearLayout foot = ui.hbox();
         foot.setGravity(Gravity.CENTER_VERTICAL);
         foot.setPadding(ui.dp(24), ui.dp(10), ui.dp(24), ui.dp(10));
-        foot.setBackgroundColor(KxUi.alpha(ui.BG2, 0.8f));
+        foot.setBackgroundColor(KxUi.alpha(KxMasterLeague.PANEL, 0.94f));
         String info = pickClub >= 0 ? lg.clubs[pickClub] + " · " + lg.name : "Pilih klub";
         foot.addView(spaced(info, 13, pickClub >= 0 ? ui.TEXT : ui.MUTED, pickClub >= 0, 0.1f),
                 new LinearLayout.LayoutParams(0, -2, 1f));
