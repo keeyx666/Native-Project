@@ -126,7 +126,12 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
 
     def test_wesys_materialset_wrapper_is_identified_without_calling_it_geometry(self):
         payload = b'<materialset name="sample"/>'
-        wrapped = bytes(3) + b"WESYS" + bytes(8) + zlib.compress(payload)
+        compressed = zlib.compress(payload)
+        wrapped = (
+            bytes(3) + b"WESYS"
+            + struct.pack(">II", len(compressed), len(payload))
+            + compressed
+        )
         result = probe_payload_signature(wrapped)
         self.assertEqual(result["classification"], "wesys_materialset_xml")
         self.assertEqual(result["decoded_size_bytes"], len(payload))
