@@ -354,6 +354,7 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 display_name=f"{info.filename}::{inner_name}",
             )
             return {
+                "status": "parsed",
                 "zip_member": info.filename,
                 "zip_member_size": info.file_size,
                 "zip_crc32": f"{info.CRC:08x}",
