@@ -1,0 +1,76 @@
+name: Build KeeyX World Chat APK
+
+on:
+  push:
+    branches:
+      - KeeyX-World-Chat-APK
+    paths:
+      - "cloudflare/world-chat/android/**"
+      - ".github/workflows/build-world-chat-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build installable Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: cloudflare/world-chat/android
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Prepare APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp cloudflare/world-chat/android/app/build/outputs/apk/debug/app-debug.apk \
+            dist/KeeyX-World-Chat-1.0.0-debug.apk
+          cd dist
+          sha256sum KeeyX-World-Chat-1.0.0-debug.apk > SHA256SUMS.txt
+          test -s KeeyX-World-Chat-1.0.0-debug.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-World-Chat-APK
+          path: |
+            dist/KeeyX-World-Chat-1.0.0-debug.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish downloadable prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: world-chat-apk-v1.0.0-build-${{ github.run_number }}
+          name: KeeyX World Chat Android 1.0.0 (Build ${{ github.run_number }})
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/KeeyX-World-Chat-1.0.0-debug.apk
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
