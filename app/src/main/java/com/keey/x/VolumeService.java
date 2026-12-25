@@ -56,9 +56,9 @@ public class VolumeService extends Service {
     private WindowManager wm;
     private AudioManager audio;
     private SharedPreferences prefs;
-    private LinearLayout root, controlRow;
+    private LinearLayout root, controlRow, actionRow;
     private View ball;
-    private TextView up, down, volumeLevel, musicButton;
+    private TextView up, down, volumeLevel, musicButton, closeButton;
     private WindowManager.LayoutParams lp;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
@@ -264,6 +264,9 @@ public class VolumeService extends Service {
         up = label("+");
         musicButton = label("♫  PANEL MUSIK");
         musicButton.setContentDescription("Buka Panel Musik KeeyX");
+        closeButton = label("×");
+        closeButton.setContentDescription("Tutup kontrol volume");
+        closeButton.setOnClickListener(v -> setOpen(false));
 
         down.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_LOWER); } }));
@@ -274,15 +277,21 @@ public class VolumeService extends Service {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
         controlRow = new LinearLayout(this);
         controlRow.setOrientation(LinearLayout.HORIZONTAL);
         controlRow.setGravity(Gravity.CENTER_VERTICAL);
         controlRow.addView(down);
         controlRow.addView(volumeLevel);
         controlRow.addView(up);
+        actionRow = new LinearLayout(this);
+        actionRow.setGravity(Gravity.CENTER);
+        actionRow.addView(musicButton);
+        actionRow.addView(closeButton);
+
         root.addView(ball);
         root.addView(controlRow);
-        root.addView(musicButton);
+        root.addView(actionRow);
 
         lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -513,12 +522,12 @@ public class VolumeService extends Service {
     private int stackHeight() {
         int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
         // Portrait: three circular controls stacked vertically, then the music button.
-        return portraitLayout() ? s * 4 + gap * 3 : s * 2 + gap;
+        return portraitLayout() ? s * 5 + gap * 3 : s * 2 + gap;
     }
 
     private int expandedWidth() {
         int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
-        return portraitLayout() ? s : s * 3 + gap * 2;
+        return portraitLayout() ? Math.max(dp(168), s) : s * 3 + gap * 2;
     }
 
     private int initialY() {
@@ -557,12 +566,14 @@ public class VolumeService extends Service {
         volumeLevel.setBackground(skin(0));
         up.setBackground(skin(1));
         musicButton.setBackground(skin(1));
+        closeButton.setBackground(skin(0));
 
         int fg = textColor();
         down.setTextColor(fg);
         volumeLevel.setTextColor(fg);
         up.setTextColor(fg);
         musicButton.setTextColor(fg);
+        closeButton.setTextColor(fg);
         updateVolumeLevel();
 
         ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
@@ -571,7 +582,7 @@ public class VolumeService extends Service {
         controlRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         controlRow.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
         controlRow.setLayoutParams(new LinearLayout.LayoutParams(
-                expandedWidth(), portrait ? (s * 3 + gap * 2) : s));
+                portrait ? s : expandedWidth(), portrait ? (s * 3 + gap * 2) : s));
         down.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         LinearLayout.LayoutParams levelLp = new LinearLayout.LayoutParams(s, s);
         if (portrait) levelLp.topMargin = gap; else levelLp.leftMargin = gap;
@@ -579,9 +590,19 @@ public class VolumeService extends Service {
         LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
         if (portrait) upLp.topMargin = gap; else upLp.leftMargin = gap;
         up.setLayoutParams(upLp);
-        LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(expandedWidth(), s);
-        musicLp.topMargin = gap;
+        actionRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actionRow.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
+        actionRow.setLayoutParams(new LinearLayout.LayoutParams(
+                expandedWidth(), portrait ? (s * 2 + gap) : s));
+        LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(
+                portrait ? expandedWidth() : Math.max(s, expandedWidth() - s - gap), s);
         musicButton.setLayoutParams(musicLp);
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(s, s);
+        if (portrait) closeLp.topMargin = gap; else closeLp.leftMargin = gap;
+        closeButton.setLayoutParams(closeLp);
+        LinearLayout.LayoutParams actionLp = (LinearLayout.LayoutParams) actionRow.getLayoutParams();
+        actionLp.topMargin = gap;
+        actionRow.setLayoutParams(actionLp);
 
         for (TextView t : new TextView[]{up, down}) {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
@@ -594,11 +615,14 @@ public class VolumeService extends Service {
         musicButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.22f);
         musicButton.setGravity(Gravity.CENTER);
         musicButton.setPadding(dp(4), 0, dp(4), 0);
+        closeButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
+        closeButton.setGravity(Gravity.CENTER);
+        closeButton.setPadding(0, 0, 0, 0);
 
         ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
         boolean controlsVisible = !bubble || open;
         controlRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        musicButton.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+        actionRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
 
         if (open || !bubble) {
             lp.x = rightSide() ? Math.max(0, screenWidth() - expandedWidth()) : 0;
@@ -613,7 +637,7 @@ public class VolumeService extends Service {
         open = o;
         applyStyle();
         if (o) {
-            View[] items = {controlRow, musicButton};
+            View[] items = {controlRow, actionRow};
             for (int i = 0; i < items.length; i++) {
                 View item = items[i];
                 item.setAlpha(0f);

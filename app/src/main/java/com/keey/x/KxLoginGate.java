@@ -1,7 +1,6 @@
 package com.keey.x;
 
 import android.app.Activity;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,6 +8,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ImageView;
 
 /**
  * Gerbang login saat aplikasi dibuka.
@@ -40,31 +40,51 @@ public final class KxLoginGate {
     public static void show(final Activity a, final Runnable onDone) {
         if (showing(a)) return;
         KxUi ui = KxUi.current();
-        final int bg = ui != null ? ui.BG : 0xFF0B0F1A;
-        final int text = ui != null ? ui.TEXT : 0xFFFFFFFF;
-        final int muted = ui != null ? ui.MUTED : 0xFF9AA3C4;
-        final int acc = ui != null ? ui.ACCENT : 0xFF3D8BFF;
-        final int acc2 = ui != null ? ui.ACCENT2 : 0xFF1E4FD4;
-        final float d = a.getResources().getDisplayMetrics().density;
+        if (ui == null || ui.a != a) ui = new KxUi(a, KxUi.lastColors(a));
+        final KxUi design = ui;
+        final float d = design.density;
 
         final FrameLayout gate = new FrameLayout(a);
         gate.setTag(TAG);
-        gate.setBackgroundColor(bg);
-        gate.setClickable(true); // tidak meneruskan sentuhan ke layar di bawahnya
+        gate.setBackground(design.pageBackground());
+        gate.setClickable(true);
 
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = (int) (24 * d);
-        col.setPadding(pad, pad, pad, pad);
+        int widthDp = Math.round(a.getResources().getDisplayMetrics().widthPixels / d);
+        boolean wide = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE && widthDp >= 650;
 
-        col.addView(label(a, "KeeyX", 34, text, true), lp(-2, -2, 0, 0, 0, 6, d));
-        col.addView(label(a, "Masuk dulu", 20, text, true), lp(-2, -2, 0, 0, 0, 8, d));
-        TextView info = label(a, "Daftar atau login memakai akun Google atau email. "
-                + "Akun baru dibuat otomatis saat pertama masuk.", 13, muted, false);
+        LinearLayout layout = new LinearLayout(a);
+        layout.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        int outer = design.dp(wide ? 28 : 18);
+        layout.setPadding(outer, outer, outer, outer);
+
+        LinearLayout brand = design.vbox();
+        brand.setGravity(Gravity.CENTER);
+        brand.setPadding(design.dp(18), design.dp(18), design.dp(18), design.dp(18));
+        ImageView mark = new ImageView(a);
+        mark.setImageResource(VipStatus.active(a)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int markSize = design.dp(wide ? 92 : 76);
+        brand.addView(mark, new LinearLayout.LayoutParams(markSize, markSize));
+        brand.addView(design.single("KeeyX", wide ? 30 : 28, design.TEXT, true),
+                new LinearLayout.LayoutParams(-2, -2));
+        brand.addView(design.text("Three Worlds, One Universe", 11, design.TEXT, true),
+                topMargin(design, 5));
+        brand.addView(design.text("Your Football, Your Control.", 10, design.ACCENT, true),
+                topMargin(design, 3));
+
+        LinearLayout card = design.design().card();
+        card.setPadding(design.dp(22), design.dp(22), design.dp(22), design.dp(22));
+        LinearLayout auth = design.vbox();
+        auth.addView(design.caps("KEEYX ACCOUNT", 9, design.ACCENT));
+        auth.addView(design.design().title("Masuk ke KeeyX"), topMargin(design, 6));
+        TextView info = design.text("Daftar atau login memakai akun Google atau email. "
+                + "Akun baru dibuat otomatis saat pertama masuk.", 12.5f, design.MUTED, false);
         info.setSingleLine(false);
-        info.setGravity(Gravity.CENTER);
-        col.addView(info, lp(-1, -2, 0, 0, 0, 28, d));
+        info.setMaxLines(4);
+        auth.addView(info, topMargin(design, 8));
 
         final Runnable finish = () -> {
             if (!KxAccount.hasLogin(a)) return;
@@ -73,57 +93,52 @@ public final class KxLoginGate {
             if (onDone != null) onDone.run();
         };
 
-        String gid = BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID == null ? "" : BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID.trim();
+        String gid = BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID == null
+                ? "" : BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID.trim();
         if (!gid.isEmpty()) {
-            TextView g = button(a, "Login dengan Google", text, acc, acc2, d);
-            g.setOnClickListener(v -> KxAccount.googleLogin(a, finish));
-            col.addView(g, lp(-1, (int) (50 * d), 0, 0, 0, 12, d, true));
+            TextView google = design.design().textButton("Login dengan Google", true);
+            google.setMinHeight(design.dp(48));
+            google.setOnClickListener(v -> KxAccount.googleLogin(a, finish));
+            auth.addView(google, topMargin(design, 18));
         }
-        TextView em = button(a, "Login dengan Email / OTP", text, acc, acc2, d);
-        em.setOnClickListener(v -> KxAccount.emailLogin(a, finish));
-        col.addView(em, lp(-1, (int) (50 * d), 0, 0, 0, 12, d, true));
+        TextView email = design.design().textButton("Login dengan Email / OTP", false);
+        email.setMinHeight(design.dp(48));
+        email.setOnClickListener(v -> KxAccount.emailLogin(a, finish));
+        auth.addView(email, topMargin(design, gid.isEmpty() ? 18 : 10));
 
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
+        card.addView(auth);
+        if (wide) {
+            LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, -2, 0.9f);
+            brandLp.rightMargin = design.dp(18);
+            layout.addView(brand, brandLp);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, -2, 1.1f);
+            cardLp.leftMargin = design.dp(18);
+            layout.addView(card, cardLp);
+        } else {
+            layout.addView(brand, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+            cardLp.topMargin = design.dp(12);
+            layout.addView(card, cardLp);
+        }
+
         FrameLayout holder = new FrameLayout(a);
-        FrameLayout.LayoutParams narrow = new FrameLayout.LayoutParams((int) Math.min(
-                a.getResources().getDisplayMetrics().widthPixels, 460 * d), -2, Gravity.CENTER);
-        holder.addView(col, narrow);
-        ScrollView sv = new ScrollView(a);
-        sv.setFillViewport(true);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.addView(holder, new FrameLayout.LayoutParams(-1, -1));
-        gate.addView(sv, new FrameLayout.LayoutParams(-1, -1));
-
+        int maxWidth = design.dp(wide ? 960 : 480);
+        int availableWidth = Math.max(design.dp(1),
+                a.getResources().getDisplayMetrics().widthPixels - outer * 2);
+        FrameLayout.LayoutParams inner = new FrameLayout.LayoutParams(
+                Math.min(availableWidth, maxWidth), -2, Gravity.CENTER);
+        holder.addView(layout, inner);
+        ScrollView scroll = new ScrollView(a);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(holder, new FrameLayout.LayoutParams(-1, -1));
+        gate.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         a.addContentView(gate, new ViewGroup.LayoutParams(-1, -1));
     }
 
-    private static TextView label(Activity a, String s, float sp, int color, boolean bold) {
-        TextView t = new TextView(a);
-        t.setText(Lang.t(s));
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setIncludeFontPadding(false);
-        if (bold) t.setTypeface(KxMasterLeague.heavy());
-        return t;
-    }
-
-    private static TextView button(Activity a, String s, int text, int acc, int acc2, float d) {
-        TextView b = label(a, s, 15, ThemeManager.onColor(KxUi.mix(acc, acc2, 0.5f)), true);
-        b.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{acc2, acc});
-        g.setCornerRadius(8 * d);
-        b.setBackground(g);
-        b.setClickable(true);
-        return b;
-    }
-
-    private static LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int bDp, float d) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
-        p.bottomMargin = (int) (bDp * d);
-        return p;
-    }
-
-    private static LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int bDp, float d, boolean fill) {
-        return lp(w, h, l, t, r, bDp, d);
+    private static LinearLayout.LayoutParams topMargin(KxUi ui, int topDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = ui.dp(topDp);
+        return lp;
     }
 }
