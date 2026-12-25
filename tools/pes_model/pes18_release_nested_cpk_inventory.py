@@ -74,7 +74,13 @@ def _summary_from_cpk_report(
     return result
 
 
-def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dict:
+def _inspect_cpk_stream(
+    stream,
+    info: zipfile.ZipInfo,
+    display_name: str,
+    *,
+    max_inner_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
+) -> dict:
     """Inspect either a raw CPK member or a CPK carried inside an Xbox 360 STFS package."""
     file_size = info.file_size
     stream.seek(0)
@@ -150,14 +156,14 @@ def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dic
                             "error": "inner CPK is empty",
                         })
                         continue
-                    if inner_size > MAX_SINGLE_CPK_BYTES:
+                    if inner_size > max_inner_cpk_bytes:
                         inner_reports.append({
                             "member": inner_display_name,
                             "size_bytes": inner_size,
                             "status": "skipped_single_stfs_cpk_size_limit",
                             "error": (
                                 f"inner CPK size {inner_size} exceeds "
-                                f"{MAX_SINGLE_CPK_BYTES} byte limit"
+                                f"{max_inner_cpk_bytes} byte limit"
                             ),
                         })
                         continue
@@ -283,16 +289,34 @@ def inspect_zip_asset(
     *,
     max_single_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
     remaining_budget_bytes: int = MAX_TOTAL_CPK_BUDGET_BYTES,
+    selected_member_names: set[str] | None = None,
 ) -> tuple[dict, int]:
     reader = HttpRangeReader(url, asset_size)
     member_reports = []
     scanned_bytes = 0
     try:
         with zipfile.ZipFile(reader) as archive:
-            cpk_infos = [
+            archive_infos = [
                 info for info in archive.infolist()
-                if not info.is_dir() and info.filename.lower().endswith(".cpk")
+                if not info.is_dir()
             ]
+            if selected_member_names is None:
+                cpk_infos = [
+                    info for info in archive_infos
+                    if info.filename.lower().endswith(".cpk")
+                ]
+            else:
+                cpk_infos = [
+                    info for info in archive_infos
+                    if info.filename in selected_member_names
+                ]
+                found_names = {info.filename for info in cpk_infos}
+                for missing_name in sorted(selected_member_names - found_names):
+                    member_reports.append({
+                        "member": missing_name,
+                        "status": "failed",
+                        "error": "explicitly selected ZIP member is missing",
+                    })
             for info in cpk_infos:
                 if info.flag_bits & 0x1:
                     member_reports.append({
@@ -318,7 +342,10 @@ def inspect_zip_asset(
                 try:
                     with archive.open(info, "r") as stream:
                         result = _inspect_cpk_stream(
-                            stream, info, f"{asset_name}!/{info.filename}"
+                            stream,
+                            info,
+                            f"{asset_name}!/{info.filename}",
+                            max_inner_cpk_bytes=max_single_cpk_bytes,
                         )
                     scanned_bytes += info.file_size
                     member_reports.append(result)
@@ -398,6 +425,7 @@ def build_inventory(
     *,
     max_single_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
     max_total_cpk_budget_bytes: int = MAX_TOTAL_CPK_BUDGET_BYTES,
+    selected_member_names: set[str] | None = None,
 ) -> dict:
     assets = manifest.get("assets")
     if not isinstance(assets, list):
@@ -427,6 +455,7 @@ def build_inventory(
             int(asset["size"]),
             max_single_cpk_bytes=max_single_cpk_bytes,
             remaining_budget_bytes=remaining_budget,
+            selected_member_names=selected_member_names,
         )
         asset_reports.append(report)
         remaining_budget -= used
@@ -488,14 +517,20 @@ def main() -> int:
     )
     parser.add_argument("--max-single-cpk-mb", type=int, default=MAX_SINGLE_CPK_BYTES // (1024 * 1024))
     parser.add_argument("--max-total-cpk-mb", type=int, default=MAX_TOTAL_CPK_BUDGET_BYTES // (1024 * 1024))
+    parser.add_argument(
+        "--member", action="append", default=None,
+        help="Limit to an exact ZIP member path; repeatable. Supports extensionless STFS payloads.",
+    )
     args = parser.parse_args()
     try:
         selected = set(args.asset) if args.asset else None
+        selected_members = set(args.member) if args.member else None
         report = build_inventory(
             fetch_release_manifest(),
             selected,
             max_single_cpk_bytes=args.max_single_cpk_mb * 1024 * 1024,
             max_total_cpk_budget_bytes=args.max_total_cpk_mb * 1024 * 1024,
+            selected_member_names=selected_members,
         )
     except Exception as exc:
         report = {"status": "rejected", "error": str(exc)}
