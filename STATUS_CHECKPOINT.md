@@ -1,21 +1,16 @@
-# KeeyX Native — Latest checkpoint 25 December 2026: PHASE404 inverse-reference cross-check verified; PHASE405 common FACE references added
+# KeeyX Native — Latest checkpoint 25 December 2026: PHASE405 common FACE extraction and dynamic header correction
 
-- Repository: `keeyx666/Native-Project`; work only on `KeeyX-Update`. Never modify, merge, or checkout `main`; confirmed main SHA remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
-- Latest verified implementation HEAD before PHASE405 integration: `4facbcdae26fcbba014705a4fc8aef39905b4f9f`. PHASE405 adds only bounded common-reference tools/tests/workflow; no native app/player asset is altered.
-- PHASE400/401/402 latest source run #22 / `51799670408`: **SUCCESS**; 181/181 source GANI hashes and clip summary rows reconciled, 10,679 channel streams, 204,080 keys, 9,893 half-float non-finite components retained as JSON null with raw provenance. 31 ASK XYZ vectors: 28 equal, three lower-lip X/Y variants retained.
-- PHASE403/404 Face-Hair run #38 / `51804071438`: **SUCCESS** on code HEAD `4facbcda...`; 40 tests passed; source restoration, 100117 crosswalk, inverse-matrix/centroid audit and CPU subset audit all completed. Artifact `17856166015`, ZIP SHA-256 `05422fcd9a4dd69b8bd8094ef7765e9571228acd405ec0bed1959c671c59afce`.
-- Corrected inverse-reference cross-check: seven of seven shared FACE/BODY-SKL matrix pairs are within (5\times10^{-5}); aggregate element RMS (3.541786873846409\times10^{-6}); max absolute difference (2.2636999347014353\times10^{-5}); max two-sided identity-product residual (3.5965740607935004\times10^{-5}). The earlier PHASE403 raw/raw field was mislabeled; its zero-match statement is withdrawn and retained only as raw-array comparison.
-- BODY SKL supplies `sk_chest → sk_belly`, `sk_neck → sk_chest`, `sk_head → sk_neck` as `sklParent` edges. These are not automatically retail `renderParent` edges.
-- Actual 100117 mesh-0 weighted centroid cross-check: 31 `skf_*` inverse-matrix translation pairs RMS (0.01031505611565221), vs raw fourth column RMS (1.5630304321455806); correct-name pairing beats all 1,000 deterministic random permutations. Supporting evidence only.
-- Partial cross-file CPU subset: 24 vertices in mesh 3 influenced exclusively by the seven BODY-SKL-shared bones; max drift (1.0760946166976648\times10^{-5}), RMS (3.890801901453072\times10^{-6}). The other 2,154 vertices still include Face-only candidate bones.
-- Native CI #3470 / `51804071456`: **SUCCESS** on `4facbcda...` — JVM, PESDB, Debug APK, .Xsave, backend syntax and All Rank contract checks passed.
-- PHASE405 adds bounded extraction of exactly six common FACE MODEL references from pinned dt32 CPK (SHA `4e073f19...`), with 512 KiB per stored file / 2 MiB per decoded file / 2 MiB aggregate cap, then compares only compatible palette/matrix records. This does not infer player100117 parents. Await run after this commit for results.
-- Production gates remain CLOSED: full engine bind-transform space, player100117 retail renderer-parent equivalence, engine handedness/orientation, full animated runtime deformation/timing, and production approval remain NOT VERIFIED. Do not call skinning production-complete.
-- Read PHASE402, PHASE403, PHASE404 and PHASE405 docs before continuing.
+- Repository `keeyx666/Native-Project`; work only `KeeyX-Update`. Never modify, merge or checkout `main`; main SHA remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- PHASE402 source run #22 `51799670408`: SUCCESS;181/181 GANI hashes/summaries,10,679 channels,204,080 keys;9,893 half-float nonfinite components preserved as null/raw provenance.
+- PHASE403/404 Face-Hair run #38 `51804071438`: SUCCESS;40 tests;artifact `17856166015`; seven shared FACE vs inverse BODY-SKL matrices within5e-5;31 weighted centroid comparisons;24 BODY-only influenced vertices with candidate max drift1.0760946166976648e-5 and RMS3.890801901453072e-6. This remains partial cross-file evidence, not full renderer/runtime proof.
+- PHASE405 common FACE workflow run #39 `51805140629`: extraction succeeded for six exact allowlisted common models from pinned dt32 CPK (SHA `4e073f19...`), total240,785 decoded bytes; artifact `17856505762`. The first matrix pass rejected all six because its inherited Section0 parser required five pointers. Byte-level inspection shows actual common Section0 pointer counts are2 or4, and each first matrix-record count equals Section5 name count (eye2, faceHi33, head4, mouth6, neck14). Parser has been generalized to allow2..5 pointer entries with all bounds/type/count checks retained; rerun pending.
+- PHASE405 models are common format references only. They do not supply player100117 renderer-parent relations; rejected parser variants are reported rather than fabricated.
+- Native CI #3472 / run `51805140608`: result pending verification after current Phase405 code commit.
+- Production gates remain closed: full engine bind space, player100117 Face-only renderParent, handedness/orientation, runtime animation deformation/timing and production approval are not verified.
 
-## Resume instructions
+## Resume
 
-Continue from the latest `KeeyX-Update` HEAD. Do not repeat PHASE396–404. Review the PHASE405 common-model results first; then continue only with independent player100117 FACE-only render-parent/helper evidence and full runtime deformation. Never infer parent relationships from common palettes.
+Start from the latest `KeeyX-Update` HEAD. Verify the dynamic Section0 parser rerun, inspect the common matrix cross-check JSON/CSV, then continue independent player100117 FACE-only hierarchy/runtime evidence. Do not repeat PHASE396–404 or change main.
 
 
 

@@ -31,8 +31,8 @@ def make_model(names):
     struct.pack_into(">11I", payload, root + 12, *pointers)
 
     section0 = 0x50
-    struct.pack_into(">3I", payload, section0, 12, 5, 4)
-    struct.pack_into(">5I", payload, section0 + 12, 0x40, 0, 0, 0, 0)
+    struct.pack_into(">3I", payload, section0, 12, 2, 4)
+    struct.pack_into(">2I", payload, section0 + 12, 0x40, 0)
     matrix_array = 0x90
     struct.pack_into(">3I", payload, matrix_array, 16, len(names), 12)
     records = matrix_array + 16

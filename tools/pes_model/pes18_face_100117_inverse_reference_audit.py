@@ -139,8 +139,15 @@ def parse_model_names_and_matrices(payload: bytes) -> tuple[list[str], dict[str,
         names.append(name)
 
     section0 = sections[0]
-    pointer_records, pointer_count, _ = array_header(payload, section0, 4, 5)
-    matrix_array = section0 + struct.unpack_from(">I", payload, pointer_records)[0]
+    pointer_records, pointer_count, pointer_width = array_header(payload, section0, 4)
+    if not 2 <= pointer_count <= 5 or pointer_width != 4:
+        raise ValueError(
+            f"MODEL section-0 pointer count must be 2..5, got {pointer_count}"
+        )
+    matrix_array_relative = struct.unpack_from(">I", payload, pointer_records)[0]
+    if matrix_array_relative < 12 + pointer_count * pointer_width:
+        raise ValueError("MODEL section-0 matrix-array pointer overlaps its pointer table")
+    matrix_array = section0 + matrix_array_relative
     matrix_records, matrix_count, matrix_width = array_header(
         payload, matrix_array, 12, name_count, 16
     )

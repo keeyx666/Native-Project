@@ -305,15 +305,12 @@ For a new ChatGPT session/account, continue from this repository and branch, ver
 
 ## 12. Latest PES2018 face animation and player 100117 evidence checkpoint — 2026-12-25
 
-- Repository `keeyx666/Native-Project`; branch only `KeeyX-Update`; do not modify, merge or checkout `main`. Last verified main SHA: `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
-- PHASE400/401/402 source run #22 / `51799670408`: **SUCCESS**; all181 Face GANI hashes and PHASE399 metrics reconcile; 10,679 streams and 204,080 keys; 9,893 raw-provenanced non-finite half-floats retained as JSON null.
-- PHASE403/404 Face-Hair run #38 / `51804071438`: **SUCCESS** on `4facbcdae26fcbba014705a4fc8aef39905b4f9f`; 40 tests passed; artifact `17856166015`, SHA-256 `05422fcd9a4dd69b8bd8094ef7765e9571228acd405ec0bed1959c671c59afce`.
-- The earlier “zero of seven inverse matrix matches” was caused by a raw-to-raw comparison helper incorrectly named as inverse. Corrected FACE vs inverse(BODY SKL) comparison gives 7/7 within 5e-5; aggregate element RMS 3.541786873846409e-6; max abs 2.2636999347014353e-5; max two-sided residual 3.5965740607935004e-5. Raw-to-raw and inverse comparisons are now separate fields.
-- BODY SKL sklParent chain is sk_belly → sk_chest → sk_neck → sk_head. It is not automatically renderParent. Four dsk shared-name records have parent_index=-1 in BODY SKL.
-- 31 weighted face centroids support inverse FACE translation pairing: RMS 0.01031505611565221 vs direct fourth column 1.5630304321455806; no one of 1,000 deterministic random permutations is as good.
-- Partial source vertex cross-file candidate check: 24 BODY-SKL-only influenced vertices in mesh3, max drift 1.0760946166976648e-5, RMS 3.890801901453072e-6. This is not full-mesh/runtime proof.
-- Native CI #3470 / run `51804071456`: **SUCCESS** on `4facbcda...`.
-- PHASE405 common FACE model source extraction/cross-check tools are integrated in the current task. Exactly six common face/head/neck/eye/mouth paths are allowlisted from pinned dt32 CPK, with hard size caps and hash manifests. They are format-family cross-references only; they do not assign player100117 renderParent edges. Record the newest CI/run results after the common-model batch completes.
-- Production gates remain open: shared matrix inverse correspondence is a candidate pass for seven names only; full engine transform space, Face-only parents, renderer parenting, orientation, runtime deformation/timing and production approval remain NOT VERIFIED.
-- Read `PHASE402_PES18_DT13_FACE_GANI_BATCH_STRUCTURAL_AUDIT.md`, `PHASE403_PES18_PLAYER100117_FACE_BIND_RENDERER_SKINNING_EVIDENCE_RECONCILIATION.md`, `PHASE404_PES18_PLAYER100117_BODY_SKL_INVERSE_REFERENCE_AND_CENTROID_CROSSCHECK.md`, and `PHASE405_PES18_COMMON_FACE_MODEL_PALETTE_HIERARCHY_CROSSCHECK.md` before continuing.
+- Repository `keeyx666/Native-Project`; branch only `KeeyX-Update`; do not modify/merge/checkout `main`; main SHA remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- PHASE400/401/402 source run #22 / `51799670408`: **SUCCESS**; all181 source GANI hashes/summary rows reconcile; 10,679 streams and204,080 keys; 9,893 non-finite half components remain null with raw provenance.
+- PHASE403/404 run #38 / `51804071438`: **SUCCESS**;7/7 shared matrices match inverse(BODY SKL) within5e-5; weighted-centroid RMS0.01031505611565221 vs direct fourth column1.5630304321455806;24 BODY-only mesh vertices partial candidate max drift1.0760946166976648e-5. Not full runtime proof.
+- PHASE405 run #39 / `51805140629`: extraction of six exact common-face assets succeeded from pinned dt32 CPK, artifact `17856505762`; total240,785 decoded bytes. First parser pass found all six are MODEL v19 but rejected them because Section0 pointer count differs from the player FACE parser: common variants use2 or4 pointers, with 2/4/6/14/33 matrix records matching Section5 name counts. Dynamic pointer-count parser update is committed and rerun pending.
+- Common face assets are not player100117 assets and do not establish player-specific renderParent. Do not promote common hierarchy names to player rig.
+- Native CI #3472 / run `51805140608`: verify final status after current code.
+- Production gates remain OPEN/CLOSED: seven matrix inverse correspondences are a candidate pass, but engine/global transform semantics, Face-only render parents, coordinate orientation, full animated runtime deformation and production approval remain NOT VERIFIED. Keep gate closed.
+- Read PHASE402–405 docs and continue only the independent player100117 hierarchy/runtime evidence, not repeated extraction.
 
