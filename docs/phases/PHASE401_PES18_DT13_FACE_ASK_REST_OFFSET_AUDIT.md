@@ -66,6 +66,8 @@ The values are decoded float32 source values; the table displays them rounded fo
 
 The same run also compared the 30 bounded pointer-delimited spans by size and SHA-256: **1 span is byte-identical and 29 differ** between animation and render ASK. The only identical span belongs to `skf_lip_b_l` and is 3 bytes long. This is a byte comparison only; it does not identify the spans as rotations, matrices, or per-bone bind transforms. The matching lower-lip XYZ positions therefore do not imply that their opaque pointer-delimited data is interchangeable.
 
+The pointer-span size histogram is the same in both variants: 3 bytes × 2, 5 × 2, 13 × 6, 14 × 2, 15 × 5, 16 × 10, 19 × 2, and 20 × 1 (30 spans total). A naive interpretation of every 16-byte span as four big-endian float32 quaternion components was tested and rejected: none yields a unit-length quaternion in either variant. This only rejects that simple universal interpretation; it does not establish an alternative encoding.
+
 The source-unit scale and coordinate basis are not proven here. The numeric delta lengths must therefore remain labelled **source units**; they must not be treated as verified metres or converted into renderer/world distances.
 
 ## Committed evidence and workflow
