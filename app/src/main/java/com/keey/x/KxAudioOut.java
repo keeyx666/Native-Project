@@ -42,9 +42,10 @@ public final class KxAudioOut {
                 if (isBluetoothDeviceType(t)) bt = routed;
                 else if (isWiredDeviceType(t)) wired = routed;
                 else in.name = Lang.t("Speaker HP");
-            } else if (Build.VERSION.SDK_INT < 28 && am != null) {
-                // Before MediaPlayer.getRoutedDevice(), use Android's active-route flags.
-                // Never mistake a merely-connected BT device for the output in use.
+            } else if (am != null) {
+                // Fallback when there is no MediaPlayer route (for example while paused).
+                // AudioManager's route flags identify active classic BT/wired paths; do not
+                // choose an arbitrary connected device from GET_DEVICES_OUTPUTS.
                 boolean a2dp = am.isBluetoothA2dpOn();
                 boolean sco = am.isBluetoothScoOn();
                 boolean cable = am.isWiredHeadsetOn();
@@ -140,8 +141,10 @@ public final class KxAudioOut {
     private static boolean isGenericDeviceName(String name) {
         String value = name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
         return value.isEmpty() || "bluetooth".equals(value) || "bluetooth audio".equals(value)
-                || "bt audio".equals(value) || "audio device".equals(value)
-                || "headset".equals(value) || "speaker".equals(value);
+                || "bluetooth a2dp".equals(value) || "a2dp".equals(value)
+                || "bluetooth le audio".equals(value) || "le audio".equals(value)
+                || "ble audio".equals(value) || "bt audio".equals(value)
+                || "audio device".equals(value) || "headset".equals(value) || "speaker".equals(value);
     }
 
     private static String bluetoothFallbackName(String type) {
