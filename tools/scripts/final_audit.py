@@ -139,23 +139,22 @@ check("release CI signs/verifies APK and keeps R8 mapping", not missing_release_
 # Every visible Master League menu entry must dispatch to a real page branch.
 master_path = ROOT / "app/src/main/java/com/keey/x/KxMasterLeague.java"
 master_source = master_path.read_text(errors="ignore") if master_path.exists() else ""
-menu_match = re.search(
-    r"public static final String\[\]\[\] MENU\s*=\s*\{(.*?)\n\s*\};",
-    master_source,
-    flags=re.S,
-)
-menu_source = menu_match.group(1) if menu_match else ""
+menu_start = master_source.find("public static final String[][] MENU")
+sections_start = master_source.find("static final String[][] SECTIONS", menu_start)
+menu_source = master_source[menu_start:sections_start] if menu_start >= 0 and sections_start > menu_start else ""
 menu_tabs = re.findall(r'\{\s*"([^"]+)"\s*,\s*"[^"]+"\s*\}', menu_source)
 page_start = master_source.find("public View page(String tab)")
-page_end = master_source.find("\n    LinearLayout pageBox()", page_start) if page_start >= 0 else -1
+page_end = master_source.find("LinearLayout pageBox()", page_start) if page_start >= 0 else -1
 page_source = master_source[page_start:page_end] if page_start >= 0 and page_end > page_start else ""
 page_routes = set(re.findall(r'case\s+"([^"]+)"', page_source))
 missing_routes = sorted(set(menu_tabs) - page_routes - {"Beranda"})
-default_home = bool(re.search(r"default\s*:\s*content\s*=\s*home\(\);", page_source))
+default_home = "default: content = home();" in page_source
 check(
     "every visible Master League menu tab dispatches to a page",
     bool(menu_tabs) and not missing_routes and default_home,
-    ", ".join(missing_routes) if missing_routes else ("menu/dispatcher source missing" if not menu_tabs or not page_source else ""),
+    ", ".join(missing_routes) if missing_routes else (
+        f"menu_tabs={len(menu_tabs)}, page_source={len(page_source)}, default_home={default_home}"
+    ) if not menu_tabs or not page_source or not default_home else "",
 )
 
 # Critical click/touch controls must retain their action paths.
