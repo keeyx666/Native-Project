@@ -22,13 +22,34 @@ public class ResponsiveUiBatchTest {
         assertFalse(panel.contains("window.getInsetsController()"));
     }
 
-    @Test public void floatingVolumeHudStacksPortraitAndHasIndependentCloseAction() throws Exception {
+    @Test public void floatingVolumeHudUsesHorizontalSliderAndCompactIconActions() throws Exception {
         String volume = source("src/main/java/com/keey/x/VolumeService.java");
-        assertTrue(volume.contains("controlRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL)"));
-        assertTrue(volume.contains("actionRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL)"));
+        assertTrue(volume.contains("controlRow.setOrientation(LinearLayout.HORIZONTAL)"));
+        assertTrue(volume.contains("controlRow.addView(volumeSlider);"));
+        assertTrue(volume.contains("volumeSlider.setOnSeekBarChangeListener"));
+        assertTrue(volume.contains("controlRow.addView(muteButton);"));
+        assertTrue(volume.contains("musicButton = label(\"♫\")"));
         assertTrue(volume.contains("closeButton = label(\"×\")"));
-        assertTrue(volume.contains("Math.max(dp(168), s)"));
+        assertFalse(volume.contains("volumeLevel"));
+        assertFalse(volume.contains("1/15"));
+        assertFalse(volume.contains("PANEL MUSIK"));
+        assertTrue(volume.contains("toggleMute()"));
         assertTrue(volume.contains("setOpen(false)"));
+    }
+
+    @Test public void splashUsesResolvedKeeyXAccentAndTintsItsStadiumAsset() throws Exception {
+        String splash = source("src/main/java/com/keey/x/KxSplash.java");
+        assertTrue(splash.contains("kx_last_splash_accent"));
+        assertTrue(splash.contains("recolorPurpleAccents(bitmap, brandAccent)"));
+        assertFalse(splash.contains("int splashAccent = 0xFFB52BFF"));
+    }
+
+    @Test public void fullscreenPortraitMusicPanelRespectsSystemSafeInsetsAndNavyPalette() throws Exception {
+        String music = source("src/main/java/com/keey/x/KxMusicOverlay.java");
+        assertTrue(music.contains("cl.topMargin = in[1]"));
+        assertTrue(music.contains("cl.bottomMargin = in[3]"));
+        assertTrue(music.contains("int base = 0xFF0B1C35"));
+        assertTrue(music.contains("int deep = 0xFF050914"));
     }
 
     @Test public void fullMusicPlayerUsesLargePortraitArtworkAndLandscapeComposition() throws Exception {
