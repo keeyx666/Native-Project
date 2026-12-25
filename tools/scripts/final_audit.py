@@ -277,7 +277,7 @@ bluetooth_output_ok = (
 check("Bluetooth route, speaker/salon icons and device battery reporting are wired", bluetooth_output_ok)
 
 bluetooth_eq_ok = (
-    "new LoudnessEnhancer(EFFECT_PRIORITY, sessionId)" in eq_source
+    "new LoudnessEnhancer(sessionId)" in eq_source
     and "setTargetGain(outputBoostMb)" in eq_source
     and "AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput)" in eq_source
     and "addOnRoutingChangedListener" in playback_source
