@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -14,6 +15,11 @@ public final class NowPlayingPanel extends LinearLayout {
     private final KxUi ui;
     private final KxCassetteView cassette;
     private final TextView title, sub, status;
+    private final LinearLayout outputRow, peripheralBattery;
+    private final KxIconView outputIcon, peripheralBatteryIcon;
+    private final TextView outputName, peripheralBatteryValue;
+    private long lastOutputPollAt;
+    private String lastOutputKey = "";
     private final TextView[] lines = new TextView[5];
     private final TextView plain;
     private final ScrollView plainScroll;
@@ -40,11 +46,37 @@ public final class NowPlayingPanel extends LinearLayout {
         sub = ui.text("", 12, ui.MUTED, false);
         status = ui.text("", 11, ui.MUTED, false);
 
+        // Active audio route: speaker, Bluetooth speaker, TWS, or headset.
+        // The battery badge is shown only for the connected audio peripheral.
+        outputRow = new LinearLayout(c);
+        outputRow.setGravity(Gravity.CENTER_VERTICAL);
+        outputRow.setPadding(0, ui.dp(3), 0, ui.dp(3));
+        outputIcon = new KxIconView(c, "speaker", ui.ACCENT);
+        outputRow.addView(outputIcon, new LayoutParams(ui.dp(18), ui.dp(18)));
+        outputName = ui.text("Speaker HP", 10.5f, ui.MUTED, false);
+        LayoutParams outputNameLp = new LayoutParams(0, -2, 1f);
+        outputNameLp.leftMargin = ui.dp(7);
+        outputRow.addView(outputName, outputNameLp);
+
+        peripheralBattery = new LinearLayout(c);
+        peripheralBattery.setGravity(Gravity.CENTER_VERTICAL);
+        peripheralBatteryIcon = new KxIconView(c, "battery", ui.MUTED);
+        peripheralBattery.addView(peripheralBatteryIcon, new LayoutParams(ui.dp(17), ui.dp(17)));
+        peripheralBatteryValue = ui.text("—", 10, ui.MUTED, true);
+        LayoutParams peripheralBatteryValueLp = new LayoutParams(-2, -2);
+        peripheralBatteryValueLp.leftMargin = ui.dp(3);
+        peripheralBattery.addView(peripheralBatteryValue, peripheralBatteryValueLp);
+        LayoutParams peripheralBatteryLp = new LayoutParams(-2, -2);
+        peripheralBatteryLp.leftMargin = ui.dp(10);
+        outputRow.addView(peripheralBattery, peripheralBatteryLp);
+        peripheralBattery.setVisibility(GONE);
+
         LinearLayout info = new LinearLayout(c);
         info.setOrientation(VERTICAL);
         info.addView(title);
         info.addView(sub, ui.margins(0, 2, 0, 0));
-        info.addView(status, ui.margins(0, 2, 0, 10));
+        info.addView(status, ui.margins(0, 2, 0, 3));
+        info.addView(outputRow, ui.margins(0, 0, 0, 8));
         android.widget.Switch lyr = new android.widget.Switch(c);
         lyr.setText(Lang.t("Cari lirik online"));
         lyr.setTextSize(12);
@@ -105,6 +137,7 @@ public final class NowPlayingPanel extends LinearLayout {
 
     private void update() {
         Context c = getContext();
+        updateOutputDevice();
         MusicNow.Snap s = MusicNow.poll(c, true);
         SharedPreferences sp = c.getSharedPreferences("keeyx_native_music", 0);
         String st = sp.getString("ui_state", "");
@@ -152,6 +185,45 @@ public final class NowPlayingPanel extends LinearLayout {
         for (int i = 0; i < 5; i++) v[i] = l.line(cur - 2 + i);
         if (cur < 0) { v[2] = pos < 0 ? "♪" : "♪ ♪ ♪"; }
         setLines(v);
+    }
+
+    private void updateOutputDevice() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastOutputPollAt < 1500L) return;
+        lastOutputPollAt = now;
+        KxAudioOut.Info route = KxAudioOut.current(getContext());
+        if (route == null) return;
+
+        String type = route.type == null ? "speaker" : route.type;
+        String icon;
+        switch (type) {
+            case "bt_salon":
+            case "bt_speaker": icon = "bt_speaker"; break;
+            case "bt_tws": icon = "bt_tws"; break;
+            case "bt_headset": icon = "bt_headset"; break;
+            case "bt": icon = "bt"; break;
+            case "headset": icon = "headset"; break;
+            default: icon = "speaker"; break;
+        }
+        String name = route.name == null || route.name.trim().isEmpty()
+                ? ("speaker".equals(type) ? "Speaker HP" : type) : route.name.trim();
+        boolean bluetooth = AudioOutputDevicePolicy.isBluetoothType(type);
+        int battery = bluetooth ? route.battery : -1;
+        String key = type + "|" + name + "|" + battery;
+        if (key.equals(lastOutputKey)) return;
+        lastOutputKey = key;
+
+        outputIcon.setIcon(icon);
+        outputIcon.setColor(ui.ACCENT);
+        outputName.setText(name);
+        // Keep the battery badge exclusively tied to the Bluetooth audio device.
+        peripheralBattery.setVisibility(bluetooth ? VISIBLE : GONE);
+        if (bluetooth) {
+            peripheralBatteryValue.setText(battery >= 0 && battery <= 100 ? battery + "%" : "—");
+            int batteryColor = battery >= 0 && battery <= 20 ? KxUi.RED : ui.MUTED;
+            peripheralBatteryIcon.setColor(batteryColor);
+            peripheralBatteryValue.setTextColor(batteryColor);
+        }
     }
 
     private void showMsg(String m) {
