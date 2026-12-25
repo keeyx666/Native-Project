@@ -1,5 +1,6 @@
 import csv
 import struct
+from collections import Counter
 import unittest
 from pathlib import Path
 
@@ -118,6 +119,14 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
 
         pointer_rows = [row for row in rows if row["bone_name"] != "skf_head"]
         self.assertEqual(len(pointer_rows), 30)
+        self.assertEqual(
+            Counter(int(row["anim_pointer_span_size_bytes"]) for row in pointer_rows),
+            Counter({16: 10, 13: 6, 15: 5, 19: 2, 5: 2, 3: 2, 14: 2, 20: 1}),
+        )
+        self.assertEqual(
+            Counter(int(row["render_pointer_span_size_bytes"]) for row in pointer_rows),
+            Counter({16: 10, 13: 6, 15: 5, 19: 2, 5: 2, 3: 2, 14: 2, 20: 1}),
+        )
         identical_spans = [
             row for row in pointer_rows
             if row["anim_pointer_span_size_bytes"] == row["render_pointer_span_size_bytes"]
@@ -137,6 +146,16 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(eyelid_t_l["anim_record_parent_field"], "0")
         self.assertEqual(eyelid_t_l["render_record_parent_field"], "0")
         self.assertEqual(eyelid_t_l["anim_record_tail_u32_be"], "0x00000000;0x00760038")
+        eyelid_t_r = next(row for row in rows if row["bone_name"] == "skf_eyelid_t_r")
+        self.assertEqual(eyelid_t_r["render_record_tail_u32_be"], "0x00000000;0x0003c2f2")
+        self.assertEqual(
+            sum(row["anim_record_tail_u32_be"] != "0x00000000;0x00000000" for row in rows[1:]),
+            1,
+        )
+        self.assertEqual(
+            sum(row["render_record_tail_u32_be"] != "0x00000000;0x00000000" for row in rows[1:]),
+            1,
+        )
 
         expected_lengths = {
             "skf_lip_b_l": 0.161983313,
