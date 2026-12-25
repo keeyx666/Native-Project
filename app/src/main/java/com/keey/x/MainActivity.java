@@ -3141,19 +3141,20 @@ public final class MainActivity extends Activity {
     /** Looks up fixed UI copy from Android resources; dynamic save/player data is never translated. */
     private String uiLabel(String value) {
         if (value == null) return null;
+        value = Lang.cleanLegacyBrandLabel(value);
         switch (value) {
             case "SAVE MANAGER": return getString(R.string.ui_pengelola_save);
             case "Kelola file permainan": return getString(R.string.ui_kelola_file_permainan);
             case "Buka / Impor Save": return getString(R.string.ui_buka_impor_save);
             case "Ekspor Save (.Xsave)": return getString(R.string.ui_ekspor_save_xsave);
-            case "Lihat Daftar Pemain Native": return getString(R.string.ui_lihat_daftar_pemain_native);
-            case "Klub, Liga, Jadwal & Klasemen Native": return getString(R.string.ui_klub_liga_jadwal_klasemen_native);
-            case "Kelola Skuad & Formasi Native": return getString(R.string.ui_kelola_skuad_formasi_native);
-            case "Keuangan & Riwayat Native": return getString(R.string.ui_keuangan_riwayat_native);
-            case "Pasar Transfer Native": return getString(R.string.ui_pasar_transfer_native);
-            case "Kontrak Pemain Native": return getString(R.string.ui_kontrak_pemain_native);
-            case "Tema & Warna Klub Native": return getString(R.string.ui_tema_warna_klub_native);
-            case "Musik & Audio Native": return getString(R.string.ui_musik_audio_native);
+            case "Lihat Daftar Pemain": return getString(R.string.ui_lihat_daftar_pemain_native);
+            case "Klub, Liga, Jadwal & Klasemen": return getString(R.string.ui_klub_liga_jadwal_klasemen_native);
+            case "Kelola Skuad & Formasi": return getString(R.string.ui_kelola_skuad_formasi_native);
+            case "Keuangan & Riwayat": return getString(R.string.ui_keuangan_riwayat_native);
+            case "Pasar Transfer": return getString(R.string.ui_pasar_transfer_native);
+            case "Kontrak Pemain": return getString(R.string.ui_kontrak_pemain_native);
+            case "Tema & Warna Klub": return getString(R.string.ui_tema_warna_klub_native);
+            case "Musik & Audio": return getString(R.string.ui_musik_audio_native);
             case "DAFTAR PEMAIN": return getString(R.string.ui_daftar_pemain);
             case "SKUAD & FORMASI": return getString(R.string.ui_skuad_formasi);
             case "Pilih posisi skuad": return getString(R.string.ui_pilih_posisi_skuad);

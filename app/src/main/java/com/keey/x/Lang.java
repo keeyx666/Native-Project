@@ -43,9 +43,10 @@ public final class Lang {
      * Unlike t(), this never applies pattern replacements to dynamic text. */
     /** Normalize obsolete user-facing brand labels while preserving internal class/API names. */
     static String cleanLegacyBrandLabel(String s) {
-        if ("KEEYX NATIVE  /  OFFLINE".equals(s)) return "KEEYX  /  OFFLINE";
-        if ("EDISI NATIVE".equals(s)) return "EDISI KEEYX";
-        return s;
+        if (s == null) return null;
+        // Strip obsolete implementation branding from all fixed UI labels.
+        String cleaned = s.replaceAll("(?i)\\s+NATIVE(?=\\s*/|$)", "").trim();
+        return "EDISI".equalsIgnoreCase(cleaned) ? "EDISI KEEYX" : cleaned;
     }
 
     public static String exact(String s) {
@@ -1405,7 +1406,6 @@ public final class Lang {
         put("Menghubungkan ke GitHub Release…", "Connecting to GitHub Release…");
         put("Terverifikasi", "Verified");
         put("Unduhan gagal: ", "Download failed: ");
-        put("Layar ini adalah kerangka awal. Integrasi data dan fitur kompetisi belum diaktifkan pada tahap UI ini.", "This screen is an initial framework. Data integration and competition features are not enabled yet.");
         put("Buka file .Xsave yang sudah ada atau mulai perjalanan klub baru di perangkat ini.", "Open an existing .Xsave file or start a new club journey on this device.");
         put("CA/PA, skill, posisi, kontrak, umur", "CA/PA, skills, position, contracts, age");
         put("Dana klub dan saldo pelatih", "Club funds and manager balance");
