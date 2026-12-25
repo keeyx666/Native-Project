@@ -4918,7 +4918,7 @@ public final class GameScreens implements GameShell.Renderer {
                 version);
         LinearLayout card = ui.section("KEEYX", "Three Worlds, One Universe");
         card.addView(ui.text("Your Football, Your Control.", 16, ui.ACCENT, true));
-        card.addView(ui.text("Versi: " + version + "\\nPaket: " + packageName + "\\nMode: Legacy · League · Majesty",
+        card.addView(ui.text("Versi: " + version + "\nPaket: " + packageName + "\nMode: Legacy · League · Majesty",
                 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
         TextView telegram = ui.text("Telegram resmi: t.me/KeeyX", 13, ui.ACCENT, true);
         telegram.setPadding(0, ui.dp(14), 0, ui.dp(8));
