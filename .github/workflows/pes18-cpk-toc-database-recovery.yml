@@ -39,11 +39,14 @@ jobs:
           python -m py_compile \
             tools/pes_model/cpk_utf_inventory.py \
             tools/pes_model/cpk_sparse_utf_inventory.py \
-            tools/pes_model/cpk_archive_batch_audit.py
+            tools/pes_model/cpk_archive_batch_audit.py \
+            tools/pes_model/pes18_content_rar_nested_face_cpk_audit.py \
+            tools/pes_model/tests/test_pes18_content_rar_nested_face_cpk_audit.py
           python -m unittest -v \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_cpk_archive_batch_audit \
-            tools.pes_model.tests.test_stfs_cpk_audit
+            tools.pes_model.tests.test_stfs_cpk_audit \
+            tools.pes_model.tests.test_pes18_content_rar_nested_face_cpk_audit
 
       - name: Verify release metadata
         shell: bash
@@ -214,8 +217,8 @@ jobs:
           pathlib.Path("reports/pes18-cpk-toc-database-recovery.json").write_text(
               json.dumps(output,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           with pathlib.Path("reports/pes18-cpk-toc-database-candidates.csv").open("w",newline="",encoding="utf-8") as f:
-              fields=["cpk_index","cpk","table","path","file_size","extract_size","file_offset","id"]
-              writer=csv.DictWriter(f,fieldnames=fields)
+              fields=["cpk_index","cpk","table","path","file_size","extract_size","file_offset","id","crc"]
+              writer=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore")
               writer.writeheader()
               writer.writerows(candidates)
           print(json.dumps({
@@ -386,6 +389,17 @@ jobs:
               "output": str(out),
           }, ensure_ascii=False), flush=True)
           PY
+
+      - name: Inventory 983 per-player face CPK child TOCs in content.rar
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_content_rar_nested_face_cpk_audit.py \\
+            --archive work/content.rar \\
+            --output reports/pes18-content-rar-nested-face-cpk-audit.json \\
+            --package-index 16 \\
+            --max-child-cpk-mb 16 \\
+            --max-total-toc-read-mb 256
 
       - name: Upload focused PES18 TOC recovery evidence
         if: always()
