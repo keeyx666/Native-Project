@@ -1,0 +1,74 @@
+{
+  "source_archive": {
+    "filename": "dt13_x36.cpk",
+    "size_bytes": 25397832,
+    "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
+    "header_ascii": "CPK ",
+    "toc_entry_count": 376
+  },
+  "inventory_validation": {
+    "entry_count": 376,
+    "payload_bounds_ok_count": 376,
+    "stored_equals_extract_size_count": 376,
+    "extension_counts": {".ask": 9, ".bin": 42, ".frig": 4, ".gani": 306, ".geom": 4, ".mtar": 11},
+    "directory_family_counts": {
+      "face_foxanim": 184,
+      "hand_foxanim": 128,
+      "body_foxanim": 14,
+      "fhsequence": 6,
+      "animetable": 11,
+      "mbinfo": 21,
+      "eyestarget": 1,
+      "playerid": 3
+    }
+  },
+  "pinned_face_assets": [
+    {"path":"common/anime/FHSequence/bin/Faceadd.bin","size_bytes":1596,"sha256":"eefb160301d1447a9172dcf676cbd0c83df4ba38564bd6d53ec128d9fb4d48b9"},
+    {"path":"common/anime/FHSequence/bin/Facebase.bin","size_bytes":44652,"sha256":"94b9c50df1a56dde220da219fa872189000e5b58e26e5b8b4d6c1784df98f323"},
+    {"path":"common/anime/FHSequence/bin/Sequenceinfo.bin","size_bytes":23384,"sha256":"827094ce1dc8554d504dbbb56fec9d8ddf4966c4775846362fc1a7fe4d729016"},
+    {"path":"common/anime/FoxAnim/Face/CharacterAssets/face_anim_skel.ask","size_bytes":1827,"sha256":"742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad"},
+    {"path":"common/anime/FoxAnim/Face/CharacterAssets/face_render_skel.ask","size_bytes":1827,"sha256":"81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1"},
+    {"path":"common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig","size_bytes":2200,"sha256":"d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a"}
+  ],
+  "face_clips": {
+    "clip_count": 181,
+    "base_clip_count": 166,
+    "add_clip_count": 15,
+    "clip_frame_count_min": 1,
+    "clip_frame_count_max": 1065,
+    "frame_rate_byte_le_values": [10],
+    "key_timebase_ticks_per_frame_candidate": 96
+  },
+  "clip_decode": {
+    "channel_count": 10679,
+    "decoded_key_count": 204080,
+    "type_counts": {"0":5611,"3":4706,"5":181,"6":181},
+    "terminal_classifications": {"static_single_key":1766,"payload_boundary":5888,"zero_delta_terminal":3025},
+    "channels_with_terminal_bracket_after_candidate_clip_end": 167,
+    "clips_with_terminal_bracket_after_candidate_clip_end": 68,
+    "max_terminal_bracket_overshoot_ticks": 203,
+    "max_key_tick": 87987,
+    "quaternion_max_unit_norm_error": 3.3306690738754696e-16,
+    "nonfinite_key_components": 0,
+    "nonmonotonic_channel_times": 0
+  },
+  "face_rig": {
+    "ask_bone_count": 31,
+    "frig_unit_count": 32,
+    "frig_channel_count": 59,
+    "frig_parent_mismatches": 0,
+    "hierarchy_cycles": 0,
+    "all_gani_units_match_frig_channel_id_sets": true,
+    "all_frig_channels_0_to_58_covered": true,
+    "mapping_source": "FRIG per-unit explicit bone_indices/channel_indices joined to ASK bone records",
+    "channel_index_used_as_bone_index": false
+  },
+  "cpu_pose_probe": {
+    "skeleton_fk_pose_probe_ran": true,
+    "ask_rest_translation_evidence": "XY only in current parsed manifest; full 3D rest transforms pending",
+    "synthetic_probe_vertices_only": true,
+    "actual_face_mesh_skinning_validated": false
+  },
+  "production_skinning_validated": false,
+  "production_asset_approved": false
+}
