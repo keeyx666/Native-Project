@@ -707,12 +707,19 @@ public final class GameShell {
         column.addView(independentWorldHeader(), new LinearLayout.LayoutParams(-1, -2));
         column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        if (landscape) {
+            LinearLayout page = ui.hbox();
+            page.setClipChildren(false);
+            page.setClipToPadding(false);
+            page.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(navigationRailWidthDp()), -1));
+            page.addView(column, new LinearLayout.LayoutParams(0, -1, 1f));
+            return page;
+        }
+
         FrameLayout frame = new FrameLayout(a);
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
-        if (!landscape) {
-            FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
-            frame.addView(dock(false), navLp);
-        }
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+        frame.addView(dock(false), navLp);
         return frame;
     }
 
@@ -769,12 +776,18 @@ public final class GameShell {
 
     /** Menu / Game baru / Simpanan: layar penuh tanpa rel dan bilah atas. */
     private View bareMl() {
+        if (landscape) {
+            LinearLayout page = ui.hbox();
+            page.setClipChildren(false);
+            page.setClipToPadding(false);
+            page.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(navigationRailWidthDp()), -1));
+            page.addView(content, new LinearLayout.LayoutParams(0, -1, 1f));
+            return page;
+        }
         FrameLayout f = new FrameLayout(a);
         f.addView(content, new FrameLayout.LayoutParams(-1, -1));
-        if (!landscape) {
-            FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
-            f.addView(dock(false), navLp);
-        }
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+        f.addView(dock(false), navLp);
         return f;
     }
 
@@ -787,7 +800,14 @@ public final class GameShell {
         main.addView(mlTopBar(g), new LinearLayout.LayoutParams(-1, -2));
         main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(42)));
         main.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-        if (landscape) return main;
+        if (landscape) {
+            LinearLayout page = ui.hbox();
+            page.setClipChildren(false);
+            page.setClipToPadding(false);
+            page.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(navigationRailWidthDp()), -1));
+            page.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
+            return page;
+        }
 
         LinearLayout col = ui.vbox();
         col.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
