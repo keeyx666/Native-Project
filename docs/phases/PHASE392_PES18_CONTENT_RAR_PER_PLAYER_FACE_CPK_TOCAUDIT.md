@@ -1,5 +1,9 @@
 # PHASE392 — PES18 content.rar Per-Player Face CPK TOC Audit
 
+## Status correction — selected MODEL payload now structurally inspected
+
+This document records the original metadata-only TOC audit. Its 983-child-CPK directory results remain historical TOC evidence and are not being repeated here. The statement below that no .model payload had yet been extracted is now superseded **for the selected player 100013 FACE sample only** by PHASE393 and the verified structural workflow (run 51748106210; artifact 17833596647). That work confirms the decoded `face_high_x360.model` is MODEL v19 and validates its 40-name palette, 40 embedded Section 0 matrices, four mesh palettes, and skin-index/weight structure. It does not mean all 4,441 .model entries found by the earlier aggregate TOC scan have been extracted or validated.
+
 Date: 25 December 2026
 Repository: keeyx666/Native-Project
 Working branch: KeeyX-PES-New
@@ -86,19 +90,16 @@ No child directory table included .skl, .ask, .frig, .gani, .mtar, .mot, .anim, 
 
 This establishes that the 983 per-player face CPKs in this community Release package do not carry separately named skeleton or animation sidecar files in their directory TOCs. The CPKs contain per-player model, material, texture, XML, and small auxiliary entries.
 
-It does not prove that the face rig, skin palette, bone names, or animation-related data are absent from the .model binary payloads. The .model entries have not yet been extracted, decompressed, structurally parsed, or compared to the PES18 body skeleton. Nor does this result resolve the one root package whose TOC remains unreadable.
+It does not prove that the face rig, skin palette, bone names, or animation-related data are absent from the .model binary payloads. At the time of this TOC-only phase, the .model entries had not yet been extracted or structurally compared with the PES18 body skeleton. That limitation is superseded for the single 100013 FACE sample by PHASE393; the other model payloads remain outside that bounded validation. This result also does not resolve the one root package whose TOC remains unreadable.
 
 Child CPK per-entry CRI File CRC values were not recomputed in this metadata-only scan. The full parent CPK SHA-256 was verified, and every STFS block touched during its sequential materialization was SHA-1 checked.
 
 ## Next bounded investigation
 
-1. Select a face CPK by exact path (initial sample: common/character0/model/character/face/real/100013.cpk).
-2. Enumerate its exact .model, .mtl, .dds, and .xml entries from the child TOC.
-3. Extract one or more face model payloads with per-entry CPK File CRC validation when enabled, supported CRILAYLA decoding, and strict WESYS decoding.
-4. Validate the decoded MODEL header and structural records. Specifically inspect whether geometry, material sections, bone palette/weights, or skeleton references are embedded in the model data.
-5. Do not reuse the separate legacy face.skl or PES2021 skeleton records to fill missing PES18 data.
-6. Only after a model/skeleton mapping is proven should a representative player face be posed and validated against the body rig.
+The initial 100013 selection, TOC enumeration, payload extraction/decoding, MODEL v19 structural parse, and FACE-to-dt32 body.skl name/matrix crosswalk have been completed for the selected sample and are documented in PHASE393. Do not repeat those steps as a new audit.
+
+Remaining work is now narrower: prove the face-specific parent hierarchy and transform semantics, locate an independently validated animation/rig reference, and test a known non-neutral deformation. Do not reuse unrelated legacy or PES2021 skeleton records to fill missing PES18 face joints. Production export remains blocked until those gates pass.
 
 ## Production gate
 
-This phase changes no player mapping, GLB, Android asset, APK payload, roster entry, or .Xsave. The PES18 face skeleton, animation-track, posed-deformation, and production-asset gates remain closed pending payload-level validation.
+This phase changed no player mapping, GLB, Android asset, APK payload, roster entry, or .Xsave. PHASE393 has since completed bounded payload-level structural validation for one selected FACE MODEL, but the face hierarchy, matrix semantics, animation-track, posed-deformation, and production-asset gates remain closed.
