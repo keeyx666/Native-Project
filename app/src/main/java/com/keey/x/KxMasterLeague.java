@@ -2148,7 +2148,7 @@ public final class KxMasterLeague {
     private View squadModeBar() {
         LinearLayout seg = new LinearLayout(a);
         seg.setGravity(Gravity.CENTER_VERTICAL);
-        for (final String m : new String[]{"Skuad", "Kedalaman"}) {
+        for (final String m : new String[]{"Skuad", "Kedalaman", "Lawan"}) {
             boolean on = m.equals(squadMode);
             TextView b = label(a, m, 12.5f, on ? INK : TXT, true);
             b.setGravity(Gravity.CENTER);
@@ -2240,6 +2240,11 @@ public final class KxMasterLeague {
         p.addView(squadModeBar(), margins(0, 0, 0, 8));
         if ("Kedalaman".equals(squadMode)) {
             p.addView(depthView(), new LinearLayout.LayoutParams(-1, 0, 1f));
+            return p;
+        }
+        if ("Lawan".equals(squadMode)) {
+            p.addView(new KxMlLineupCompare(this, a, ui, repo, sd).view(),
+                    new LinearLayout.LayoutParams(-1, 0, 1f));
             return p;
         }
         NativeCareerRepository.SquadView sv = repo.squad();
