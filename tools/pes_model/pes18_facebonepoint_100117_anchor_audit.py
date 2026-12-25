@@ -244,7 +244,6 @@ def crosscheck_named_points(
 ) -> dict[str, Any]:
     comparisons = []
     exact_name_match_count = 0
-    leading_numeric_prefix_candidate_count = 0
     for row in descriptors:
         if row["point_count"] != 1:
             continue
@@ -255,11 +254,6 @@ def crosscheck_named_points(
             candidate_name = raw_name
             match_kind = "exact_name"
             exact_name_match_count += 1
-        elif (len(raw_name) > 2 and raw_name[0].isdigit() and raw_name[1] == " "
-              and raw_name[2:] in face_matrices):
-            candidate_name = raw_name[2:]
-            match_kind = "leading_numeric_prefix_candidate"
-            leading_numeric_prefix_candidate_count += 1
         if candidate_name is None:
             comparisons.append({
                 "descriptor_index": row["descriptor_index"],
@@ -339,7 +333,6 @@ def crosscheck_named_points(
         "single_point_descriptor_count": len(comparisons),
         "matrix_name_match_count": len(matched),
         "exact_name_match_count": exact_name_match_count,
-        "leading_numeric_prefix_candidate_count": leading_numeric_prefix_candidate_count,
         "stream_a_matches_within_5e_5": stream_a_matches,
         "stream_c_matches_within_5e_5": stream_c_matches,
         "either_stream_matches_within_5e_5": best_matches,
@@ -452,7 +445,7 @@ def audit(
         },
         "limitations": [
             "The 31 descriptors are structurally parsed, but stream A/B/C names remain neutral raw labels because their semantic source/target roles are not documented.",
-            "The first descriptor carries a leading numeric prefix in its raw name; the parser records a candidate name match after stripping that label but does not rewrite the raw name.",
+            "All 26 one-point descriptor names must match the player100117 FACE palette exactly; no numeric-prefix or alias normalization is applied.",
             "One named point record (skf_cheek_l) does not match either candidate stream index within tolerance; skf_cheek_r is an outlier in stream A but matches stream C. These exceptions remain explicit.",
             "The four two-point eyelid records have no exact one-to-one palette name match and are not used to infer eyelid render parenting.",
             "The 1,400-point _head descriptor's A/C arrays are reported as raw indices; no source/target topology or morph semantics are claimed.",
@@ -479,6 +472,7 @@ def main() -> int:
         "point_count_profile": report["facebonepoint_structure"]["point_count_profile"],
         "face_mesh0_vertices": report["player100117_face_mesh0"]["vertex_count"],
         "matrix_name_match_count": comparison["matrix_name_match_count"],
+        "exact_name_match_count": comparison["exact_name_match_count"],
         "stream_a_matches_within_5e_5": comparison["stream_a_matches_within_5e_5"],
         "stream_c_matches_within_5e_5": comparison["stream_c_matches_within_5e_5"],
         "either_stream_matches_within_5e_5": comparison["either_stream_matches_within_5e_5"],

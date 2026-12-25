@@ -12,7 +12,7 @@ from tools.pes_model.pes18_facebonepoint_100117_anchor_audit import (
 
 def make_payload():
     counts = [1] * 26 + [2] * 4 + [1400]
-    names = ["6 bone_0"] + [f"bone_{i}" for i in range(1, 26)]
+    names = [f"bone_{i}" for i in range(26)]
     names += [f"eyelid_{i}_2" for i in range(4)] + ["sk_head"]
     payload = bytearray(19456)
     struct.pack_into(">3I", payload, 0, 12, 31, 24)
@@ -109,10 +109,33 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
             [(0.0, 0.0, 0.0)] * 1400,
         )
         self.assertEqual(report["matrix_name_match_count"], 26)
-        self.assertEqual(report["leading_numeric_prefix_candidate_count"], 1)
+        self.assertEqual(report["exact_name_match_count"], 26)
         self.assertEqual(report["either_stream_matches_within_5e_5"], 26)
         self.assertEqual(report["stream_a_matches_within_5e_5"], 26)
         self.assertEqual(report["stream_c_matches_within_5e_5"], 26)
+
+    def test_preserves_a_named_outlier_without_forcing_a_match(self):
+        parsed = parse_facebonepoint_payload(make_payload())
+        descriptors = parsed["descriptors"]
+        # Move both candidate IDs for bone_0 outside the 1,400-vertex mesh.
+        descriptors[0]["stream_a_u32"][0] = 1500
+        descriptors[0]["stream_c_u32"][0] = 1500
+        palette = [f"bone_{i}" for i in range(26)]
+        identity = (1.0, 0.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0, 0.0,
+                    0.0, 0.0, 1.0, 0.0)
+        report = crosscheck_named_points(
+            descriptors,
+            palette,
+            {name: identity for name in palette},
+            [(0.0, 0.0, 0.0)] * 1400,
+        )
+        self.assertEqual(report["matrix_name_match_count"], 26)
+        self.assertEqual(report["either_stream_matches_within_5e_5"], 25)
+        row = report["per_descriptor"][0]
+        self.assertEqual(row["raw_name"], "bone_0")
+        self.assertFalse(row["best_stream_within_5e_5"])
+        self.assertIsNone(row["best_stream_distance"])
 
 
 if __name__ == "__main__":
