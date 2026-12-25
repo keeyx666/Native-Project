@@ -50,7 +50,7 @@ class Dt90AnimeDebugReferenceAuditTests(unittest.TestCase):
 
     def test_lua_debug_lines_are_reported_without_execution(self):
         evidence = _text_evidence(
-            b'local menu = "AnimeCheck"\\nAddBoneRot(1, 2, 3)\\n',
+            b'local menu = "AnimeCheck"\nAddBoneRot(1, 2, 3)\n',
             "test/scripts/debug/Anime/menuDataAddBoneRot.lua",
         )
         self.assertEqual(evidence["line_count"], 2)
