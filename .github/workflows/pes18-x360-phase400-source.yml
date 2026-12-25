@@ -14,6 +14,8 @@ on:
       - tools/pes_model/pes18_dt13_face_gani_batch_audit.py
       - tools/pes_model/tests/test_pes18_x360_gani_probe.py
       - tools/pes_model/tests/test_pes18_dt13_face_gani_batch_audit.py
+      - tools/pes_model/pes18_dt13_face_gani_unit_binding_audit.py
+      - tools/pes_model/tests/test_pes18_dt13_face_gani_unit_binding_audit.py
       - tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py
       - docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv
       - tools/pes_model/pes18-x360-phase400-source.trigger
@@ -52,12 +54,15 @@ jobs:
             tools/pes_model/pes18_dt13_face_gani_batch_audit.py \
             tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py \
             tools/pes_model/tests/test_pes18_x360_gani_probe.py \
-            tools/pes_model/tests/test_pes18_dt13_face_gani_batch_audit.py
+            tools/pes_model/tests/test_pes18_dt13_face_gani_batch_audit.py \
+            tools/pes_model/pes18_dt13_face_gani_unit_binding_audit.py \
+            tools/pes_model/tests/test_pes18_dt13_face_gani_unit_binding_audit.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_x360_phase400_source_extract \
             tools.pes_model.tests.test_pes18_dt13_ask_rest_offset_probe \
             tools.pes_model.tests.test_pes18_x360_gani_probe \
             tools.pes_model.tests.test_pes18_dt13_face_gani_batch_audit \
+            tools.pes_model.tests.test_pes18_dt13_face_gani_unit_binding_audit \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla
 
@@ -101,7 +106,17 @@ jobs:
             --output-json reports/phase400-source/PHASE402_FACE_GANI_BATCH_AUDIT.json \
             --output-csv reports/phase400-source/PHASE402_FACE_GANI_BATCH_AUDIT.csv
 
-      - name: Upload bounded PHASE400, Phase401 and Phase402 source evidence
+      - name: PHASE406 prove all 181 GANI groups map to same-index FRIG units and ASK bones
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt13_face_gani_unit_binding_audit.py \
+            --face-root reports/phase400-source/common/anime/FoxAnim/Face \
+            --gani-summary-csv docs/phases/data/PHASE399_DT13_X36_FACE_GANI_SUMMARY.csv \
+            --frig-channel-map-csv docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv \
+            --output-json reports/phase400-source/PHASE406_FACE_GANI_FRIG_UNIT_BINDING.json \
+            --output-csv reports/phase400-source/PHASE406_FACE_GANI_FRIG_UNIT_BINDING.csv
+
+      - name: Upload bounded PHASE400, Phase401, Phase402 and Phase406 source evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
