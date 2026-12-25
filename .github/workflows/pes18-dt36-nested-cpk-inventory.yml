@@ -1,0 +1,254 @@
+name: PES18 DT36 Nested CPK Directory Inventory
+run-name: PES18 nested face/player CPK metadata census (dt36)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-dt36-nested-cpk-inventory.yml
+      - tools/pes_model/pes18_nested_cpk_directory_inventory.py
+      - tools/pes_model/tests/test_pes18_nested_cpk_directory_inventory.py
+      - tools/pes_model/pes18_dt36_nested_model_prefix_probe.py
+      - tools/pes_model/tests/test_pes18_dt36_nested_model_prefix_probe.py
+      - tools/pes_model/pes18_dt36_nested_model_structural_census.py
+      - tools/pes_model/tests/test_pes18_dt36_nested_model_structural_census.py
+      - tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py
+      - tools/pes_model/tests/test_pes18_dt36_face_body_skl_crosswalk.py
+      - tools/pes_model/cpk_model_asset_census.py
+      - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/cpk_sparse_utf_inventory.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes18_x360_database_extract.py
+
+concurrency:
+  group: pes18-dt36-nested-cpk-inventory-${{ github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  nested-cpk-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile scanner and run focused tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_nested_cpk_directory_inventory.py \
+            tools/pes_model/pes18_dt36_nested_model_prefix_probe.py \
+            tools/pes_model/pes18_dt36_nested_model_structural_census.py \
+            tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py \
+            tools/pes_model/cpk_model_asset_census.py \
+            tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/pes2018_wesys_skl_parser.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/tests/test_pes18_nested_cpk_directory_inventory.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_nested_cpk_directory_inventory \
+            tools.pes_model.tests.test_pes18_dt36_nested_model_prefix_probe \
+            tools.pes_model.tests.test_pes18_dt36_nested_model_structural_census \
+            tools.pes_model.tests.test_pes18_dt36_face_body_skl_crosswalk \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_crilayla
+
+      - name: Download and verify pinned dt36 CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt36_x36.cpk"
+          curl --fail --location --retry-all-errors --retry 10 --retry-delay 5 \
+            --retry-max-time 7200 --connect-timeout 60 "$url" \
+            -o work/dt36_x36.cpk
+          python - <<'PY'
+          import hashlib, pathlib
+          path = pathlib.Path("work/dt36_x36.cpk")
+          expected_size = 1720875070
+          expected_sha256 = "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
+          digest = hashlib.sha256()
+          with path.open("rb") as source:
+              for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
+                  digest.update(block)
+          actual = digest.hexdigest()
+          if path.stat().st_size != expected_size or actual != expected_sha256:
+              raise SystemExit("dt36_x36.cpk pinned size/SHA-256 mismatch")
+          print("DT36_SOURCE_VERIFIED", path.stat().st_size, actual)
+          PY
+
+      - name: Parse outer dt36 directory metadata
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_sparse_utf_inventory.py \
+            work/dt36_x36.cpk \
+            --output reports/dt36_x36.cpk.inventory.json
+          python - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("reports/dt36_x36.cpk.inventory.json").read_text())
+          if report.get("status") != "parsed":
+              raise SystemExit(f"outer dt36 directory is not fully parsed: {report.get('status')}")
+          entries = report.get("directory_entries", [])
+          nested = [row for row in entries if str(row.get("path", "")).lower().endswith(".cpk")]
+          if len(nested) != 1670:
+              raise SystemExit(f"unexpected dt36 nested CPK count: {len(nested)}")
+          # Persist the exact pin that was verified immediately before this parse.
+          report["verified_source_sha256"] = "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
+          pathlib.Path("reports/dt36_x36.cpk.inventory.json").write_text(
+              json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+          )
+          print("DT36_OUTER_DIRECTORY_VERIFIED", len(entries), "entries;", len(nested), "nested CPKs")
+          PY
+
+      - name: Inventory nested CPK headers and directory tables
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_nested_cpk_directory_inventory.py \
+            work/dt36_x36.cpk \
+            reports/dt36_x36.cpk.inventory.json \
+            --output reports/dt36-nested-cpk-directory-inventory.json \
+            --max-single-cpk-mb 128 \
+            --max-packet-mb 16 \
+            --max-total-directory-read-mb 768 \
+            --max-cpk-count 5000
+
+      - name: Probe WESYS/prefix headers of nested MODEL candidates
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt36_nested_model_prefix_probe.py \
+            work/dt36_x36.cpk \
+            reports/dt36-nested-cpk-directory-inventory.json \
+            --output reports/dt36-nested-model-prefix-probe.json \
+            --prefix-kb 16 \
+            --max-total-read-mb 128 \
+            --max-entry-mb 16
+
+      - name: Strictly decode and structurally validate every nested MODEL v19
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt36_nested_model_structural_census.py \
+            work/dt36_x36.cpk \
+            reports/dt36-nested-cpk-directory-inventory.json \
+            reports/dt36-nested-model-prefix-probe.json \
+            --output reports/dt36-nested-model-structural-census.json \
+            --max-entry-stored-mb 16 \
+            --max-entry-decoded-mb 32 \
+            --max-total-stored-mb 768 \
+            --max-total-decoded-mb 1536
+
+      - name: Download and verify pinned dt32 body skeleton source
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt32_x36.cpk"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 3600 --connect-timeout 60 "$url" \
+            -o work/dt32_x36.cpk
+          python - <<'PY'
+          import hashlib, pathlib
+          path = pathlib.Path("work/dt32_x36.cpk")
+          expected_size = 267567962
+          expected_sha256 = "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"
+          digest = hashlib.sha256()
+          with path.open("rb") as source:
+              for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
+                  digest.update(block)
+          actual = digest.hexdigest()
+          if path.stat().st_size != expected_size or actual != expected_sha256:
+              raise SystemExit("dt32_x36.cpk pinned size/SHA-256 mismatch")
+          print("DT32_BODY_SKL_SOURCE_VERIFIED", path.stat().st_size, actual)
+          PY
+
+      - name: Extract and strictly validate the exact PES18 body.skl
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_sparse_utf_inventory.py \
+            work/dt32_x36.cpk \
+            --output reports/dt32_x36.cpk.inventory.json
+          python - <<'PY'
+          import json, pathlib
+          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          from tools.pes_model.pes18_x360_database_extract import (
+              cpk_entry_absolute_range, cri_cpk_file_crc32
+          )
+          source = pathlib.Path("work/dt32_x36.cpk")
+          inventory = json.loads(pathlib.Path("reports/dt32_x36.cpk.inventory.json").read_text())
+          if inventory.get("status") != "parsed":
+              raise SystemExit("dt32 directory is not fully parsed")
+          wanted = "common/character1/model/character/body/body.skl"
+          matches = [row for row in inventory["directory_entries"] if row.get("path") == wanted]
+          if len(matches) != 1:
+              raise SystemExit(f"expected one exact PES18 body.skl TOC entry, found {len(matches)}")
+          row = matches[0]
+          if bool(inventory["header_values"].get("EnableFileCrc")):
+              absolute, stored_size, _ = cpk_entry_absolute_range(
+                  inventory["header_values"], row, source.stat().st_size
+              )
+              with source.open("rb") as stream:
+                  stream.seek(absolute)
+                  stored = stream.read(stored_size)
+              if len(stored) != stored_size or not isinstance(row.get("crc"), int):
+                  raise SystemExit("body.skl source lacks complete enabled CPK CRC metadata")
+              if cri_cpk_file_crc32(stored) != int(row["crc"]):
+                  raise SystemExit("body.skl CPK FileSize-seeded CRC mismatch")
+          decoded, details, wesys_wrapper = read_entry_payload(
+              source, inventory["header_values"], inventory["directory_entries"], wanted
+          )
+          if details.get("wesys", {}).get("is_wesys") is not True:
+              raise SystemExit("body.skl is not wrapped by the expected WESYS container")
+          target = pathlib.Path("work/body.skl.wesys")
+          target.write_bytes(wesys_wrapper)
+          print(
+              "PES18_BODY_SKL_EXTRACTED",
+              wanted,
+              "stored-wrapper-bytes", len(wesys_wrapper),
+              "decoded-bytes", len(decoded),
+              "decoded-sha256", details.get("decoded_sha256"),
+          )
+          PY
+          python tools/pes_model/pes2018_wesys_skl_parser.py \
+            work/body.skl.wesys \
+            --output reports/body-skl-source-audit.json
+
+      - name: Crosswalk all validated dt36 face palettes against body.skl
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py \
+            reports/dt36-nested-model-structural-census.json \
+            reports/body-skl-source-audit.json \
+            --output reports/dt36-face-body-skl-crosswalk.json
+
+      - name: Upload nested CPK metadata report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt36-nested-cpk-directory-inventory
+          path: |
+            reports/dt36-nested-cpk-directory-inventory.json
+            reports/dt36-nested-model-prefix-probe.json
+            reports/dt36-nested-model-structural-census.json
+            reports/dt36-face-body-skl-crosswalk.json
+            reports/body-skl-source-audit.json
+            reports/dt32_x36.cpk.inventory.json
+            reports/dt36_x36.cpk.inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove source CPK
+        if: always()
+        run: rm -rf work
