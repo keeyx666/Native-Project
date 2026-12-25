@@ -294,6 +294,19 @@ def build_report(*, max_member_bytes: int = MAX_MEMBER_BYTES) -> dict[str, Any]:
             reader, max_bytes=max_member_bytes
         )
         report = inspect_dpfilelist_bytes(payload, metadata)
+        try:
+            from tools.pes_model.pes18_save_dpfile_audit import parse_dp_file_list
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("tools", "tools.pes_model"):
+                raise
+            from pes18_save_dpfile_audit import parse_dp_file_list
+        try:
+            report["structured_dpfilelist"] = parse_dp_file_list(payload)
+        except Exception as exc:
+            report["structured_dpfilelist"] = {
+                "status": "failed",
+                "error": str(exc)[:1000],
+            }
         report["release_asset_size_bytes"] = size
         report["release_asset_sha256"] = asset.get("digest")
         report["http_range_requests"] = reader.request_count
