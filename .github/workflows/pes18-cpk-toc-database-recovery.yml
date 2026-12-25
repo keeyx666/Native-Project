@@ -3,9 +3,10 @@ name: PES18 CPK TOC Database Recovery
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-Update]
+    branches: [KeeyX-Update, KeeyX-PES-New]
     paths:
       - tools/pes_model/pes18-cpk-toc-database-recovery.trigger
+      - .github/workflows/pes18-cpk-toc-database-recovery.yml
 
 permissions:
   actions: read
@@ -223,6 +224,160 @@ jobs:
               "database_candidates":len(candidates),
               "paths":[x["path"] for x in candidates],
           },ensure_ascii=False))
+          PY
+
+      - name: Search all 36 content.rar CPK TOCs for dt13 face and animation source paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import PurePosixPath
+
+          source = pathlib.Path("reports/content-cpk-audit/content-cpk-batch-audit.json")
+          data = json.loads(source.read_text(encoding="utf-8"))
+          rows = data.get("cpks", [])
+          if len(rows) != 36:
+              raise SystemExit(f"expected 36 CPK rows, got {len(rows)}")
+
+          source_extensions = {".skl", ".ask", ".frig", ".gani", ".mtar", ".mot", ".anim", ".anm"}
+          source_tokens = (
+              "dt13", "face_skel", "face_anim_skel", "face_render_skel",
+              "face/animations/", "foxanim", "animation.bin", "animetable.bin",
+              "body_anim_skel", "body_skel", "skeleton",
+          )
+          extension_counts = Counter()
+          path_matches = []
+          nested_cpk_paths = []
+          package_summaries = []
+          unresolved = []
+          parsed = partial = failed = 0
+
+          for item in rows:
+              inv = item.get("cpk_inventory") or {}
+              stfs = item.get("stfs") or {}
+              status = item.get("inventory_status", "failed")
+              if status == "parsed":
+                  parsed += 1
+              elif status == "partial":
+                  partial += 1
+              else:
+                  failed += 1
+                  unresolved.append({
+                      "index": item.get("index"),
+                      "archive_path": item.get("archive_path"),
+                      "status": status,
+                      "error": item.get("inventory_error") or item.get("stfs_error")
+                               or item.get("outer_package", {}).get("error"),
+                  })
+
+              entries = inv.get("directory_entries") or []
+              local = Counter()
+              local_matches = []
+              local_nested = []
+              for entry in entries:
+                  path = str(entry.get("path") or "").replace("\\", "/")
+                  lower = path.casefold()
+                  suffix = PurePosixPath(path).suffix.casefold()
+                  extension_counts[suffix or "<no-extension>"] += 1
+                  local[suffix or "<no-extension>"] += 1
+
+                  reasons = []
+                  if suffix in source_extensions:
+                      reasons.append("source_extension")
+                  for token in source_tokens:
+                      if token in lower:
+                          reasons.append("source_path_token:" + token)
+                  if suffix == ".cpk":
+                      nested = {
+                          "cpk_index": item.get("index"),
+                          "inner_cpk": stfs.get("inner_cpk_name"),
+                          "path": path,
+                          "file_size": entry.get("file_size"),
+                          "extract_size": entry.get("extract_size"),
+                          "file_offset": entry.get("file_offset"),
+                          "id": entry.get("id"),
+                      }
+                      local_nested.append(nested)
+                      nested_cpk_paths.append(nested)
+                      if "dt13" in lower:
+                          reasons.append("dt13_nested_cpk_path")
+                  if reasons:
+                      record = {
+                          "cpk_index": item.get("index"),
+                          "archive_path": item.get("archive_path"),
+                          "inner_cpk": stfs.get("inner_cpk_name"),
+                          "inner_cpk_sha256": stfs.get("inner_cpk_sha256"),
+                          "inventory_status": status,
+                          "path": path,
+                          "extension": suffix,
+                          "file_size": entry.get("file_size"),
+                          "extract_size": entry.get("extract_size"),
+                          "file_offset": entry.get("file_offset"),
+                          "id": entry.get("id"),
+                          "reasons": sorted(set(reasons)),
+                      }
+                      local_matches.append(record)
+                      path_matches.append(record)
+
+              package_summaries.append({
+                  "cpk_index": item.get("index"),
+                  "archive_path": item.get("archive_path"),
+                  "inner_cpk": stfs.get("inner_cpk_name"),
+                  "inner_cpk_sha256": stfs.get("inner_cpk_sha256"),
+                  "inventory_status": status,
+                  "directory_entry_count": inv.get("directory_entry_count"),
+                  "extension_counts": dict(sorted(local.items())),
+                  "source_path_match_count": len(local_matches),
+                  "nested_cpk_path_count": len(local_nested),
+              })
+
+          dt13_matches = [x for x in path_matches if "dt13" in x["path"].casefold()]
+          skeleton_clip_matches = [x for x in path_matches if x["extension"] in source_extensions]
+          result = {
+              "format": "keeyx-pes18-content-rar-source-path-index-v1",
+              "source_archive": "leeyx-body-v11/content.rar (7 verified split volumes)",
+              "source_archive_sha256": data.get("source_archive_sha256"),
+              "archive_integrity": {
+                  "listed_package_count": data.get("listed_package_count"),
+                  "outer_crc_verified_count": data.get("extracted_and_crc_verified_count"),
+                  "stfs_verified_count": data.get("stfs_packages_verified_count"),
+              },
+              "cpk_toc_search": {
+                  "expected_packages": 36,
+                  "parsed_packages": parsed,
+                  "partial_packages": partial,
+                  "failed_or_unresolved_packages": failed,
+                  "status": "complete" if parsed == 36 and partial == 0 and failed == 0 else "partial",
+              },
+              "exact_dt13_path_match_count": len(dt13_matches),
+              "skeleton_or_animation_extension_match_count": len(skeleton_clip_matches),
+              "nested_cpk_path_count": len(nested_cpk_paths),
+              "aggregate_extension_counts": dict(sorted(extension_counts.items())),
+              "dt13_path_matches": dt13_matches,
+              "skeleton_or_animation_path_matches": skeleton_clip_matches,
+              "nested_cpk_paths": nested_cpk_paths,
+              "packages": package_summaries,
+              "unresolved_packages": unresolved,
+              "interpretation": (
+                  "A no-match result only covers successfully parsed inner CPK TOCs. "
+                  "It does not exclude binary-embedded or compressed payload references, "
+                  "or data inside nested CPK files that have not themselves been parsed."
+              ),
+          }
+          out = pathlib.Path("reports/pes18-content-rar-source-path-index.json")
+          out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+          print(json.dumps({
+              "source_toc_status": result["cpk_toc_search"]["status"],
+              "parsed": parsed,
+              "partial": partial,
+              "failed": failed,
+              "dt13_path_matches": len(dt13_matches),
+              "skeleton_animation_matches": len(skeleton_clip_matches),
+              "nested_cpk_paths": len(nested_cpk_paths),
+              "output": str(out),
+          }, ensure_ascii=False), flush=True)
           PY
 
       - name: Upload focused PES18 TOC recovery evidence
