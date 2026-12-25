@@ -452,7 +452,11 @@ public final class GameShell {
         pageLayer.setClipChildren(false);
         pageLayer.setClipToPadding(false);
         // A page is an opaque surface; a previous route can never bleed through it.
-        pageLayer.setBackgroundColor(ui == null ? android.graphics.Color.BLACK : ui.BG);
+        if ("ml".equals(section)) {
+            pageLayer.setBackground(new KxMasterLeague.Bg(ui == null ? 1f : ui.dp(1)));
+        } else {
+            pageLayer.setBackgroundColor(ui == null ? android.graphics.Color.BLACK : ui.BG);
+        }
         pageLayer.addView(v, new FrameLayout.LayoutParams(-1, -1));
 
         // Logo klub ditampilkan pada slot header/kolom yang memang disediakan UI,
@@ -781,8 +785,9 @@ public final class GameShell {
     private View buildMl() {
         final int g = mlGroupOf(tab);
         LinearLayout main = ui.vbox();
+        main.setBackground(new KxMasterLeague.Bg(ui.dp(1)));
         View accent = new View(a);
-        accent.setBackgroundColor(ui.ACCENT);
+        accent.setBackgroundColor(KxMasterLeague.BLUE_HI);
         main.addView(accent, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         main.addView(mlTopBar(g), new LinearLayout.LayoutParams(-1, -2));
         main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(42)));
@@ -811,7 +816,7 @@ public final class GameShell {
         HorizontalScrollView scroll = new HorizontalScrollView(a);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(KxUi.alpha(ui.BG2, 0.88f));
+        scroll.setBackgroundColor(KxUi.alpha(KxMasterLeague.BG_TOP, 0.92f));
         scroll.addView(items, new HorizontalScrollView.LayoutParams(-1, -1));
         return scroll;
     }
@@ -821,10 +826,13 @@ public final class GameShell {
         boolean on = i == active;
         LinearLayout item = ui.vbox();
         item.setGravity(Gravity.CENTER);
-        if (on) item.setBackground(rail ? ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 6, 0) : null);
-        item.addView(new KxIconView(a, gr[2], on ? ui.ACCENT : ui.MUTED), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
+        if (on) item.setBackground(rail ? KxMasterLeague.rect(ui,
+                KxUi.alpha(KxMasterLeague.BLUE_HI, 0.16f), 6, KxUi.alpha(KxMasterLeague.BLUE_HI, 0.30f)) : null);
+        item.addView(new KxIconView(a, gr[2], on ? KxMasterLeague.BLUE_HI : KxMasterLeague.MUT),
+                new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
         String label = !rail && "dev".equals(gr[0]) ? "Progres" : gr[1];
-        TextView t = ui.single(label, rail ? 10.5f : 10, on ? ui.ACCENT : ui.MUTED, on);
+        TextView t = ui.single(label, rail ? 10.5f : 10,
+                on ? KxMasterLeague.BLUE_HI : KxMasterLeague.MUT, on);
         t.setGravity(Gravity.CENTER);
         t.setPadding(ui.dp(2), ui.dp(4), ui.dp(2), 0);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -863,15 +871,16 @@ public final class GameShell {
         items.addView(st, new LinearLayout.LayoutParams(-1, ui.dp(50)));
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
-        sv.setBackgroundColor(KxUi.alpha(ui.BG2, 0.9f));
+        sv.setBackgroundColor(KxUi.alpha(KxMasterLeague.BG_TOP, 0.92f));
         sv.addView(items, new ScrollView.LayoutParams(-1, -2));
         return sv;
     }
 
     private View mlIcon(String icon, String desc, View.OnClickListener l) {
         FrameLayout f = new FrameLayout(a);
-        f.setBackground(ui.ripple(ui.rect(KxUi.alpha(ui.PANEL, 0.6f), 4, ui.LINE), 4));
-        KxIconView ic = new KxIconView(a, icon, ui.TEXT);
+        f.setBackground(ui.ripple(KxMasterLeague.rect(ui,
+                KxUi.alpha(KxMasterLeague.PANEL, 0.86f), 8, KxMasterLeague.LINE), 8));
+        KxIconView ic = new KxIconView(a, icon, KxMasterLeague.TXT);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
         il.gravity = Gravity.CENTER;
         f.addView(ic, il);
@@ -887,24 +896,26 @@ public final class GameShell {
         // headerBand() owns the safe-area inset; this wrapper only hosts context tabs.
         LinearLayout bar = ui.vbox();
         bar.setPadding(0, 0, 0, ui.dp(2));
-        bar.setBackgroundColor(ui.BG2);
+        bar.setBackgroundColor(KxMasterLeague.BG_TOP);
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(ui.dp(10), 0, ui.dp(10), 0);
         if (gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)
             row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(42), 1f));
         else {
-            TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 13, ui.TEXT, true);
+            TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 13, KxMasterLeague.TXT, true);
             row.addView(title, new LinearLayout.LayoutParams(0, ui.dp(42), 1f));
         }
         try {
             SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
             NativeCareerRepository r = NativeCareerRepository.of(host.save());
-            if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
+            if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(),
+                KxMasterLeague.TXT, KxUi.alpha(KxMasterLeague.PANEL, 0.88f)), headerLp(-2));
         } catch (Exception ignored) { }
         LinearLayout go = ui.vbox(); go.setGravity(Gravity.CENTER); go.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
-        go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 8, 0), 8)); go.addView(ui.single("Lanjut", 12, ui.ON_ACCENT, true));
+        go.setBackground(ui.ripple(KxMasterLeague.rect(ui, KxMasterLeague.BLUE_HI, 8, 0), 8));
+        go.addView(ui.single("Lanjut", 12, KxMasterLeague.ON_BTN, true));
         String cap = mlNextCaption();
-        if (cap != null) { TextView sub = ui.single(cap, 8, KxUi.alpha(ui.ON_ACCENT, 0.8f), false); sub.setMaxLines(1); go.addView(sub); }
+        if (cap != null) { TextView sub = ui.single(cap, 8, KxUi.alpha(KxMasterLeague.ON_BTN, 0.82f), false); sub.setMaxLines(1); go.addView(sub); }
         go.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
         LinearLayout.LayoutParams gl = headerLp(-2); gl.leftMargin = ui.dp(5); row.addView(go, gl);
         bar.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -939,13 +950,14 @@ public final class GameShell {
             boolean on = subs != null ? t.equals(subCur) : t.equals(tab);
             LinearLayout cell = ui.vbox();
             cell.setGravity(Gravity.CENTER);
-            TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
+            TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13,
+                    on ? KxMasterLeague.BLUE_HI : KxMasterLeague.MUT, on);
             tv.setLetterSpacing(0.04f);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
             tv.setMinHeight(ui.dp(40)); // Sel yang menerima klik 48dp; 2dp sisanya untuk garis aktif.
             cell.addView(tv);
             View ul = new View(a);
-            ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
+            ul.setBackgroundColor(on ? KxMasterLeague.BLUE_HI : 0x00000000);
             cell.addView(ul, new LinearLayout.LayoutParams(-1, ui.dp(2)));
             cell.setOnClickListener(v -> {
                 if (subs != null) { KxMasterLeague.topSubSet(tab, t); open("ml", tab); }
