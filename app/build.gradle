@@ -1,4 +1,4 @@
-// Launch-build trigger: signed Release APK validation on 2026-12-26 (no runtime behavior change).
+// Restored from last complete KeeyX-Update build configuration (pre-truncation).
 import java.util.Base64
 
 plugins {
@@ -13,3 +13,131 @@ def kxXsavePublicKey = (project.findProperty('keeyxXsavePublicKeyBase64') ?: Sys
 def kxXsaveKeyId = (project.findProperty('keeyxXsaveKeyId') ?: System.getenv('KEEYX_XSAVE_KEY_ID') ?: 'keeyx-ed25519-v1').toString().trim()
 def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: '').toString().trim()
 def kxDataUrl = (project.findProperty('keeyxDataUrl') ?: System.getenv('KEEYX_DATA_URL') ?: '').toString().trim()
+// Kunci publik tambahan untuk Kode VIP offline (Base64 DER, boleh beberapa dipisah koma). Kunci lama sudah ada di kode.
+def kxProPublicKey = (project.findProperty('keeyxProPublicKey') ?: System.getenv('KEEYX_PRO_PUBLIC_KEY') ?: '').toString().trim()
+def kxKomentatorUrl = (project.findProperty('keeyxKomentatorUrl') ?: System.getenv('KEEYX_KOMENTATOR_URL') ?: '').toString().trim()
+// Link cadangan (alternatif) per pack; dicoba otomatis bila link utama gagal.
+def kxDataUrlAlt = (project.findProperty('keeyxDataUrlAlt') ?: System.getenv('KEEYX_DATA_URL_ALT') ?: '').toString().trim()
+def kxKomentatorUrlAlt = (project.findProperty('keeyxKomentatorUrlAlt') ?: System.getenv('KEEYX_KOMENTATOR_URL_ALT') ?: '').toString().trim()
+def asBuildConfigString = { String value -> '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+// Link disimpan di APK dalam bentuk Base64, bukan teks biasa.
+def b64 = { String value -> value.isEmpty() ? '' : Base64.getEncoder().encodeToString(value.getBytes('UTF-8')) }
+// Password arsip dari GitHub Secret; diacak (XOR + Base64) sebelum masuk APK. Ini penyamaran, bukan enkripsi:
+// kebalikannya ada di DataPackManager.deobf. Jangan pernah menulis password asli di repo.
+def kxKomentatorPassword = (project.findProperty('keeyxKomentatorPassword') ?: System.getenv('KEEYX_KOMENTATOR_PASSWORD') ?: '').toString()
+def kxDataPassword = (project.findProperty('keeyxDataPassword') ?: System.getenv('KEEYX_DATA_PASSWORD') ?: '').toString()
+def kxModPassword = (project.findProperty('keeyxModPassword') ?: System.getenv('KEEYX_MOD_PASSWORD') ?: '').toString()
+// Rilis final 1.0.0 (tanpa label Beta). Uji beta: variable KEEYX_BETA=true.
+def kxBeta = (project.findProperty('keeyxBeta') ?: System.getenv('KEEYX_BETA') ?: 'false').toString().trim().equalsIgnoreCase('true')
+// Banner promo VIP di Ringkasan (seperti #promoBn index.html). Tanggal akhir promo yyyy-MM-dd; kosong/0 = promo mati.
+// Login Google: Client ID OAuth tipe Web (publik, sama dengan GOOGLE_WEB_CLIENT_ID di server). Kosong = tombol Google menjelaskan cara mengatur.
+def kxGoogleWebClientId = (project.findProperty('keeyxGoogleWebClientId') ?: System.getenv('KEEYX_GOOGLE_WEB_CLIENT_ID') ?: '').toString().trim()
+def kxPromoEnd = (project.findProperty('keeyxPromoEnd') ?: System.getenv('KEEYX_PROMO_END') ?: '').toString().trim()
+// Promo diatur workflow "Atur Promo VIP" (promo/promo.json di repo), dibaca aplikasi tanpa build ulang.
+def kxPromoUrl = (project.findProperty('keeyxPromoUrl') ?: System.getenv('KEEYX_PROMO_URL') ?: '').toString().trim()
+// Tanpa variable: dibentuk otomatis dari repo & cabang yang sedang di-build di GitHub Actions (tidak ditulis di sumber).
+if (kxPromoUrl.isEmpty() && System.getenv('GITHUB_REPOSITORY') && System.getenv('GITHUB_REF_NAME')) {
+    kxPromoUrl = 'https://raw.githubusercontent.com/' + System.getenv('GITHUB_REPOSITORY') + '/' + System.getenv('GITHUB_REF_NAME') + '/promo/promo.json'
+}
+def kxObf = { String value ->
+    if (value == null || value.isEmpty()) return ''
+    byte[] key = 'com.keey.x/kx-pack'.getBytes('UTF-8')
+    byte[] raw = value.getBytes('UTF-8')
+    byte[] out = new byte[raw.length]
+    for (int i = 0; i < raw.length; i++) {
+        out[i] = (byte) ((raw[i] ^ key[i % key.length]) & 0xFF)
+    }
+    return Base64.getEncoder().encodeToString(out)
+}
+
+android {
+    namespace 'com.keey.x'
+    buildFeatures { buildConfig true }
+    compileSdk 35
+
+    defaultConfig {
+        // Package ID dipertahankan agar APK ini dapat menjadi update KeeyX Native yang terpasang.
+        applicationId 'com.keey.x'
+        minSdk 26
+        targetSdk 35
+        versionCode kxVersionCode
+        versionName kxVersionName
+        buildConfigField 'String', 'KEEYX_API_BASE_URL', asBuildConfigString(kxApiBaseUrl)
+        buildConfigField 'String', 'KEEYX_XSAVE_PUBLIC_KEY_BASE64', asBuildConfigString(kxXsavePublicKey)
+        buildConfigField 'String', 'KEEYX_XSAVE_KEY_ID', asBuildConfigString(kxXsaveKeyId)
+        buildConfigField 'String', 'KEEYX_VIP_PUBLIC_KEY_BASE64', asBuildConfigString(kxVipPublicKey)
+        buildConfigField 'String', 'KEEYX_DATA_URL_B64', asBuildConfigString(b64(kxDataUrl))
+        buildConfigField 'String', 'KEEYX_KOMENTATOR_URL_B64', asBuildConfigString(b64(kxKomentatorUrl))
+        buildConfigField 'String', 'KEEYX_DATA_URL_ALT_B64', asBuildConfigString(b64(kxDataUrlAlt))
+        buildConfigField 'String', 'KEEYX_KOMENTATOR_URL_ALT_B64', asBuildConfigString(b64(kxKomentatorUrlAlt))
+        buildConfigField 'String', 'KEEYX_KOMENTATOR_PW_OBF', asBuildConfigString(kxObf(kxKomentatorPassword))
+        buildConfigField 'String', 'KEEYX_PRO_PUBLIC_KEY_BASE64', asBuildConfigString(kxProPublicKey)
+        buildConfigField 'String', 'KEEYX_DATA_PW_OBF', asBuildConfigString(kxObf(kxDataPassword))
+        buildConfigField 'String', 'KEEYX_MOD_PW_OBF', asBuildConfigString(kxObf(kxModPassword))
+        buildConfigField 'boolean', 'KEEYX_BETA', kxBeta ? 'true' : 'false'
+        buildConfigField 'String', 'KEEYX_PROMO_END', asBuildConfigString(kxPromoEnd)
+        buildConfigField 'String', 'KEEYX_PROMO_URL', asBuildConfigString(kxPromoUrl)
+        buildConfigField 'String', 'KEEYX_GOOGLE_WEB_CLIENT_ID', asBuildConfigString(kxGoogleWebClientId)
+    }
+
+    // Release ditandatangani hanya dengan keystore persisten dari CI secrets.
+    // Tidak ada keystore atau password yang disimpan di repository.
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEEYX_KEYSTORE_FILE') ?: 'missing-keystore.jks')
+            storeType System.getenv('KEEYX_KEYSTORE_TYPE') ?: 'pkcs12'
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+            keyAlias System.getenv('KEY_ALIAS') ?: ''
+            keyPassword System.getenv('KEY_PASSWORD') ?: ''
+        }
+    }
+
+    sourceSets {
+        test { resources.srcDir '../test-fixtures' }
+    }
+
+    buildTypes {
+        debug {
+            // Debug tetap mudah dibaca untuk pengembangan.
+        }
+        release {
+            signingConfig signingConfigs.release
+            // Kemas rapat: R8 menyamarkan nama kelas/metode, membuang kode & resource tak terpakai,
+            // dan menghapus log. Membuat APK jauh lebih sulit dibongkar (bukan mustahil).
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    testOptions {
+        unitTests.all {
+            maxHeapSize = '2g'
+            maxParallelForks = 1
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Native GLB rendering: Filament + gltfio (tanpa WebView/Three.js/CDN).
+    implementation 'com.google.android.filament:filament-android:1.56.0'
+    implementation 'com.google.android.filament:gltfio-android:1.56.0'
+    implementation 'com.google.android.filament:filament-utils-android:1.56.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    testImplementation 'junit:junit:4.13.2'
+    // Use the real JSON implementation for local JVM tests; Android runtime uses platform org.json.
+    testImplementation 'org.json:json:20240303'
+    // Pembaca arsip .rar untuk data pack (zip sudah didukung bawaan Java/Android).
+    implementation 'com.github.junrar:junrar:7.5.5'
+    // Pembaca zip terenkripsi (password) untuk data pack.
+    implementation 'net.lingala.zip4j:zip4j:2.11.5'
+    // Login Google (Credential Manager + Google ID token).
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}
