@@ -709,7 +709,7 @@ public class VolumeService extends Service {
         return v;
     }
 
-remove numeric method    private void adjust(int dir) {
+    private void adjust(int dir) {
         if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
         updateVolumeControls();
         armCollapse();
