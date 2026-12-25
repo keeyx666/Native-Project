@@ -251,6 +251,8 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
     channels.sort(key=lambda row: row["channel_index"])
     type_counts = Counter(row["type_name"] for row in channels)
     fps = 300.0 / ticks_per_frame
+    lower_name = source_name.casefold()
+    is_demo = "audi_yell" in lower_name or "fixdemo" in lower_name or "demo" in lower_name
     return {
         "format": "keeyx-pes18-x360-gani-probe-v1",
         "source": {
@@ -286,11 +288,13 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
             "real_face_pose_validated": False,
         },
         "scope": {
-            "asset_family": "unclassified_gani_payload",
-            "player_face_animation": None,
+            "asset_family": "demo_animation_candidate" if is_demo else "unclassified_gani_payload",
+            "player_face_animation": False if is_demo else None,
             "note": (
-                "The GANI payload structure parsed, but clip identity and rig binding "
-                "remain unclassified until matching ASK/FRIG semantics are decoded."
+                "The supplied source paths identify demo Audi yell clips; this validates an X360 GANI layout, "
+                "not a player-face clip or face-rig mapping."
+                if is_demo else
+                "GANI channel structure parsed; animation family and rig binding remain unclassified."
             ),
         },
         "channels": channels,
@@ -301,3 +305,122 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
         ],
     }
 
+
+def build_report(
+    paths: list[Path], output_path: Path, provenance_report_path: Path | None = None
+) -> dict[str, Any]:
+    if not paths:
+        raise GaniProbeError("at least one .gani file is required")
+    provenance: dict[str, dict[str, Any]] = {}
+    source_asset = None
+    if provenance_report_path is not None:
+        raw = json.loads(provenance_report_path.read_text(encoding="utf-8"))
+        source_asset = {
+            "release_tag": raw.get("release_tag"),
+            "release_asset_size": raw.get("release_asset_size"),
+            "release_asset_digest": raw.get("release_asset_digest"),
+            "release_asset_provenance": raw.get("release_asset_provenance"),
+        }
+        for member in raw.get("selected_stfs_members", []):
+            for item in member.get("selected_payloads", []):
+                if item.get("output_file"):
+                    provenance[str(item["output_file"])] = {
+                        "zip_member": item.get("zip_member", member.get("zip_member")),
+                        "inner_cpk_name": member.get("inner_cpk_name"),
+                        "inner_cpk_sha256": member.get("inner_cpk_sha256"),
+                        "cpk_entry": item.get("cpk_entry"),
+                        "role": item.get("role"),
+                        "stored_size": item.get("stored_size"),
+                        "extract_size": item.get("extract_size"),
+                        "stored_sha256": item.get("stored_sha256"),
+                        "payload_sha256": item.get("payload_sha256"),
+                    }
+    results = []
+    for path in paths:
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        try:
+            payload = path.read_bytes()
+            result = parse_gani(payload, path.as_posix())
+            result["status"] = "decoded_for_structural_track_probe"
+            source_row = provenance.get(path.name)
+            if source_row is not None:
+                payload_hash = result["source"]["sha256"]
+                result["source_provenance"] = {
+                    **source_row,
+                    "payload_hash_matches_prior_extraction_report": (
+                        payload_hash == source_row.get("payload_sha256")
+                    ),
+                }
+            else:
+                result["source_provenance"] = None
+        except (OSError, ValueError, struct.error) as exc:
+            result = {
+                "source": {"name": path.as_posix()},
+                "status": "rejected",
+                "error": str(exc)[:500],
+                "source_provenance": provenance.get(path.name),
+            }
+        results.append(result)
+    accepted = [row for row in results if row.get("status") == "decoded_for_structural_track_probe"]
+    provenance_crosschecked = (
+        provenance_report_path is not None
+        and len(accepted) == len(results)
+        and all(
+            isinstance(row.get("source_provenance"), dict)
+            and row["source_provenance"].get("payload_hash_matches_prior_extraction_report") is True
+            for row in accepted
+        )
+    )
+    provenance_required_but_failed = provenance_report_path is not None and not provenance_crosschecked
+    report = {
+        "format": "keeyx-pes18-x360-gani-batch-probe-v1",
+        "status": "complete" if len(accepted) == len(results) and not provenance_required_but_failed else "partial",
+        "source_file_count": len(results),
+        "source_asset": source_asset,
+        "provenance_report": (
+            provenance_report_path.as_posix() if provenance_report_path is not None else None
+        ),
+        "decoded_file_count": len(accepted),
+        "rejected_file_count": len(results) - len(accepted),
+        "results": results,
+        "evidence_gate": {
+            "x360_gani_container_parsed": bool(accepted),
+            "x360_gani_payloads_track_descriptors_decoded": bool(accepted),
+            "x360_demo_gani_source_hashes_crosschecked": provenance_crosschecked,
+            "face_animation_clip_verified": False,
+            "face_ask_or_frig_decoded": False,
+            "tracks_mapped_to_40_bone_face_rig": False,
+            "real_face_pose_validated": False,
+            "production_glb_approved": False,
+        },
+        "interpretation_limit": (
+            "A correctly parsed X360 demo GANI validates only the container/track descriptor/packed channel layer. "
+            "It does not establish that the clip is a player-face animation or that its channel indices map to the FACE rig."
+        ),
+    }
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("files", nargs="+", type=Path, help="extracted X360 .gani files")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--provenance-report", type=Path)
+    args = parser.parse_args()
+    report = build_report(args.files, args.output, args.provenance_report)
+    print(json.dumps({
+        "status": report["status"],
+        "source_file_count": report["source_file_count"],
+        "decoded_file_count": report["decoded_file_count"],
+        "rejected_file_count": report["rejected_file_count"],
+        "face_animation_clip_verified": report["evidence_gate"]["face_animation_clip_verified"],
+        "x360_demo_gani_source_hashes_crosschecked": report["evidence_gate"]["x360_demo_gani_source_hashes_crosschecked"],
+    }, indent=2))
+    return 0 if report["status"] == "complete" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
