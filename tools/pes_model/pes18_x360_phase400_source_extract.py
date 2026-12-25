@@ -144,7 +144,7 @@ def expected_decoded_payloads(gani_summary_csv: Path, face_summary_json: Path) -
         digest = row.get("sha256", "").casefold()
         if size <= 0 or size > MAX_ENTRY_DECODED_BYTES or not _is_sha256(digest):
             raise Phase400SourceError(f"{rel}: invalid decoded payload size/hash")
-        key = (GANI_ROOT + rel).casefold()
+        key = (FACE_ROOT + rel).casefold()
         if key in expected:
             raise Phase400SourceError(f"duplicate GANI decoded hash row: {rel}")
         expected[key] = {"decoded_size": size, "decoded_sha256": digest}
