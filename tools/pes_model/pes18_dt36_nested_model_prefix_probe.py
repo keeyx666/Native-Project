@@ -113,6 +113,11 @@ def _scan_candidate(
     child_header = parent.get("header")
     child_codec = parent.get("cpk_codec")
 
+    try:
+        row["parent_cpk_path"] = safe_relative_path(parent.get("path")).as_posix()
+    except ModelPrefixProbeError as exc:
+        row.update({"status": "unsafe_parent_cpk_path", "error": str(exc)[:300]})
+        return row, 0
     if parent.get("status") != "parsed" or child_codec != "raw":
         row["status"] = "skipped_parent_cpk_not_raw_parsed"
         return row, 0
@@ -131,7 +136,7 @@ def _scan_candidate(
     if stored_size > max_entry_bytes or extract_size > max_entry_bytes:
         row["status"] = "skipped_model_size_limit"
         return row, 0
-    if child_header.get("EnableFileCrc") not in (None, 0, False, "") and candidate.get("toc_crc") is not None:
+    if bool(child_header.get("EnableFileCrc")):
         row["status"] = "skipped_crc_enabled_requires_full_entry_validation"
         return row, 0
 
@@ -273,6 +278,10 @@ def probe_nested_model_prefixes(
                 prefix_bytes=max_prefix_now,
                 max_entry_bytes=max_entry_bytes,
             )
+            if used > remaining:
+                row["status"] = "skipped_total_read_budget"
+                row["error"] = "candidate read exceeded remaining global budget"
+                used = 0
             bytes_read += used
             for item in row.get("wesys_candidates", []):
                 offset = int(item["wrapper_offset"])
