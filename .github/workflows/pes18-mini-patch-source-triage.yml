@@ -9,6 +9,8 @@ on:
       - .github/workflows/pes18-mini-patch-source-triage.yml
       - tools/pes_model/pes18_release_zip_metadata_inventory.py
       - tools/pes_model/pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
+      - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
 
@@ -37,10 +39,12 @@ jobs:
           set -euo pipefail
           python -m py_compile \
             tools/pes_model/pes18_release_zip_metadata_inventory.py \
-            tools/pes_model/pes18_release_nested_cpk_inventory.py
+            tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
-            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory
+            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
+            tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe
 
       - name: Inventory MINI patch central directory by HTTP range
         env:
@@ -51,6 +55,15 @@ jobs:
           python tools/pes_model/pes18_release_zip_metadata_inventory.py \
             --asset "MINI.PATCH.PES18.V1.zip" \
             --output reports/mini-patch-central-directory.json
+
+      - name: Extract and CRC-verify the bounded DpFileList member
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_mini_patch_dpfilelist_probe.py \
+            --max-member-mb 16 \
+            --output reports/mini-patch-dpfilelist.json
 
       - name: Inventory nested CPK/STFS directories from MINI patch
         env:
