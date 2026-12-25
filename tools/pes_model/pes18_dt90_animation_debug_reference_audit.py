@@ -137,9 +137,6 @@ def build_audit(
     source_size = cpk_path.stat().st_size
     if source_size != EXPECTED_SIZE or raw_inventory.get("size_bytes") != EXPECTED_SIZE:
         raise AnimeDebugAuditError("dt90 source size does not match pinned release metadata")
-    if raw_inventory.get("sha256") != EXPECTED_SHA256:
-        raise AnimeDebugAuditError("dt90 TOC report is not for the pinned release source")
-
     digest = hashlib.sha256()
     with cpk_path.open("rb") as source:
         for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
