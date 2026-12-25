@@ -110,6 +110,7 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
     @Override public void onListenerDisconnected() {
         clearControllers();
         KxMusicAnimationClock.setExternalAudioActive(false);
+        MusicPlaybackService.onExternalMediaPlaybackChanged(false);
         super.onListenerDisconnected();
         if (Build.VERSION.SDK_INT >= 24) {
             try { requestRebind(new ComponentName(this, ExternalMediaSessionListener.class)); }
@@ -131,6 +132,7 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
     @Override public void onDestroy() {
         clearControllers();
         KxMusicAnimationClock.setExternalAudioActive(false);
+        MusicPlaybackService.onExternalMediaPlaybackChanged(false);
         super.onDestroy();
     }
 }
