@@ -1,6 +1,12 @@
 package com.keey.x;
 
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -59,27 +65,27 @@ public final class KxDesignSystem {
         return view;
     }
 
-    /** Flat, theme-aware surface: one fill, one restrained border, no decorative glow. */
+    /** Layered stadium surface: deep navy body, cyan top light and a crisp neon edge. */
     public GradientDrawable surface(int fill, float radiusDp, int stroke) {
         GradientDrawable shape;
         if (Color.alpha(fill) == 0) {
             shape = new GradientDrawable();
             shape.setColor(fill);
         } else {
-            // Deep stadium surfaces with an electric edge and a controlled top-left light.
-            // The same tokens are theme-aware: standard stays navy/cyan, VIP follows its
-            // selected club/custom palette without changing layout geometry.
-            int upper = KxUi.mix(fill, ui.ACCENT, 0.13f);
-            int center = KxUi.mix(fill, ui.BG, 0.04f);
-            int lower = KxUi.mix(fill, ui.BG, 0.26f);
+            boolean accentFill = (fill & 0x00FFFFFF) == (ui.ACCENT & 0x00FFFFFF);
+            int upper = accentFill
+                    ? KxUi.mix(fill, 0xFFFFFFFF, 0.14f)
+                    : KxUi.mix(fill, ui.ACCENT, 0.19f);
+            int center = accentFill ? fill : KxUi.mix(fill, ui.BG, 0.07f);
+            int lower = accentFill
+                    ? KxUi.mix(fill, ui.ACCENT2, 0.30f)
+                    : KxUi.mix(fill, ui.BG, 0.30f);
             shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{upper, center, lower});
         }
-        // Preserve authored radii: chips are pills (99dp) while charts/progress rails
-        // can be nearly square. The design system normalizes colors, not component geometry.
         shape.setCornerRadius(ui.dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
-            int edge = KxUi.mix(stroke, ui.ACCENT, 0.44f);
+            int edge = KxUi.mix(stroke, ui.ACCENT, 0.62f);
             shape.setStroke(Math.max(1, ui.dp(1)), edge);
         }
         shape.setDither(true);
@@ -104,7 +110,7 @@ public final class KxDesignSystem {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
         card.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
-        if (!ui.lite) card.setElevation(ui.dp(3));
+        if (!ui.lite) card.setElevation(ui.dp(5));
         card.setClipChildren(false);
         card.setClipToPadding(false);
         return card;
@@ -139,13 +145,13 @@ public final class KxDesignSystem {
         // floating over the page. This makes independent screen builders share one visual grid.
         LinearLayout section = group();
         section.setPadding(ui.dp(13), ui.dp(11), ui.dp(13), ui.dp(13));
-        section.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
-        if (!ui.lite) section.setElevation(ui.dp(3));
+        section.setBackground(surface(ui.PANEL, CARD_RADIUS, KxUi.alpha(ui.ACCENT, 0.48f)));
+        if (!ui.lite) section.setElevation(ui.dp(4));
         section.addView(header(heading, trailing));
         View rule = new View(ui.a);
         rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{KxUi.alpha(ui.ACCENT, 0.62f),
-                        KxUi.alpha(ui.LINE, 0.54f), KxUi.alpha(ui.LINE, 0.16f)}));
+                new int[]{KxUi.alpha(ui.ACCENT, 0.96f),
+                        KxUi.alpha(ui.ACCENT, 0.32f), KxUi.alpha(ui.LINE, 0.12f)}));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1)));
         lp.topMargin = ui.dp(9);
         lp.bottomMargin = ui.dp(10);
@@ -155,7 +161,9 @@ public final class KxDesignSystem {
 
     public View divider() {
         View rule = new View(ui.a);
-        rule.setBackgroundColor(ui.LINE);
+        rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{KxUi.alpha(ui.ACCENT, 0.50f), KxUi.alpha(ui.LINE, 0.72f),
+                        KxUi.alpha(ui.LINE, 0.16f)}));
         return rule;
     }
 
@@ -182,7 +190,7 @@ public final class KxDesignSystem {
     public LinearLayout stat(String label, String value, int valueColor) {
         LinearLayout tile = group();
         tile.setPadding(ui.dp(13), ui.dp(11), ui.dp(13), ui.dp(11));
-        tile.setBackground(surface(ui.PANEL2, 13, ui.LINE));
+        tile.setBackground(surface(ui.PANEL2, 13, KxUi.alpha(ui.ACCENT, 0.34f)));
         tile.addView(eyebrow(label));
         TextView amount = text(value, 20, valueColor, true);
         amount.setPadding(0, ui.dp(6), 0, 0);
@@ -198,8 +206,9 @@ public final class KxDesignSystem {
         button.setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7));
         button.setMinHeight(ui.dp(34));
         button.setBackground(ui.ripple(surface(primary ? ui.ACCENT : ui.PANEL2,
-                CONTROL_RADIUS, primary ? KxUi.alpha(ui.ACCENT, 0.20f) : ui.LINE),
+                CONTROL_RADIUS, primary ? KxUi.alpha(ui.ACCENT, 0.88f) : ui.LINE),
                 CONTROL_RADIUS));
+        if (primary && !ui.lite) button.setElevation(ui.dp(3));
         button.setFocusable(true);
         button.setClickable(true);
         return button;
@@ -219,9 +228,10 @@ public final class KxDesignSystem {
         button.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
         button.setStateListAnimator(null);
         int fill = primary ? ui.ACCENT : ui.PANEL2;
-        int border = primary ? KxUi.alpha(ui.ACCENT, 0.16f) : ui.LINE;
+        int border = primary ? KxUi.alpha(ui.ACCENT, 0.92f) : ui.LINE;
         button.setBackground(ui.ripple(surface(fill, CONTROL_RADIUS, border), CONTROL_RADIUS));
         button.setTextColor(primary ? ui.ON_ACCENT : ui.TEXT);
+        if (primary && !ui.lite) button.setElevation(ui.dp(3));
         return button;
     }
 
@@ -295,8 +305,51 @@ public final class KxDesignSystem {
             int base = KxUi.mix(0xFF000000, ui.BG, darkness / 100f);
             return new ColorDrawable(KxUi.alpha(base, 1f - transparency / 100f));
         }
-        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.mix(ui.BG, ui.ACCENT2, 0.08f), ui.BG, 0xFF020610});
+        return new NeonBackdropDrawable(ui.BG, ui.ACCENT, ui.ACCENT2);
+    }
+
+    /** Soft radial stadium lights over an obsidian/navy base; drawn once per invalidation. */
+    private static final class NeonBackdropDrawable extends android.graphics.drawable.Drawable {
+        private final int background, accent, accent2;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+        private int alpha = 255;
+
+        NeonBackdropDrawable(int background, int accent, int accent2) {
+            this.background = background;
+            this.accent = accent;
+            this.accent2 = accent2;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float w = b.width(), h = b.height();
+            paint.setShader(new LinearGradient(0, b.top, 0, b.bottom,
+                    new int[]{KxUi.mix(background, accent2, 0.12f), background,
+                            KxUi.mix(background, 0xFF000000, 0.22f)},
+                    new float[]{0f, 0.56f, 1f}, Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+            canvas.drawRect(b, paint);
+
+            paint.setShader(new RadialGradient(b.left + w * 0.13f, b.top + h * 0.10f,
+                    Math.max(w, h) * 0.76f,
+                    new int[]{KxUi.alpha(accent, 0.20f), KxUi.alpha(accent, 0.075f), 0x00000000},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+            canvas.drawRect(b, paint);
+
+            paint.setShader(new RadialGradient(b.left + w * 0.88f, b.top + h * 0.76f,
+                    Math.max(w, h) * 0.55f,
+                    new int[]{KxUi.alpha(accent2, 0.095f), 0x00000000},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+            canvas.drawRect(b, paint);
+            paint.setShader(null);
+        }
+
+        @Override public void setAlpha(int value) { alpha = Math.max(0, Math.min(255, value)); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
 
     /** Width is dp after system insets and navigation rails have been removed. */

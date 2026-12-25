@@ -1279,7 +1279,7 @@ public final class GameShell {
                 ui.dp(17), ui.dp(17), ui.dp(17), ui.dp(17), 0, 0, 0, 0
         });
         nav.setBackground(navBg);
-        nav.setElevation(ui.dp(2));
+        nav.setElevation(ui.dp(5));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int available = right - left;
@@ -1319,10 +1319,11 @@ public final class GameShell {
         item.setMinimumWidth(ui.dp(60));
         if (on) {
             GradientDrawable selected = ui.design().surface(
-                    KxUi.alpha(ui.ACCENT, vertical ? 0.24f : 0.18f),
+                    KxUi.alpha(ui.ACCENT, vertical ? 0.29f : 0.25f),
                     vertical ? 10 : 12,
-                    KxUi.alpha(ui.ACCENT, vertical ? 0.64f : 0.48f));
+                    KxUi.alpha(ui.ACCENT, 0.92f));
             item.setBackground(ui.ripple(selected, vertical ? 10 : 12));
+            if (!ui.lite) item.setElevation(ui.dp(vertical ? 5 : 4));
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(vertical ? 22 : 20), ui.dp(vertical ? 22 : 20)));
@@ -1367,7 +1368,7 @@ public final class GameShell {
             cell.addView(label, new LinearLayout.LayoutParams(-2, 0, 1f));
             if (on) {
                 GradientDrawable active = ui.design().surface(
-                        KxUi.alpha(ui.ACCENT, 0.11f), 11, KxUi.alpha(ui.ACCENT, 0.30f));
+                        KxUi.alpha(ui.ACCENT, 0.20f), 11, KxUi.alpha(ui.ACCENT, 0.78f));
                 cell.setBackground(ui.ripple(active, 11));
             }
             cell.setSelected(on);

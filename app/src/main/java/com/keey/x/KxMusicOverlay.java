@@ -1627,15 +1627,15 @@ public final class KxMusicOverlay {
         int fillAlpha = android.graphics.Color.alpha(fill);
         float alpha = fillAlpha / 255f;
         int solid = 0xFF000000 | (fill & 0x00FFFFFF);
-        int upper = KxUi.mix(ui.ACCENT, solid, 0.10f);
-        int lower = KxUi.mix(0xFF000000, solid, 0.14f);
+        int upper = KxUi.mix(ui.ACCENT, solid, 0.18f);
+        int lower = KxUi.mix(0xFF000000, solid, 0.20f);
         android.graphics.drawable.GradientDrawable shape =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                         new int[]{KxUi.alpha(upper, alpha), KxUi.alpha(solid, alpha), KxUi.alpha(lower, alpha)});
         shape.setCornerRadius(dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
-            float edgeAlpha = 0.82f;
+            float edgeAlpha = 0.94f;
             shape.setStroke(Math.max(1, dp(1)), KxUi.alpha(stroke, edgeAlpha));
         }
         shape.setDither(true);
@@ -2654,7 +2654,7 @@ public final class KxMusicOverlay {
                         new int[]{top, middle, bottom});
         surface.setCornerRadius(dp(radiusDp));
         if (outline) {
-            surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.76f));
+            surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.94f));
         }
         surface.setAlpha(255);
         surface.setDither(true);

@@ -122,18 +122,19 @@ public final class KxSplash extends View {
         // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
         // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
         // Splash always opens with the KeeyX signature palette, never a stale club hue.
-        ThemeManager.Palette signature = ThemeManager.defaultPalette();
-        int savedAccent = signature.ac;
-        int savedAccent2 = signature.ac2;
-        if (VipStatus.active(c)) {
-            int customAccent = KxTheme.get(c, "ac");
-            if (customAccent != 0) {
-                savedAccent = customAccent;
-                savedAccent2 = KxUi.mix(customAccent, 0xFF070B14, 0.42f);
-            }
+        // Splash brand keeps its cinematic violet identity; the in-app product UI remains
+        // electric blue/cyan. This matches the supplied splash reference without changing
+        // the user's saved theme or any club colors.
+        acc = 0xFFB52BFF;
+        acc2 = 0xFF5520C8;
+        try {
+            boolean initialLandscape = c.getResources().getConfiguration().orientation
+                    == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            stadiumBitmap = decodeStadium(c, initialLandscape);
+            stadiumAssetName = initialLandscape ? "landscape" : "portrait";
+        } catch (RuntimeException ignored) {
+            stadiumBitmap = null;
         }
-        acc = savedAccent;
-        acc2 = savedAccent2;
         pitch.setStyle(Paint.Style.STROKE);
         hint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         hint.setColor(0xFF8794A8);
@@ -171,10 +172,8 @@ public final class KxSplash extends View {
             }
             if (bitmap == null) return null;
 
-            // Geser hanya hue ungu/magenta ke electric-blue/cyan. Detail stadion,
-            // rumput, cahaya putih, dan warna kulit tidak ikut diubah.
-            recolorPurpleAccentsToBlue(bitmap);
-
+            // Preserve the source artwork's violet stadium ribbons; the in-app product
+            // interface uses electric blue/cyan, while the cinematic splash uses purple.
             if (landscape) {
                 // Ambil pita 16:9 dari bagian stadion bawah, bukan memotong logo atau rumput
                 // dengan fit tengah dari gambar portrait.
@@ -574,7 +573,13 @@ public final class KxSplash extends View {
 
     /** Planet horizon, electric-blue atmosphere, subtle orbital lines, and stars. */
     private void drawBackdrop(Canvas c, float t, int w, int h, float fade) {
-        drawEarthHorizon(c, t, w, h, fade);
+        if (stadiumBitmap != null && !stadiumBitmap.isRecycled()) {
+            // Use the supplied cinematic stadium artwork instead of the old flat,
+            // synthetic football-ball scene.
+            drawStadiumBackdrop(c, t, w, h, fade);
+        } else {
+            drawEarthHorizon(c, t, w, h, fade);
+        }
 
         if (!lite) {
             float pulse = 0.76f + 0.24f * (float) Math.sin(t * 1.9f);
@@ -590,8 +595,11 @@ public final class KxSplash extends View {
                 c.drawCircle(dx[i] * w, y * h * 0.57f, radius, dust);
             }
         }
-        // Portrait: ball sits on the lower planetary horizon; landscape stays clear.
-        drawSoccerBall(c, t, w, h, fade);
+        // The stadium photo carries the football/field detail. Do not draw a second,
+        // geometric ball over the real stadium image.
+        if (stadiumBitmap == null || stadiumBitmap.isRecycled()) {
+            drawSoccerBall(c, t, w, h, fade);
+        }
     }
 
     /** Opaque midnight-blue planet with a crisp electric-blue atmospheric rim. */

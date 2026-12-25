@@ -237,8 +237,9 @@ public final class GameScreens implements GameShell.Renderer {
         // clear title second, supporting copy last. No stacked/duplicate hero layers.
         LinearLayout intro = ui.vbox();
         intro.setPadding(ui.dp(wide ? 18 : 14), ui.dp(13), ui.dp(wide ? 18 : 14), ui.dp(13));
-        intro.setBackground(ui.design().surface(ui.PANEL, 15, ui.LINE));
-        if (!ui.lite) intro.setElevation(ui.dp(2));
+        intro.setBackground(ui.design().surface(ui.PANEL, 15,
+                KxUi.alpha(ui.ACCENT, 0.72f)));
+        if (!ui.lite) intro.setElevation(ui.dp(5));
         LinearLayout eyebrowRow = ui.hbox();
         eyebrowRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView eyebrow = ui.caps(section, 9.5f, ui.ACCENT);
@@ -262,6 +263,11 @@ public final class GameScreens implements GameShell.Renderer {
         detail.setMaxLines(3);
         detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
         intro.addView(detail, ui.margins(0, 4, 0, 0));
+        // A short neon rail anchors every screen title to the same visual grid.
+        View accentRail = new View(a);
+        accentRail.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{ui.ACCENT, KxUi.alpha(ui.ACCENT, 0.26f), 0x00000000}));
+        intro.addView(accentRail, 0, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         page.addView(intro, ui.margins(0, 0, 0, 12));
     }
 
