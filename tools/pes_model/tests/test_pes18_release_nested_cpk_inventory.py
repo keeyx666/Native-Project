@@ -78,6 +78,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
                 {"MINI.PATCH.PES18.V1.zip"},
                 max_single_cpk_bytes=512 * 1024 * 1024,
                 max_total_cpk_budget_bytes=1024 * 1024 * 1024,
+                selected_member_names={"PATCH/face"},
             )
 
         self.assertEqual(report["archive_asset_count"], 1)
@@ -86,6 +87,10 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(
             inspect.call_args.kwargs["max_single_cpk_bytes"],
             512 * 1024 * 1024,
+        )
+        self.assertEqual(
+            inspect.call_args.kwargs["selected_member_names"],
+            {"PATCH/face"},
         )
 
     def _patch_range_source(self, archive_bytes):
