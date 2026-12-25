@@ -296,6 +296,13 @@ def crosscheck_named_points(
             if value["distance_to_inverse_matrix_translation"] is not None
         ]
         best_distance = min(valid_distances, default=None)
+        nearest_vertex_distance, nearest_vertex_index = min(
+            (
+                (math.dist(point, inverse_translation), vertex_index)
+                for vertex_index, point in enumerate(face_positions)
+            ),
+            default=(None, None),
+        )
         comparisons.append({
             "descriptor_index": row["descriptor_index"],
             "raw_name": raw_name,
@@ -306,6 +313,16 @@ def crosscheck_named_points(
             "best_stream_distance": best_distance,
             "best_stream_within_5e_5": (
                 best_distance is not None and best_distance <= MATCH_TOLERANCE
+            ),
+            "nearest_mesh0_vertex_index": nearest_vertex_index,
+            "nearest_mesh0_vertex_distance": nearest_vertex_distance,
+            "nearest_vertex_index_delta_from_stream_a": (
+                nearest_vertex_index - row["stream_a_u32"][0]
+                if nearest_vertex_index is not None else None
+            ),
+            "nearest_vertex_index_delta_from_stream_c": (
+                nearest_vertex_index - row["stream_c_u32"][0]
+                if nearest_vertex_index is not None else None
             ),
         })
 
@@ -329,6 +346,11 @@ def crosscheck_named_points(
         for row in matched
     )
     best_matches = sum(row.get("best_stream_within_5e_5", False) for row in matched)
+    nearest_vertex_matches = sum(
+        row.get("nearest_mesh0_vertex_distance") is not None
+        and row["nearest_mesh0_vertex_distance"] <= MATCH_TOLERANCE
+        for row in matched
+    )
     return {
         "single_point_descriptor_count": len(comparisons),
         "matrix_name_match_count": len(matched),
@@ -336,13 +358,14 @@ def crosscheck_named_points(
         "stream_a_matches_within_5e_5": stream_a_matches,
         "stream_c_matches_within_5e_5": stream_c_matches,
         "either_stream_matches_within_5e_5": best_matches,
+        "nearest_mesh0_vertex_matches_within_5e_5": nearest_vertex_matches,
         "match_tolerance": MATCH_TOLERANCE,
         "per_descriptor": comparisons,
         "interpretation": (
             "Raw stream A/C uint32 values are independently tested as candidate vertex indices into "
-            "player100117 mesh-0 positions. A match means that the position at that index lies within "
-            "5e-5 of the inverse same-name FACE matrix translation. This does not assign source/target "
-            "semantics to stream A or C and does not establish a runtime bone binding or parent edge."
+            "player100117 mesh-0 positions. The nearest mesh-0 vertex to each inverse same-name FACE "
+            "matrix translation is also reported as a diagnostic, without rewriting either raw stream. "
+            "Nearest-vertex proximity does not prove stream A/C semantics, runtime bone binding, or parent edges."
         ),
     }
 
