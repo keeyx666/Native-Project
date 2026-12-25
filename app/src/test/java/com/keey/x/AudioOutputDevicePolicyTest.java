@@ -51,6 +51,15 @@ public class AudioOutputDevicePolicyTest {
                 AudioOutputDevicePolicy.equalizerMakeupGainMb(true, curve, true));
     }
 
+    @Test public void unknownOrInvalidPeripheralBatteryIsHidden() {
+        assertFalse(AudioOutputDevicePolicy.hasBatteryLevel(-1));
+        assertFalse(AudioOutputDevicePolicy.hasBatteryLevel(101));
+        assertFalse(AudioOutputDevicePolicy.hasBatteryLevel(Integer.MIN_VALUE));
+        assertTrue(AudioOutputDevicePolicy.hasBatteryLevel(0));
+        assertTrue(AudioOutputDevicePolicy.hasBatteryLevel(1));
+        assertTrue(AudioOutputDevicePolicy.hasBatteryLevel(100));
+    }
+
     @Test public void bluetoothClassificationsRemainConsistent() {
         assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_salon"));
         assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_speaker"));
