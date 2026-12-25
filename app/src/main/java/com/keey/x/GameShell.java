@@ -1040,11 +1040,7 @@ public final class GameShell {
         LinearLayout chip = ui.hbox();
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(ui.dp(6), ui.dp(4), ui.dp(7), ui.dp(4));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(KxUi.alpha(ui.PANEL, 0.92f));
-        bg.setCornerRadius(ui.dp(99));
-        bg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
-        chip.setBackground(bg);
+        chip.setBackground(ui.rect(KxUi.alpha(ui.PANEL, 0.92f), 99, ui.LINE));
         chip.addView(new KxIconView(a, icon, color),
                 new LinearLayout.LayoutParams(ui.dp(13), ui.dp(13)));
         TextView amount = ui.single(value, 8.8f, ui.TEXT, true);
@@ -1135,11 +1131,8 @@ public final class GameShell {
 
     private View roundIcon(String icon, String desc, View.OnClickListener l) {
         FrameLayout f = new FrameLayout(a);
-        GradientDrawable iconBg = new GradientDrawable();
-        iconBg.setShape(GradientDrawable.OVAL);
-        iconBg.setColor(KxUi.alpha(ui.PANEL, 0.82f));
-        iconBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.24f));
-        f.setBackground(ui.ripple(iconBg, 18));
+        f.setBackground(ui.ripple(ui.rect(KxUi.alpha(ui.PANEL, 0.82f),
+                18, KxUi.alpha(ui.ACCENT, 0.24f)), 18));
         KxIconView ic = new KxIconView(a, icon, ui.TEXT);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(16), ui.dp(16));
         il.gravity = Gravity.CENTER;
@@ -1286,10 +1279,7 @@ public final class GameShell {
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
         if (on && !vertical) {
             View activeLine = new View(a);
-            GradientDrawable marker = new GradientDrawable();
-            marker.setColor(ui.ACCENT);
-            marker.setCornerRadius(ui.dp(3));
-            activeLine.setBackground(marker);
+            activeLine.setBackground(ui.rect(ui.ACCENT, 3, 0));
             if (!ui.lite) activeLine.setElevation(ui.dp(2));
             LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(24), ui.dp(2));
             markerLp.gravity = Gravity.CENTER_HORIZONTAL;
