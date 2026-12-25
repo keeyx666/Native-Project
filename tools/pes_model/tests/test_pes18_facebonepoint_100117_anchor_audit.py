@@ -113,6 +113,33 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
         self.assertEqual(report["either_stream_matches_within_5e_5"], 26)
         self.assertEqual(report["stream_a_matches_within_5e_5"], 26)
         self.assertEqual(report["stream_c_matches_within_5e_5"], 26)
+        self.assertEqual(report["nearest_mesh0_vertex_matches_within_5e_5"], 26)
+
+    def test_reports_nearest_vertex_without_rewriting_stream_candidates(self):
+        parsed = parse_facebonepoint_payload(make_payload())
+        descriptors = parsed["descriptors"][:1]
+        descriptors[0]["stream_a_u32"][0] = 2
+        descriptors[0]["stream_c_u32"][0] = 2
+        palette = ["bone_0"]
+        identity = (1.0, 0.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0, 0.0,
+                    0.0, 0.0, 1.0, 0.0)
+        report = crosscheck_named_points(
+            descriptors,
+            palette,
+            {"bone_0": identity},
+            [(1.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.009, 0.0, 0.0)],
+        )
+        row = report["per_descriptor"][0]
+        self.assertEqual(row["nearest_mesh0_vertex_index"], 1)
+        self.assertEqual(row["nearest_mesh0_vertex_distance"], 0.0)
+        self.assertEqual(row["nearest_vertex_index_delta_from_stream_a"], -1)
+        self.assertEqual(row["nearest_vertex_index_delta_from_stream_c"], -1)
+        self.assertEqual(
+            row["stream_point_comparisons"]["stream_a_u32"]["vertex_index_candidate"], 2
+        )
+        self.assertEqual(descriptors[0]["stream_a_u32"], [2])
+        self.assertEqual(report["nearest_mesh0_vertex_matches_within_5e_5"], 1)
 
     def test_preserves_a_named_outlier_without_forcing_a_match(self):
         parsed = parse_facebonepoint_payload(make_payload())
