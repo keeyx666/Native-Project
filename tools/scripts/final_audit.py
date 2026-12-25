@@ -280,7 +280,7 @@ bluetooth_eq_ok = (
     "new LoudnessEnhancer(EFFECT_PRIORITY, sessionId)" in eq_source
     and "setTargetGain(outputBoostMb)" in eq_source
     and "AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput)" in eq_source
-    and "setOnRoutingChangedListener" in playback_source
+    and "addOnRoutingChangedListener" in playback_source
     and "applyEqualizerOutputRoute(player, player.getRoutedDevice())" in playback_source
 )
 check("Bluetooth speaker EQ route gain compensation is wired", bluetooth_eq_ok)
