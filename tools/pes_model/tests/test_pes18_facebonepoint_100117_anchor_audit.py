@@ -80,8 +80,8 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
             indices, indices, source_positions, target_positions,
             seed=2026, iterations=1000,
         )
-        self.assertTrue(report["candidate_stream_a_source_domain"]["all_indices_in_range"])
-        self.assertTrue(report["candidate_stream_c_target_domain"]["all_indices_in_range"])
+        self.assertTrue(report["stream_a_candidate_index_domain"]["all_indices_in_range"])
+        self.assertTrue(report["stream_c_candidate_index_domain"]["all_indices_in_range"])
         self.assertEqual(report["candidate_stream_a_source_domain"]["unique_index_count"], 20)
         self.assertEqual(report["candidate_stream_c_target_domain"]["unique_index_count"], 20)
         self.assertLess(
@@ -90,6 +90,27 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
         )
         self.assertTrue(report["candidate_pairing_beats_all_random_controls"])
         self.assertFalse(report["semantics_verified"])
+
+    def test_named_point_streams_can_be_checked_in_separate_model_contexts(self):
+        parsed = parse_facebonepoint_payload(make_payload())
+        descriptor = parsed["descriptors"][:1]
+        descriptor[0]["stream_a_u32"][0] = 1
+        descriptor[0]["stream_c_u32"][0] = 2
+        identity = (1.0, 0.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0, 0.0,
+                    0.0, 0.0, 1.0, 0.0)
+        common = crosscheck_named_points(
+            descriptor, ["bone_0"], {"bone_0": identity},
+            [(9.0, 0.0, 0.0), (0.0, 0.0, 0.0), (8.0, 0.0, 0.0)],
+        )
+        player = crosscheck_named_points(
+            descriptor, ["bone_0"], {"bone_0": identity},
+            [(7.0, 0.0, 0.0), (6.0, 0.0, 0.0), (0.0, 0.0, 0.0)],
+        )
+        self.assertEqual(common["stream_a_matches_within_5e_5"], 1)
+        self.assertEqual(common["stream_c_matches_within_5e_5"], 0)
+        self.assertEqual(player["stream_a_matches_within_5e_5"], 0)
+        self.assertEqual(player["stream_c_matches_within_5e_5"], 1)
 
     def test_head_stream_candidate_pairing_rejects_out_of_range_indices(self):
         with self.assertRaisesRegex(FaceBonePointAuditError, "common FACE mesh-0 range"):
