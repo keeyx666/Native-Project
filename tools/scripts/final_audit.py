@@ -186,6 +186,54 @@ music_ok = (
 )
 check("splash, floating volume and music controls are wired", splash_ok and volume_ok and music_ok)
 
+# Secondary native surfaces: asset download, 3D preview, appearance editor and music panel.
+body_screen_path = ROOT / "app/src/main/java/com/keey/x/KxBodyAssetsScreen.java"
+body_screen = body_screen_path.read_text(errors="ignore") if body_screen_path.exists() else ""
+body_downloader_path = ROOT / "app/src/main/java/com/keey/x/KxBodyV11AssetDownloader.java"
+body_downloader = body_downloader_path.read_text(errors="ignore") if body_downloader_path.exists() else ""
+body_assets_ok = (
+    "KxBodyV11AssetDownloader.download(activity" in body_screen
+    and "KxBodyV11AssetDownloader.isVerified(activity)" in body_screen
+    and "action.setText(Lang.t(\"Coba lagi\"))" in body_screen
+    and "action.setEnabled(true)" in body_screen
+    and "EXPECTED_SHA256.equals(sha256(partial))" in body_downloader
+    and "done != EXPECTED_BYTES" in body_downloader
+    and "partial.renameTo(target)" in body_downloader
+)
+check("Body v11 download action retries and verifies archive integrity", body_assets_ok)
+
+glb_path = ROOT / "app/src/main/java/com/keey/x/KxGlbViewerActivity.java"
+glb_source = glb_path.read_text(errors="ignore") if glb_path.exists() else ""
+appearance_path = ROOT / "app/src/main/java/com/keey/x/KxPlayerAppearancePreview.java"
+appearance_source = appearance_path.read_text(errors="ignore") if appearance_path.exists() else ""
+preview_ok = (
+    "surfaceView.setOnTouchListener(modelViewer)" in glb_source
+    and "Choreographer.getInstance().postFrameCallback(this)" in glb_source
+    and "Choreographer.getInstance().removeFrameCallback(this)" in glb_source
+    and "surfaceView.setOnTouchListener(rotatePreview)" in appearance_source
+    and "button.setOnClickListener" in appearance_source
+    and "syncValues();" in appearance_source
+    and "refreshFigure();" in appearance_source
+    and "notifyChanged();" in appearance_source
+)
+check("GLB viewer gesture lifecycle and player appearance controls are wired", preview_ok)
+
+music_panel_path = ROOT / "app/src/main/java/com/keey/x/KxMusicPanelActivity.java"
+music_panel = music_panel_path.read_text(errors="ignore") if music_panel_path.exists() else ""
+now_playing_path = ROOT / "app/src/main/java/com/keey/x/NowPlayingPanel.java"
+now_playing = now_playing_path.read_text(errors="ignore") if now_playing_path.exists() else ""
+music_panel_ok = (
+    "overlay.openStandalone(this::finish)" in music_panel
+    and "overlay.handleBack()" in music_panel
+    and "overlay.dispose()" in music_panel
+    and "importMusic(this, data)" in music_panel
+    and "takePersistableUriPermission" in music_panel
+    and "MusicPlaybackService.startQueue(c, service)" in music_panel
+    and "setOnCheckedChangeListener" in now_playing
+    and "MusicNow.setLyricsOn(c, on)" in now_playing
+)
+check("standalone music panel, local import and lyrics toggle are wired", music_panel_ok)
+
 # Do not bundle signing stores or private-key PEM files.
 secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
 secret_files = []
