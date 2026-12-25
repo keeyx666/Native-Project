@@ -49,7 +49,10 @@ public final class AudioOutputDevicePolicy {
                 || n.contains("jbl flip") || n.contains("jbl charge") || n.contains("jbl go")
                 || n.contains("sony srs") || n.contains("marshall emberton")
                 || n.contains("ue boom") || n.contains("ultimate ears")
-                || n.contains("soundcore motion") || n.contains("stormbox");
+                || n.contains("soundcore motion") || n.contains("stormbox")
+                // The Kisoni/Kisonli Q40 Mini identifies itself without the word "speaker"
+                // on some Android builds, although it is used as a portable loudspeaker.
+                || n.contains("kisoni q40") || n.contains("kisonli q40");
     }
 
     private static boolean isTwsName(String name) {

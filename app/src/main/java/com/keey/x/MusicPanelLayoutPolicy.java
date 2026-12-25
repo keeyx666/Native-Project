@@ -1,8 +1,8 @@
 package com.keey.x;
 
-/** Chooses a two-column layout only when a landscape screen has enough usable width. */
+/** Shared responsive breakpoint for landscape columns throughout the game UI and Music Player. */
 public final class MusicPanelLayoutPolicy {
-    public static final float MIN_LANDSCAPE_COLUMN_WIDTH_DP = 720f;
+    public static final float MIN_LANDSCAPE_COLUMN_WIDTH_DP = 540f;
 
     private MusicPanelLayoutPolicy() { }
 

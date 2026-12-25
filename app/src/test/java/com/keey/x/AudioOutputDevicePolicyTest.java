@@ -19,6 +19,8 @@ public class AudioOutputDevicePolicyTest {
     @Test public void commonBluetoothSpeakerHeadsetAndTwsAreDistinguished() {
         assertEquals("bt_speaker", AudioOutputDevicePolicy.classifyBluetooth(
                 "JBL Charge", false, false, false, false, false));
+        assertEquals("bt_speaker", AudioOutputDevicePolicy.classifyBluetooth(
+                "Kisoni Q40 Mini", false, false, false, true, false));
         assertEquals("bt_headset", AudioOutputDevicePolicy.classifyBluetooth(
                 "Office Headset", false, false, false, true, false));
         assertEquals("bt_tws", AudioOutputDevicePolicy.classifyBluetooth(

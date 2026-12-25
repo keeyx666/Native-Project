@@ -859,6 +859,11 @@ public final class KxMusicOverlay {
         boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(w, hgt, den);
         boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity;
         int[] in = insets();
+        // Phone landscape is intentionally treated as a real multi-column viewport.
+        // Use a smaller turntable on 540-719dp so transport controls and playlist
+        // remain legible instead of squeezing the desktop-sized artwork into the column.
+        boolean compactLandscape = land
+                && Math.max(1, w - in[0] - in[2]) / Math.max(0.1f, den) < 720f;
 
         scrim = new FrameLayout(a);
         scrim.setBackgroundColor(0x00000000);
@@ -928,11 +933,11 @@ public final class KxMusicOverlay {
         if (land) {
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(dp(196), dp(196)));
+            int artworkSize = dp(compactLandscape ? 146 : 196);\n            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
 
             View separator = new View(a);
             separator.setBackgroundColor(ui.LINE);
-            hero.addView(separator, lp(Math.max(1, dp(1)), dp(172), 10, 0, 10, 0));
+            hero.addView(separator, lp(Math.max(1, dp(1)), dp(compactLandscape ? 130 : 172),\n                    compactLandscape ? 7 : 10, 0, compactLandscape ? 7 : 10, 0));
 
             LinearLayout playerControls = col();
             playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
@@ -988,11 +993,11 @@ public final class KxMusicOverlay {
             ScrollView ls = new ScrollView(a);
             ls.setVerticalScrollBarEnabled(false);
             ls.addView(main);
-            row.addView(ls, new LinearLayout.LayoutParams(0, -1, 1.55f));
+            row.addView(ls, new LinearLayout.LayoutParams(0, -1, compactLandscape ? 1.35f : 1.55f));
             View div = new View(a);
             div.setBackgroundColor(ui.LINE);
             row.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), -1));
-            pl.setPadding(dp(14), dp(14), dp(14), dp(12));
+            pl.setPadding(dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 14),\n                    dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 12));
             row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
             panelBody = row;
