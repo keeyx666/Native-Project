@@ -209,6 +209,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Tampilan": return displaySettings();
                 case "settings/Tema": return themeSettings();
                 case "settings/Musik": return musicScreen();
+                case "settings/KeeyX Online": return keeyxOnlineScreen();
                 case "settings/Tombol volume": return volumeScreen();
                 case "settings/Akun": return accountScreen();
                 case "settings/Wallet": return host.walletView();
@@ -880,6 +881,7 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("pitch", "Match", canPlay ? "Lewati · Tonton · Main sendiri" : "Tidak ada pekan tersisa",
                         v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
+                qaTile("music", "KeeyX Online", "Cari dan streaming musik online", v -> shell.open("settings", "KeeyX Online")),
                 qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard()),
                 qaTile("person", "Susunan XI", "Atur starter dan cadangan", v -> shell.open("club", "Skuad"))}));
         if (wide) {
@@ -4369,7 +4371,7 @@ public final class GameScreens implements GameShell.Renderer {
                 audiusBusy = false;
                 if (fr != null) { audiusTracks = fr; audiusStatus = fr.isEmpty() ? "Tidak ada lagu ditemukan." : fr.size() + " lagu · " + label; }
                 else audiusStatus = fe;
-                if ("Musik".equals(shell.tab())) shell.refresh();
+                if ("Musik".equals(shell.tab()) || "KeeyX Online".equals(shell.tab())) shell.refresh();
             });
         }, "kx-audius").start();
     }
@@ -4387,8 +4389,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Panel Audius: cari lagu / tren, ketuk untuk memutar semua hasil mulai dari lagu itu. */
     private LinearLayout audiusCard() {
-        LinearLayout c = ui.section("KEEYX ONLINE", null);
-        c.addView(ui.text("KeeyX Online · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
+        LinearLayout c = ui.section("KEEYX ONLINE", "KATALOG PUBLIK");
+        c.addView(ui.text("KeeyX Online · katalog streaming publik Audius · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         final EditText q = new EditText(a);
         ui.styleInput(q);
         q.setHint(Lang.t("Cari lagu atau artis"));
@@ -4424,12 +4426,34 @@ public final class GameScreens implements GameShell.Renderer {
             TextView ar = ui.text(t.artist, 11, ui.MUTED, false);
             ar.setSingleLine(true);
             ar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            FrameLayout art = new FrameLayout(a);
+            art.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.14f), 10,
+                    KxUi.alpha(ui.ACCENT, 0.55f)));
+            KxIconView note = new KxIconView(a, "music", ui.ACCENT);
+            FrameLayout.LayoutParams noteLp = new FrameLayout.LayoutParams(ui.dp(20), ui.dp(20), Gravity.CENTER);
+            art.addView(note, noteLp);
+            r.addView(art, new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)));
+
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(ui.dp(9), 0, ui.dp(5), 0);
             col.addView(n);
             col.addView(ar);
             r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-            r.addView(ui.text(String.format(Locale.US, "%d:%02d", t.seconds / 60, t.seconds % 60), 11, ui.MUTED, false));
+            r.addView(ui.text(String.format(Locale.US, "%d:%02d", t.seconds / 60, t.seconds % 60), 10, ui.MUTED, false));
+            android.widget.Button play = ui.button("▶", true);
+            play.setMinWidth(ui.dp(36)); play.setMinimumWidth(ui.dp(36));
+            play.setPadding(ui.dp(5), 0, ui.dp(5), 0);
+            play.setOnClickListener(v -> audiusPlay(idx));
+            r.addView(play, ui.margins(6, 0, 0, 0));
+            android.widget.Button add = ui.button("+", false);
+            add.setMinWidth(ui.dp(36)); add.setMinimumWidth(ui.dp(36));
+            add.setPadding(ui.dp(5), 0, ui.dp(5), 0);
+            add.setOnClickListener(v -> {
+                MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(t), false);
+                toast("Ditambahkan ke antrean KeeyX Online");
+            });
+            r.addView(add, ui.margins(5, 0, 0, 0));
             r.setOnClickListener(v -> audiusPlay(idx));
             c.addView(ui.divider());
             c.addView(r);
@@ -4438,6 +4462,52 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     
+    /** Modul streaming KeeyX Online: UI milik KeeyX, katalog publik melalui Audius API. */
+    private View keeyxOnlineScreen() {
+        if (!VipStatus.active(a)) {
+            return vipBenefitLocked("KEEYX ONLINE",
+                    "Streaming online, antrean musik, dan pemutar layar penuh tersedia melalui akses Musik VIP. "
+                    + "Fitur musik lokal KeeyX tetap terpisah dari katalog online.");
+        }
+        LinearLayout page = newPage();
+        addPageIntro(page, "KEEYX / ONLINE AUDIO", "KeeyX Online",
+                "Jelajahi katalog musik online, cari artis atau lagu, lalu putar atau tambahkan ke antrean KeeyX.",
+                "ONLINE STREAMING");
+
+        LinearLayout intro = ui.section("MUSIC DISCOVERY", "LIVE CATALOG");
+        intro.addView(ui.text("KeeyX Online adalah modul streaming milik KeeyX. Katalog publik disediakan oleh Audius; "
+                + "pemutaran, antrean, kontrol audio, dan tampilan player tetap menggunakan mesin musik KeeyX.",
+                12.5f, ui.MUTED, false));
+        LinearLayout actions = ui.hbox();
+        android.widget.Button trending = ui.accentButton("Muat Trending");
+        trending.setOnClickListener(v -> audiusLoad(AudiusApi.trendingUrl(), "Trending"));
+        android.widget.Button player = ui.button("Buka Music Player", false);
+        player.setOnClickListener(v -> {
+            try {
+                a.startActivity(new android.content.Intent(a, KxMusicPanelActivity.class));
+            } catch (RuntimeException unavailable) {
+                toast("Music Player tidak dapat dibuka saat ini.");
+            }
+        });
+        actions.addView(trending, ui.weight(1f, 0));
+        actions.addView(player, ui.weight(1f, 8));
+        intro.addView(actions, ui.margins(0, 12, 0, 0));
+        page.addView(intro, ui.margins(0, 0, 0, 12));
+
+        page.addView(nowPlayingCard(), ui.margins(0, 0, 0, 12));
+        page.addView(audiusCard(), ui.margins(0, 0, 0, 12));
+
+        LinearLayout ownership = ui.section("AUDIO ENGINE KEEYX", "LOCAL + ONLINE");
+        ownership.addView(ui.text("Streaming online tidak mengganti playlist lokal. KeeyX menjaga antrean online dan lokal secara terpisah; "
+                + "kamu dapat menambahkan lagu online tanpa menghapus antrean yang sedang diputar.",
+                11.5f, ui.MUTED, false));
+        page.addView(ownership);
+        if (audiusTracks.isEmpty() && !audiusBusy && audiusStatus.isEmpty()) {
+            audiusLoad(AudiusApi.trendingUrl(), "Trending");
+        }
+        return wrap(page);
+    }
+
     private View transferMarket() throws Exception {
         LinearLayout p = newPage();
         addPageIntro(p, "TRANSFER / PASAR", "Pasar transfer",
