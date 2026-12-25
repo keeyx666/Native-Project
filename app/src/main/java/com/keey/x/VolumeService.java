@@ -72,6 +72,8 @@ public class VolumeService extends Service {
     // Declare state before callbacks that read it to avoid Java's illegal forward-reference rule.
     private boolean open = false;
     private boolean ready = false;
+    /** One compact orb expands to all three controls on tap. */
+    private boolean expanded = false;
     private final Runnable playbackDockSync = () -> { if (ready) updateMusicDock(); };
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
@@ -79,6 +81,11 @@ public class VolumeService extends Service {
     private final SharedPreferences.OnSharedPreferenceChangeListener listener =
             new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {
+                    if ("tap_to_expand".equals(k)) {
+                        expanded = !p.getBoolean("tap_to_expand", true);
+                    }
+                    if ("dock_size".equals(k) || "dock_gap".equals(k)
+                            || "tap_to_expand".equals(k)) closeVolumePanel();
                     applyStyle();
                     if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
@@ -263,13 +270,21 @@ public class VolumeService extends Service {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        // Default compact: tap the floating orb to reveal Volume, Vinyl and Music.
+        expanded = !prefs.getBoolean("tap_to_expand", true);
 
         // One horizontal dock: volume / playable turntable / full music panel.
         ball = new KxMusicOverlay.Disc(this);
         ball.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         ball.setClickable(true);
         ball.setContentDescription("KeeyX vinyl. Ketuk untuk putar atau jeda, tahan untuk membuka panel musik, geser untuk memindahkan dock");
-        ball.setOnClickListener(v -> toggleDockPlayback());
+        ball.setOnClickListener(v -> {
+            if (prefs.getBoolean("tap_to_expand", true) && !expanded) {
+                setDockExpanded(true);
+            } else {
+                toggleDockPlayback();
+            }
+        });
         ball.setOnTouchListener(new CombinedTouch());
 
         up = dockButton("vol", "Buka kontrol volume", this::showVolumePanel);
@@ -281,6 +296,15 @@ public class VolumeService extends Service {
         root.setClipChildren(false);
         root.setClipToPadding(false);
         root.setPadding(dp(5), dp(5), dp(5), dp(5));
+        root.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_OUTSIDE) {
+                if (expanded && prefs.getBoolean("tap_to_expand", true)) {
+                    setDockExpanded(false);
+                }
+                return true;
+            }
+            return false;
+        });
         root.addView(up);
         LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(-2, -2);
         vinylLp.leftMargin = dp(dockGap());
@@ -294,7 +318,8 @@ public class VolumeService extends Service {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -491,7 +516,10 @@ public class VolumeService extends Service {
             (shared, key) -> { if (KxMusicModelView.PREF_KEY.equals(key)) updateMusicDock(); };
 
     private int dockGap() { return Math.max(2, Math.min(12, prefs == null ? 4 : prefs.getInt("dock_gap", 4))); }
-    private int dockWidth() { int s = sizePx(); return s * 3 + dp(dockGap() * 2) + dp(10); }
+    private int dockWidth() {
+        int s = sizePx();
+        return expanded ? s * 3 + dp(dockGap() * 2) + dp(10) : s + dp(10);
+    }
 
     private void updateMusicDock() {
         if (ball == null || !ready) return;
@@ -845,11 +873,19 @@ public class VolumeService extends Service {
 
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(s, s);
         up.setLayoutParams(iconLp);
-        ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(s, s);
+        vinylLp.leftMargin = expanded ? gap : 0;
+        ball.setLayoutParams(vinylLp);
         LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(s, s);
-        musicLp.leftMargin = gap;
-        musicLp.rightMargin = 0;
         down.setLayoutParams(musicLp);
+        up.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        down.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        ball.setVisibility(View.VISIBLE);
+        up.setAlpha(expanded ? 1f : 0f);
+        down.setAlpha(expanded ? 1f : 0f);
+        ball.setContentDescription(expanded
+                ? "KeeyX vinyl. Ketuk untuk putar atau jeda, tahan untuk membuka pemutar musik"
+                : "KeeyX floating control. Ketuk untuk menampilkan semua kontrol, tahan untuk membuka pemutar musik, geser untuk memindahkan");
         setDockButtonStyle(up);
         setDockButtonStyle(down);
         ball.setAccent(colorA());
@@ -861,9 +897,6 @@ public class VolumeService extends Service {
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) {
             try { wm.updateViewLayout(root, lp); } catch (RuntimeException ignored) { }
-        }
-        if (volumePanel != null && volumePanelLp != null) {
-            closeVolumePanel();
         }
     }
 
@@ -883,6 +916,20 @@ public class VolumeService extends Service {
     private void setOpen(boolean o) {
         open = o;
         if (!o) closeVolumePanel();
+    }
+
+    private void setDockExpanded(boolean value) {
+        boolean canExpand = prefs != null && prefs.getBoolean("tap_to_expand", true);
+        boolean target = canExpand ? value : true;
+        if (expanded == target) return;
+        expanded = target;
+        applyStyle();
+        if (root != null) {
+            root.animate().cancel();
+            root.setScaleX(target ? 0.96f : 1f);
+            root.setScaleY(target ? 0.96f : 1f);
+            root.animate().scaleX(1f).scaleY(1f).setDuration(animMs(150)).start();
+        }
     }
 
     // Skala animasi sistem (Opsi pengembang): 0 = animasi mati, ikut juga di sini seperti popup musik
