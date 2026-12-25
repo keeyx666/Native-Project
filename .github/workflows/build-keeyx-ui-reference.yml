@@ -1,0 +1,72 @@
+name: KeeyX UI Reference APK
+
+on:
+  push:
+    branches:
+      - KeeyX-UI-Reference-Audit
+    paths:
+      - "app/**"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle/**"
+      - ".github/workflows/build-keeyx-ui-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeyx-ui-reference-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build UI reference APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run native JVM regression tests
+        run: gradle --no-daemon :app:testDebugUnitTest --stacktrace
+
+      - name: Compile Android debug APK
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
+
+      - name: Prepare APK and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p dist
+          cp "$APK" dist/KeeyX-PES2018-UI-Reference-debug.apk
+          sha256sum dist/KeeyX-PES2018-UI-Reference-debug.apk > dist/SHA256SUMS.txt
+          ls -lh dist/
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-PES2018-UI-Reference-APK
+          path: |
+            dist/KeeyX-PES2018-UI-Reference-debug.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
