@@ -216,7 +216,7 @@ def main():
                             nw=csv.DictWriter(nf,fieldnames=nkeys); nw.writeheader(); nw.writerows(nrows)
                         nested_content=nr.get("ContentOffset")
                         nested_base=min(int(nested_content),int(nto)) if isinstance(nested_content,int) and isinstance(nto,int) else None
-                        selected={"face.xml","face.mtl","hair.mtl","face_high_x360.model","hair_high_x360.model","face.dds","face_normal.dds","face_specular_roughness.dds","hair_parts_col.dds","hair_parts_spe.dds"}
+                        selected={"face.xml","face.mtl","hair.mtl","face_high_x360.model","hair_high_x360.model","hair_d_x360.model","face.dds","face_normal.dds","face_specular_roughness.dds","hair_parts_col.dds","hair_parts_spe.dds"}
                         if nested_base is not None:
                             for ne in nrows:
                                 fn=ne.get("FileName")
