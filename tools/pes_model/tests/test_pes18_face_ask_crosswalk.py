@@ -205,12 +205,12 @@ class FaceAskCrosswalkTests(unittest.TestCase):
 
         cyclic = [dict(row) for row in self.frig_rows]
         for row in cyclic:
-            if row["ask_bone_index"] == "0":
+            if row["ask_bone_index"] == "1":
+                row["ask_parent_index"] = "2"
+                row["ask_parent_name"] = "skf_brow_o_l"
+            elif row["ask_bone_index"] == "2":
                 row["ask_parent_index"] = "1"
                 row["ask_parent_name"] = "skf_jaw"
-            elif row["ask_bone_index"] == "1":
-                row["ask_parent_index"] = "0"
-                row["ask_parent_name"] = "skf_head"
         with self.assertRaisesRegex(FaceAskCrosswalkError, "parent cycle"):
             build_crosswalk(self.face_audit, cyclic, self.summary, self.frig_bytes)
 
