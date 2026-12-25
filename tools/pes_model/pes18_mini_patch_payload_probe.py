@@ -438,17 +438,14 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
             inner_hash = package.hash_entry(inner)
             inner_name = str(inner["name"])
 
-            def read_inner_at(offset: int, length: int) -> bytes:
-                if offset < 0 or length < 0:
-                    raise ProbeError("inner CPK range has a negative offset or length")
-                absolute_offset = content_base + offset
-                if absolute_offset + length > inner_size:
-                    raise ProbeError(
-                        "content-base-adjusted inner CPK range is outside declared bounds"
-                    )
-                return package.read_entry_range(inner, absolute_offset, length)
+            def read_inner_cpk_at(offset: int, length: int) -> bytes:
+                if offset < 0 or length < 0 or offset + length > inner_size:
+                    raise ProbeError("raw inner CPK range is outside declared bounds")
+                return package.read_entry_range(inner, offset, length)
 
-            cpk_report = inventory_cpk_reader(read_inner_at, inner_size, inner_name)
+            cpk_report = inventory_cpk_reader(
+                read_inner_cpk_at, inner_size, inner_name
+            )
             if not has_usable_cpk_directory(cpk_report):
                 raise ProbeError("inner CPK does not have a usable directory schema")
             summary = summarize_cpk_report(cpk_report)
@@ -456,6 +453,16 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
             if not isinstance(parent_header, dict):
                 raise ProbeError("inner CPK report has no validated header values")
             content_base = cpk_content_base(parent_header, inner_size)
+
+            def read_inner_entry_at(offset: int, length: int) -> bytes:
+                if offset < 0 or length < 0:
+                    raise ProbeError("inner CPK entry range has a negative offset or length")
+                absolute_offset = content_base + offset
+                if absolute_offset + length > inner_size:
+                    raise ProbeError(
+                        "content-base-adjusted inner CPK entry range is outside declared bounds"
+                    )
+                return package.read_entry_range(inner, absolute_offset, length)
             selected = [
                 target for target in TARGETS
                 if target["zip_member"] == info.filename
@@ -483,7 +490,7 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 if extract_size > MAX_EXTRACTED_ENTRY_BYTES:
                     extracted.append({**target, "status": "skipped_extract_size_limit", "extract_size": extract_size})
                     continue
-                stored = read_inner_at(offset, stored_size)
+                stored = read_inner_entry_at(offset, stored_size)
                 if len(stored) != stored_size:
                     raise ProbeError(f"short CPK entry read for {target['cpk_entry']}")
                 try:
@@ -521,7 +528,7 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 })
 
             nested = inspect_nested_cpks(
-                read_inner_at,
+                read_inner_entry_at,
                 cpk_report["directory_entries"],
                 display_name=f"{info.filename}::{inner_name}",
             )
