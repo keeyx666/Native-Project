@@ -1,0 +1,109 @@
+# PHASE401 — DT13 Face ASK Full XYZ Rest-Offset Audit
+
+Date: 25 December 2026 (Asia/Jakarta)  
+Repository: `keeyx666/Native-Project`  
+Working branch: `KeeyX-Claude`  
+Prior mapping phase: `PHASE400_PES18_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.md`
+
+## Result
+
+**The animation and render Face ASK v2 files both expose 31 source XYZ rest-offset vectors. Twenty-eight vectors are byte-value equal after binary32 decode; exactly three lower-lip vectors differ. The two variants have the same names and parent relationships.**
+
+The three differences occur in `skf_lip_b_l`, `skf_lip_b_r`, and `skf_lip_b_c`. Their X/Y components differ, while their Z components are exactly equal between the two ASK variants. This extends Phase399's XY-only rest-offset comparison to the full inline XYZ vector.
+
+This result does **not** prove full 3D orientation, bind matrices, coordinate basis, runtime parent semantics, actual face mesh skinning, or production readiness.
+
+## Pinned DT13 sources
+
+The direct Release asset was downloaded and verified by the workflow before any selected payload was read:
+
+- CPK: `dt13_x36.cpk`
+- Release: `leeyx-body-v11`
+- Size: 25,397,832 bytes
+- SHA-256: `83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766`
+
+Only these three bounded payloads were exported separately after exact size and SHA-256 verification:
+
+| Payload | Bytes | SHA-256 |
+|---|---:|---|
+| `face_anim_skel.ask` | 1,827 | `742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad` |
+| `face_render_skel.ask` | 1,827 | `81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1` |
+| `face_skel.frig` | 2,200 | `d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a` |
+
+The Face ASK rest-offset probe reads only the two exact pinned ASK files. The FRIG payload is retained in the separate source-evidence artifact; this phase does not decode FRIG again. The workflow removes the downloaded DT13 CPK and working directory at the end.
+
+## ASK structure checked
+
+For both pinned ASK payloads, the parser verifies:
+
+- ASK version 2 and 31 bone-name records.
+- Header rest-data end offset `0x55C`, followed by the pinned string table at `0x570`.
+- The 31 source names match the committed Phase399 name order.
+- The record table begins at `0x30`, uses 28-byte records, and ends at `0x394`.
+- The record stream stores child bone indices 1–30 followed by root bone index 0.
+- All 30 child parent indices agree with the Phase399 ASK name/parent map.
+- The root parent sentinel is `0xFFFFFFFF` (−1).
+- Three inline big-endian float32 fields per record are retained as the source `rest_offset_xyz` vector.
+- Child auxiliary-data pointers are strictly descending, stay outside the record table, and define bounded byte ranges. Each range is SHA-256 hashed separately for both ASK variants.
+
+The auxiliary-data blocks are **not** decoded as quaternions, rotations, matrices, inverse-bind data, or renderer transforms. Their hashes and byte ranges are evidence of source identity only.
+
+## Animation vs render rest-offset comparison
+
+The comparison uses the full inline XYZ values from each source ASK, matched by exact bone name and checked parent index. Delta is calculated as render minus animation.
+
+| Bone | Parent index | Animation XYZ | Render XYZ | Render − animation XYZ | Delta length (source units) |
+|---|---:|---|---|---|---:|
+| `skf_lip_b_l` | 1 | `[-0.0125188464, -0.0845854506, -0.0184549838]` | `[0.0613259897, 0.0595864393, -0.0184549838]` | `[0.0738448361, 0.1441718899, 0]` | 0.161983313 |
+| `skf_lip_b_r` | 1 | `[-0.0125188464, -0.0845854580, 0.0184529610]` | `[0.0613259934, 0.0595864393, 0.0184529610]` | `[0.0738448398, 0.1441718973, 0]` | 0.161983321 |
+| `skf_lip_b_c` | 1 | `[-0.0148825701, -0.0932605788, -0.0000010129]` | `[0.0684733465, 0.0650417358, -0.0000010129]` | `[0.0833559167, 0.1583023146, 0]` | 0.178907327 |
+
+The values are decoded float32 source values; the table displays them rounded for readability. All three rows have `delta_z = 0`. The remaining 28 of 31 rest-offset vectors compare equal across X, Y, and Z.
+
+The source-unit scale and coordinate basis are not proven here. The numeric delta lengths must therefore remain labelled **source units**; they must not be treated as verified metres or converted into renderer/world distances.
+
+## Committed evidence and workflow
+
+- Parser: `tools/pes_model/pes18_dt13_ask_rest_offset_probe.py`
+- Parser regression tests: `tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py`
+- Direct DT13 workflow: `.github/workflows/pes18-dt13-animation-payload-audit.yml`
+- Row-level snapshot: `docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv`
+
+Workflow run `51787603364` completed **SUCCESS** on `KeeyX-Claude`. It compiled the parser, ran the bounded DT13 and Phase399 evidence tests, verified the direct CPK and three pinned rig payloads, generated the full XYZ JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
+
+Run artifact: `pes18-dt13-animation-payload-audit`, ID `17849640414`, ZIP SHA-256 `e11b66f66093239d8649f649c3f8f82c2ce6e7b5697b43f474a69fbad086fdb1`.
+
+That artifact contains:
+- `dt13-animation-payload-audit.json` — all selected DT13 payload hashes and bounded-read evidence.
+- `dt13-face-ask-rest-offset-audit.json` — 31-bone XYZ comparison and explicit closed gates.
+- `dt13-face-ask-rest-offset-audit.csv` — one row per bone; 31 rows total.
+
+The committed CSV snapshot SHA-256 is `a185404ed88c0f4936062849006a75d4791ee28e66c54a1be73aaf41b5e25a6b`. The JSON audit from the same run has SHA-256 `b45aa4ce17adae92cb9a57c8b06f34830304488c78bcd0a153e2f85e338a41e3`.
+
+The separate raw rig source artifact is `pes18-dt13-face-ask-frig-source-evidence`, ID `17849480966`, ZIP SHA-256 `b16810d0a1b02a5e7b809fea2a86170861d54b44d516d175fb6816ac5b696991`. It contains only the two ASK files and one FRIG file, not the CPK.
+
+## Gate status
+
+| Gate | Status |
+|---|---|
+| Direct DT13 CPK size/SHA verification | PASS |
+| Two Face ASK payload size/SHA verification | PASS |
+| ASK v2 record/name/parent checks | PASS |
+| 31 full XYZ rest-offset vectors extracted | PASS |
+| 28 animation/render XYZ vectors equal | PASS |
+| Three lower-lip XYZ differences isolated | PASS |
+| Auxiliary blocks range-checked and SHA-256 recorded | PASS — hashes only |
+| Auxiliary rotation/quaternion interpretation | OPEN |
+| Full 3D rest orientation and coordinate basis | OPEN |
+| Animation ASK to render ASK bind equivalence | OPEN |
+| Face MODEL palette to ASK bind-transform equivalence | OPEN |
+| Renderer parent semantics | OPEN |
+| Original 100117 face mesh posed skinning | NOT VALIDATED |
+| Runtime animation timing/interpolation | OPEN |
+| Production GLB/APK approval | NO |
+
+## Decision and next evidence step
+
+Keep the animation and render ASK variants separate. Do not copy either lower-lip offset set into the other variant, and do not resolve the difference by averaging or normalizing coordinates.
+
+The next safe investigation is a format-specific, fixture-backed decode of the per-bone auxiliary blocks and any transform records they reference. Only after their semantics are established can the source 3D orientation/bind transforms be compared with the X360 face MODEL palette. Actual 100117 face vertices and weights must then be used for posed deformation validation. Until those steps pass, all production gates remain closed.
