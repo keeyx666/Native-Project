@@ -1,3 +1,13 @@
+## 0A. PHASE401 — full XYZ Face ASK rest-offset audit — 25 December 2026
+
+- Integrated the Phase401 ASK parser from `KeeyX-Claude` into `KeeyX-Update`; the parser only reads the two exact hash-pinned Face ASK v2 files, checks size before bounded read, verifies version/name/parent/pointer ranges, and hashes auxiliary regions without guessing their semantic type.
+- The bounded source restore workflow now runs Phase401 only after all 184 Phase399-pinned DT13 Face payloads pass stored and decoded hash verification.
+- Target run [51790886620 — SUCCESS](https://github.com/keeyx666/Native-Project/actions/runs/51790886620): 52 tests passed; 181 GANI + 2 ASK + 1 FRIG restored; 184/184 decoded payload hashes matched; 2,464,014 decoded bytes; Phase401 emitted 31 rows, 28 equal XYZ vectors and exactly 3 lower-lip differences.
+- Differences (render minus animation, source units): `skf_lip_b_l` 0.161983313, `skf_lip_b_r` 0.161983321, `skf_lip_b_c` 0.178907327. Each has `delta_z=0`. Keep variants separate; do not average or substitute.
+- Artifact ID `17849967957`, size 1,975,146 bytes, ZIP SHA-256 `736f7700c21d78d6af90326e36533cb0fbd0b970115513b73624d0d8145e94e4`; contains the bounded 184 source payloads, manifest and Phase401 JSON/CSV. The downloaded CPK itself is excluded.
+- Still OPEN: auxiliary rotation/quaternion decoding, full 3D orientation, bind matrices, coordinate basis/units, Face MODEL→ASK bind equivalence, renderer parent equivalence, original 100117 posed face mesh validation, runtime timing and production approval.
+- Current integration implementation checkpoint before documentation-only commits: `d589fdf11306eaf2aa586295941e139517d80bb7`. Check live HEAD and CI when resuming.
+
 ## 0. PHASE400 dual-branch hardening — 25 December 2026
 
 - Integration branch: `KeeyX-Update`; do not work on `main`. Baseline `main` remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
