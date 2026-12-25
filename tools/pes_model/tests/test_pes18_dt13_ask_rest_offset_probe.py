@@ -7,7 +7,7 @@ from tools.pes_model.pes18_dt13_ask_rest_offset_probe import (
     BONE_NAMES,
     DATA_END_OFFSET,
     EXPECTED_DATA_END,
-    NAME_START,
+    EXPECTED_EXPECTED_NAME_START,
     PARENT_INDEX,
     RECORD_START,
     RECORD_STRIDE,
@@ -47,7 +47,7 @@ def make_ask_fixture():
     struct.pack_into(">II3fII", data, root_offset, 0, 0, 0.0, 0.0, 0.0, 0x3F800000, 0)
 
     names = b"".join(name.encode("ascii") + b"\0" for name in BONE_NAMES)
-    data[NAME_START:NAME_START + len(names)] = names
+    data[EXPECTED_NAME_START:EXPECTED_NAME_START + len(names)] = names
     return data
 
 
@@ -169,7 +169,7 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
 
     def test_rejects_wrong_name_table(self):
         data = make_ask_fixture()
-        data[NAME_START:NAME_START + len(b"skf_head")] = b"skf_xxx"
+        data[EXPECTED_NAME_START:EXPECTED_NAME_START + len(b"skf_head")] = b"skf_xxx"
         with self.assertRaises(AskProbeError):
             parse_ask_payload(bytes(data), "animation")
 
