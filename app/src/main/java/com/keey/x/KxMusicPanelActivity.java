@@ -13,8 +13,8 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Panel "KeeyX Musik" di atas aplikasi lain: jendela tembus pandang yang memakai KxMusicOverlay yang sama
- * dengan di dalam aplikasi, jadi tampilan dan fiturnya (lirik, playlist, timer, volume) persis sama.
+ * Halaman penuh "KeeyX Musik" yang memakai KxMusicOverlay yang sama dengan panel di dalam aplikasi.
+ * Permukaan tetap solid; layout merespons portrait/landscape tanpa menumpuk panel.
  */
 public final class KxMusicPanelActivity extends Activity {
     private static final int REQUEST_SONGS = 41;

@@ -480,7 +480,9 @@ public class VolumeService extends Service {
             }
             barLp.x = rightSide() ? screenWidth() - shown - space - w : shown + space;
             barLp.y = Math.min(Math.max(0, lp.y + (stackHeight() - height) / 2), Math.max(0, screenHeight() - height));
-            bar.level = MusicPlaybackService.getVolumePercent(this) / 100f;
+            int streamMax = audio == null ? 0 : audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int streamNow = audio == null ? 0 : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            bar.level = streamMax > 0 ? Math.max(0f, Math.min(1f, streamNow / (float) streamMax)) : 0f;
             bar.color = colorA();
             bar.invalidate();
             if (bar.getParent() == null) wm.addView(bar, barLp);

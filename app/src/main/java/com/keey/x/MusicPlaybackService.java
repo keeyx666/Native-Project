@@ -771,34 +771,32 @@ public final class MusicPlaybackService extends Service {
         if(destroyed)return;
         if(change==AudioManager.AUDIOFOCUS_GAIN){
             focusRequestPending=false;
-            // A delayed gain can arrive after the user has paused or stopped.
-            // Do not retain focus for an idle player and never restart it implicitly.
+            // An external app may release focus after playing a video. Never restart
+            // music from a delayed gain: the user must explicitly press Play again.
             if(!playbackRequested){abandonFocus();notifyState();return;}
             hasAudioFocus=true;
             audioDucked=false;
-            // Gain may arrive before MediaPlayer finishes preparing; onPrepared
-            // will observe playbackRequested and start with the granted focus.
             resumeOnFocusGain=false;
-            if(player!=null&&prepared){
-                // startIfReady menerapkan gain slider/mute/ducking sebelum player dimulai.
-                startIfReady();
-            }else notifyState();
+            if(player!=null&&prepared)startIfReady();
+            else notifyState();
             return;
         }
-        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){audioDucked=false;applyPlayerVolume();hasAudioFocus=false;resumeOnFocusGain=playbackRequested;if(player!=null&&prepared&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}notifyState();}return;}
-        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK){audioDucked=true;applyPlayerVolume();return;}
-        if(change==AudioManager.AUDIOFOCUS_LOSS){
-            // A foreground video in another app can take permanent focus and later
-            // abandon it. Preserve the user's playback intent so AUDIOFOCUS_GAIN
-            // can resume the track. Explicit Pause/Stop still clears playbackRequested.
+        if(MusicAudioFocusPolicy.shouldPauseWithoutResume(change)){
+            // Covers permanent loss, transient loss, and duckable loss (e.g. a
+            // foreground Facebook/TikTok video). Keep the current track/position,
+            // clear the play intent, and do not auto-resume when focus returns.
+            playbackRequested=false;
+            resumeOnFocusGain=false;
             audioDucked=false;
-            applyPlayerVolume();
-            hasAudioFocus=false;
-            resumeOnFocusGain=playbackRequested;
-            if(player!=null&&prepared&&player.isPlaying()){
-                try{player.pause();}catch(IllegalStateException ignored){}
-                notifyState();
+            completionPending=false;
+            stateHandler.removeCallbacks(completionNext);
+            stateHandler.removeCallbacks(checkpointRunnable);
+            if(player!=null&&prepared){
+                try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}
             }
+            abandonFocus();
+            persistPlaybackState();
+            notifyState();
         }
     }
     /** Release focus only when playback has reached a terminal stopped state. */
