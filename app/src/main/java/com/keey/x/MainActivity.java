@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_PACK_KOMENTATOR = 4108;
     private static final int REQUEST_SAVE_FOLDER = 4109;
 
+    private KxDesignSystem designSystem;
     private SaveFileCodec.SaveDocument activeSave;
     private volatile SaveFileCodec.SaveDocument pendingCloudRestoreDocument;
     private volatile String pendingCloudRestoreAccount;
@@ -2533,7 +2534,6 @@ public final class MainActivity extends Activity {
     /** Hitung palet untuk klub aktif lalu pasang ke warna aplikasi dan bar sistem. */
     private void applyTheme() {
         long team = currentTeamId();
-        // Free keeps the neutral KeeyX Black Titanium palette; club-color customization is VIP-only.
         ThemeManager.Palette p = team < 0 || !VipStatus.active(this) ? ThemeManager.defaultPalette()
                 : ThemeManager.forClub(team, pickedColor(team));
         BG = p.bg;
@@ -2544,7 +2544,8 @@ public final class MainActivity extends Activity {
         ACCENT2 = p.ac2;
         LINE = p.line;
         KxUi.brandColors = team < 0 || !VipStatus.active(this) ? null : ThemeManager.brandFor(team);
-        // Simpan aksen aktif agar splash berikutnya memakai warna terakhir yang terlihat pengguna.
+        // Build the shared visual system from the same active theme as every screen.
+        designSystem = new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}).design();
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt("kx_last_splash_accent", ACCENT)
                 .putInt("kx_last_splash_accent2", ACCENT2)
@@ -3228,18 +3229,9 @@ public final class MainActivity extends Activity {
     }
 
     private Button actionButton(String label) {
-        Button button = new Button(this);
-        button.setText(uiLabel(label));
-        button.setAllCaps(false);
-        button.setTextColor(ThemeManager.onColor(ACCENT));
-        button.setTextSize(14);
-        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ACCENT);
-        bg.setCornerRadius(dp(12));
-        button.setBackground(bg);
-        button.setPadding(dp(12), dp(8), dp(12), dp(8));
-        return button;
+        KxDesignSystem ds = designSystem != null ? designSystem
+                : new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}).design();
+        return ds.button(uiLabel(label), true);
     }
 
     /** Tombol ringkas untuk baris berisi 2-3 tombol berdampingan: satu baris, tidak menumpuk/patah. */
@@ -3257,23 +3249,14 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout panel() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(15), dp(16), dp(15));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(PANEL);
-        bg.setStroke(dp(1), LINE);
-        bg.setCornerRadius(dp(14));
-        box.setBackground(bg);
-        return box;
+        KxDesignSystem ds = designSystem != null ? designSystem
+                : new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}).design();
+        return ds.card();
     }
     private TextView text(String value, int sp, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(uiLabel(value));
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return t;
+        KxDesignSystem ds = designSystem != null ? designSystem
+                : new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}).design();
+        return ds.text(uiLabel(value), sp, color, bold);
     }
     private LinearLayout.LayoutParams margin(int l, int top, int r, int bottom) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
