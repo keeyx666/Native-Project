@@ -96,7 +96,7 @@ public final class MusicEqualizer {
             m.releaseBassBoost();
         }
         try {
-            m.loudnessEnhancer = new LoudnessEnhancer(EFFECT_PRIORITY, sessionId);
+            m.loudnessEnhancer = new LoudnessEnhancer(sessionId);
             m.loudnessControl = m.loudnessEnhancer.hasControl();
             Log.i(TAG, "LoudnessEnhancer attached; control=" + m.loudnessControl);
         } catch (RuntimeException e) {
