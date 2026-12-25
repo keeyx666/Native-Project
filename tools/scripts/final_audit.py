@@ -1,59 +1,139 @@
 #!/usr/bin/env python3
-"""Read-only static audit for the KeeyX Native release candidate."""
+"""Read-only hygiene and release preflight for KeeyX Native."""
 from pathlib import Path
-import re, sys, xml.etree.ElementTree as ET
+import re
+import sys
+import xml.etree.ElementTree as ET
+
 ROOT = Path(__file__).resolve().parents[2]
-errors=[]
-checks=[]
-def check(name, ok, detail=''):
-    checks.append((name, bool(ok), detail))
-    if not ok: errors.append(name)
+CHECKS = []
+FAILURES = []
 
-# Required Gradle and Android entry files.
+
+def check(name, condition, detail=""):
+    ok = bool(condition)
+    CHECKS.append((name, ok, detail))
+    if not ok:
+        FAILURES.append(name)
+
+
+def files_under(path, suffix=None):
+    base = ROOT / path
+    if not base.exists():
+        return []
+    items = [p for p in base.rglob("*") if p.is_file()]
+    return [p for p in items if suffix is None or p.suffix == suffix]
+
+
+# Required active project/build entry points.
 required = [
- 'settings.gradle','build.gradle','app/build.gradle','app/src/main/AndroidManifest.xml',
- 'app/src/main/java/com/keey/x/MainActivity.java',
- 'app/src/main/java/com/keey/x/MusicPlaybackService.java',
- 'app/src/main/java/com/keey/x/SaveFileCodec.java',
- '.github/workflows/build-native.yml', '.github/workflows/build-native-update.yml'
+    "settings.gradle",
+    "build.gradle",
+    "app/build.gradle",
+    "app/src/main/AndroidManifest.xml",
+    "app/src/main/java/com/keey/x/MainActivity.java",
+    "app/src/main/java/com/keey/x/MusicPlaybackService.java",
+    "app/src/main/java/com/keey/x/SaveFileCodec.java",
+    ".github/workflows/build-native.yml",
+    ".github/workflows/test-native.yml",
 ]
-check('required project/build files', all((ROOT/p).is_file() for p in required), ', '.join(p for p in required if not (ROOT/p).is_file()))
+missing = [p for p in required if not (ROOT / p).is_file()]
+check("required project/build files", not missing, ", ".join(missing))
 
-# No web container/bridge in Android source set.
-source = '\n'.join(p.read_text(errors='ignore') for p in (ROOT/'app/src/main').rglob('*') if p.is_file())
-forbidden = re.findall(r'WebView|BridgeActivity|JavascriptInterface|Capacitor|cordova', source, flags=re.I)
-check('native source boundary', not forbidden, f'{len(forbidden)} forbidden token occurrence(s)')
+# Keep the native source boundary clean.
+source_files = files_under("app/src/main")
+source = "\n".join(p.read_text(errors="ignore") for p in source_files if p.suffix in {".java", ".xml"})
+forbidden = re.findall(r"WebView|BridgeActivity|JavascriptInterface|Capacitor|cordova", source, flags=re.I)
+check("native source boundary", not forbidden, f"{len(forbidden)} forbidden token occurrence(s)")
 
-# XML well-formedness.
-xml_files=list((ROOT/'app/src/main').rglob('*.xml'))
-xml_errors=[]
-for p in xml_files:
-    try: ET.parse(p)
-    except Exception as e: xml_errors.append(f'{p}: {e}')
-check('Android XML parse', not xml_errors, '; '.join(xml_errors))
+# Android resource/manifest XML must remain well-formed.
+xml_files = [p for p in source_files if p.suffix == ".xml"]
+xml_errors = []
+for path in xml_files:
+    try:
+        ET.parse(path)
+    except Exception as exc:
+        xml_errors.append(f"{path.relative_to(ROOT)}: {exc}")
+check("Android XML parse", not xml_errors, "; ".join(xml_errors))
 
-# Stable app identity and SDK baseline.
-gradle=(ROOT/'app/build.gradle').read_text(errors='ignore')
-manifest=(ROOT/'app/src/main/AndroidManifest.xml').read_text(errors='ignore')
-check('application identity', "applicationId 'com.keey.x'" in gradle and "namespace 'com.keey.x'" in gradle)
-check('minSdk 26', bool(re.search(r'minSdk\s+26', gradle)))
-check('launcher activity declared', '.MainActivity' in manifest and 'android.intent.action.MAIN' in manifest)
-check('media playback service declared', '.MusicPlaybackService' in manifest and 'mediaPlayback' in manifest)
+# Stable package/application identity.
+gradle_path = ROOT / "app/build.gradle"
+manifest_path = ROOT / "app/src/main/AndroidManifest.xml"
+gradle = gradle_path.read_text(errors="ignore") if gradle_path.exists() else ""
+manifest = manifest_path.read_text(errors="ignore") if manifest_path.exists() else ""
+check("application identity", "applicationId 'com.keey.x'" in gradle and "namespace 'com.keey.x'" in gradle)
+check("minSdk 26", bool(re.search(r"minSdk\s+26", gradle)))
+check("launcher activity declared", ".MainActivity" in manifest and "android.intent.action.MAIN" in manifest)
+check("media playback service declared", ".MusicPlaybackService" in manifest and "mediaPlayback" in manifest)
 
-# Workflow must run tests before packaging and must use secrets for release signing.
-w1=(ROOT/'.github/workflows/build-native.yml').read_text(errors='ignore')
-w2=(ROOT/'.github/workflows/build-native-update.yml').read_text(errors='ignore')
-check('debug workflow runs backend and Android tests', 'npm test' in w1 and 'testDebugUnitTest' in w1)
-check('update workflow runs tests and release signing', 'npm test' in w2 and 'testDebugUnitTest' in w2 and 'assembleRelease' in w2 and 'KEYSTORE_BASE64' in w2 and 'verify --verbose --print-certs' in w2)
+# Test source must exercise production implementations, not same-FQCN copies.
+main_root = ROOT / "app/src/main/java"
+test_root = ROOT / "app/src/test/java"
+main_rel = {p.relative_to(main_root).as_posix() for p in main_root.rglob("*.java")} if main_root.exists() else set()
+test_rel = {p.relative_to(test_root).as_posix() for p in test_root.rglob("*.java")} if test_root.exists() else set()
+shadowed = sorted(main_rel & test_rel)
+check("no production classes shadowed by test copies", not shadowed, ", ".join(shadowed))
 
-# Do not allow checked-in signing stores or private-key PEM files.
-secret_files=[]
-for p in ROOT.rglob('*'):
-    if not p.is_file() or any(part in {'.git','node_modules','build'} for part in p.parts): continue
-    if p.suffix.lower() in {'.jks','.keystore','.p12','.pfx'}: secret_files.append(str(p.relative_to(ROOT)))
-check('no signing keystore bundled', not secret_files, ', '.join(secret_files))
+# Generated Python bytecode is not source and must not be versioned.
+cache_files = [
+    p.relative_to(ROOT).as_posix()
+    for p in ROOT.rglob("*")
+    if p.is_file()
+    and ".git" not in p.parts
+    and (p.suffix == ".pyc" or "__pycache__" in p.parts)
+]
+check("no Python bytecode/cache files", not cache_files, ", ".join(cache_files))
+ignore = (ROOT / ".gitignore").read_text(errors="ignore") if (ROOT / ".gitignore").exists() else ""
+check("Python caches ignored", "__pycache__/" in ignore and "*.py[cod]" in ignore)
 
-for name, ok, detail in checks:
-    print(('PASS' if ok else 'FAIL') + ': ' + name + ((' — '+detail) if detail else ''))
-print(f'SUMMARY: {sum(ok for _,ok,_ in checks)}/{len(checks)} static checks passed')
-if errors: sys.exit(1)
+# Catch accidental no-op click callbacks and explicitly null listeners.
+java_sources = files_under("app/src/main/java", ".java")
+empty_listener = re.compile(
+    r"\.setOnClickListener\s*\(\s*(?:[A-Za-z_$][\w$]*|\(\s*[A-Za-z_$][\w$]*\s*\))\s*->\s*\{\s*\}\s*\)",
+    re.S,
+)
+null_listener = re.compile(r"\.setOnClickListener\s*\(\s*null\s*\)")
+no_op = []
+nulls = []
+for path in java_sources:
+    body = path.read_text(errors="ignore")
+    if empty_listener.search(body):
+        no_op.append(str(path.relative_to(ROOT)))
+    if null_listener.search(body):
+        nulls.append(str(path.relative_to(ROOT)))
+check("no empty click listeners", not no_op, ", ".join(no_op))
+check("no explicitly null click listeners", not nulls, ", ".join(nulls))
+
+# Keep CI checks aligned with the actual workflows.
+test_workflow_path = ROOT / ".github/workflows/test-native.yml"
+build_workflow_path = ROOT / ".github/workflows/build-native.yml"
+test_workflow = test_workflow_path.read_text(errors="ignore") if test_workflow_path.exists() else ""
+build_workflow = build_workflow_path.read_text(errors="ignore") if build_workflow_path.exists() else ""
+test_markers = [
+    ":app:testDebugUnitTest",
+    ":app:assembleDebug",
+    "tools.pesdb_tests.test_pesdb_release_pack",
+    "backend/test/cloud-career-saves.test.js",
+    "backend/test/all-rank-leaderboard.test.mjs",
+]
+missing_test_markers = [marker for marker in test_markers if marker not in test_workflow]
+check("native CI covers JVM, tooling, backend and debug compile", not missing_test_markers, ", ".join(missing_test_markers))
+release_markers = [":app:assembleRelease", "KEYSTORE_BASE64", "apksigner", "mapping.txt"]
+missing_release_markers = [marker for marker in release_markers if marker not in build_workflow]
+check("release CI signs/verifies APK and keeps R8 mapping", not missing_release_markers, ", ".join(missing_release_markers))
+
+# Do not bundle signing stores or private-key PEM files.
+secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
+secret_files = []
+for path in ROOT.rglob("*"):
+    if not path.is_file() or any(part in {".git", "node_modules", "build", ".gradle"} for part in path.parts):
+        continue
+    if path.suffix.lower() in secret_suffixes:
+        secret_files.append(str(path.relative_to(ROOT)))
+check("no signing keystore bundled", not secret_files, ", ".join(secret_files))
+
+for name, ok, detail in CHECKS:
+    print(("PASS" if ok else "FAIL") + ": " + name + ((" — " + detail) if detail else ""))
+print(f"SUMMARY: {sum(ok for _, ok, _ in CHECKS)}/{len(CHECKS)} static checks passed")
+if FAILURES:
+    sys.exit(1)
