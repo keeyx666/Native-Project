@@ -70,13 +70,13 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
 
     def test_wesys_materialset_wrapper_is_identified_without_calling_it_geometry(self):
         payload = b'<materialset name="sample"/>'
-        wrapped = b"\\x00\\x00\\x00WESYS" + bytes(8) + zlib.compress(payload)
+        wrapped = bytes(3) + b"WESYS" + bytes(8) + zlib.compress(payload)
         result = probe_payload_signature(wrapped)
         self.assertEqual(result["classification"], "wesys_materialset_xml")
         self.assertEqual(result["decoded_size_bytes"], len(payload))
 
     def test_nested_entry_without_cpk_magic_is_reported_as_opaque(self):
-        payload = b"\\x80\\xdb\\xbf\\xf5\\xf3\\x34\\xbf\\x70"
+        payload = bytes.fromhex("80dbbff5f334bf70")
         row = {
             "path": "common/face/player.cpk",
             "file_size": len(payload),
