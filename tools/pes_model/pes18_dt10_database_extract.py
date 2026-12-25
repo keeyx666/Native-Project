@@ -46,7 +46,9 @@ EXPECTED_NAME = "dt10_x36.cpk"
 EXPECTED_SIZE = 1_105_920
 EXPECTED_SHA256 = "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c"
 MAX_ENTRY_BYTES = 4 * 1024 * 1024
-MAX_PREFIX_BYTES = 4096
+MAX_PREFIX_BYTES = 512
+PLAYER_TEAM_PREFIX_SEARCH_BYTES = 512
+ASSIGNMENT_PREFIX_SEARCH_BYTES = 64
 EXPECTED_PATHS = {
     "common/etc/pesdb/Coach.bin",
     "common/etc/pesdb/Competition.bin",
@@ -83,7 +85,7 @@ def candidate_prefix_offsets(data_length: int, stride: int,
 
 def _player_candidates(payload: bytes) -> list[dict[str, Any]]:
     candidates = []
-    for prefix in candidate_prefix_offsets(len(payload), 192):
+    for prefix in candidate_prefix_offsets(len(payload), 192, PLAYER_TEAM_PREFIX_SEARCH_BYTES):
         try:
             parsed = parse_player_bin(payload[prefix:])
         except Pes18DatabaseError:
@@ -108,7 +110,7 @@ def _player_candidates(payload: bytes) -> list[dict[str, Any]]:
 
 def _team_candidates(payload: bytes) -> list[dict[str, Any]]:
     candidates = []
-    for prefix in candidate_prefix_offsets(len(payload), 1400):
+    for prefix in candidate_prefix_offsets(len(payload), 1400, PLAYER_TEAM_PREFIX_SEARCH_BYTES):
         try:
             parsed = parse_team_bin(payload[prefix:])
         except Pes18DatabaseError:
@@ -134,7 +136,7 @@ def _team_candidates(payload: bytes) -> list[dict[str, Any]]:
 def _assignment_candidates(payload: bytes, player_ids: set[int],
                            team_ids: set[int]) -> list[dict[str, Any]]:
     candidates = []
-    for prefix in candidate_prefix_offsets(len(payload), 16):
+    for prefix in candidate_prefix_offsets(len(payload), 16, ASSIGNMENT_PREFIX_SEARCH_BYTES):
         try:
             parsed = parse_player_assignment_bin(payload[prefix:], player_ids, team_ids)
         except Pes18DatabaseError:
@@ -297,10 +299,16 @@ def audit_dt10(cpk_path: Path) -> dict[str, Any]:
             "player_assignment": {
                 "payload_bytes": len(assignments),
                 "expected_stride": 16,
-                "standalone_prefix_candidates": candidate_prefix_offsets(len(assignments), 16),
+                "standalone_prefix_candidates": candidate_prefix_offsets(
+                    len(assignments), 16, ASSIGNMENT_PREFIX_SEARCH_BYTES
+                ),
             },
             "cross_reference_valid_alignment_candidates": assignment_alignment_candidates,
             "unique_alignment_candidate": unique_alignment,
+            "search_bounds": {
+                "player_team_prefix_bytes": PLAYER_TEAM_PREFIX_SEARCH_BYTES,
+                "assignment_prefix_bytes": ASSIGNMENT_PREFIX_SEARCH_BYTES,
+            },
             "interpretation": (
                 "Candidate prefixes are arithmetic/schema-fit hypotheses only. A unique "
                 "cross-reference alignment does not prove the bytes before the records are a header "
