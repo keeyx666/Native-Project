@@ -2008,6 +2008,27 @@ public final class KxMusicOverlay {
         return r;
     }
 
+    /** Ringkasan perangkat dan rute audio untuk membedakan deteksi speaker dari rute playback aktif. */
+    private String equalizerOutputLabel() {
+        KxAudioOut.Info output = KxAudioOut.current(a);
+        String kind;
+        switch (output.type) {
+            case "bt_speaker": kind = "Speaker Bluetooth"; break;
+            case "bt_salon": kind = "Speaker Bluetooth besar"; break;
+            case "bt_tws": kind = "TWS Bluetooth"; break;
+            case "bt_headset": kind = "Headset Bluetooth"; break;
+            case "bt": kind = "Bluetooth"; break;
+            case "headset": kind = "Headset kabel/USB"; break;
+            default: kind = "Speaker HP"; break;
+        }
+        String name = output.name == null || output.name.trim().isEmpty()
+                ? kind : output.name.trim() + " · " + kind;
+        boolean activeRoute = MusicPlaybackService.routedOutputDevice() != null;
+        String route = activeRoute ? "Rute aktif" : "Perangkat terdeteksi";
+        String battery = output.battery >= 0 ? " · BT " + output.battery + "%" : "";
+        return route + ": " + name + battery;
+    }
+
     /** Dialog Equalizer native: 5 pita, preset, bass boost; hanya mengubah efek audio sesi aktif. */
     private void showEqualizerDialog() {
         LinearLayout content = col();
@@ -2019,13 +2040,17 @@ public final class KxMusicOverlay {
         enabled.setText(Lang.t(enabled.isChecked() ? "Equalizer: Hidup" : "Equalizer: Mati"));
         content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
 
+        TextView outputHint = ui.text(equalizerOutputLabel(), 11, ui.ACCENT, true);
+        content.addView(outputHint, lp(-1, -2, 0, 2, 0, 4));
         TextView stateHint = ui.text(
                 MusicEqualizer.status(a) + " · Profil awal datar 0 dB; Bass Boost 0% sampai Anda menaikkannya.",
                 11, ui.MUTED, false);
         content.addView(stateHint, lp(-1, -2, 0, 0, 0, 10));
-        Runnable refreshEqStatus = () -> content.postDelayed(
-                () -> stateHint.setText(MusicEqualizer.status(a)
-                        + " · Profil awal datar 0 dB; Bass Boost 0% sampai Anda menaikkannya."), 250);
+        Runnable refreshEqStatus = () -> content.postDelayed(() -> {
+            stateHint.setText(MusicEqualizer.status(a)
+                    + " · Profil awal datar 0 dB; Bass Boost 0% sampai Anda menaikkannya.");
+            outputHint.setText(equalizerOutputLabel());
+        }, 250);
 
         final int[] gains = MusicEqualizer.gains(a);
         TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
