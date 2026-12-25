@@ -71,3 +71,18 @@ catalogue preservation, custom IDs, deduplication and invalid-entry filtering.
 
 This does not claim that every PES competition is present in every save: the UI can only
 show state that the imported save actually contains.
+
+
+## Mod installer replacement safety — 26 December 2026
+
+A further storage audit found that reinstalling a mod deleted the previously installed patch
+folder before the new archive had finished copying. A failed copy could therefore leave a
+partial mod and lose the last working install.
+
+The installer now copies selected files into a temporary sibling folder first, validates file
+entry names against duplicate/traversal-like basenames, and promotes the completed folder by
+renaming the old install to a backup and the staging folder to the target. If promotion fails,
+it attempts to restore the previous folder; if restoration is rejected, the error identifies
+the preserved backup folder. Staging cleanup is best-effort and never intentionally removes
+the previous install. JVM regression tests exercise successful replacement, promotion failure,
+backup failure and failed rollback. SAF provider/device integration remains to be verified.
