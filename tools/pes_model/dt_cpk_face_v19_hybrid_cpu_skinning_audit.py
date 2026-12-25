@@ -267,7 +267,7 @@ def main():
     for path in paths:
         try: rows.append(audit_model(path,candidate))
         except Exception as exc: rejected.append({"source":str(path),"reason":str(exc)})
-    result={"tool":"dt-cpk-face-v19-hybrid-cpu-skinning-audit-v1",
+    result={"tool":"dt-cpk-face-v19-hybrid-cpu-skinning-audit-v2",
             "strictly_audited_count":len(rows),"rejected_count":len(rejected),
             "models":rows,"rejected":rejected,
             "gate":"candidate_only_not_production_glb_approval"}
@@ -282,7 +282,7 @@ def main():
                       "synthetic_pose_deformation_observed":all(r["synthetic_non_neutral_pose"]["non_neutral_deformation_observed"] for r in rows),
                       "reason_counts":reason_counts,"rejection_samples":rejected[:3]+rejected[-4:],
                       "gate":result["gate"]},indent=2))
-    return 0 if len(rows)>=2 else 2
+    return 0 if len(rows)>=1 and not rejected else 2
 
 if __name__=="__main__":
     raise SystemExit(main())
