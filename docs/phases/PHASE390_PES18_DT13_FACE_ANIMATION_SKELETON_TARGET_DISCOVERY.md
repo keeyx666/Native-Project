@@ -39,7 +39,19 @@ The PC depot manifest independently confirms that a `Data/dt13_x64.cpk` is distr
 
 The next input must be the exact `dt13_x36.cpk` extracted from a legally obtained PES18 Xbox 360 game image or supplied from the user's own game files. Do not substitute `dt13_x64.cpk`, a PES2021 asset, a modded CPK, or an unverified download.
 
-The existing GitHub Release tag `leeyx-body-v11` was also checked. Its loose CPK assets include dt32–dt36 and selected dt40–dt90 files, but no standalone `dt13_x36.cpk`. The same release contains a seven-part `content.rar.part1`–`content.rar.part7` set and `content.rar.split_metadata.json`; that archive has not yet been inspected to establish whether it contains an original dt13 source. It is a possible existing-source lead, not proof that the needed CPK is present.
+The existing GitHub Release tag `leeyx-body-v11` has no loose `dt13_x36.cpk`. Its seven-part `content.rar.part1`–`part7` archive has now been reassembled from the exact release assets and its original size/SHA-256 and 7-Zip integrity test verified.
+
+### content.rar root TOC search (bounded result)
+
+The verified RAR contains 36 Xbox STFS packages. The first root CPK TOC recovery pass established:
+- Outer package size/CRC: 36/36 verified.
+- STFS package identity/layout/block hashes: 36/36 verified.
+- Inner CPK directory TOCs: 35/36 parsed; package index 3 (`03-ELITTEE_SOOCCER.cpk`, inner CPK SHA-256 `5a9a831b6375e497e9edda846cc8d8c61f11a9f7422f3b71ca5f044cc2f7e604`) remains unresolved with `invalid CRI UTF table in packet b'CPK '`.
+- Exact path text search in the 35 usable TOCs: zero `dt13` matches.
+- The 145 entries using skeleton/animation extensions are in staff/cameraman/steward/coach stadium-background paths in package index 1, plus one `common/character1/model/character/body/body.skl` in package index 5. No face player `.gani`, `.ask`, `.frig`, or `.skl` path was found in those 35 root TOCs.
+- Those 35 TOCs also declare 4,890 nested `.cpk` entries. Package index 16 (`16-ELITTEE_SOOCCER.cpk`, 1,439,908,184 bytes, SHA-256 `526136a125954f63d6e122ad506158cb0ba63e9fd936fb609ac54c781d797571`) contains 983 per-player face CPK paths under `common/character0/model/character/face/real/`.
+
+This is a **partial root-TOC negative**, not proof that `content.rar` has no dt13 or face-animation data: one root CPK is unresolved, and the 983 per-player face child CPK TOCs still need inspection. A bounded nested-face CPK scanner was added to the existing recovery workflow. It uses the parent CPK ContentOffset + FileOffset calculation with bounds checks, and reads through the STFS block hash-verifying range reader. It only reads child CPK headers/TOCs; no child payload is extracted. The corrected run is being validated before its child inventory is treated as evidence.
 
 A separate Release tag, `pes2018-reference-sources`, was also found. Its `PES2018_EXTERNAL_REFERENCE_SOURCES.md` file lists two owner-supplied shortened links labelled `PES 2018 V22` and `Game PES 2018` for base-game/version research. The document explicitly says their destinations, versions, filenames, archive formats, sizes, and hashes have not been independently verified. These are **base-game source leads, not direct CPK files**; neither link is currently evidence that an Xbox 360 `dt13_x36.cpk` is present. The short-link destinations could not be resolved by the current web retrieval path and must be verified before any download or import. Reference: https://github.com/keeyx666/Native-Project/blob/pes2018-reference-sources/docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md.
 
