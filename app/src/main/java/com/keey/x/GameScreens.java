@@ -9055,9 +9055,20 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout p = newPage();
         final int tgt = PesModInstaller.target(a);
         int installedCount = PesModInstaller.installed(a).size();
+        android.content.SharedPreferences assetPrefs = a.getSharedPreferences(PesModInstaller.PREFS, Context.MODE_PRIVATE);
+        final String[] assetCategories = {"Semua", "Wajah", "Kit", "Stadion", "Bola", "Scoreboard", "Tema UI", "Lainnya"};
+        String selectedCategory = assetPrefs.getString("asset_category_filter", "Semua");
+        if (!Arrays.asList(assetCategories).contains(selectedCategory)) selectedCategory = "Semua";
+        final String activeCategory = selectedCategory;
         addPageIntro(p, "MOD & ASET / PES 2018", "Workshop Mod & Aset",
-                "Pilih target instalasi, tentukan folder patch, lalu pasang arsip mod secara terarah.",
+                "Pilih kategori untuk mengelompokkan paket yang kamu impor. Arsip CPK dipasang sebagai patch ke folder game.",
                 installedCount + " mod terpasang");
+        p.addView(chipRow(assetCategories, activeCategory, category -> {
+            assetPrefs.edit().putString("asset_category_filter", category).apply();
+            shell.refresh();
+        }), ui.margins(0, 0, 0, 10));
+        p.addView(ui.text("Kategori dipilih pengguna saat impor; KeeyX tidak menebak isi CPK dari nama arsip.", 11, ui.MUTED, false),
+                ui.margins(0, 0, 0, 10));
         LinearLayout box = ui.section("MOD PES 2018", PesModInstaller.TARGETS[tgt][1]);
         String[] tnames = new String[PesModInstaller.TARGETS.length];
         for (int i = 0; i < tnames.length; i++) tnames[i] = PesModInstaller.TARGETS[i][0];
@@ -9078,7 +9089,9 @@ public final class GameScreens implements GameShell.Renderer {
                 .setPositiveButton("Pilih", (d, w) -> host.pickModTree())
                 .setNegativeButton("Batal", null).show());
         box.addView(pick, ui.margins(0, 10, 0, 0));
-        android.widget.Button add = ui.button("Pasang mod dari zip", true);
+        String importCategory = "Semua".equals(activeCategory) ? "Lainnya" : activeCategory;
+        box.addView(kv("Kategori impor berikutnya", importCategory));
+        android.widget.Button add = ui.accentButton("Pasang " + importCategory + " dari ZIP");
         add.setOnClickListener(v -> {
             if (PesModInstaller.tree(a) == null) { toast("Pilih folder tujuan dulu"); return; }
             host.pickModZip();
@@ -9086,20 +9099,30 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(add, ui.margins(0, 8, 0, 0));
         LinearLayout list = ui.section("TERPASANG", "Subfolder di patch/");
         java.util.Map<String, String> inst = PesModInstaller.installed(a);
-        if (inst.isEmpty()) list.addView(ui.text("Belum ada mod.", 12, ui.MUTED, false));
+        int visibleCount = 0;
         for (java.util.Map.Entry<String, String> e : inst.entrySet()) {
+            final String folder = e.getKey();
+            String category = assetPrefs.getString("asset_category:" + folder, "Lainnya");
+            if (!"Semua".equals(activeCategory) && !activeCategory.equals(category)) continue;
+            visibleCount++;
             LinearLayout row = ui.hbox();
             LinearLayout col = ui.vbox();
             col.addView(ui.text(e.getValue(), 13, ui.TEXT, true));
-            col.addView(ui.text("patch/" + e.getKey(), 11, ui.MUTED, false));
+            col.addView(ui.text(category + "  ·  patch/" + folder, 11, ui.MUTED, false));
             row.addView(col, ui.weight(1, 0));
             android.widget.Button del = ui.button("Hapus", false);
-            final String folder = e.getKey();
             del.setOnClickListener(v -> new KxDialog(a).setTitle("Hapus mod?").setMessage("patch/" + folder)
-                    .setPositiveButton("Hapus", (d, w) -> runBusy("Menghapus…", () -> PesModInstaller.remove(a, folder), () -> { toast("Mod dihapus"); shell.refresh(); }))
+                    .setPositiveButton("Hapus", (d, w) -> runBusy("Menghapus…", () -> {
+                        PesModInstaller.remove(a, folder);
+                        assetPrefs.edit().remove("asset_category:" + folder).apply();
+                    }, () -> { toast("Mod dihapus"); shell.refresh(); }))
                     .setNegativeButton("Batal", null).show());
             row.addView(del);
             list.addView(row, ui.margins(0, 6, 0, 6));
+        }
+        if (visibleCount == 0) {
+            list.addView(ui.text(installedCount == 0 ? "Belum ada mod terpasang." :
+                    "Belum ada paket pada kategori " + activeCategory + ".", 12, ui.MUTED, false));
         }
         p.addView(ui.columns(land, new float[]{1f, 1f}, box, list));
         return p;
@@ -9181,7 +9204,12 @@ public final class GameScreens implements GameShell.Renderer {
                     bar.setProgress(total <= 0 ? 0 : (int) (done * 1000 / total));
                     label.setText(file + "  ·  " + PesMods.human(done) + " / " + PesMods.human(total));
                 }));
-                a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label); choosePlans(z, idx + 1); });
+                android.content.SharedPreferences categoryPrefs =
+                        a.getSharedPreferences(PesModInstaller.PREFS, Context.MODE_PRIVATE);
+                String category = categoryPrefs.getString("asset_category_filter", "Semua");
+                if ("Semua".equals(category)) category = "Lainnya";
+                categoryPrefs.edit().putString("asset_category:" + plan.folder, category).apply();
+                a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label + " · " + category); choosePlans(z, idx + 1); });
             } catch (Exception e) {
                 a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + GameLabels.msg(e)); z.close(); shell.refresh(); });
             }
