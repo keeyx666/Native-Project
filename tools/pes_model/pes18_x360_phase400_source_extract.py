@@ -176,12 +176,15 @@ def expected_decoded_payloads(gani_summary_csv: Path, face_summary_json: Path) -
     pinned = {}
     for row in face_summary.get("pinned_face_assets", []):
         path = safe_relative_path(row.get("path", "")).as_posix()
+        folded_path = path.casefold()
+        if not folded_path.startswith(CHARACTER_ROOT):
+            continue
         name = path.rsplit("/", 1)[-1].casefold()
         if name in pinned:
             raise Phase400SourceError(f"duplicate pinned Face asset in Phase399 summary: {name}")
         pinned[name] = row
     if set(pinned) != {name.casefold() for name in EXPECTED_FACE_ASSETS}:
-        raise Phase400SourceError("Phase399 Face summary must pin exactly the two ASK variants and one FRIG")
+        raise Phase400SourceError("Phase399 CharacterAssets summary must pin exactly the two ASK variants and one FRIG")
     for name, (size, digest) in EXPECTED_FACE_ASSETS.items():
         row = pinned[name.casefold()]
         if row.get("size_bytes") != size or row.get("sha256") != digest:
