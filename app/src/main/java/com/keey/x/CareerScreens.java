@@ -905,7 +905,7 @@ public final class CareerScreens {
             GradientDrawable lockBg = new GradientDrawable();
             lockBg.setColor(mix(BG, PANEL, 0.55f));
             lockBg.setStroke(dp(1), LINE);
-            lockBg.setCornerRadius(dp(10));
+            lockBg.setCornerRadius(dp(4));
             lock.setBackground(lockBg);
             id.addView(lock, lp(0, 14, 0, 0));
 
@@ -973,7 +973,7 @@ public final class CareerScreens {
                     int col = lv == 2 ? 0xFF1E9E63 : lv == 1 ? 0xFF1F5E3E : kx.PANEL2;
                     GradientDrawable gd = new GradientDrawable();
                     gd.setColor(col);
-                    gd.setCornerRadius(dp(10));
+                    gd.setCornerRadius(dp(4));
                     gd.setStroke(dp(isMain ? 2 : 1), isMain ? ACCENT : lv > 0 ? col : LINE);
                     b.setBackground(gd);
                     b.setOnClickListener(v -> {
@@ -2093,7 +2093,7 @@ public final class CareerScreens {
                     GradientDrawable g = new GradientDrawable();
                     g.setColor(on ? trophyColor(kind) : PANEL);
                     g.setStroke(dp(1), on ? trophyColor(kind) : LINE);
-                    g.setCornerRadius(dp(12));
+                    g.setCornerRadius(dp(4));
                     chip.setBackground(g);
                     chip.setPadding(dp(10), dp(6), dp(10), dp(6));
                     chip.setOnClickListener(v -> {
