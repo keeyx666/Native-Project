@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pes18-dt10-pesdb-source-audit-${{ github.ref }}
+  group: pes18-dt10-pesdb-source-audit-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
