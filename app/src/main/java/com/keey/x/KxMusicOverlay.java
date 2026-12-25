@@ -968,13 +968,6 @@ public final class KxMusicOverlay {
         LinearLayout pl = playlist(land, true);
         // Fit the card to the actual safe viewport. A hard minimum size can exceed a
         // split-screen / compact window and push the player outside the screen.
-        int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(
-                safeHeight, dp(16),
-                MusicOverlayLayoutPolicy.panelHeightPx(safeHeight, land, den), 1);
-        int cw = OverlayLayoutBoundsPolicy.fitDimensionPx(
-                safeWidth, dp(16),
-                MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
-        int centeredSideGap = dp(8);
         int cw = OverlayLayoutBoundsPolicy.fitDimensionPx(
                 safeWidth, dp(16),
                 MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
