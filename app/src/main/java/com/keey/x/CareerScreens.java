@@ -2373,52 +2373,8 @@ public final class CareerScreens {
         in.setPadding(dp(14), dp(10), dp(14), dp(10));
     }
 
-    private View labeled(String label, View field) {
-        LinearLayout l = new LinearLayout(a);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.addView(fieldLabel(label), lp(2, 0, 0, 6));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(mix(BG, PANEL, 0.55f));
-        bg.setStroke(dp(1), LINE);
-        bg.setCornerRadius(dp(12));
-        field.setBackground(bg);
-        if (field instanceof Spinner) {
-            Spinner sp = (Spinner) field;
-            sp.setMinimumHeight(dp(48));
-            sp.setPadding(dp(2), 0, dp(34), 0);
-            sp.setPopupBackgroundDrawable(new android.graphics.drawable.ColorDrawable(mix(ACCENT, PANEL, 0.06f)));
-            FrameLayout box = new FrameLayout(a);
-            box.addView(field, new FrameLayout.LayoutParams(-1, dp(48)));
-            TextView chev = text("\u25BE", 16, MUTED, true);
-            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2);
-            cl.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-            cl.rightMargin = dp(14);
-            chev.setClickable(false);
-            box.addView(chev, cl);
-            l.addView(box, lp(0, 0, 0, 0));
-        } else {
-            l.addView(field, lp(0, 0, 0, 0));
-        }
-        return l;
-    }
-
-    private ArrayAdapter<String> adapter(String[] items) {
-        ArrayAdapter<String> ad = new ArrayAdapter<String>(a, android.R.layout.simple_spinner_item, items) {
-            @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
-                View v = super.getView(position, convertView, parent);
-                if (v instanceof TextView) { ((TextView) v).setTextColor(TEXT); ((TextView) v).setTextSize(15); ((TextView) v).setPadding(dp(14), dp(10), dp(12), dp(10)); }
-                return v;
-            }
-            @Override public View getDropDownView(int position, View convertView, android.view.ViewGroup parent) {
-                View v = super.getDropDownView(position, convertView, parent);
-                if (v instanceof TextView) { ((TextView) v).setTextColor(TEXT); ((TextView) v).setTextSize(15); ((TextView) v).setPadding(dp(16), dp(14), dp(16), dp(14)); }
-                return v;
-            }
-        };
-        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        return ad;
-    }
-
+    
+    
     private interface IntCallback { void run(int v); }
 
     private void askNumber(String message, int def, IntCallback cb) {
@@ -2507,11 +2463,7 @@ public final class CareerScreens {
         return String.valueOf(v);
     }
 
-    private static String shortJson(JSONObject o) {
-        String s = o.toString();
-        return s.length() > 160 ? s.substring(0, 160) + "…" : s;
-    }
-
+    
     private static int mix(int a, int b, float t) {
         int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
         int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
