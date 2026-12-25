@@ -45,6 +45,21 @@ class AnimationCandidateInventoryTests(unittest.TestCase):
         self.assertEqual(result["wesys_decode"]["status"], "rejected")
         self.assertEqual(result["classification"], "unclassified_bin_payload")
 
+    def test_equal_size_wesys_wrapper_retains_inner_payload_evidence(self):
+        body = struct.pack(">7I", 0x41B, 0x425, 0x42F, 0x7DB, 0x7E5, 0x80D, 0xBE1)
+        wrapper = (
+            b"\\x01\\x10\\x00WESYS"
+            + struct.pack(">II", len(body), len(body))
+            + body
+        )
+        result = inspect_payload(wrapper, len(wrapper), 4096)
+        self.assertEqual(result["status"], "wesys_decode_rejected")
+        probe = result["wesys_wrapper_probe"]
+        self.assertTrue(probe["compressed_length_matches_payload"])
+        self.assertTrue(probe["declared_sizes_equal"])
+        self.assertFalse(probe["zlib_header_looks_valid"])
+        self.assertEqual(probe["inner_payload_probe"]["payload_bytes"], 28)
+
     def test_compressed_cpk_entry_must_have_crilayla_signature(self):
         result = inspect_payload(b"not-a-valid-wrapper", 100, 4096)
         self.assertEqual(result["status"], "cpk_decode_rejected")
