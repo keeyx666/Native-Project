@@ -7,7 +7,7 @@ public class MusicOverlayLayoutPolicyTest {
     @Test public void landscapePanelStaysCompactLikeTheVideo() {
         int width = MusicOverlayLayoutPolicy.panelWidthPx(1058, true, 2.268f);
         int height = MusicOverlayLayoutPolicy.panelHeightPx(476, true, 2.268f);
-        assertTrue(width < 0.40f * 1058);
+        assertTrue(width < 0.33f * 1058);
         assertTrue(height < 0.90f * 476);
         assertTrue(width > 0);
         assertTrue(height > 0);
@@ -32,7 +32,7 @@ public class MusicOverlayLayoutPolicyTest {
         int height = MusicOverlayLayoutPolicy.panelHeightPx(90, true, 2f);
         assertTrue(width > 0 && width <= 120);
         assertTrue(height > 0 && height <= 90);
-        assertEquals(Math.round(120 * .36f), width);
+        assertEquals(Math.round(120 * .31f), width);
         assertEquals(Math.round(90 * .88f), height);
     }
 

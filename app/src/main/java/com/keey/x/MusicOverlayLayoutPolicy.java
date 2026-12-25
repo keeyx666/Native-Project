@@ -10,7 +10,7 @@ public final class MusicOverlayLayoutPolicy {
 
     public static int panelWidthPx(int safeWidthPx, boolean landscape, float density) {
         if (safeWidthPx <= 0 || density <= 0f || Float.isNaN(density) || Float.isInfinite(density)) return 1;
-        float ratio = landscape ? 0.36f : 0.72f;
+        float ratio = landscape ? 0.31f : 0.72f;
         float maxWidthDp = landscape ? 420f : 420f;
         int preferred = Math.round(safeWidthPx * ratio);
         int maximum = Math.max(1, Math.round(maxWidthDp * density));

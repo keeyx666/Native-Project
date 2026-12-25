@@ -955,7 +955,7 @@ public final class KxMusicOverlay {
         // keeping the selected model, EQ and playlist reachable inside the same card.
         LinearLayout hero = row();
         hero.setGravity(Gravity.CENTER_VERTICAL);
-        int artworkSize = dp(Math.max(46f, Math.min(68f, safeWidthDp * 0.15f)));
+        int artworkSize = dp(Math.max(36f, Math.min(44f, safeWidthDp * 0.10f)));
         hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
         hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
         top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
@@ -965,7 +965,7 @@ public final class KxMusicOverlay {
         main.addView(top);
         topPart = top;
 
-        LinearLayout pl = playlist(false, true);
+        LinearLayout pl = playlist(land, true);
         // Fit the card to the actual safe viewport. A hard minimum size can exceed a
         // split-screen / compact window and push the player outside the screen.
         int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(
@@ -2234,7 +2234,7 @@ public final class KxMusicOverlay {
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
         p.addView(playlistScroll, compact
-                ? new LinearLayout.LayoutParams(-1, dp(land ? 96 : 132))
+                ? new LinearLayout.LayoutParams(-1, dp(land ? 78 : 108))
                 : land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 200)));
         // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
