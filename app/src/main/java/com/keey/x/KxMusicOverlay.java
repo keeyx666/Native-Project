@@ -933,11 +933,13 @@ public final class KxMusicOverlay {
         if (land) {
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            int artworkSize = dp(compactLandscape ? 146 : 196);\n            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
+            int artworkSize = dp(compactLandscape ? 146 : 196);
+            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
 
             View separator = new View(a);
             separator.setBackgroundColor(ui.LINE);
-            hero.addView(separator, lp(Math.max(1, dp(1)), dp(compactLandscape ? 130 : 172),\n                    compactLandscape ? 7 : 10, 0, compactLandscape ? 7 : 10, 0));
+            hero.addView(separator, lp(Math.max(1, dp(1)), dp(compactLandscape ? 130 : 172),
+                    compactLandscape ? 7 : 10, 0, compactLandscape ? 7 : 10, 0));
 
             LinearLayout playerControls = col();
             playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
@@ -997,7 +999,8 @@ public final class KxMusicOverlay {
             View div = new View(a);
             div.setBackgroundColor(ui.LINE);
             row.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), -1));
-            pl.setPadding(dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 14),\n                    dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 12));
+            pl.setPadding(dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 14),
+                    dp(compactLandscape ? 10 : 14), dp(compactLandscape ? 10 : 12));
             row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
             panelBody = row;
@@ -2766,7 +2769,8 @@ public final class KxMusicOverlay {
         else if (s.lrc == null) lyr("", s.lyricsLoading ? "Mencari lirik…" : "Lirik tidak ditemukan", "", null);
         else if (!s.lrc.synced) {
             StringBuilder b = new StringBuilder();
-            for (String l : s.lrc.lines) { if (b.length() > 0) b.append('\n'); b.append(l); }
+            for (String l : s.lrc.lines) { if (b.length() > 0) b.append('
+'); b.append(l); }
             lyr(null, null, null, b.toString());
         } else {
             int i = s.lrc.indexAt(pos);
