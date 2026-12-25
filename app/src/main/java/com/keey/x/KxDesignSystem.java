@@ -131,6 +131,29 @@ public final class KxDesignSystem {
         return chip;
     }
 
+    public TextView outlineChip(String label, int color) {
+        TextView chip = text(label, 10.5f, color, true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
+        chip.setBackground(surface(0x00000000, 99, KxUi.alpha(color, 0.42f)));
+        chip.setSingleLine(true);
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        return chip;
+    }
+
+    public LinearLayout stat(String label, String value, int valueColor) {
+        LinearLayout tile = group();
+        tile.setPadding(ui.dp(13), ui.dp(11), ui.dp(13), ui.dp(11));
+        tile.setBackground(surface(ui.PANEL2, 13, ui.LINE));
+        tile.addView(eyebrow(label));
+        TextView amount = text(value, 20, valueColor, true);
+        amount.setPadding(0, ui.dp(6), 0, 0);
+        amount.setSingleLine(true);
+        amount.setEllipsize(TextUtils.TruncateAt.END);
+        tile.addView(amount);
+        return tile;
+    }
+
     public Button button(String label, boolean primary) {
         Button button = new Button(ui.a);
         button.setText(Lang.t(label));
