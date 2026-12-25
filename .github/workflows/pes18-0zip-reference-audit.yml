@@ -1,0 +1,120 @@
+name: PES18 0.zip Face-Rig Reference Audit
+run-name: Verify 0.zip skeleton and FMDL reference provenance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-0zip-reference-audit.yml
+      - tools/pes_model/pes18_reference_rig_probe.py
+      - tools/pes_model/tests/test_pes18_reference_rig_probe.py
+
+permissions:
+  contents: read
+
+jobs:
+  verify-reference-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run reference probe regression tests
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/pes_model/pes18_reference_rig_probe.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_reference_rig_probe
+
+      - name: Download and verify the exact 0.zip release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 --connect-timeout 45 \
+            "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/0.zip" \
+            -o work/0.zip
+          python - <<'PY'
+          import hashlib, json, pathlib, zlib, zipfile
+          path=pathlib.Path("work/0.zip")
+          digest=hashlib.sha256(path.read_bytes()).hexdigest()
+          expected="04d642ba059d6912b5e0423793b9fcc8fb56e2b6f87938f4fab1c52bbd661699"
+          if path.stat().st_size != 2798624 or digest != expected:
+              raise SystemExit(f"0.zip provenance mismatch: size={path.stat().st_size} sha256={digest}")
+          required=["face.skl","body.skl","boots.skl","hand_l.skl","hand_r.skl","facial.fmdl"]
+          with zipfile.ZipFile(path) as zf:
+              bad=zf.testzip()
+              if bad is not None:
+                  raise SystemExit(f"ZIP CRC failure at {bad}")
+              names=zf.namelist()
+              if len(names)!=69:
+                  raise SystemExit(f"0.zip member count mismatch: {len(names)}")
+              report={
+                  "source_asset":"0.zip",
+                  "source_size_bytes":path.stat().st_size,
+                  "source_sha256":digest,
+                  "zip_crc":"verified",
+                  "entry_count":len(names),
+                  "fmdl_count":sum(n.lower().endswith(".fmdl") for n in names),
+                  "skl_count":sum(n.lower().endswith(".skl") for n in names),
+                  "members":[],
+              }
+              for name in required:
+                  data=zf.read(name)
+                  report["members"].append({
+                      "path":name,
+                      "size_bytes":len(data),
+                      "sha256":hashlib.sha256(data).hexdigest(),
+                      "crc32":f"{zlib.crc32(data)&0xffffffff:08x}",
+                  })
+              pathlib.Path("reports/0zip-source-hashes.json").write_text(
+                  json.dumps(report,indent=2)+"\n",encoding="utf-8")
+              print("0ZIP_SOURCE_VERIFIED",json.dumps(report,sort_keys=True))
+          PY
+
+      - name: Probe skeleton headers and FMDL descriptors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_reference_rig_probe.py \
+            --archive work/0.zip \
+            --output reports/0zip-reference-rig-probe.json
+          python - <<'PY'
+          import json, pathlib
+          report=json.loads(pathlib.Path("reports/0zip-reference-rig-probe.json").read_text())
+          for row in report.get("skeletons",[]):
+              print("0ZIP_SKELETON_EVIDENCE",json.dumps({
+                  "file":row.get("file"),
+                  "size_bytes":row.get("size_bytes"),
+                  "sha256":row.get("sha256"),
+                  "ascii_strings":row.get("ascii_strings"),
+                  "utf16le_strings":row.get("utf16le_strings"),
+              },ensure_ascii=False,sort_keys=True))
+          face=next((row for row in report.get("skeletons",[]) if row.get("file")=="face.skl"),None)
+          if not face:
+              raise SystemExit("face.skl missing from structural probe")
+          legacy="869d1c481cd311444734e91764c9713f52fe994db5eb616b416dfe8793e2c11b"
+          print("FACE_SKL_MATCHES_KNOWN_LEGACY_REFERENCE", "yes" if face["sha256"]==legacy else "no")
+          print("REFERENCE_PROBE_STATUS",report.get("probe_status"))
+          print("FMDL_PARSED_TOTAL",report.get("fmdl_parsed"),"/",report.get("fmdl_total"))
+          print("REFERENCE_ARCHIVE_ROLE",report.get("archive_role"))
+          print("PRODUCTION_ASSET_COPY",report.get("production_asset_copy_performed"))
+          PY
+
+      - name: Upload 0.zip reference-only evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-0zip-face-rig-reference-audit
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove source archive
+        if: always()
+        run: rm -rf work
