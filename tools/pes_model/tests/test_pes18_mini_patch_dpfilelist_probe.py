@@ -4,8 +4,10 @@ import zipfile
 
 from tools.pes_model.pes18_mini_patch_dpfilelist_probe import (
     DpFileListProbeError,
+    classify_payload_prefix,
     extract_dpfilelist_bytes,
     inspect_dpfilelist_bytes,
+    probe_zip_member_prefixes,
 )
 
 
@@ -30,6 +32,39 @@ class MiniPatchDpFileListProbeTests(unittest.TestCase):
             extract_dpfilelist_bytes(
                 io.BytesIO(make_zip(payload)), max_bytes=16
             )
+
+    def test_classifies_known_container_and_asset_signatures(self):
+        cases = [
+            (b"CON " + bytes(16), "xbox_stfs_container"),
+            (b"LIVE" + bytes(16), "xbox_stfs_container"),
+            (b"CPK " + bytes(16), "cri_cpk"),
+            (b"\\x01\\x10\\x00WESYS" + bytes(16), "wesys_wrapper"),
+            (b"CRILAYLA" + bytes(16), "crilayla_payload"),
+            (b"MODEL" + bytes(16), "fox_engine_model"),
+            (b"FMDL" + bytes(16), "fox_engine_fmdl"),
+            (b"DDS " + bytes(16), "directdraw_surface"),
+            (bytes.fromhex("504b0304") + bytes(16), "zip_archive"),
+            (b"Rar!" + bytes(16), "rar_archive"),
+        ]
+        for prefix, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(classify_payload_prefix(prefix), expected)
+        self.assertEqual(classify_payload_prefix(b"unknown"), "unknown")
+
+    def test_prefix_inventory_reads_only_sample_and_does_not_claim_full_crc(self):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr("PATCH/face", b"CPK " + b"x" * 5000)
+            z.writestr("PATCH/kit", b"WESYS" + b"y" * 5000)
+        archive.seek(0)
+        result = probe_zip_member_prefixes(
+            archive, prefix_bytes=16, excluded_members={"PATCH/DpFileList.bin"}
+        )
+        self.assertEqual(result["member_count"], 2)
+        rows = {row["path"]: row for row in result["members"]}
+        self.assertEqual(rows["PATCH/face"]["payload_signature_candidate"], "cri_cpk")
+        self.assertEqual(rows["PATCH/kit"]["sampled_bytes"], 16)
+        self.assertFalse(rows["PATCH/face"]["full_member_crc_verified"])
 
     def test_reports_asset_path_string_candidates(self):
         payload = (
