@@ -18,7 +18,10 @@
     },
     {
       "role": "PES2018 render-parent reference",
-      "url": "https://github.com/the4chancup/pes-fmdl-blender/blob/master/pes-fmdl/PesSkeletonData.py"
+      "url": "https://github.com/the4chancup/pes-fmdl-blender/blob/353ac378daf33de8247d02561b93004bd5a38fdd/pes-fmdl/PesSkeletonData.py",
+      "commit_sha": "353ac378daf33de8247d02561b93004bd5a38fdd",
+      "git_blob_sha": "56da7eebf98716f022848481ac44a4d9ab9c7bfa",
+      "scope_note": "Pinned immutable PES2018 reference; stores sklParent and renderParent separately and defines skeletonBones['PES2018']['face']; it is not an embedded X360 MODEL parent table."
     }
   ],
   "face_bone_count": 40,
