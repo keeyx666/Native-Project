@@ -266,6 +266,24 @@ def probe_nested_model_prefixes(
                 results.append(row)
                 status_counts[row["status"]] += 1
                 continue
+            stored_size = candidate.get("file_size_stored")
+            extract_size = candidate.get("extract_size_cpk")
+            if (
+                isinstance(stored_size, int)
+                and isinstance(extract_size, int)
+                and stored_size != extract_size
+                and stored_size > remaining
+            ):
+                row = {
+                    "parent_cpk_path": parent.get("path"),
+                    "path": candidate.get("path"),
+                    "status": "skipped_total_read_budget",
+                    "error": "compressed model requires reading its full stored entry",
+                }
+                budget_skipped += 1
+                results.append(row)
+                status_counts[row["status"]] += 1
+                continue
             if parent.get("cpk_codec") == "raw":
                 max_prefix_now = min(prefix_bytes, remaining)
             else:
@@ -278,10 +296,6 @@ def probe_nested_model_prefixes(
                 prefix_bytes=max_prefix_now,
                 max_entry_bytes=max_entry_bytes,
             )
-            if used > remaining:
-                row["status"] = "skipped_total_read_budget"
-                row["error"] = "candidate read exceeded remaining global budget"
-                used = 0
             bytes_read += used
             for item in row.get("wesys_candidates", []):
                 offset = int(item["wrapper_offset"])
