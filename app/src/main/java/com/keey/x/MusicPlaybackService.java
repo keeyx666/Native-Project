@@ -583,6 +583,12 @@ public final class MusicPlaybackService extends Service {
                 // mute, dan ducking Audio Focus. Tidak ada fade per track.
                 applyPlayerVolume();
                 player.start();
+                // A device can already be connected before this service starts, so a
+                // routing-change callback is not guaranteed to fire for the initial route.
+                if (Build.VERSION.SDK_INT >= 28) {
+                    try { applyEqualizerOutputRoute(player, player.getRoutedDevice()); }
+                    catch (RuntimeException ignored) { }
+                }
             }
             stateHandler.removeCallbacks(checkpointRunnable);
             stateHandler.postDelayed(checkpointRunnable,5000);
