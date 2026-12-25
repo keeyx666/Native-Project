@@ -32,10 +32,16 @@ public final class AudioOutputDevicePolicy {
     public static int equalizerMakeupGainMb(boolean equalizerEnabled, int[] gainsDb,
                                             boolean bluetoothSpeakerRoute) {
         if (!equalizerEnabled || gainsDb == null || gainsDb.length == 0) return 0;
-        int magnitudeSum = 0;
-        for (int gain : gainsDb) magnitudeSum += Math.abs(Math.max(-12, Math.min(12, gain)));
-        int averageAdjustmentDb = Math.round(magnitudeSum / (float) gainsDb.length);
-        return Math.max(0, Math.min(EQ_MAKEUP_GAIN_MB, averageAdjustmentDb * 100));
+        // Only negative EQ bands create attenuation that may need make-up gain.
+        // Positive boosts must never be counted as "lost loudness": doing so adds
+        // unnecessary gain on already-hot curves and increases clipping risk.
+        int cutSumDb = 0;
+        for (int gain : gainsDb) {
+            int bounded = Math.max(-12, Math.min(12, gain));
+            cutSumDb += Math.max(0, -bounded);
+        }
+        int averageCutDb = Math.round(cutSumDb / (float) gainsDb.length);
+        return Math.max(0, Math.min(EQ_MAKEUP_GAIN_MB, averageCutDb * 100));
     }
 
     /** Backward-compatible route helper retained for existing policy callers/tests. */
