@@ -11,6 +11,9 @@ on:
       - tools/pes_model/tests/test_pes18_nested_cpk_directory_inventory.py
       - tools/pes_model/pes18_dt36_nested_model_prefix_probe.py
       - tools/pes_model/tests/test_pes18_dt36_nested_model_prefix_probe.py
+      - tools/pes_model/pes18_dt36_nested_model_structural_census.py
+      - tools/pes_model/tests/test_pes18_dt36_nested_model_structural_census.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/cpk_sparse_utf_inventory.py
       - tools/pes_model/cpk_utf_inventory.py
       - tools/pes_model/crilayla.py
@@ -42,6 +45,8 @@ jobs:
           python -m py_compile \
             tools/pes_model/pes18_nested_cpk_directory_inventory.py \
             tools/pes_model/pes18_dt36_nested_model_prefix_probe.py \
+            tools/pes_model/pes18_dt36_nested_model_structural_census.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/cpk_sparse_utf_inventory.py \
             tools/pes_model/cpk_utf_inventory.py \
             tools/pes_model/crilayla.py \
@@ -50,6 +55,7 @@ jobs:
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_nested_cpk_directory_inventory \
             tools.pes_model.tests.test_pes18_dt36_nested_model_prefix_probe \
+            tools.pes_model.tests.test_pes18_dt36_nested_model_structural_census \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla
 
@@ -123,6 +129,19 @@ jobs:
             --max-total-read-mb 128 \
             --max-entry-mb 16
 
+      - name: Strictly decode and structurally validate every nested MODEL v19
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt36_nested_model_structural_census.py \
+            work/dt36_x36.cpk \
+            reports/dt36-nested-cpk-directory-inventory.json \
+            reports/dt36-nested-model-prefix-probe.json \
+            --output reports/dt36-nested-model-structural-census.json \
+            --max-entry-stored-mb 16 \
+            --max-entry-decoded-mb 32 \
+            --max-total-stored-mb 768 \
+            --max-total-decoded-mb 1536
+
       - name: Upload nested CPK metadata report
         uses: actions/upload-artifact@v4
         with:
@@ -130,6 +149,7 @@ jobs:
           path: |
             reports/dt36-nested-cpk-directory-inventory.json
             reports/dt36-nested-model-prefix-probe.json
+            reports/dt36-nested-model-structural-census.json
             reports/dt36_x36.cpk.inventory.json
           if-no-files-found: error
           retention-days: 14
