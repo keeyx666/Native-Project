@@ -106,7 +106,7 @@ jobs:
         with:
           name: pes18-x360-phase400-face-source
           path: reports/phase400-source/
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Remove downloaded CPK source

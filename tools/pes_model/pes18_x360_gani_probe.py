@@ -29,6 +29,7 @@ VECTOR_COMPONENTS = {1: 1, 2: 2, 3: 3, 4: 4, 6: 3}
 MAX_GROUPS = 4096
 MAX_CHANNELS = 16384
 MAX_FRAMES = 1_000_000
+CANDIDATE_TICKS_PER_FRAME = 96  # PHASE399-observed tick/frame candidate; not engine timing proof
 
 
 class GaniProbeError(ValueError):
