@@ -48,7 +48,7 @@ class AnimationCandidateInventoryTests(unittest.TestCase):
     def test_equal_size_wesys_wrapper_retains_inner_payload_evidence(self):
         body = struct.pack(">7I", 0x41B, 0x425, 0x42F, 0x7DB, 0x7E5, 0x80D, 0xBE1)
         wrapper = (
-            b"\\x01\\x10\\x00WESYS"
+            b"\x01\x10\x00WESYS"
             + struct.pack(">II", len(body), len(body))
             + body
         )
