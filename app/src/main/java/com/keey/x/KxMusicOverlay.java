@@ -858,7 +858,9 @@ public final class KxMusicOverlay {
         panelWindowHeightPx = hgt;
         boolean land = w > hgt;
         boolean musicColumns = MusicPanelLayoutPolicy.useMusicSideColumns(w, hgt, den);
-        boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity;
+        // Music is a first-class app destination, never a translucent popup over another page.
+        // The same renderer is also used by the external VIP panel Activity.
+        boolean fullScreenPlayer = true;
         int[] in = insets();
         float safeWidthDp = Math.max(1, w - in[0] - in[2]) / Math.max(0.1f, den);
         // At 360-599dp the phone still uses a horizontal player hero, but playlist
@@ -866,7 +868,9 @@ public final class KxMusicOverlay {
         boolean compactLandscape = land && (!musicColumns || safeWidthDp < 720f);
 
         scrim = new FrameLayout(a);
-        scrim.setBackgroundColor(0x00000000);
+        // Opaque page root: no previous header, navigation, or cards may bleed through.
+        // This fixes the doubled chrome seen when the player was opened above GameShell.
+        scrim.setBackgroundColor(0xFF000000 | (ui.BG & 0x00FFFFFF));
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> close());
 
@@ -917,9 +921,8 @@ public final class KxMusicOverlay {
         card.setElevation(dp(5));
         card.setClipToOutline(true);
 
-        // Panel mandiri dari tombol luar juga memakai layout penuh seperti referensi mobile.
-        // Tombol mini tetap hanya piringan; panel yang dibuka harus menampilkan cassette, lirik,
-        // kontrol lengkap, dan playlist tanpa dipersempit menjadi kartu 248dp.
+        // Rebuild the player as a dedicated full-page composition in both orientations.
+        // No floating-card sizing: turntable, transport controls and playlist own the viewport.
         compactPanel = false;
         LinearLayout main = col();
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
