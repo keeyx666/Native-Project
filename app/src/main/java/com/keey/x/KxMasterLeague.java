@@ -44,39 +44,39 @@ import java.util.Set;
  */
 public final class KxMasterLeague {
     // ---- palet: tata letak referensi PC, warna mengikuti tema UI (logo klub / warna pilihan sendiri)
-    // Visual language inspired by the uploaded PES 2018 Master League footage:
-    // night-stadium surfaces, cool cyan selection bands and crisp broadcast typography.
-    // KeeyX crest, data, navigation and actions remain native and fully functional.
-    static int BG_TOP = 0xFF0B1A22, BG_BOT = 0xFF03080D, BAND = 0xFF123943;
-    static int PANEL = 0xE6122028, PANEL2 = 0xE91B2D36, LINE = 0x3C9CC8D0;
-    static int YEL = 0xFF6FE3E8, BLUE = 0xFF155C6A, BLUE_HI = 0xFF25C6D2, BLUE_DK = 0xFF0B3D49, RED = 0xFFE84B5B;
-    static int TXT = 0xFFF1F7F8, MUT = 0xFFA2B8BF, GRN = 0xFF54D7A0, ON_BTN = 0xFF041216;
-    /** Teks gelap di atas seleksi cyan terang. */
-    static int INK = 0xFF061419, CARD_HI = 0xFF35D2DA, SOFT = 0xFFBDEFF1;
+    // Struktur visual mengikuti video referensi Master League PES 2018.
+    // Seluruh warna tetap berasal dari tema aktif KeeyX, termasuk brand/warna klub.
+    static int BG_TOP = 0xFF0B1020, BG_BOT = 0xFF060A12, BAND = 0xFF1B2C9C;
+    static int PANEL = 0xFF18233B, PANEL2 = 0xFF202D44, LINE = 0x2EFFFFFF;
+    static int YEL = 0xFFE4F20F, BLUE = 0xFF1E2BD4, BLUE_HI = 0xFF3D4CFF, BLUE_DK = 0xFF141C8E, RED = 0xFFE3182E;
+    static int TXT = 0xFFFFFFFF, MUT = 0xFF9AA3C4, GRN = 0xFF2EE58A, ON_BTN = 0xFFFFFFFF;
+    /** Teks kontras di atas seleksi aksen tema aktif. */
+    static int INK = 0xFF0B0F2E, CARD_HI = 0xFFF6F7FF, SOFT = 0xFFDDE2FF;
 
-    /** Konsistenkan seluruh layar Legacy/Master League dengan skin stadium cyan dari video. */
+    /** Tema Master League mengambil token KeeyX yang sama dengan seluruh aplikasi. */
     static void applyTheme(KxUi ui) {
         if (ui == null) return;
-        BG_TOP = 0xFF0B1A22;
-        BG_BOT = 0xFF03080D;
-        BAND = 0xFF123943;
-        PANEL = 0xE6122028;
-        PANEL2 = 0xE91B2D36;
-        LINE = 0x3C9CC8D0;
-        YEL = 0xFF6FE3E8;
-        BLUE = 0xFF155C6A;
-        BLUE_HI = 0xFF25C6D2;
-        BLUE_DK = 0xFF0B3D49;
-        RED = 0xFFE84B5B;
-        TXT = 0xFFF1F7F8;
-        MUT = 0xFFA2B8BF;
-        GRN = 0xFF54D7A0;
-        ON_BTN = 0xFF041216;
-        INK = 0xFF061419;
-        CARD_HI = 0xFF35D2DA;
-        SOFT = 0xFFBDEFF1;
+        int acc = ui.BRAND ? ui.LG_R : ui.ACCENT;
+        int acc2 = ui.BRAND ? ui.LG_B : ui.ACCENT2;
+        BG_BOT = ui.BG;
+        BG_TOP = ui.BG2;
+        BAND = KxUi.alpha(acc, 0.10f);
+        PANEL = ui.PANEL;
+        PANEL2 = ui.PANEL2;
+        LINE = ui.LINE;
+        YEL = ui.BRAND ? ui.LG_RT : ui.ACCENT;
+        BLUE = acc2;
+        BLUE_HI = acc;
+        BLUE_DK = KxUi.mix(acc2, 0xFF000000, 0.35f);
+        RED = KxUi.mix(0xFFE3182E, ui.BG, 0.05f);
+        TXT = ui.TEXT;
+        MUT = ui.MUTED;
+        GRN = KxUi.mix(0xFF2EE58A, acc, 0.12f);
+        ON_BTN = ThemeManager.onColor(acc);
+        INK = KxUi.mix(acc2, 0xFF000000, 0.75f);
+        CARD_HI = KxUi.mix(acc, 0xFFFFFFFF, 0.92f);
+        SOFT = KxUi.mix(acc, 0xFFFFFFFF, 0.80f);
     }
-
     /** Warna panel dengan alfa (tetap gelap/terang mengikuti tema). */
     static int panelA(float a) { return KxUi.alpha(PANEL, a); }
     static int panel2A(float a) { return KxUi.alpha(PANEL2, a); }
