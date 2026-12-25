@@ -147,7 +147,7 @@ def build_crosswalk(
         groups_ok = not missing_groups
         ancestors_ok = not missing_ancestor_rows
         result.update({
-            "status": "crosswalk_complete" if palette_ok and active_ok and groups_ok else "crosswalk_has_missing_body_skl_names",
+            "status": "all_model_bone_names_present_in_body_skl" if palette_ok and active_ok and groups_ok else "missing_model_bone_names_in_body_skl",
             "model_version": structural.get("model_version"),
             "bone_name_count": len(palette),
             "active_weight_bone_count": len(active),
@@ -194,7 +194,7 @@ def build_crosswalk(
             "crosswalk_status_counts": dict(row["crosswalk_status_counts"]),
         }
 
-    complete = sum(status_counts.get("crosswalk_complete", 0) for _ in [0])
+    complete = sum(status_counts.get("all_model_bone_names_present_in_body_skl", 0) for _ in [0])
     report = {
         "format": FORMAT,
         "source": {
@@ -219,9 +219,9 @@ def build_crosswalk(
             "model_with_validated_structure_count": sum(
                 row.get("status") != "no_validated_model_palette" for row in model_results
             ),
-            "crosswalk_complete_model_count": complete,
-            "crosswalk_with_missing_body_skl_names_count": status_counts.get(
-                "crosswalk_has_missing_body_skl_names", 0
+            "all_model_bone_names_present_in_body_skl_count": complete,
+            "models_with_missing_body_skl_bone_names_count": status_counts.get(
+                "missing_model_bone_names_in_body_skl", 0
             ),
             "no_validated_model_palette_count": status_counts.get(
                 "no_validated_model_palette", 0
@@ -230,6 +230,10 @@ def build_crosswalk(
             "unique_model_palette_bone_names": len(palette_frequency),
             "unique_active_weight_bone_names": len(active_frequency),
             "unique_mesh_bone_group_names": len(group_frequency),
+            "models_with_all_palette_parent_ancestors_in_palette_count": sum(
+                1 for row in model_results
+                if row.get("all_palette_parent_ancestors_in_model_palette") is True
+            ),
             "palette_bones_missing_from_body_skl": dict(missing_palette_frequency),
             "active_weight_bones_missing_from_body_skl": dict(missing_active_frequency),
             "mesh_group_bones_missing_from_body_skl": dict(missing_group_frequency),
