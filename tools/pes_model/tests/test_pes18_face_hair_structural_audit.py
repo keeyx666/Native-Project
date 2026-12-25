@@ -56,6 +56,25 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
         self.assertEqual(result["model_palette_parent_chain_ancestors_missing"], [])
         self.assertFalse(result["gates"]["render_parent_equivalence_verified"])
 
+    def test_model_palette_file_order_and_indices_are_preserved(self):
+        model = {
+            "validated": True, "model_version": 19,
+            "bone_names": ["skf_jaw", "sk_head", "skf_brow_o_l"],
+            "bone_matrix_count": 3,
+            "geometry_count": 0, "mesh_count": 0,
+            "bone_matrices_in_file_order": [],
+            "geometries": [], "meshes": []
+        }
+        skl = skeleton([
+            {"index": 0, "name": "sk_head", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
+        ])
+        result = analyze_hierarchy(model, skl)
+        self.assertEqual(result["model_palette_bones_in_file_order"], [
+            {"model_palette_index": 0, "name": "skf_jaw"},
+            {"model_palette_index": 1, "name": "sk_head"},
+            {"model_palette_index": 2, "name": "skf_brow_o_l"},
+        ])
+
     def test_reports_ancestor_outside_model_palette(self):
         model = {
             "validated": True,
