@@ -79,6 +79,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
                 max_single_cpk_bytes=512 * 1024 * 1024,
                 max_total_cpk_budget_bytes=1024 * 1024 * 1024,
                 selected_member_names={"PATCH/face"},
+                hash_inner_cpk=True,
             )
 
         self.assertEqual(report["archive_asset_count"], 1)
@@ -183,6 +184,15 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
                 observed.setdefault("ranges", []).append((offset, length))
                 return cpk_bytes[offset:offset + length]
 
+            def hash_entry(self, entry):
+                observed["hash_entry_name"] = entry["name"]
+                return {
+                    "size": len(cpk_bytes),
+                    "sha256": "verified-inner-cpk-sha256",
+                    "crc32": "1234ABCD",
+                    "blocks_read": 1,
+                }
+
         def fake_inventory(read_at, file_size, display_name):
             observed["inner_name"] = display_name
             observed["magic"] = read_at(0, 4)
@@ -218,6 +228,11 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(member["wrapper_type"], "stfs")
         self.assertEqual(member["inner_cpk_name"], "eface.cpk")
         self.assertEqual(member["inner_cpk_parsed_count"], 1)
+        self.assertEqual(
+            member["inner_cpk_reports"][0]["inner_cpk_full_hash"]["sha256"],
+            "verified-inner-cpk-sha256",
+        )
+        self.assertEqual(observed["hash_entry_name"], "eface.cpk")
         self.assertTrue(observed["ranges"])
         self.assertEqual(observed["magic"], b"CPK ")
         self.assertEqual(used, len(stfs_bytes))
