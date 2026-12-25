@@ -56,13 +56,18 @@ public final class KxAudioOut {
                 }
             }
             if (bt != null) {
-                in.name = deviceName(bt);
-                in.type = classifyBluetooth(c, bt, in.name);
+                String reportedName = deviceName(c, bt);
+                in.type = classifyBluetooth(c, bt, reportedName);
+                in.name = reportedName.isEmpty() ? bluetoothFallbackName(in.type) : reportedName;
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
-                in.name = deviceName(wired);
-                if (in.name.isEmpty()) in.name = "Headset";
+                in.name = deviceName(c, wired);
+                if (in.name.isEmpty()) {
+                    in.name = wired.getType() == AudioDeviceInfo.TYPE_USB_HEADSET
+                            || wired.getType() == AudioDeviceInfo.TYPE_USB_DEVICE
+                            ? "Headset USB" : "Headset kabel";
+                }
             } else if (in.name == null || in.name.isEmpty()) {
                 in.name = Lang.t("Speaker HP");
             }
@@ -75,7 +80,7 @@ public final class KxAudioOut {
     static boolean isBluetoothSpeakerOutput(Context c, AudioDeviceInfo device) {
         if (device == null || !isBluetoothDeviceType(device.getType())) return false;
         return AudioOutputDevicePolicy.isBluetoothSpeakerType(
-                classifyBluetooth(c, device, deviceName(device)));
+                classifyBluetooth(c, device, deviceName(c, device)));
     }
 
     private static String classifyBluetooth(Context c, AudioDeviceInfo device, String name) {
@@ -106,11 +111,45 @@ public final class KxAudioOut {
                 || type == AudioDeviceInfo.TYPE_USB_HEADSET || type == AudioDeviceInfo.TYPE_USB_DEVICE;
     }
 
-    private static String deviceName(AudioDeviceInfo device) {
+    /**
+     * Prefer Android's active-route product label. If it is generic or unavailable,
+     * resolve the active Bluetooth address to its paired device name (when permission
+     * is granted); never display an address/MAC as the device name.
+     */
+    private static String deviceName(Context c, AudioDeviceInfo device) {
+        String product = "";
         try {
             CharSequence name = device.getProductName();
-            return name == null ? "" : name.toString().trim();
-        } catch (RuntimeException denied) { return ""; }
+            product = name == null ? "" : name.toString().trim();
+        } catch (RuntimeException ignored) { }
+        if (!product.isEmpty() && !isGenericDeviceName(product)) return product;
+
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && btPermissionMissing(c)) return product;
+            String address = device.getAddress();
+            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            if (adapter != null && address != null && !address.isEmpty()) {
+                BluetoothDevice paired = adapter.getRemoteDevice(address);
+                String pairedName = paired.getName();
+                if (pairedName != null && !pairedName.trim().isEmpty()) return pairedName.trim();
+            }
+        } catch (Throwable ignored) { }
+        return product;
+    }
+
+    private static boolean isGenericDeviceName(String name) {
+        String value = name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+        return value.isEmpty() || "bluetooth".equals(value) || "bluetooth audio".equals(value)
+                || "bt audio".equals(value) || "audio device".equals(value)
+                || "headset".equals(value) || "speaker".equals(value);
+    }
+
+    private static String bluetoothFallbackName(String type) {
+        if ("bt_salon".equals(type)) return "Bluetooth speaker salon";
+        if ("bt_speaker".equals(type)) return "Bluetooth speaker";
+        if ("bt_tws".equals(type)) return "Bluetooth TWS";
+        if ("bt_headset".equals(type)) return "Bluetooth headset";
+        return "Bluetooth audio";
     }
 
     private static int bluetoothDeviceClass(Context c, AudioDeviceInfo d) {
