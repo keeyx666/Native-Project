@@ -9,6 +9,10 @@ on:
       - tools/pes_model/pes18_dt13_face_gani_extract.py
       - tools/pes_model/pes18_x360_phase400_gani_audit.py
       - tools/pes_model/pes18_x360_face_gani_frig_crosswalk.py
+      - tools/pes_model/pes18_x360_ask_bind_quaternion_probe.py
+      - tools/pes_model/pes18_x360_face_bind_skinning_proof.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/tests/test_pes18_x360_ask_bind_quaternion_probe.py
       - tools/pes_model/tests/test_pes18_dt13_face_gani_extract.py
       - tools/pes_model/tests/test_pes18_x360_phase400_gani_audit.py
       - tools/pes_model/tests/test_pes18_x360_face_gani_frig_crosswalk.py
@@ -19,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   face-gani-rig-audit:
@@ -35,7 +40,20 @@ jobs:
         run: |
           set -euo pipefail
           python -m py_compile             tools/pes_model/pes18_dt13_face_gani_extract.py             tools/pes_model/pes18_x360_phase400_gani_audit.py             tools/pes_model/pes18_x360_face_gani_frig_crosswalk.py             tools/pes_model/tests/test_pes18_dt13_face_gani_extract.py             tools/pes_model/tests/test_pes18_x360_phase400_gani_audit.py             tools/pes_model/tests/test_pes18_x360_face_gani_frig_crosswalk.py
-          python -m unittest -v             tools.pes_model.tests.test_pes18_dt13_face_gani_extract             tools.pes_model.tests.test_pes18_x360_phase400_gani_audit             tools.pes_model.tests.test_pes18_x360_face_gani_frig_crosswalk
+          python -m unittest -v             tools.pes_model.tests.test_pes18_dt13_face_gani_extract             tools.pes_model.tests.test_pes18_x360_phase400_gani_audit             tools.pes_model.tests.test_pes18_x360_face_gani_frig_crosswalk \
+            tools.pes_model.tests.test_pes18_x360_ask_bind_quaternion_probe
+      - name: Download verified 100117 FACE MODEL evidence from Phase402
+        uses: actions/download-artifact@v4
+        with:
+          name: pes18-player-100117-face-hair-rig-correspondence
+          run-id: 51799177255
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: work/face-model-evidence
+      - name: Check exact FACE MODEL artifact path
+        run: |
+          set -euo pipefail
+          test -s work/face-model-evidence/reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model
+
       - name: Download and verify original direct Release DT13
         shell: bash
         run: |
@@ -54,6 +72,14 @@ jobs:
           test -s work/face-rig-source/face_anim_skel.ask
           test -s work/face-rig-source/face_render_skel.ask
           test -s work/face-rig-source/face_skel.frig
+      - name: Cross-check the candidate 27-entry ASK rotation table against FACE MODEL matrices
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_x360_ask_bind_quaternion_probe.py \
+            --face-model work/face-model-evidence/reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --face-anim-ask work/face-rig-source/face_anim_skel.ask \
+            --face-render-ask work/face-rig-source/face_render_skel.ask \
+            --output reports/ask-bind-quaternion-table-probe.json
       - name: Decode original Face GANI packed fields without inventing quaternion axes
         run: |
           set -euo pipefail
@@ -68,6 +94,7 @@ jobs:
           name: pes18-x360-face-gani-frig-ask-source-audit
           path: |
             reports/face-gani-source-extraction.json
+            reports/ask-bind-quaternion-table-probe.json
             reports/dt13-direct-release-audit.json
             reports/face-gani-raw-field-audit.json
             reports/face-gani-frig-ask-crosswalk.json
