@@ -1,3 +1,13 @@
+## 2026-12-25 — PES18 Phase400 dual-branch hardening
+
+- Integrated Phase399 DT13 Face source evidence and Phase400 player 100117 Face ASK/FRIG crosswalk selectively into `KeeyX-Update`; no wholesale merge of `KeeyX-Claude` or `KeeyX-PES-New`.
+- Restored the full Phase399 DT13 CPK inventory, 181-clip GANI decoded SHA-256 summary, Face FRIG channel map and 31/32/59 validation summary.
+- Added bounded Phase400 source restoration with pinned archive provenance, safe path/name rules, TOC range and overlap validation, per-file/aggregate decoded-output budgets, and independent decoded SHA-256 verification.
+- Fixed the CPK mapper to include `hair_d_x360.model` in the player 100117 Face-Hair sample extraction.
+- Hardened Face-Hair hierarchy checks and FRIG/ASK crosswalk invariants; regression tests cover malformed parent chains, unit/channel mismatches, duplicate channels, source drift, and out-of-palette active weights.
+- DT13 source restore CI run 51790015524: **SUCCESS** — 184 selected payloads restored; 184 decoded size/hash pairs verified; 2,464,014 decoded bytes; artifact 17849873153.
+- Remaining production gates are unchanged: 3D bind transforms, renderer parent semantics, real Face mesh deformation, animation timing/runtime, and device/render validation remain open.
+
 ## 2026-12-24 — X Universe portal, world separation, and player portrait binding
 - Main KeeyX shell now has one visible **X Universe** button; opening it shows exactly X Legacy, X League and X Majesty.
 - Redesigned world selector with separate identity accents and adaptive portrait/landscape cards. X League and X Majesty use independent headers without the main app dock; X Legacy retains the Master League shell.
