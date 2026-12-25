@@ -913,7 +913,8 @@ public final class KxMusicOverlay {
         card.setElevation(dp(5));
         card.setClipToOutline(true);
 
-        // Preserve the complete player composition while allowing full-size portrait controls.
+        // Preserve the reference screenshot's full player composition inside a bounded floating card.
+        compactPanel = true;
         LinearLayout main = col();
         main.setPadding(dp(fullScreenPlayer ? 12 : 7), dp(fullScreenPlayer ? 10 : 6),
                 dp(fullScreenPlayer ? 12 : 7), dp(fullScreenPlayer ? 10 : 7));
