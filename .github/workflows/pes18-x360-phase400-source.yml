@@ -9,11 +9,16 @@ on:
       - tools/pes_model/pes18_x360_phase400_source_extract.py
       - tools/pes_model/tests/test_pes18_x360_phase400_source_extract.py
       - tools/pes_model/pes18_dt13_ask_rest_offset_probe.py
+      - tools/pes_model/pes18_x360_gani_probe.py
+      - tools/pes_model/pes18_dt13_face_gani_batch_audit.py
+      - tools/pes_model/tests/test_pes18_x360_gani_probe.py
+      - tools/pes_model/tests/test_pes18_dt13_face_gani_batch_audit.py
       - tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py
       - docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv
       - tools/pes_model/pes18-x360-phase400-source.trigger
       - docs/phases/data/PHASE399_DT13_X36_CPK_INVENTORY.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_GANI_SUMMARY.csv
+      - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
 
 permissions:
@@ -42,10 +47,14 @@ jobs:
             tools/pes_model/pes18_x360_phase400_source_extract.py \
             tools/pes_model/tests/test_pes18_x360_phase400_source_extract.py \
             tools/pes_model/pes18_dt13_ask_rest_offset_probe.py \
+            tools/pes_model/pes18_x360_gani_probe.py \
+            tools/pes_model/pes18_dt13_face_gani_batch_audit.py \
             tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_x360_phase400_source_extract \
             tools.pes_model.tests.test_pes18_dt13_ask_rest_offset_probe \
+            tools.pes_model.tests.test_pes18_x360_gani_probe \
+            tools.pes_model.tests.test_pes18_dt13_face_gani_batch_audit \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla
 
@@ -78,7 +87,17 @@ jobs:
             --output-json reports/phase400-source/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.json \
             --output-csv reports/phase400-source/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv
 
-      - name: Upload bounded PHASE400 and Phase401 source evidence
+      - name: PHASE402 structurally decode all 181 pinned Face GANI clips and cross-check FRIG channel types
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt13_face_gani_batch_audit.py \
+            --face-root reports/phase400-source/common/anime/FoxAnim/Face \
+            --gani-summary-csv docs/phases/data/PHASE399_DT13_X36_FACE_GANI_SUMMARY.csv \
+            --frig-channel-map-csv docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv \
+            --output-json reports/phase400-source/PHASE402_FACE_GANI_BATCH_AUDIT.json \
+            --output-csv reports/phase400-source/PHASE402_FACE_GANI_BATCH_AUDIT.csv
+
+      - name: Upload bounded PHASE400, Phase401 and Phase402 source evidence
         uses: actions/upload-artifact@v4
         with:
           name: pes18-x360-phase400-face-source

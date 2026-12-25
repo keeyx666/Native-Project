@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Hash-pinned structural audit of all 181 Phase399 Face GANI clips.
+
+Diagnostic only: FRIG channel types are cross-checked by channel index, but
+track-group order, animation-to-bone transforms, and runtime pose are not inferred.
+"""
+from __future__ import annotations
+import argparse, csv, hashlib, json, math
+from collections import Counter
+from pathlib import Path, PurePosixPath
+from typing import Any
+try:
+    from .pes18_x360_gani_probe import parse_gani
+except ImportError:
+    from pes18_x360_gani_probe import parse_gani
+
+MAX_GANI_BYTES = 2 * 1024 * 1024
+EXPECTED_CLIPS, EXPECTED_CHANNELS, EXPECTED_UNITS = 181, 59, 32
+
+class GaniBatchAuditError(ValueError):
+    """Invalid Face GANI inventory, channel map, or bounded payload."""
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+def safe_gani_relative_path(raw: str) -> str:
+    value = str(raw or "").replace("\\", "/")
+    path = PurePosixPath(value)
+    if (not value or "\x00" in value or path.is_absolute()
+        or any(part in ("", ".", "..") for part in value.split("/"))
+        or path.suffix.casefold() != ".gani" or len(path.parts) != 3
+        or path.parts[0] != "Animations" or path.parts[1] not in {"Base", "Add"}):
+        raise GaniBatchAuditError(f"unsafe or unsupported Face GANI path: {raw!r}")
+    return path.as_posix()
+
+def read_csv(path: Path) -> list[dict[str, str]]:
+    try:
+        with path.open("r", encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+    except OSError as exc:
+        raise GaniBatchAuditError(f"cannot read CSV {path}: {exc}") from exc
+
+def load_frig_channel_types(path: Path) -> dict[int, int]:
+    result: dict[int, int] = {}
+    for row in read_csv(path):
+        try:
+            index, kind = int(row["channel_index"]), int(row["observed_channel_type_id"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise GaniBatchAuditError("invalid FRIG channel index/type CSV fields") from exc
+        if index in result or not 0 <= index < EXPECTED_CHANNELS:
+            raise GaniBatchAuditError(f"duplicate/out-of-range FRIG channel index: {index}")
+        if kind not in {0, 1, 2, 3, 4, 5, 6}:
+            raise GaniBatchAuditError(f"unsupported FRIG channel type id: {kind}")
+        result[index] = kind
+    if sorted(result) != list(range(EXPECTED_CHANNELS)):
+        raise GaniBatchAuditError("FRIG channel type map must cover channels 0..58 exactly once")
+    return result
+
+def validate_parsed_clip(parsed: dict[str, Any], summary: dict[str, str],
+                         frig_types: dict[int, int]) -> dict[str, Any]:
+    motion, channels = parsed.get("motion") or {}, parsed.get("channels") or []
+    try:
+        expected_groups = int(summary["unit_count"])
+        expected_channels = int(summary["channel_count"])
+        expected_frames = int(summary["frame_count"])
+        expected_rate = int(summary["frame_rate_byte_le"])
+        expected_type_counts = {str(k): int(v) for k, v in json.loads(summary["channel_type_counts"]).items()}
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise GaniBatchAuditError("invalid Phase399 GANI summary row") from exc
+    checks = (
+        (motion.get("track_group_count") == expected_groups == EXPECTED_UNITS, "track-group/unit count"),
+        (motion.get("channel_count") == expected_channels == EXPECTED_CHANNELS, "channel count"),
+        (motion.get("frame_count") == expected_frames, "frame count"),
+        (motion.get("ticks_per_frame") == expected_rate, "frame-rate byte"),
+        (len(channels) == EXPECTED_CHANNELS, "decoded channel list"),
+    )
+    for valid, label in checks:
+        if not valid:
+            raise GaniBatchAuditError(f"{summary.get('path')}: {label} differs from Phase399")
+    channel_ids = [row.get("channel_index") for row in channels]
+    if sorted(channel_ids) != list(range(EXPECTED_CHANNELS)):
+        raise GaniBatchAuditError(f"{summary.get('path')}: channel indexes do not cover 0..58")
+    type_counts = Counter(str(row.get("type")) for row in channels)
+    actual_type_counts = dict(sorted((key, int(value)) for key, value in type_counts.items()))
+    if actual_type_counts != dict(sorted(expected_type_counts.items())):
+        raise GaniBatchAuditError(f"{summary.get('path')}: channel type histogram differs from Phase399")
+    for channel in channels:
+        index = int(channel["channel_index"])
+        if channel.get("type") != frig_types[index]:
+            raise GaniBatchAuditError(
+                f"{summary.get('path')}: channel {index} type {channel.get('type')} "
+                f"does not match FRIG type {frig_types[index]}"
+            )
+        keys = channel.get("keys")
+        if not isinstance(keys, list) or not keys or channel.get("key_count") != len(keys):
+            raise GaniBatchAuditError(f"{summary.get('path')}: channel {index} has invalid decoded keys")
+        for key in keys:
+            values = []
+            for field in ("value", "quaternion_candidate_xyzw", "packed_fractions"):
+                if isinstance(key.get(field), list):
+                    values.extend(key[field])
+            if not values or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in values):
+                raise GaniBatchAuditError(f"{summary.get('path')}: channel {index} has non-finite/empty key data")
+    parsed_keys = sum(int(row["key_count"]) for row in channels)
+    parsed_max_tick = max(int(row["last_key_frame"]) for row in channels)
+    clip_end_tick = expected_frames * int(summary["key_timebase_ticks_per_frame_candidate"])
+    computed = {
+        "decoded_key_count": parsed_keys,
+        "animated_channels": sum(int(row["key_count"]) > 1 for row in channels),
+        "static_channels": sum(int(row["key_count"]) == 1 for row in channels),
+        "max_key_tick": parsed_max_tick,
+        "clip_end_tick": clip_end_tick,
+        "max_terminal_bracket_overshoot_ticks": max(0, parsed_max_tick - clip_end_tick),
+    }
+    consistency = {}
+    for field, value in computed.items():
+        try:
+            consistency[field] = value == int(summary[field])
+        except (KeyError, TypeError, ValueError):
+            consistency[field] = False
+    return {
+        "track_group_count": motion["track_group_count"], "channel_count": motion["channel_count"],
+        "frame_count": motion["frame_count"], "frame_rate_byte": motion["ticks_per_frame"],
+        "fps_candidate": motion.get("fps_candidate"),
+        "channel_type_counts": dict(sorted((int(k), int(v)) for k, v in type_counts.items())),
+        **computed, "phase399_summary_consistency": consistency,
+        "phase399_summary_consistency_count": sum(consistency.values()),
+        "phase399_summary_consistency_total": len(consistency),
+        "track_groups_mapped_to_bones": False, "quaternion_convention_verified": False,
+    }
+
+def audit_face_gani_directory(face_root: Path, summary_csv: Path, frig_csv: Path) -> dict[str, Any]:
+    try:
+        root = face_root.resolve(strict=True)
+    except OSError as exc:
+        raise GaniBatchAuditError(f"Face animation root does not exist: {face_root}") from exc
+    if not root.is_dir():
+        raise GaniBatchAuditError("Face animation root is not a directory")
+    summary_rows = read_csv(summary_csv)
+    if len(summary_rows) != EXPECTED_CLIPS:
+        raise GaniBatchAuditError(f"expected 181 Phase399 Face GANI rows, found {len(summary_rows)}")
+    frig_types = load_frig_channel_types(frig_csv)
+    expected_paths = {}
+    for row in summary_rows:
+        rel = safe_gani_relative_path(row.get("path", ""))
+        key = rel.casefold()
+        if key in expected_paths:
+            raise GaniBatchAuditError(f"duplicate Phase399 GANI path: {rel}")
+        expected_paths[key] = {**row, "path": rel}
+    actual_paths = []
+    for path in root.rglob("*.gani"):
+        try:
+            actual = path.resolve(strict=True)
+            actual.relative_to(root)
+        except (OSError, ValueError) as exc:
+            raise GaniBatchAuditError(f"Face GANI path escapes pinned root: {path}") from exc
+        actual_paths.append(actual)
+    if len(actual_paths) != EXPECTED_CLIPS:
+        raise GaniBatchAuditError(f"expected 181 extracted Face GANI files, found {len(actual_paths)}")
+    results = []
+    for key in sorted(expected_paths):
+        row, rel = expected_paths[key], expected_paths[key]["path"]
+        try:
+            target = (root / PurePosixPath(rel)).resolve(strict=True)
+            target.relative_to(root)
+            expected_size = int(row["bytes"])
+        except (OSError, ValueError, KeyError) as exc:
+            raise GaniBatchAuditError(f"{rel}: missing or invalid pinned source path/size") from exc
+        if expected_size <= 0 or expected_size > MAX_GANI_BYTES:
+            raise GaniBatchAuditError(f"{rel}: source size outside the 2 MiB bound")
+        if target.stat().st_size != expected_size:
+            raise GaniBatchAuditError(f"{rel}: source size differs from Phase399 pin")
+        with target.open("rb") as stream:
+            payload = stream.read(expected_size + 1)
+        digest = sha256(payload)
+        if len(payload) != expected_size or digest != row["sha256"]:
+            raise GaniBatchAuditError(f"{rel}: source size/SHA-256 differs from Phase399 pin")
+        try:
+            parsed = parse_gani(payload, rel)
+        except Exception as exc:
+            raise GaniBatchAuditError(f"{rel}: GANI structural decode rejected: {type(exc).__name__}: {exc}") from exc
+        results.append({"path": rel, "source_bytes": len(payload), "source_sha256": digest,
+                        **validate_parsed_clip(parsed, row, frig_types)})
+    consistency_all = [
+        row["phase399_summary_consistency_count"] == row["phase399_summary_consistency_total"]
+        for row in results
+    ]
+    return {
+        "format": "keeyx-pes18-dt13-face-gani-181-clip-batch-audit-v1",
+        "status": "all_181_face_gani_clips_structurally_decoded",
+        "clip_count": len(results), "source_hashes_verified": len(results),
+        "frig_channel_types_crosschecked_per_clip": True,
+        "clips_matching_all_phase399_summary_fields": sum(consistency_all),
+        "clips_with_any_phase399_summary_difference": len(results) - sum(consistency_all),
+        "total_decoded_keys": sum(row["decoded_key_count"] for row in results),
+        "gates": {
+            "all_181_face_gani_source_hashes_verified": True,
+            "all_181_gani_structurally_decoded": True,
+            "channel_indices_0_to_58_verified": True,
+            "channel_type_ids_crosschecked_against_frig": True,
+            "phase399_summary_metrics_reconciled": all(consistency_all),
+            "track_group_to_frig_unit_order_verified": False,
+            "track_hash_to_bone_name_binding_verified": False,
+            "quaternion_rotation_convention_verified": False,
+            "full_3d_rest_and_bind_transforms_verified": False,
+            "actual_100117_face_vertex_skinning_validated": False,
+            "runtime_animation_timing_verified": False,
+            "production_asset_approved": False,
+        },
+        "limitations": [
+            "Channel indices are checked against FRIG channel type IDs only; track-group order is not equated with FRIG unit order.",
+            "Packed quaternion output remains a candidate; engine basis, handedness, interpolation and runtime rotation convention are not proven.",
+            "Phase399 snapshot metric differences are reported explicitly and not silently corrected.",
+            "No bone name, renderer parent, bind matrix, real face mesh vertex or skinning weight is inferred from GANI alone.",
+            "No production GLB/APK or player asset is generated by this diagnostic.",
+        ],
+        "clips": results,
+    }
+
+def write_csv(path: Path, report: dict[str, Any]) -> None:
+    fields = ["path", "source_bytes", "source_sha256", "track_group_count", "channel_count",
+              "frame_count", "frame_rate_byte", "fps_candidate", "decoded_key_count",
+              "animated_channels", "static_channels", "max_key_tick", "clip_end_tick",
+              "max_terminal_bracket_overshoot_ticks", "phase399_summary_consistency_count",
+              "phase399_summary_consistency_total"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        for row in report["clips"]:
+            writer.writerow({field: row.get(field) for field in fields})
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--face-root", type=Path, required=True)
+    parser.add_argument("--gani-summary-csv", type=Path, required=True)
+    parser.add_argument("--frig-channel-map-csv", type=Path, required=True)
+    parser.add_argument("--output-json", type=Path, required=True)
+    parser.add_argument("--output-csv", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        report = audit_face_gani_directory(args.face_root, args.gani_summary_csv, args.frig_channel_map_csv)
+    except Exception as exc:
+        print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
+        return 2
+    args.output_json.parent.mkdir(parents=True, exist_ok=True)
+    args.output_json.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_csv(args.output_csv, report)
+    print(json.dumps({"status": report["status"], "clip_count": report["clip_count"],
+                      "source_hashes_verified": report["source_hashes_verified"],
+                      "clips_matching_all_phase399_summary_fields": report["clips_matching_all_phase399_summary_fields"],
+                      "clips_with_any_phase399_summary_difference": report["clips_with_any_phase399_summary_difference"],
+                      "total_decoded_keys": report["total_decoded_keys"], "gates": report["gates"]},
+                     ensure_ascii=False))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
