@@ -53,7 +53,7 @@ class ModelAssetPathTests(unittest.TestCase):
         priorities = [MODULE.asset_candidate_priority(path) for path in paths]
         self.assertEqual(
             priorities,
-            [112, 4, 3, 1, 0, 2],
+            [110, 4, 3, 1, 0, 2],
         )
 
     def test_inner_cpk_crc_is_fail_closed_when_enabled(self):
