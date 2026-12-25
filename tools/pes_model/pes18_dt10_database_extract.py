@@ -216,6 +216,138 @@ def _extract_selected_entries(cpk_path: Path, inventory: dict[str, Any]) -> dict
     return found
 
 
+
+def validate_x360_big_endian_tables(player_payload: bytes, team_payload: bytes,
+                                    assignment_payload: bytes) -> dict[str, Any]:
+    """Validate zero-prefix X360 big-endian identities and their assignment links.
+
+    The fourth assignment word is preserved as opaque; only the first three
+    big-endian identity fields are interpreted. No prefix bytes are stripped.
+    """
+    import struct
+    from collections import Counter
+
+    if not player_payload or len(player_payload) % 192:
+        raise Dt10DatabaseAuditError(
+            f"Player.bin decoded size {len(player_payload)} is not a multiple of 192"
+        )
+    if not team_payload or len(team_payload) % 1400:
+        raise Dt10DatabaseAuditError(
+            f"Team.bin decoded size {len(team_payload)} is not a multiple of 1400"
+        )
+    if not assignment_payload or len(assignment_payload) % 16:
+        raise Dt10DatabaseAuditError(
+            f"PlayerAssignment.bin decoded size {len(assignment_payload)} is not a multiple of 16"
+        )
+
+    player_ids = []
+    missing_player_names = 0
+    player_utf8_replacements = 0
+    for index in range(0, len(player_payload), 192):
+        row = player_payload[index:index + 192]
+        player_id = struct.unpack_from(">I", row, 8)[0]
+        if player_id == 0:
+            raise Dt10DatabaseAuditError(
+                f"Player.bin big-endian record {index // 192} has zero ID"
+            )
+        raw_name = row[144:192].split(b"\x00", 1)[0]
+        name = raw_name.decode("utf-8", "replace").strip()
+        player_utf8_replacements += int("\ufffd" in name)
+        missing_player_names += int(not name)
+        player_ids.append(player_id)
+
+    team_ids = []
+    missing_team_names = 0
+    team_utf8_replacements = 0
+    for index in range(0, len(team_payload), 1400):
+        row = team_payload[index:index + 1400]
+        team_id = struct.unpack_from(">I", row, 8)[0]
+        if team_id == 0:
+            raise Dt10DatabaseAuditError(
+                f"Team.bin big-endian record {index // 1400} has zero ID"
+            )
+        raw_name = row[24:94].split(b"\x00", 1)[0]
+        name = raw_name.decode("utf-8", "replace").strip()
+        team_utf8_replacements += int("\ufffd" in name)
+        missing_team_names += int(not name)
+        team_ids.append(team_id)
+
+    player_set, team_set = set(player_ids), set(team_ids)
+    assignment_pairs = set()
+    duplicate_pairs = 0
+    missing_players = set()
+    missing_teams = set()
+    zero_entry_ids = 0
+    assignment_count = 0
+    for index in range(0, len(assignment_payload), 16):
+        row = assignment_payload[index:index + 16]
+        entry_id, player_id, team_id = struct.unpack_from(">III", row, 0)
+        # The fourth 32-bit word is intentionally left opaque.
+        if entry_id == 0 or player_id == 0 or team_id == 0:
+            zero_entry_ids += 1
+        if player_id not in player_set:
+            missing_players.add(player_id)
+        if team_id not in team_set:
+            missing_teams.add(team_id)
+        pair = (player_id, team_id)
+        if pair in assignment_pairs:
+            duplicate_pairs += 1
+        assignment_pairs.add(pair)
+        assignment_count += 1
+
+    valid = (
+        zero_entry_ids == 0
+        and not missing_players
+        and not missing_teams
+        and assignment_count > 0
+    )
+    return {
+        "byte_order": "big-endian (X360 candidate)",
+        "prefix_bytes": 0,
+        "player": {
+            "record_size": 192,
+            "record_count": len(player_ids),
+            "unique_id_count": len(set(player_ids)),
+            "duplicate_record_count": len(player_ids) - len(set(player_ids)),
+            "id_min": min(player_ids),
+            "id_max": max(player_ids),
+            "missing_name_count": missing_player_names,
+            "utf8_replacement_records": player_utf8_replacements,
+            "first_ids": player_ids[:8],
+        },
+        "team": {
+            "record_size": 1400,
+            "record_count": len(team_ids),
+            "unique_id_count": len(set(team_ids)),
+            "duplicate_record_count": len(team_ids) - len(set(team_ids)),
+            "id_min": min(team_ids),
+            "id_max": max(team_ids),
+            "missing_name_count": missing_team_names,
+            "utf8_replacement_records": team_utf8_replacements,
+            "first_ids": team_ids[:8],
+        },
+        "player_assignment": {
+            "record_size": 16,
+            "record_count": assignment_count,
+            "unique_player_count": len({player for player, _team in assignment_pairs}),
+            "unique_team_count": len({team for _player, team in assignment_pairs}),
+            "unique_player_team_links": len(assignment_pairs),
+            "duplicate_player_team_link_count": duplicate_pairs,
+            "zero_identity_word_record_count": zero_entry_ids,
+            "missing_player_reference_count": len(missing_players),
+            "missing_player_reference_samples": sorted(missing_players)[:20],
+            "missing_team_reference_count": len(missing_teams),
+            "missing_team_reference_samples": sorted(missing_teams)[:20],
+        },
+        "cross_reference_valid": valid,
+        "fourth_assignment_word_interpretation": "opaque; not decoded",
+        "interpretation": (
+            "This validates big-endian ID positions and assignment links at prefix zero. "
+            "It does not independently validate every player attribute field or identify "
+            "the meaning of opaque words."
+        ),
+    }
+
 def audit_dt10(cpk_path: Path) -> dict[str, Any]:
     if not cpk_path.is_file():
         raise Dt10DatabaseAuditError("DT10 CPK file is missing")
@@ -254,6 +386,7 @@ def audit_dt10(cpk_path: Path) -> dict[str, Any]:
                 })
 
     unique_alignment = len(assignment_alignment_candidates) == 1
+    x360_big_endian = validate_x360_big_endian_tables(player, teams, assignments)
     public_entries = []
     for path in sorted(extracted):
         row = {key: value for key, value in extracted[path].items() if key != "_payload"}
@@ -286,7 +419,9 @@ def audit_dt10(cpk_path: Path) -> dict[str, Any]:
         "extracted_entry_count": len(public_entries),
         "entries": public_entries,
         "record_alignment": {
-            "player": {
+            "x360_big_endian_zero_prefix": x360_big_endian,
+            "legacy_little_endian_hypotheses": {
+                "player": {
                 "payload_bytes": len(player),
                 "expected_stride": 192,
                 "candidates": safe_player_candidates,
@@ -296,7 +431,8 @@ def audit_dt10(cpk_path: Path) -> dict[str, Any]:
                 "expected_stride": 1400,
                 "candidates": safe_team_candidates,
             },
-            "player_assignment": {
+            },
+            "legacy_little_endian_player_assignment": {
                 "payload_bytes": len(assignments),
                 "expected_stride": 16,
                 "standalone_prefix_candidates": candidate_prefix_offsets(
@@ -304,7 +440,8 @@ def audit_dt10(cpk_path: Path) -> dict[str, Any]:
                 ),
             },
             "cross_reference_valid_alignment_candidates": assignment_alignment_candidates,
-            "unique_alignment_candidate": unique_alignment,
+            "legacy_little_endian_unique_alignment_candidate": unique_alignment,
+            "x360_big_endian_cross_reference_valid": x360_big_endian["cross_reference_valid"],
             "search_bounds": {
                 "player_team_prefix_bytes": PLAYER_TEAM_PREFIX_SEARCH_BYTES,
                 "assignment_prefix_bytes": ASSIGNMENT_PREFIX_SEARCH_BYTES,
@@ -351,8 +488,8 @@ def main() -> int:
         exit_code = 2
     else:
         report["status"] = (
-            "schema_aligned_candidate"
-            if report["record_alignment"]["unique_alignment_candidate"]
+            "x360_big_endian_identity_links_validated"
+            if report["record_alignment"]["x360_big_endian_cross_reference_valid"]
             else "payloads_extracted_alignment_unresolved"
         )
         exit_code = 0
@@ -365,16 +502,13 @@ def main() -> int:
         "status": report.get("status"),
         "source": report.get("source"),
         "extracted_entry_count": report.get("extracted_entry_count"),
-        "player_alignment_candidates": len(
-            report.get("record_alignment", {}).get("player", {}).get("candidates", [])
-        ),
-        "team_alignment_candidates": len(
-            report.get("record_alignment", {}).get("team", {}).get("candidates", [])
-        ),
-        "cross_reference_candidates": len(
+        "x360_big_endian_cross_reference_valid": report.get("record_alignment", {}).get("x360_big_endian_cross_reference_valid"),
+        "x360_player_records": report.get("record_alignment", {}).get("x360_big_endian_zero_prefix", {}).get("player", {}).get("record_count"),
+        "x360_team_records": report.get("record_alignment", {}).get("x360_big_endian_zero_prefix", {}).get("team", {}).get("record_count"),
+        "x360_assignment_records": report.get("record_alignment", {}).get("x360_big_endian_zero_prefix", {}).get("player_assignment", {}).get("record_count"),
+        "legacy_little_endian_cross_reference_candidates": len(
             report.get("record_alignment", {}).get("cross_reference_valid_alignment_candidates", [])
         ),
-        "unique_alignment_candidate": report.get("record_alignment", {}).get("unique_alignment_candidate"),
         "error": report.get("error"),
     }, ensure_ascii=False))
     return exit_code

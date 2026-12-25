@@ -15,5 +15,24 @@ class Dt10PrefixAlignmentTests(unittest.TestCase):
                 candidate_prefix_offsets(*args)
 
 
+    def test_validates_zero_prefix_x360_big_endian_identity_links(self):
+        import struct
+        from tools.pes_model.pes18_dt10_database_extract import (
+            validate_x360_big_endian_tables,
+        )
+        player = bytearray(192)
+        struct.pack_into(">I", player, 8, 0x02E9)
+        player[144:154] = b"player-one"
+        team = bytearray(1400)
+        struct.pack_into(">I", team, 8, 1)
+        team[24:28] = b"club"
+        assignment = struct.pack(">IIII", 1, 0x02E9, 1, 0x17000000)
+        result = validate_x360_big_endian_tables(bytes(player), bytes(team), assignment)
+        self.assertTrue(result["cross_reference_valid"])
+        self.assertEqual(result["player"]["first_ids"], [0x02E9])
+        self.assertEqual(result["team"]["first_ids"], [1])
+        self.assertEqual(result["player_assignment"]["record_count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
