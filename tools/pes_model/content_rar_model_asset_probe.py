@@ -132,6 +132,27 @@ def verify_inner_cpk_file_crc(
     }
 
 
+def extract_candidate_cpk_payload(
+    stored_payload: bytes,
+    *,
+    stored_size: int,
+    extract_size: int,
+    max_output_size: int,
+) -> tuple[bytes, str]:
+    """Extract raw or CRILAYLA CPK candidate bytes with a strict output cap."""
+    from crilayla import CrilaylaError, extract_cpk_payload
+
+    try:
+        return extract_cpk_payload(
+            stored_payload,
+            stored_size=stored_size,
+            extract_size=extract_size,
+            max_output_size=max_output_size,
+        )
+    except (CrilaylaError, ValueError):
+        raise
+
+
 def is_cpk_directory_table(table: dict) -> bool:
     """Return true only for a real CPK filename directory, not ETOC/ITOC/GTOC metadata."""
     table_name = str(table.get("table_name", "")).casefold()
@@ -412,14 +433,6 @@ def inspect_package(
                 continue
 
             cpk_crc_enabled = bool(header.get("EnableFileCrc"))
-            if stored != unpacked and not cpk_crc_enabled:
-                row["cpk_file_crc"] = {
-                    "enabled": False, "status": "disabled_not_required"
-                }
-                row["status"] = "compressed_payload_not_decoded"
-                package_report["candidates"].append(row)
-                continue
-
             try:
                 payload = read_cpk(absolute, stored)
             except Exception as exc:
@@ -441,23 +454,45 @@ def inspect_package(
                 row["status"] = "cpk_file_crc_rejected"
                 package_report["candidates"].append(row)
                 continue
-            if stored != unpacked:
-                row["status"] = "compressed_payload_crc_verified_not_decoded"
-                row["stored_sha256"] = hashlib.sha256(payload).hexdigest()
+            try:
+                decoded, codec = extract_candidate_cpk_payload(
+                    payload,
+                    stored_size=stored,
+                    extract_size=unpacked,
+                    max_output_size=max_file_bytes,
+                )
+            except Exception as exc:
+                row.update({
+                    "status": "cpk_payload_decode_rejected",
+                    "stored_sha256": hashlib.sha256(payload).hexdigest(),
+                    "decode_error": str(exc)[:500],
+                })
                 package_report["candidates"].append(row)
                 continue
 
+            decoded_total = int(total_budget.get("decoded_used", 0))
+            decoded_limit = int(total_budget.get("decoded_limit", total_budget["limit"]))
+            if decoded_total + len(decoded) > decoded_limit:
+                row["status"] = "over_archive_decoded_size_budget"
+                package_report["candidates"].append(row)
+                continue
+            total_budget["decoded_used"] = decoded_total + len(decoded)
+
             destination = package_out / f"{candidate_index:05d}" / PurePosixPath(row["path"])
             destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(payload)
-            digest = hashlib.sha256(payload).hexdigest()
+            destination.write_bytes(decoded)
+            stored_digest = hashlib.sha256(payload).hexdigest()
+            decoded_digest = hashlib.sha256(decoded).hexdigest()
             row.update({
-                "status": "extracted_raw",
-                "sha256": digest,
+                "status": "extracted_raw" if codec == "raw" else "extracted_crilayla",
+                "cpk_codec": codec,
+                "stored_sha256": stored_digest,
+                "decoded_sha256": decoded_digest,
+                "decoded_size": len(decoded),
                 "output": str(destination),
             })
             package_report["raw_extracted_count"] += 1
-            package_report["raw_extracted_bytes"] += stored
+            package_report["raw_extracted_bytes"] += len(decoded)
             package_report["candidates"].append(row)
 
         package_report["candidates_truncated"] = len(candidates) > max_candidates
@@ -472,9 +507,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--expected-count", type=int, default=36)
     parser.add_argument("--max-cpk-gb", type=float, default=2.5)
-    parser.add_argument("--max-file-mb", type=int, default=32)
-    parser.add_argument("--max-package-mb", type=int, default=64)
-    parser.add_argument("--max-total-mb", type=int, default=512)
+    parser.add_argument("--max-file-mb", type=int, default=128)
+    parser.add_argument("--max-package-mb", type=int, default=256)
+    parser.add_argument("--max-total-mb", type=int, default=1024)
+    parser.add_argument("--max-total-decoded-mb", type=int, default=1024)
     parser.add_argument("--max-candidates-per-package", type=int, default=4000)
     args = parser.parse_args()
 
@@ -500,23 +536,31 @@ def main() -> int:
     max_cpk_bytes = int(args.max_cpk_gb * GIB)
     max_file_bytes = args.max_file_mb * MIB
     max_package_bytes = args.max_package_mb * MIB
-    total_budget = {"used": 0, "limit": args.max_total_mb * MIB}
+    total_budget = {
+        "used": 0,
+        "limit": args.max_total_mb * MIB,
+        "decoded_used": 0,
+        "decoded_limit": args.max_total_decoded_mb * MIB,
+    }
     report = {
         "source_archive": str(args.archive),
         "expected_package_count": args.expected_count,
         "listed_package_count": len(members),
         "raw_candidate_files_extracted": 0,
         "raw_candidate_bytes_extracted": 0,
+        "decoded_candidate_bytes": 0,
+        "decoded_candidate_files": 0,
         "max_file_bytes": max_file_bytes,
         "max_package_bytes": max_package_bytes,
         "max_archive_candidate_bytes": total_budget["limit"],
+        "max_archive_decoded_bytes": total_budget["decoded_limit"],
         "outer_packages_crc_verified_count": 0,
         "stfs_packages_verified_count": 0,
         "inner_cpk_toc_parsed_count": 0,
         "packages": [],
         "limitations": [
             "Candidate paths and extensions are discovery hints, not proof of mesh/rig semantics.",
-            "Only stored==extract_size entries are saved; compressed CPK payloads are reported but not decoded.",
+            "Raw CPK entries are saved directly; verified CRILAYLA entries are decoded under per-file and total output caps. Other codecs remain rejected.",
             "WESYS wrappers are preserved raw and must pass strict zlib/EOF checks before decoded model use.",
             "A validated MODEL structure is not enough to establish anatomical torso geometry or production compatibility.",
             "No source data is copied into Android production assets.",
@@ -562,6 +606,8 @@ def main() -> int:
             summary = report["packages"][-1]
             report["raw_candidate_files_extracted"] += int(summary.get("raw_extracted_count", 0))
             report["raw_candidate_bytes_extracted"] += int(summary.get("raw_extracted_bytes", 0))
+            report["decoded_candidate_files"] += int(summary.get("raw_extracted_count", 0))
+            report["decoded_candidate_bytes"] += int(summary.get("raw_extracted_bytes", 0))
             print(json.dumps({
                 "package": index,
                 "path": member["path"],
@@ -570,9 +616,11 @@ def main() -> int:
                 "raw_extracted": summary.get("raw_extracted_count", 0),
                 "raw_bytes": summary.get("raw_extracted_bytes", 0),
                 "archive_budget_used": total_budget["used"],
+                "archive_decoded_budget_used": total_budget["decoded_used"],
             }), flush=True)
 
     report["archive_candidate_budget_used"] = total_budget["used"]
+    report["archive_decoded_budget_used"] = total_budget["decoded_used"]
     report["audit_status"] = (
         "complete"
         if len(report["packages"]) == args.expected_count
