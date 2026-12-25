@@ -118,3 +118,8 @@ The same player100117 candidate audit was rerun as workflow #35 / `51799670678` 
 ## PHASE404 correction and additional source-level checks
 
 The previous raw/raw comparison label is explicitly withdrawn. The corrected comparison, weighted-centroid diagnostic, BODY-SKL-only vertex subset, and separate `sklParent` / `renderParent` accounting are documented in `PHASE404_PES18_PLAYER100117_BODY_SKL_INVERSE_REFERENCE_AND_CENTROID_CROSSCHECK.md`. The current evidence supports a numerical inverse-reference relationship for seven shared names and a small cross-file vertex subset only. It does not validate the full 38-bone rig, the 31 Face-only parent edges, renderer hierarchy, or runtime deformation.
+
+
+## PHASE404 verified replay — run #38
+
+Face-Hair workflow #38 / `51804071438` completed **SUCCESS** on `4facbcdae26fcbba014705a4fc8aef39905b4f9f`; 40 tests passed. Artifact `17856166015` (SHA-256 `05422fcd9a4dd69b8bd8094ef7765e9571228acd405ec0bed1959c671c59afce`). The artifact includes the corrected inverse-matrix/centroid JSON and the BODY-SKL-candidate CPU report. It reports 7/7 shared matrices within 5e-5, 31 centroid comparisons, and the 24-vertex BODY-SKL-only subset. This remains a candidate cross-file reference, not renderer/runtime proof.

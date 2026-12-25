@@ -9,6 +9,10 @@ on:
       - tools/pes_model/pes18_face_hair_structural_audit.py
       - tools/pes_model/pes18_face_ask_crosswalk.py
       - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
+      - tools/pes_model/pes18_common_face_model_source_extract.py
+      - tools/pes_model/pes18_common_face_model_crosscheck.py
+      - tools/pes_model/tests/test_pes18_common_face_model_source_extract.py
+      - tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py
       - tools/pes_model/pes18_face_100117_inverse_reference_audit.py
       - tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py
       - tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py
@@ -54,6 +58,10 @@ jobs:
             tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py \
             tools/pes_model/pes18_face_100117_inverse_reference_audit.py \
             tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py \
+            tools/pes_model/pes18_common_face_model_source_extract.py \
+            tools/pes_model/pes18_common_face_model_crosscheck.py \
+            tools/pes_model/tests/test_pes18_common_face_model_source_extract.py \
+            tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py \
             tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py \
             tools/pes_model/tests/test_pes18_face_100117_candidate_cpu_skinning.py \
             tools/pes_model/tests/test_dt_cpk_face_v19_mesh_geometry_audit.py \
@@ -67,6 +75,8 @@ jobs:
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
             tools.pes_model.tests.test_pes18_face_100117_candidate_cpu_skinning \
             tools.pes_model.tests.test_pes18_face_100117_inverse_reference_audit \
+            tools.pes_model.tests.test_pes18_common_face_model_source_extract \
+            tools.pes_model.tests.test_pes18_common_face_model_crosscheck \
             tools.pes_model.tests.test_dt_cpk_face_v19_mesh_geometry_audit
 
       - name: Download and verify pinned PES18 CPK sources
@@ -135,6 +145,16 @@ jobs:
           python tools/pes_model/pes2018_wesys_skl_parser.py \
             work/body.skl --output reports/body-skl-source-audit.json
 
+      - name: Extract six pinned common FACE MODEL references from dt32
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_common_face_model_source_extract.py \
+            --cpk work/cpk/dt32_x36.cpk \
+            --inventory reports/dt32_x36.cpk.inventory.json \
+            --output-dir work/common-face-models \
+            --output-json reports/dt32-common-face-models/source-verification.json
+
       - name: Extract exact face and hair candidates from dt36
         shell: bash
         run: |
@@ -177,6 +197,17 @@ jobs:
             --candidate-hierarchy-json assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
             --output-json reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
 
+      - name: Cross-check common FACE MODEL palettes and matrices as non-player-specific references
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_common_face_model_crosscheck.py \
+            --common-root work/common-face-models \
+            --extraction-manifest reports/dt32-common-face-models/source-verification.json \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --body-skl-json reports/body-skl-source-audit.json \
+            --candidate-hierarchy-json assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
+            --output-json reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
+
       - name: Candidate-only CPU rest-pose skinning audit on original player 100117 Face MODEL
         run: |
           set -euo pipefail
@@ -199,6 +230,9 @@ jobs:
             reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
             reports/dt36-cpk-map/player-100117-face-candidate-cpu-rest-pose-audit.json
             reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
+            reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
+            reports/dt32-common-face-models/source-verification.json
+            work/common-face-models/*.model
             reports/dt36-cpk-map/source-asset-verification.json
             reports/dt36-cpk-map/face-100117-toc.csv
             reports/dt36-cpk-map/sample-face-assets/100117/**

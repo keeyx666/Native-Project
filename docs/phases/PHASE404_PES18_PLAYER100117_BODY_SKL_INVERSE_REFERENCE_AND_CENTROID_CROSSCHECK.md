@@ -111,3 +111,8 @@ There are no such vertices in meshes 0, 1 or 2. The other 606 mesh-3 vertices an
 | Production GLB/APK approval | **NO** |
 
 **Decision:** the earlier raw/raw label has been corrected. Seven shared matrices now have strong numerical inverse-reference correspondence, and a small source-vertex subset was checked using cross-file BODY SKL inputs. This is not a production bind or runtime skinning proof. Keep all production gates closed until independent FACE-only renderer hierarchy, full transform-space semantics and actual runtime deformation are validated.
+
+
+## Verified CI replay — PHASE403/404 run #38
+
+Workflow `51804071438` completed **SUCCESS** on `4facbcdae26fcbba014705a4fc8aef39905b4f9f`; its 40 parser/audit tests, pinned source extraction, 100117 crosswalk, inverse(BODY SKL) comparison, weighted centroid analysis, BODY-SKL-only vertex subset and candidate CPU probe all passed. Artifact `17856166015` (SHA-256 `05422fcd9a4dd69b8bd8094ef7765e9571228acd405ec0bed1959c671c59afce`) was downloaded and inspected. The JSON confirms 7/7 inverse matrix pairs, 31 weighted centroids, 24 source vertices in the BODY-SKL-only influence subset and maximum subset drift (1.0760946166976648\times10^{-5}).
