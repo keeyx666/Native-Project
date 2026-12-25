@@ -118,7 +118,8 @@ def _read_half_or_float(data: bytes, offset: int, width: int) -> dict[str, Any]:
     }
 
 
-def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,\n                    source_offset: int = 0) -> dict[str, Any]:
+def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
+                    source_offset: int = 0) -> dict[str, Any]:
     kind = channel["type"]
     size = channel["value_size"]
     if kind in (0, 5):
