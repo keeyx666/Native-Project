@@ -1,0 +1,30 @@
+name: KeeyX World Chat Cloudflare checks
+
+on:
+  push:
+    branches: [KeeyX-World-Chat]
+    paths:
+      - "cloudflare/world-chat/**"
+      - ".github/workflows/test-cloudflare-world-chat.yml"
+  pull_request:
+    branches: [KeeyX-Duel]
+    paths:
+      - "cloudflare/world-chat/**"
+      - ".github/workflows/test-cloudflare-world-chat.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/world-chat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --omit=dev
+      - run: npm test
+      - run: node --check 'functions/v1/[[path]].js'
+      - run: node --check functions/config.js
+      - run: node --check functions/healthz.js

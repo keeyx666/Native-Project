@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1211">
+  <meta name="description" content="KeeyX World Chat — ngobrol lintas pemain, satu komunitas.">
+  <title>KeeyX World Chat</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d0c;
+      --panel: #101917;
+      --panel2: #14211e;
+      --line: rgba(180, 220, 205, .12);
+      --text: #edf6f1;
+      --muted: #91a59b;
+      --green: #4fe0a3;
+      --green2: #1ea976;
+      --danger: #ff8c8c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background:
+        radial-gradient(ellipse at 80% -10%, rgba(31, 153, 109, .18), transparent 38rem),
+        radial-gradient(ellipse at -10% 70%, rgba(21, 90, 74, .13), transparent 30rem), var(--bg);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(100%, 900px); margin: 0 auto; padding: 22px 16px 32px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; }
+    .brand { display:flex; align-items:center; gap:12px; min-width:0; }
+    .logo {
+      width:42px; height:42px; border-radius:14px; display:grid; place-items:center;
+      background:linear-gradient(145deg,#4fe0a3,#127553); color:#05231a; font-weight:900; font-size:21px;
+      box-shadow:0 8px 32px rgba(40,190,132,.22);
+    }
+    .brand h1 { margin:0; font-size:18px; letter-spacing:.2px; }
+    .brand small { display:block; color:var(--muted); margin-top:2px; font-size:12px; }
+    .status { border:1px solid var(--line); border-radius:999px; padding:7px 10px; color:var(--muted); font-size:12px; white-space:nowrap; }
+    .status::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:var(--green); }
+    .hero {
+      padding:25px 22px; border:1px solid var(--line); border-radius:22px;
+      background:linear-gradient(145deg,rgba(21,39,33,.95),rgba(12,20,18,.92));
+      box-shadow:0 22px 70px rgba(0,0,0,.18);
+    }
+    .eyebrow { color:var(--green); text-transform:uppercase; letter-spacing:1.8px; font-size:10px; font-weight:800; }
+    .hero h2 { font-size:clamp(25px,6vw,38px); line-height:1.12; margin:9px 0 8px; letter-spacing:-1px; }
+    .hero p { margin:0; color:var(--muted); line-height:1.55; max-width:590px; font-size:14px; }
+    .login-card { margin-top:22px; border:1px solid var(--line); background:rgba(7,13,11,.48); border-radius:16px; padding:17px; }
+    .login-card strong { display:block; margin-bottom:5px; }
+    .login-card p { font-size:13px; margin-bottom:14px; }
+    #googleButton { min-height:42px; }
+    .login-help { color:var(--muted); font-size:11px; line-height:1.5; margin-top:12px; }
+    .chat { margin-top:18px; border:1px solid var(--line); border-radius:20px; overflow:hidden; background:rgba(13,21,18,.92); }
+    .chat-head { padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--line); }
+    .chat-head h3 { margin:0; font-size:15px; }
+    .chat-head span { color:var(--muted); font-size:11px; display:block; margin-top:3px; }
+    .logout { padding:8px 11px; border:1px solid var(--line); background:transparent; border-radius:10px; color:var(--muted); font-size:12px; }
+    .tabs { display:flex; gap:8px; padding:13px 14px 0; }
+    .tab { border:1px solid var(--line); color:var(--muted); background:#0b1311; padding:9px 15px; border-radius:999px; font-size:12px; font-weight:700; }
+    .tab[aria-selected="true"] { color:#062419; background:var(--green); border-color:var(--green); }
+    .feed { padding:14px; min-height:300px; max-height:55vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+    .empty { margin:auto; text-align:center; color:var(--muted); padding:36px 12px; font-size:13px; line-height:1.6; }
+    .message { border:1px solid var(--line); background:linear-gradient(130deg,rgba(26,42,36,.88),rgba(17,27,23,.88)); border-radius:14px; padding:11px 12px; max-width:94%; align-self:flex-start; min-width:0; }
+    .message.mine { border-color:rgba(79,224,163,.3); background:linear-gradient(130deg,rgba(24,63,48,.7),rgba(15,35,27,.85)); align-self:flex-end; }
+    .message-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+    .author { color:var(--green); font-size:11px; font-weight:800; }
+    .when { color:#71847b; font-size:10px; }
+    .body { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; font-size:14px; }
+    .actions { margin-top:8px; display:flex; gap:8px; }
+    .actions button { border:0; background:transparent; color:#82988d; padding:2px 0; font-size:10px; }
+    .actions button:hover { color:var(--green); }
+    .composer { display:flex; align-items:center; gap:9px; padding:13px; border-top:1px solid var(--line); background:rgba(7,13,11,.55); }
+    .composer input { width:100%; min-width:0; padding:13px 14px; border:1px solid var(--line); border-radius:13px; color:var(--text); background:#09110e; outline:none; }
+    .composer input:focus { border-color:rgba(79,224,163,.6); }
+    .send { border:0; background:var(--green); color:#052419; font-weight:900; border-radius:13px; min-width:48px; height:46px; }
+    .send:disabled { opacity:.4; cursor:not-allowed; }
+    .foot { text-align:center; color:#62766b; font-size:11px; padding:18px 8px 0; }
+    .toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0; pointer-events:none; transition:.2s ease; border:1px solid var(--line); background:#17231e; color:var(--text); border-radius:12px; padding:11px 15px; width:max-content; max-width:calc(100% - 32px); font-size:12px; box-shadow:0 12px 36px #0008; z-index:5; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .hidden { display:none !important; }
+    @media (max-width:520px) {
+      .shell { padding:16px 12px 24px; }
+      .hero { padding:21px 17px; border-radius:18px; }
+      .feed { min-height:280px; max-height:58vh; padding:10px; }
+      .chat-head { padding:13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">K</div>
+        <div><h1>KeeyX World Chat</h1><small>One community. One world.</small></div>
+      </div>
+      <div class="status" id="serviceStatus">Connecting</div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">KeeyX community</div>
+      <h2>Tempat pemain<br>bertemu dan ngobrol.</h2>
+      <p>Ngobrol bareng komunitas KeeyX di ruang Global atau Indonesia. Pesan disimpan di server dan tersinkron lintas perangkat.</p>
+
+      <div class="login-card" id="loginCard">
+        <strong>Masuk ke World Chat</strong>
+        <p>Gunakan akun Google untuk mengirim dan membaca pesan komunitas.</p>
+        <div id="googleButton"></div>
+        <div id="loginMessage" class="login-help">Memuat Google Sign-In…</div>
+      </div>
+    </section>
+
+    <section class="chat hidden" id="chatPanel" aria-label="World Chat">
+      <div class="chat-head">
+        <div><h3 id="roomTitle">Global Chat</h3><span id="signedInAs">Signed in</span></div>
+        <button class="logout" id="logoutButton" type="button">Keluar</button>
+      </div>
+      <nav class="tabs" aria-label="Pilih ruang chat">
+        <button class="tab" data-room="global" aria-selected="true" type="button">Global</button>
+        <button class="tab" data-room="indonesia" aria-selected="false" type="button">Indonesia</button>
+      </nav>
+      <div class="feed" id="feed" aria-live="polite">
+        <div class="empty">Memuat percakapan…</div>
+      </div>
+      <form class="composer" id="composer">
+        <input id="messageInput" type="text" maxlength="500" autocomplete="off" placeholder="Tulis pesan…" aria-label="Tulis pesan">
+        <button class="send" id="sendButton" type="submit" aria-label="Kirim pesan">➤</button>
+      </form>
+    </section>
+    <div class="foot">KeeyX • World Chat • Jaga obrolan tetap nyaman untuk semua.</div>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      const state = {
+        config: null, accessToken: null, accountId: null, room: "global",
+        lastId: "0", seen: new Set(), timer: null, loading: false
+      };
+      const $ = (id) => document.getElementById(id);
+      const feed = $("feed");
+      const loginMessage = $("loginMessage");
+
+      function toast(message) {
+        const el = $("toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => el.classList.remove("show"), 3000);
+      }
+      function api(path, options = {}) {
+        const headers = new Headers(options.headers || {});
+        headers.set("Accept", "application/json");
+        if (options.body) headers.set("Content-Type", "application/json");
+        if (state.accessToken) headers.set("Authorization", "Bearer " + state.accessToken);
+        return fetch(path, { ...options, headers, cache: "no-store" }).then(async response => {
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const error = new Error(data.error || "request_failed");
+            error.status = response.status;
+            throw error;
+          }
+          return data;
+        });
+      }
+      function showChat(accountId) {
+        state.accountId = accountId;
+        $("loginCard").classList.add("hidden");
+        $("chatPanel").classList.remove("hidden");
+        $("signedInAs").textContent = "Masuk sebagai Player-" + String(accountId).replaceAll("-", "").slice(0, 6).toUpperCase();
+        state.lastId = "0";
+        state.seen.clear();
+        loadMessages(true);
+        clearInterval(state.timer);
+        state.timer = setInterval(() => loadMessages(false), 5000);
+      }
+      function showLogin() {
+        clearInterval(state.timer);
+        state.timer = null;
+        state.accessToken = null;
+        state.accountId = null;
+        $("chatPanel").classList.add("hidden");
+        $("loginCard").classList.remove("hidden");
+        loginMessage.textContent = "Masuk menggunakan akun Google.";
+        feed.replaceChildren();
+      }
+      async function handleGoogleCredential(response) {
+        if (!response || !response.credential) return toast("Token Google tidak diterima.");
+        loginMessage.textContent = "Memverifikasi akun…";
+        try {
+          const grant = await api("/v1/auth/session", {
+            method: "POST",
+            body: JSON.stringify({ provider: "google", identity_token: response.credential })
+          });
+          state.accessToken = grant.access_token;
+          showChat(grant.account_id);
+        } catch (error) {
+          loginMessage.textContent = error.message === "google_auth_not_configured"
+            ? "Google OAuth belum dikonfigurasi di Cloudflare."
+            : "Login gagal. Periksa domain OAuth dan coba lagi.";
+          toast("Login Google gagal.");
+        }
+      }
+      function setupGoogle() {
+        if (!state.config || !state.config.googleWebClientId) {
+          loginMessage.textContent = "GOOGLE_WEB_CLIENT_ID belum diatur pada Cloudflare Pages.";
+          return;
+        }
+        const ready = () => {
+          if (!window.google || !google.accounts || !google.accounts.id) {
+            setTimeout(ready, 250);
+            return;
+          }
+          google.accounts.id.initialize({
+            client_id: state.config.googleWebClientId,
+            callback: handleGoogleCredential,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            context: "signin"
+          });
+          google.accounts.id.renderButton($("googleButton"), {
+            theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: 280
+          });
+          loginMessage.textContent = "Pilih akun Google untuk masuk.";
+        };
+        ready();
+      }
+      function formatTime(value) {
+        try {
+          return new Intl.DateTimeFormat("id-ID", {
+            hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short",
+            timeZone: "Asia/Jakarta"
+          }).format(new Date(value));
+        } catch { return ""; }
+      }
+      function makeMessage(message) {
+        const article = document.createElement("article");
+        article.className = "message" + (message.author_account_id === state.accountId ? " mine" : "");
+        const top = document.createElement("div");
+        top.className = "message-top";
+        const author = document.createElement("span");
+        author.className = "author";
+        author.textContent = message.author_name || "Player";
+        const when = document.createElement("time");
+        when.className = "when";
+        when.dateTime = message.created_at;
+        when.textContent = formatTime(message.created_at);
+        top.append(author, when);
+        const body = document.createElement("div");
+        body.className = "body";
+        body.textContent = message.body || "";
+        article.append(top, body);
+        if (message.author_account_id !== state.accountId) {
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const report = document.createElement("button");
+          report.type = "button";
+          report.textContent = "Laporkan";
+          report.addEventListener("click", () => reportMessage(message.id));
+          const block = document.createElement("button");
+          block.type = "button";
+          block.textContent = "Blokir pemain";
+          block.addEventListener("click", () => blockPlayer(message.author_account_id));
+          actions.append(report, block);
+          article.append(actions);
+        }
+        return article;
+      }
+      async function loadMessages(initial) {
+        if (!state.accessToken || state.loading) return;
+        state.loading = true;
+        try {
+          const query = new URLSearchParams({ room: state.room, after_id: initial ? "0" : state.lastId, limit: "50" });
+          const result = await api("/v1/chat/messages?" + query.toString());
+          if (initial) {
+            feed.replaceChildren();
+            state.seen.clear();
+          }
+          const messages = result.messages || [];
+          if (messages.length) feed.querySelector(".empty")?.remove();
+          for (const item of messages) {
+            const id = String(item.id);
+            if (state.seen.has(id)) continue;
+            state.seen.add(id);
+            feed.append(makeMessage(item));
+            if (BigInt(id) > BigInt(state.lastId)) state.lastId = id;
+          }
+          if (initial && messages.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "Belum ada pesan di ruang ini. Jadilah yang pertama menyapa!";
+            feed.append(empty);
+          }
+          if (messages.length && (initial || feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140)) {
+            feed.scrollTop = feed.scrollHeight;
+          }
+        } catch (error) {
+          if (error.status === 401) {
+            showLogin();
+            toast("Sesi berakhir. Silakan login lagi.");
+          } else if (initial) {
+            feed.innerHTML = '<div class="empty">Chat belum dapat dimuat. Coba lagi sebentar.</div>';
+          }
+        } finally {
+          state.loading = false;
+        }
+      }
+      async function reportMessage(messageId) {
+        const reason = prompt("Alasan laporan: spam, harassment, hate, inappropriate, atau other", "spam");
+        if (!reason) return;
+        try {
+          await api("/v1/chat/reports", {
+            method: "POST", body: JSON.stringify({ message_id: Number(messageId), reason })
+          });
+          toast("Laporan dikirim ke moderator.");
+        } catch (error) { toast(error.message === "already_reported" ? "Pesan sudah dilaporkan." : "Laporan gagal dikirim."); }
+      }
+      async function blockPlayer(accountId) {
+        if (!confirm("Blokir pemain ini? Pesannya tidak akan ditampilkan lagi.")) return;
+        try {
+          await api("/v1/chat/blocks", {
+            method: "POST", body: JSON.stringify({ blocked_account_id: accountId })
+          });
+          toast("Pemain diblokir.");
+          await loadMessages(true);
+        } catch { toast("Tidak dapat memblokir pemain."); }
+      }
+      $("composer").addEventListener("submit", async event => {
+        event.preventDefault();
+        const input = $("messageInput");
+        const body = input.value.trim();
+        if (!body || !state.accessToken) return;
+        $("sendButton").disabled = true;
+        try {
+          await api("/v1/chat/messages", {
+            method: "POST", body: JSON.stringify({ room: state.room, body })
+          });
+          input.value = "";
+          await loadMessages(false);
+          feed.scrollTop = feed.scrollHeight;
+        } catch (error) {
+          toast(error.message === "chat_rate_limited" ? "Terlalu cepat. Tunggu sebentar." :
+            error.message === "chat_muted" ? "Akun sedang dibatasi dari chat." : "Pesan gagal dikirim.");
+        } finally { $("sendButton").disabled = false; input.focus(); }
+      });
+      document.querySelectorAll(".tab").forEach(button => {
+        button.addEventListener("click", () => {
+          if (state.room === button.dataset.room) return;
+          state.room = button.dataset.room;
+          state.lastId = "0";
+          document.querySelectorAll(".tab").forEach(tab =>
+            tab.setAttribute("aria-selected", String(tab === button)));
+          $("roomTitle").textContent = state.room === "global" ? "Global Chat" : "Chat Indonesia";
+          loadMessages(true);
+        });
+      });
+      $("logoutButton").addEventListener("click", async () => {
+        try { await api("/v1/auth/logout", { method: "POST", body: "{}" }); } catch {}
+        showLogin();
+      });
+      async function start() {
+        try {
+          const [config, health] = await Promise.all([
+            fetch("/config", { cache: "no-store" }).then(r => r.json()),
+            fetch("/healthz", { cache: "no-store" }).then(r => r.json())
+          ]);
+          state.config = config;
+          $("serviceStatus").textContent = health.status === "ok" ? "Server ready" : "Setup needed";
+          if (health.status !== "ok") loginMessage.textContent = "Database belum tersambung. Periksa DATABASE_URL di Cloudflare Pages.";
+          setupGoogle();
+        } catch {
+          $("serviceStatus").textContent = "Unavailable";
+          loginMessage.textContent = "Server belum siap. Periksa konfigurasi Cloudflare Pages.";
+        }
+      }
+      start();
+    })();
+  </script>
+</body>
+</html>
