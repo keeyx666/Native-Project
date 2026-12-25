@@ -200,12 +200,11 @@ game_shell_path = ROOT / "app/src/main/java/com/keey/x/GameShell.java"
 game_shell_source = game_shell_path.read_text(errors="ignore") if game_shell_path.exists() else ""
 game_screens_path = ROOT / "app/src/main/java/com/keey/x/GameScreens.java"
 game_screens_source = game_screens_path.read_text(errors="ignore") if game_screens_path.exists() else ""
-settings_tabs = re.search(r'case "settings": return new String\\[\\]\\{([^}]*)\\};', game_shell_source)
-mods_tabs = re.search(r'case "mods": return new String\\[\\]\\{([^}]*)\\};', game_shell_source)
+settings_tabs_clean = 'case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Musik", "Tombol volume", "Akun", "Wallet"};' in game_shell_source
+mods_tabs_clean = 'case "mods": return new String[]{"Mod PES"};' in game_shell_source
 body_removed = (
     all(not (ROOT / path).exists() for path in body_paths)
-    and settings_tabs is not None and '"Aset"' not in settings_tabs.group(1)
-    and mods_tabs is not None and '"Aset 3D"' not in mods_tabs.group(1)
+    and settings_tabs_clean and mods_tabs_clean
     and 'case "mods/Aset 3D"' not in game_screens_source
     and 'case "settings/Aset"' not in game_screens_source
 )
