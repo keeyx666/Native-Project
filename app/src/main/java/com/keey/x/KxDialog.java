@@ -95,14 +95,13 @@ public final class KxDialog extends AlertDialog.Builder {
      */
     private static android.graphics.drawable.Drawable cardBody(android.content.Context ctx, KxUi ui, android.graphics.Bitmap logo) {
         float den = ctx.getResources().getDisplayMetrics().density;
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ui.PANEL);
-        bg.setCornerRadius(18 * den);
-        bg.setStroke(Math.max(1, Math.round(den)), KxUi.mix(ui.ACCENT, ui.LINE, 0.5f));
+        GradientDrawable bg = ui.design().surface(
+                ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
         android.graphics.drawable.Drawable body = bg;
         if (logo != null) {
             body = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                    bg, new KxCornerLogo(logo, 0.58f, 0.09f, 0.12f, 0.26f, 18 * den)});
+                    bg, new KxCornerLogo(logo, 0.58f, 0.09f, 0.12f, 0.26f,
+                            KxDesignSystem.CARD_RADIUS * den)});
         }
         int in = Math.round(16 * den);
         return new InsetDrawable(body, in, in, in, in);
