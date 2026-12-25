@@ -57,15 +57,27 @@ def make_payload():
     return bytes(b)
 
 
-def wrap(payload):
+def wrap(payload, declared_size=None):
     packed = zlib.compress(payload)
-    return b"\x01\x10\x01WESYS" + len(packed).to_bytes(4, "big") + len(payload).to_bytes(4, "big") + packed
+    expected = len(payload) if declared_size is None else declared_size
+    return b"\x01\x10\x01WESYS" + len(packed).to_bytes(4, "big") + expected.to_bytes(4, "big") + packed
+
 
 
 class FaceV19MeshGeometryAuditTests(unittest.TestCase):
     def test_strict_wesys_decode(self):
         payload = make_payload()
         self.assertEqual(decode_wesys(wrap(payload)), payload)
+
+    def test_reject_wesys_output_larger_than_declared_size(self):
+        payload = make_payload()
+        with self.assertRaisesRegex(ValueError, "exceeds declared decoded size"):
+            decode_wesys(wrap(payload, declared_size=32))
+
+    def test_reject_wesys_output_larger_than_declared_size(self):
+        payload = make_payload()
+        with self.assertRaisesRegex(ValueError, "exceeds declared decoded size"):
+            decode_wesys(wrap(payload, declared_size=32))
 
     def test_mesh_geometry_index_and_material_crosswalk(self):
         report = inspect_payload(make_payload(), "fixture")
