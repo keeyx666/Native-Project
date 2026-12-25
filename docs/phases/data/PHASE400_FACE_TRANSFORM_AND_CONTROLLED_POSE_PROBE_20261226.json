@@ -1,0 +1,147 @@
+{
+  "format": "keeyx-pes18-phase400-face-transform-and-controlled-pose-probe-v1",
+  "date": "2026-12-26",
+  "repository": "keeyx666/Native-Project",
+  "branch": "KeeyX-PES-New",
+  "probe_commit": "09a9f5f8092097baa1dbb9c1fc495894500e126b",
+  "workflow": {
+    "name": "PHASE400 paired ASK block crosswalk against FRIG units and FACE v19 matrices",
+    "run_id": 51843830289,
+    "conclusion": "success",
+    "artifact_id": 17871491401,
+    "artifact_sha256": "9d5b77c84e8b5b3352e442d3a41973b1e35d21fa57a2c2503fbbb5a351012b70"
+  },
+  "pinned_sources": {
+    "face_anim_skel_ask_sha256": "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad",
+    "face_render_skel_ask_sha256": "81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1",
+    "face_skel_frig_sha256": "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a",
+    "face_v19_sample_archive_sha256": "81d5720f4361377711d365431dfeba693ebb9c4c2778b341a0485adf156a9993",
+    "face_v19_decoded_payload_sha256": "e30a5f06f374115eb9fb6bd4b4c416a82a2b620ec6cace98b38b683da6b3ceb5"
+  },
+  "ask_frig_crosswalk": {
+    "ask_bone_records": 31,
+    "opaque_transform_block_rows": 32,
+    "floats_per_row": 4,
+    "frig_units": 32,
+    "frig_channel_descriptors": 59,
+    "frig_unit_to_ask_bone_crosswalk": "The existing PHASE399 per-unit channel map was re-read and its 32-unit coverage and ASK bone indices validated against the pinned animation ASK.",
+    "row_index_equals_frig_unit_index": "candidate tested, not proven",
+    "channel_index_equals_bone_index": false,
+    "animation_block": {
+      "zero_rows": 2,
+      "nonzero_rows_exactly_identity_1000": 30
+    },
+    "render_block": {
+      "zero_rows": 2,
+      "nonzero_rows": 30,
+      "rows_with_euclidean_norm_within_1e-4_of_one": 11,
+      "minimum_nonzero_row_norm": 0.307499,
+      "maximum_row_norm": 1.377381
+    }
+  },
+  "quaternion_hypothesis_only": {
+    "matrix_count": 40,
+    "basis": "FACE v19 3x4 matrices were inverted as rigid transforms; local candidates were derived using the ASK parent indices. This is an evidence comparison, not an asserted engine transform convention.",
+    "animation_ask_direct_global": {
+      "compared_bones": 29,
+      "best_median_angle_degrees": 114.633231,
+      "p90_angle_degrees": 180,
+      "max_angle_degrees": 180,
+      "within_5_degrees": 11
+    },
+    "animation_ask_parent_local": {
+      "compared_bones": 29,
+      "best_median_angle_degrees": 120,
+      "p90_angle_degrees": 180,
+      "max_angle_degrees": 180,
+      "within_5_degrees": 2
+    },
+    "render_ask_direct_global": {
+      "compared_bones": 29,
+      "best_median_angle_degrees": 120,
+      "p90_angle_degrees": 129.568681,
+      "max_angle_degrees": 131.008238,
+      "within_5_degrees": 0
+    },
+    "render_ask_parent_local": {
+      "best_component_permutation_to_xyzw": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "matrix_transposed": false,
+      "compared_bones": 29,
+      "best_median_angle_degrees": 13.340126,
+      "p90_angle_degrees": 140.124911,
+      "max_angle_degrees": 144.182594,
+      "within_1_degree": 11,
+      "within_5_degrees": 13
+    },
+    "seven_priority_rows_under_best_parent_local_hypothesis": {
+      "skf_eyelid_t_r": 1.794145,
+      "skf_eyelid_t_l": 13.340126,
+      "skf_eyelid_b_r": 27.991515,
+      "skf_eyelid_b_l": 29.344362,
+      "skf_lip_b_l": 136.610873,
+      "skf_lip_b_r": 140.124911,
+      "skf_lip_b_c": 143.422162
+    },
+    "decision": "The 32x4 block is not proven to be a conventional quaternion table. The earlier 23-close/7-unmatched split is not independently reproduced by this stricter single-convention comparison. No row-to-unit binding or quaternion semantics are accepted."
+  },
+  "controlled_skinning": {
+    "sample": "FACE v19 player 100013 candidate hierarchy, original four mesh palettes and vertex influence streams",
+    "mesh_vertex_counts": [
+      1374,
+      134,
+      40,
+      710
+    ],
+    "total_vertices_tested_per_pose": 2258,
+    "active_influence_lanes": 5363,
+    "maximum_weight_sum_absolute_error": 2.0116568e-7,
+    "moved_threshold_m": 0.000001,
+    "all_pose_outputs_finite": true,
+    "poses": {
+      "neutral": {
+        "moved_vertices": 0,
+        "max_displacement_m": 3.4127919e-7,
+        "rms_displacement_m": 1.1076551e-7
+      },
+      "blink_synthetic": {
+        "moved_vertices": 149,
+        "max_displacement_m": 0.00220863,
+        "rms_displacement_m": 0.0002109269
+      },
+      "mouth_synthetic": {
+        "moved_vertices": 367,
+        "max_displacement_m": 0.004218032,
+        "rms_displacement_m": 0.0005618192
+      },
+      "brow_synthetic": {
+        "moved_vertices": 118,
+        "max_displacement_m": 0.003599081,
+        "rms_displacement_m": 0.0002051065
+      },
+      "jaw_synthetic": {
+        "moved_vertices": 1228,
+        "max_displacement_m": 0.02009202,
+        "rms_displacement_m": 0.006898536
+      }
+    },
+    "classification": "Synthetic controlled local rotations only; these are not reconstructed from source GANI."
+  },
+  "gates": {
+    "ask_32x4_semantics_proven": false,
+    "row_to_frig_unit_binding_proven": false,
+    "all_40_model_matrices_crosswalked_to_ask": false,
+    "seven_priority_bones_resolved": false,
+    "neutral_candidate_rest_pose_checked": true,
+    "synthetic_blink_mouth_brow_jaw_skinning_checked": true,
+    "source_gani_driven_deformation_validated": false,
+    "mesh_boundary_continuity_validated": false,
+    "production_glb_apk_roster_xsave_modified": false,
+    "main_modified": false,
+    "phase400_complete": false
+  }
+}
