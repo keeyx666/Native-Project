@@ -1,0 +1,105 @@
+{
+  "format": "keeyx-pes18-face-animation-source-gate-v1",
+  "phase": 395,
+  "status": "blocked_source_not_available",
+  "repository": "keeyx666/Native-Project",
+  "branch": "KeeyX-PES-New",
+  "checked_head": "4b97942f2f207d6f55990e2782d9433a73c234a8",
+  "source_check": {
+    "release_tag": "leeyx-body-v11",
+    "release_asset_manifest_checked": true,
+    "required_x360_source": "dt13_x36.cpk",
+    "required_x360_source_present_as_release_asset": false,
+    "direct_x360_cpk_assets_present": [
+      "dt32_x36.cpk",
+      "dt33_x36.cpk",
+      "dt34_x36.cpk",
+      "dt35_x36.cpk",
+      "dt36_x36.cpk",
+      "dt42_x36.cpk",
+      "dt43_eng_x36.cpk",
+      "dt70_x36.cpk",
+      "dt90_x36.cpk"
+    ],
+    "other_release_cpk_assets_present": [
+      "dt40_all.cpk",
+      "dt41_eng_all.cpk",
+      "dt44_all.cpk"
+    ],
+    "release_manifest_check_scope": "Loose GitHub Release assets only; package contents were not reopened or rescanned in this phase.",
+    "platform_rule": "PC dt13_x64.cpk references are discovery leads only and cannot satisfy the Xbox 360 source gate.",
+    "exact_source_size_bytes": null,
+    "exact_source_sha256": null,
+    "extraction_provenance": null
+  },
+  "previously_verified_evidence": {
+    "dt32_dt36_bin_inventory": {
+      "report": "PHASE383",
+      "toc_bin_entries": 1884,
+      "decoded_for_header_inventory": 1883,
+      "unresolved_wesys_wrapper": 1,
+      "promoted_animation_payloads": 0,
+      "classification_rule": "unclassified_bin_payload; no animation semantic promotion"
+    },
+    "dt13_discovery": {
+      "report": "PHASE390",
+      "pc_reference_only": true,
+      "reference_asset_paths": [
+        "common/anime/FoxAnim/Face/CharacterAssets/face_anim_skel.ask",
+        "common/anime/FoxAnim/Face/CharacterAssets/face_render_skel.ask",
+        "common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig",
+        "common/anime/FoxAnim/Face/Animations/Add/*.gani",
+        "common/anime/FoxAnim/Face/Animations/Base/*.gani"
+      ],
+      "x360_dt13_verified": false
+    },
+    "face_rig_candidate": {
+      "report": "PHASE394",
+      "bones": 40,
+      "hierarchy_nodes": 45,
+      "vertices_tested": 2258,
+      "synthetic_jaw_pose_moved_vertices": 2253,
+      "pose_type": "synthetic_only_not_a_recovered_PES18_animation_clip"
+    }
+  },
+  "gates": {
+    "x360_dt13_source_provenance_verified": false,
+    "x360_dt13_cpk_toc_validated": false,
+    "face_ask_skeleton_decoded": false,
+    "face_frig_skeleton_decoded": false,
+    "face_gani_or_mtar_track_stream_decoded": false,
+    "track_namespace_mapped_to_x360_face_rig": false,
+    "keyframes_interpolation_and_timing_validated": false,
+    "real_clip_pose_deformation_validated": false,
+    "production_glb_approved": false
+  },
+  "actions_not_performed": [
+    "content.rar integrity audit was not repeated",
+    "983 child-CPK TOC audit was not repeated",
+    "player 100013 FACE extraction was not repeated",
+    "no PC asset was substituted for an X360 source",
+    "no guessed GANI/ASK/FRIG parser or synthetic animation clip was added",
+    "no production GLB, Android asset, APK, roster entry, or Xsave was changed"
+  ],
+  "required_next_input": {
+    "filename": "dt13_x36.cpk",
+    "requirement": "Exact CPK extracted from a legally obtained PES2018 Xbox 360 game image, with original filename, byte size, SHA-256, and extraction provenance.",
+    "expected_next_steps": [
+      "pin and validate the source archive and full CPK TOC",
+      "extract/hash candidate face ASK, FRIG, and GANI entries",
+      "decode skeleton structures and at least one real facial animation stream",
+      "map real tracks to the verified 45-node render hierarchy",
+      "validate a non-neutral pose using real clip keyframes",
+      "approve GLB export only after all independent gates pass"
+    ]
+  },
+  "prior_checkpoint_verification": {
+    "phase394_workflow_run": 51753728130,
+    "phase394_workflow_conclusion": "success",
+    "phase394_artifact_id": 17835317652,
+    "native_unit_test_run": 51753728141,
+    "native_unit_test_conclusion": "success",
+    "main_head_at_check": "bdd0a09a88b1a693df15076ee48631c45f6a3367",
+    "main_modified_by_this_phase": false
+  }
+}
