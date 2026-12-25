@@ -21,10 +21,12 @@ try:
     from .cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
     from .pes18_release_zip_metadata_inventory import HttpRangeReader, fetch_release_manifest
     from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
+    from .pes18_x360_database_extract import cpk_content_base
 except ImportError:
     from cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
     from pes18_release_zip_metadata_inventory import HttpRangeReader, fetch_release_manifest
     from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
+    from pes18_x360_database_extract import cpk_content_base
 
 
 RELEASE_ASSET = "MINI.PATCH.PES18.V1.zip"
@@ -437,14 +439,23 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
             inner_name = str(inner["name"])
 
             def read_inner_at(offset: int, length: int) -> bytes:
-                if offset < 0 or length < 0 or offset + length > inner_size:
-                    raise ProbeError("inner CPK range is outside declared bounds")
-                return package.read_entry_range(inner, offset, length)
+                if offset < 0 or length < 0:
+                    raise ProbeError("inner CPK range has a negative offset or length")
+                absolute_offset = content_base + offset
+                if absolute_offset + length > inner_size:
+                    raise ProbeError(
+                        "content-base-adjusted inner CPK range is outside declared bounds"
+                    )
+                return package.read_entry_range(inner, absolute_offset, length)
 
             cpk_report = inventory_cpk_reader(read_inner_at, inner_size, inner_name)
             if not has_usable_cpk_directory(cpk_report):
                 raise ProbeError("inner CPK does not have a usable directory schema")
             summary = summarize_cpk_report(cpk_report)
+            parent_header = cpk_report.get("header_values")
+            if not isinstance(parent_header, dict):
+                raise ProbeError("inner CPK report has no validated header values")
+            content_base = cpk_content_base(parent_header, inner_size)
             selected = [
                 target for target in TARGETS
                 if target["zip_member"] == info.filename
@@ -531,7 +542,8 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 "inner_cpk_sha256": inner_hash["sha256"],
                 "inner_cpk_crc32": inner_hash["crc32"],
                 "inner_cpk_blocks_verified": inner_hash["blocks_read"],
-                "cpk_header_values": cpk_report.get("header_values", {}),
+                "cpk_header_values": parent_header,
+                "cpk_content_base": content_base,
                 **summary,
                 "selected_payloads": extracted,
                 "nested_cpk_probe": nested,
