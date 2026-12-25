@@ -148,6 +148,17 @@ def summarize_member_names(names: list[str]) -> dict:
     )
     return {
         "member_count": len(names),
+        "member_paths": sorted(names),
+        "member_extension_counts": {
+            suffix: sum(
+                1 for name in names
+                if (Path(name).suffix.lower() or "<no-extension>") == suffix
+            )
+            for suffix in sorted({
+                Path(name).suffix.lower() or "<no-extension>"
+                for name in names
+            })
+        },
         "cpk_member_count": len(cpk_files),
         "cpk_members": cpk_files,
         "dt10_cpk_candidates": dt10_candidates,
