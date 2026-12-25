@@ -2,13 +2,14 @@
 
 - **Repository:** keeyx666/Native-Project
 - **Working branch:** KeeyX-Claude only. Do not edit main or move this work to another branch.
-- **Current HEAD:** d90809bb6de2f73b403866cd7167569c4b58c26b
+- **Latest code checkpoint before Phase399 evidence sync:** `737f9304b32bd186012053c16e8d6d9a30361a05` (DT13 payload audit + DT10 gate correction)
 - **main:** bdd0a09a88b1a693df15076ee48631c45f6a3367 (untouched).
 - **Master League redesign:** KeeyX active palette is preserved; never use PES palette colors. Continue responsive portrait/landscape layouts.
 - **Release leeyx-body-v11:** 27 direct dt*.cpk assets; Android catalog contains 34 selected verified assets (8,951,693,503 bytes). All new DT files are checksum-pinned in ReleaseAssetManager and release-v11-manifest.json.
 - **DT-only rule:** do not download, inspect, extract, or add a workflow for content.rar or its split volumes. Avoid RAR-based assets entirely.
 - **Selective KeeyX-PES-New integration:** direct-DT audit/model/skeleton/face-hair/boots/material tools and tests were integrated at file level; no blind branch merge and no RAR workflow.
-- **DT13:** strict TOC parse shows 372 animation/skeleton candidates, including body .mtar, face .gani, .ask, .frig, and AnimeTable entries. Payload and rig/track semantics remain unvalidated.
+- **DT13:** direct Release `dt13_x36.cpk` is pinned at 25,397,832 bytes / SHA-256 `83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766`; 376 entries. Phase399 evidence: 181 Face GANI decoded/cross-checked via 31-bone ASK + 32-unit/59-channel FRIG; 125 Hand clips are separate. Production face skinning remains blocked (no face mesh/weights in DT13; full 3D ASK/bind basis and timing semantics open). Snapshot test is not a raw CPK semantic re-decode.
+unvalidated.
 - **DT10:** strict TOC parse and bounded extraction verified all ten common/etc/pesdb/*.bin payloads. Player/Team/Assignment identity cross-check passed as X360 big-endian: 12,354 players, 476 teams, 12,869 assignment rows; no missing references or duplicate links. The other seven DT10 tables and detailed player-attribute semantics remain unvalidated. No records have been imported into an active save.
 - **Successful CI:** direct DT TOC audit 51778505521; Native tests/debug APK/backend/PESDB tooling 51778505449; DT10 payload audit 51779430506; parser regression 51778462904; model census 51778462916. Latest Native test for d90809b was pending at the time this checkpoint was written; adjacent commits passed Native tests.
 - **No device claim:** no physical-device UI, import, animation runtime, or playback smoke test has been performed.
@@ -293,3 +294,14 @@ For a new ChatGPT session/account, continue from this repository and branch, ver
 - Career Dana and Coach pages use paired cards in landscape and stacked cards in portrait. Transfer and Finance use two-column landscape groupings with the original portrait order retained. Section views are detached before reparenting to avoid Android's existing-parent exception.
 - External media support is now present via the opt-in `ExternalMediaSessionListener`: external playback-state callbacks drive cassette clock coast-down/resume. It requires Notification Access, explains the permission, ignores KeeyX's own MediaSession, and cannot detect apps that do not publish Android MediaSessions.
 - Not verified on a physical Android device yet. CI confirms compilation/tests/package/signature, not actual visual fidelity, device-specific cutout behavior, all third-party MediaSession implementations, or battery use.
+
+## 12. PES18 DT13 Face animation evidence integration — 2026-12-25
+
+- Selectively mirrored Phase399 source audit documentation and pinned evidence under `docs/phases/PHASE399_*` and `docs/phases/data/PHASE399_DT13_X36_*` from `KeeyX-PES-New` to `KeeyX-Claude`; no branch merge was made.
+- Direct Release CPK hash matches Phase399 source: 25,397,832 bytes; SHA-256 `83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766`; 376 TOC entries and pinned inventory.
+- Face source evidence: 181 GANI (166 Base + 15 Add), 31 ASK bones, FRIG 32 units / 59 channels; explicit FRIG indices join channel tracks to ASK bones. This is not a 40-bone target mapping.
+- 204,080 decoded keys across 10,679 Face channels; zero non-finite components and zero non-monotonic channel times in Phase399 evidence. Timing is a 96-tick/frame candidate; FPS/interpolation remains unresolved.
+- The direct payload workflow hashes DT13 payloads only. Phase399 snapshot test validates committed evidence but does not re-run the original semantic decoder.
+- Production deformation remains blocked: DT13 has no face mesh/skin weights; full 3D ASK rest transforms, axis/bind basis, render-vs-animation ASK lip offsets, timing and real mesh vertex-skinning need proof. No GLB/APK asset is approved or copied.
+- DT10: Player/Team/PlayerAssignment big-endian identity link check passes; remaining seven tables are payload extracted and hash recorded, but record/field semantics are not yet mapped.
+- `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`; all work stays on `KeeyX-Claude`.
