@@ -856,14 +856,14 @@ public final class KxMusicOverlay {
         int w = d.getWidth(), hgt = d.getHeight();
         panelWindowWidthPx = w;
         panelWindowHeightPx = hgt;
-        boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(w, hgt, den);
+        boolean land = w > hgt;
+        boolean musicColumns = MusicPanelLayoutPolicy.useMusicSideColumns(w, hgt, den);
         boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity;
         int[] in = insets();
-        // Phone landscape is intentionally treated as a real multi-column viewport.
-        // Use a smaller turntable on 540-719dp so transport controls and playlist
-        // remain legible instead of squeezing the desktop-sized artwork into the column.
-        boolean compactLandscape = land
-                && Math.max(1, w - in[0] - in[2]) / Math.max(0.1f, den) < 720f;
+        float safeWidthDp = Math.max(1, w - in[0] - in[2]) / Math.max(0.1f, den);
+        // At 360-599dp the phone still uses a horizontal player hero, but playlist
+        // remains below it. A true two-pane layout starts only when both panes fit.
+        boolean compactLandscape = land && (!musicColumns || safeWidthDp < 720f);
 
         scrim = new FrameLayout(a);
         scrim.setBackgroundColor(0x00000000);
@@ -933,13 +933,14 @@ public final class KxMusicOverlay {
         if (land) {
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            int artworkSize = dp(compactLandscape ? 146 : 196);
+            int artworkSize = dp(!musicColumns ? 120 : compactLandscape ? 146 : 196);
             hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
 
             View separator = new View(a);
             separator.setBackgroundColor(ui.LINE);
-            hero.addView(separator, lp(Math.max(1, dp(1)), dp(compactLandscape ? 130 : 172),
-                    compactLandscape ? 7 : 10, 0, compactLandscape ? 7 : 10, 0));
+            hero.addView(separator, lp(Math.max(1, dp(1)), dp(!musicColumns ? 108 : compactLandscape ? 130 : 172),
+                    !musicColumns ? 6 : compactLandscape ? 7 : 10, 0,
+                    !musicColumns ? 6 : compactLandscape ? 7 : 10, 0));
 
             LinearLayout playerControls = col();
             playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
@@ -966,7 +967,7 @@ public final class KxMusicOverlay {
         // In landscape the playlist/search column remains visible while the keyboard is open.
         topPart = top;
 
-        LinearLayout pl = playlist(land);
+        LinearLayout pl = playlist(musicColumns);
         if (!compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
         // Fit the card to the actual safe viewport. A hard minimum size can exceed a
         // split-screen / compact window and push the player outside the screen.
@@ -985,7 +986,7 @@ public final class KxMusicOverlay {
         int safeWidth = Math.max(1, w - in[0] - in[2]);
         int centeredSideGap = Math.min(dp(12), Math.max(0, (safeWidth - 1) / 2));
         int cw;
-        if (land) {
+        if (musicColumns) {
             cw = fullScreenPlayer
                     ? OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
                             dp(1180), 1)
@@ -1004,6 +1005,23 @@ public final class KxMusicOverlay {
             row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
             panelBody = row;
+        } else if (land) {
+            // Phone landscape: use the whole width for the turntable/controls row,
+            // then put the playlist underneath in the same scrollable page.
+            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
+                    dp(fullScreenPlayer ? 1180 : 680), 1);
+            View sep = new View(a);
+            sep.setBackgroundColor(ui.LINE);
+            main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
+            pl.setPadding(dp(10), dp(10), dp(10), dp(12));
+            main.addView(pl, lp(-1, dp(280), 0, 0, 0, 0));
+            ScrollView sv = new ScrollView(a);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setFillViewport(fullScreenPlayer);
+            sv.setClipToPadding(false);
+            sv.addView(main);
+            card.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+            panelBody = sv;
         } else {
             // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
             cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
@@ -1042,7 +1060,7 @@ public final class KxMusicOverlay {
                     ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
                     : (Gravity.START | Gravity.BOTTOM);
             cl = new FrameLayout.LayoutParams(cw, maxH, panelGravity);
-            int side = land ? dp(104) : dp(12);
+            int side = land && musicColumns ? dp(104) : dp(12);
             if (land) {
                 if (right) cl.rightMargin = in[2] + dp(16);
                 else cl.leftMargin = in[0] + side;
@@ -1139,7 +1157,7 @@ public final class KxMusicOverlay {
         if (!open || cardView == null) return;
         ViewGroup d = decor();
         int decorH = d.getHeight(), decorW = d.getWidth();
-        boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(decorW, decorH, den);
+        boolean land = decorW > decorH;
         android.graphics.Rect r = new android.graphics.Rect();
         d.getWindowVisibleDisplayFrame(r);
         int[] in = insets();

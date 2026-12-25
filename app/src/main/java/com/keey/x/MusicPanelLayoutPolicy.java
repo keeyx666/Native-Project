@@ -1,16 +1,29 @@
 package com.keey.x;
 
-/** Shared responsive breakpoint for landscape columns throughout the game UI and Music Player. */
+/** Responsive breakpoints shared by every native screen and the Music Player. */
 public final class MusicPanelLayoutPolicy {
-    public static final float MIN_LANDSCAPE_COLUMN_WIDTH_DP = 540f;
+    /** A phone in landscape should already use the multi-column game navigation layout. */
+    public static final float MIN_LANDSCAPE_COLUMN_WIDTH_DP = 360f;
+    /** The Music Player needs more width before its playlist can sit beside the turntable. */
+    public static final float MIN_MUSIC_SIDE_COLUMN_WIDTH_DP = 600f;
 
     private MusicPanelLayoutPolicy() { }
 
-    public static boolean useLandscapeColumns(int widthPx, int heightPx, float density) {
+    private static boolean isLandscape(int widthPx, int heightPx, float density, float minimumWidthDp) {
         if (widthPx <= heightPx || widthPx <= 0 || heightPx <= 0
                 || density <= 0f || Float.isNaN(density) || Float.isInfinite(density)) {
             return false;
         }
-        return widthPx / density >= MIN_LANDSCAPE_COLUMN_WIDTH_DP;
+        return widthPx / density >= minimumWidthDp;
+    }
+
+    /** Responsive page grids and navigation layouts (Home, Legacy, League, Players, and all tabs). */
+    public static boolean useLandscapeColumns(int widthPx, int heightPx, float density) {
+        return isLandscape(widthPx, heightPx, density, MIN_LANDSCAPE_COLUMN_WIDTH_DP);
+    }
+
+    /** Music Player's two-pane turntable + playlist layout; narrower landscapes stack the playlist below. */
+    public static boolean useMusicSideColumns(int widthPx, int heightPx, float density) {
+        return isLandscape(widthPx, heightPx, density, MIN_MUSIC_SIDE_COLUMN_WIDTH_DP);
     }
 }
