@@ -68,7 +68,7 @@ The first full nested-directory run completed successfully:
 - Child extension totals: 5,019 .model, 9,698 .dds, 3,340 .mtl, and 1,670 .xml.
 - No child directory contained .bin or .skl entries, and no .mot/.anim/.anm/.motion filename candidates were found.
 - Every child CPK is under common/character0/model/character/face/real/. The outer set contains 1,634 numeric CPK names, 35 referee CPKs, and polo_shirt001.cpk.
-- Model names are overwhelmingly face_high_x360.model, hair_d_x360.model, and hair_d_x360.model (1,670 each); oral_x360.model appears in 9 child CPKs.
+- Model names are overwhelmingly face_high_x360.model, hair_d_x360.model, and hair_high_x360.model (1,670 each); oral_x360.model appears in 9 child CPKs.
 
 This confirms that the 1,670 dt36 children are face/appearance asset packages, not an obvious animation-clip collection. It does not prove that no animation bytes are embedded inside MODEL/other payloads; no child model payload has been decoded by this directory-only scan.
 
