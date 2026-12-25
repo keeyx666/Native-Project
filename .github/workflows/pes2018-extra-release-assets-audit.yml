@@ -15,6 +15,10 @@ on:
   # The 10.95 GiB reassembly is deliberately restricted to an explicit batch
   # change on KeeyX-PES-New or a manual dispatch, never to unrelated commits.
 
+concurrency:
+  group: pes2018-extra-release-assets-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   actions: read
   contents: read
