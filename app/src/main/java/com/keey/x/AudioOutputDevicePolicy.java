@@ -30,6 +30,11 @@ public final class AudioOutputDevicePolicy {
         return "bt_speaker".equals(type) || "bt_salon".equals(type);
     }
 
+    /** A level is displayable only when it came from the audio peripheral, not a placeholder. */
+    public static boolean hasBatteryLevel(int level) {
+        return level >= 0 && level <= 100;
+    }
+
     /**
      * Compensate only the headroom consumed by positive EQ bands. The route argument is
      * retained for compatibility; the same compensation applies to every output device.
