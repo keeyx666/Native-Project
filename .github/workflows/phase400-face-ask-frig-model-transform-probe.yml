@@ -262,6 +262,12 @@ jobs:
           print("PROBE_REPORT",out)
           PY
 
+      - name: Validate neutral and synthetic blink, mouth, brow, and jaw deformation on all 2258 vertices
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/pes_model/pes18_face_multi_pose_diagnostic.py
+          python tools/pes_model/pes18_face_multi_pose_diagnostic.py work/model/face_high_x360.model --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json --output reports/phase400-transform/controlled-poses-2258.json
+
       - name: Upload transform-probe evidence
         uses: actions/upload-artifact@v4
         with:
