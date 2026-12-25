@@ -7,6 +7,7 @@ on:
     branches: [KeeyX-PES-New]
     paths:
       - .github/workflows/pes18-face-rig-batch-validation.yml
+      - docs/phases/PHASE394_PES18_FACE_RIG_ONE_BATCH_VALIDATION.md
       - assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json
       - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
       - tools/pes_model/pes18_face_rig_batch_validation.py
