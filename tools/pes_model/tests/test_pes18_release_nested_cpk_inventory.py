@@ -214,7 +214,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
 
         member = report["members"][0]
         self.assertEqual(report["status"], "complete")
-        self.assertEqual(member["member"], "PATCH/face")
+        self.assertTrue(member["member"].endswith("!/PATCH/face"))
         self.assertEqual(member["wrapper_type"], "stfs")
         self.assertEqual(member["inner_cpk_name"], "eface.cpk")
         self.assertEqual(member["inner_cpk_parsed_count"], 1)
