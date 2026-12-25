@@ -3,7 +3,11 @@ package com.keey.x;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.bluetooth.BluetoothDevice;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -110,6 +114,27 @@ public final class KxMusicOverlay {
     private KxIconView outIcon, batIcon, phoneBatIcon;
     private TextView outLabel, outMeta, batLabel, phoneBatLabel;
     private long outAt;
+    private boolean btBatteryReceiverRegistered;
+    private static final String ACTION_BT_BATTERY_LEVEL_CHANGED =
+            "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED";
+    private final BroadcastReceiver btBatteryReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent == null || !ACTION_BT_BATTERY_LEVEL_CHANGED.equals(intent.getAction())) return;
+            BluetoothDevice device = null;
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 33)
+                    device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
+                else {
+                    //noinspection deprecation
+                    device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                }
+            } catch (RuntimeException ignored) { }
+            int level = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1);
+            KxAudioOut.rememberBattery(device, level);
+            outAt = 0;
+            if (open) h.post(KxMusicOverlay.this::updateOutput);
+        }
+    };
     private View playBtn, modeBtn; // tombol ikon putih (KxIconView di dalam)
     private ScrollView lyrPlainScroll;
     private SeekBar seek, vol;
@@ -204,6 +229,22 @@ public final class KxMusicOverlay {
             if (VolumeService.wanted(this.a)) installPanelOnly();
             else install();
         };
+        registerBluetoothBatteryReceiver();
+    }
+
+    /**
+     * Battery broadcasts are system-originated and not part of the public SDK.
+     * Use them only as an optional source; a device that reports no battery remains unknown.
+     */
+    private void registerBluetoothBatteryReceiver() {
+        if (btBatteryReceiverRegistered) return;
+        IntentFilter filter = new IntentFilter(ACTION_BT_BATTERY_LEVEL_CHANGED);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                a.registerReceiver(btBatteryReceiver, filter, Context.RECEIVER_EXPORTED);
+            else a.registerReceiver(btBatteryReceiver, filter);
+            btBatteryReceiverRegistered = true;
+        } catch (RuntimeException ignored) { }
     }
 
     private int dp(float v) { return Math.round(v * den); }
@@ -777,6 +818,10 @@ public final class KxMusicOverlay {
         if (disposed) return;
         disposed = true;
         onClose = null;
+        if (btBatteryReceiverRegistered) {
+            try { a.unregisterReceiver(btBatteryReceiver); } catch (RuntimeException ignored) { }
+            btBatteryReceiverRegistered = false;
+        }
         if (open) close();
         h.removeCallbacksAndMessages(null);
         MusicPlaybackService.removePlaybackStateListener(playbackStateListener);
@@ -1574,10 +1619,12 @@ public final class KxMusicOverlay {
         outIcon.setColor(artworkAccent);
         outLabel.setText(o.name == null || o.name.trim().isEmpty() ? Lang.t("Perangkat audio") : o.name);
 
-        boolean bluetooth = "bt_speaker".equals(o.type) || "bt_headset".equals(o.type) || "bt_tws".equals(o.type);
-        String kind = "bt_tws".equals(o.type) ? "BLUETOOTH · TWS"
-                : "bt_headset".equals(o.type) ? "BLUETOOTH · HEADSET"
+        boolean bluetooth = AudioOutputDevicePolicy.isBluetoothType(o.type);
+        String kind = "bt_salon".equals(o.type) ? "BLUETOOTH · SALON"
                 : "bt_speaker".equals(o.type) ? "BLUETOOTH · SPEAKER"
+                : "bt_tws".equals(o.type) ? "BLUETOOTH · TWS"
+                : "bt_headset".equals(o.type) ? "BLUETOOTH · HEADSET"
+                : "bt".equals(o.type) ? "BLUETOOTH · AUDIO"
                 : "headset".equals(o.type) ? "KABEL / USB · HEADSET" : "OUTPUT INTERNAL";
         if (outMeta != null) outMeta.setText(kind);
 
