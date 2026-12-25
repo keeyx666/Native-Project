@@ -829,10 +829,22 @@ public class VolumeService extends Service {
         return sizePx() + dp(10);
     }
 
+    private String orientationPositionKey() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? "y_ratio_landscape" : "y_ratio_portrait";
+    }
+
+    private float savedYRatio() {
+        String key = orientationPositionKey();
+        if (prefs.contains(key)) return prefs.getFloat(key, 0.72f);
+        // Migrate the old shared position once, then keep portrait and landscape independent.
+        return prefs.getFloat("y_ratio", 0.72f);
+    }
+
     private int initialY() {
         if (!prefs.getBoolean("remember_position", true))
             return Math.max(dp(8), Math.round(screenHeight() * 0.72f));
-        float ratio = prefs.getFloat("y_ratio", -1f);
+        float ratio = savedYRatio();
         if (ratio >= 0f) return yFromRatio(ratio);
         return Math.max(0, prefs.getInt("y", Math.round(screenHeight() * 0.72f)));
     }
@@ -854,7 +866,7 @@ public class VolumeService extends Service {
         if (width != lastWidth || height != lastHeight) {
             lp.x = targetX();
             lp.y = prefs.getBoolean("remember_position", true)
-                    ? yFromRatio(prefs.getFloat("y_ratio", 0.72f)) : initialY();
+                    ? yFromRatio(savedYRatio()) : initialY();
             lastWidth = width;
             lastHeight = height;
         }
@@ -889,7 +901,12 @@ public class VolumeService extends Service {
                 .getString(KxMusicModelView.PREF_KEY, "vinyl"));
         updateMusicDock();
 
-        lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
+        // Recompute edge offset and clamp on every orientation/size change. This keeps the
+        // dock reachable on narrow portrait screens and prevents it drifting off landscape bounds.
+        int maxX = Math.max(0, screenWidth() - dockWidth());
+        int edgeX = rightSide() ? maxX : 0;
+        lp.x = rightSide() ? edgeX + hidden : edgeX - hidden;
+        lp.x = Math.max(-dockWidth() + dp(12), Math.min(screenWidth() - dp(12), lp.x));
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) {
             try { wm.updateViewLayout(root, lp); } catch (RuntimeException ignored) { }
@@ -1095,7 +1112,10 @@ public class VolumeService extends Service {
         int w = screenWidth();
         String side = (lp.x + dockWidth() / 2 < w / 2) ? "left" : "right";
         if (prefs.getBoolean("remember_position", true)) {
-            prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
+            prefs.edit().putString("side", side)
+                    .putFloat(orientationPositionKey(), currentYRatio())
+                    .putFloat("y_ratio", currentYRatio())
+                    .putInt("y", lp.y).apply();
         }
         int hidden = Math.round(dockWidth() * (1f - show()));
         int from = lp.x;
