@@ -54,6 +54,36 @@ def _summary_from_cpk_report(
 ) -> dict:
     usable = has_usable_cpk_directory(report)
     header = report.get("header_values") or {}
+    directory_entries = report.get("directory_entries", [])
+    extension_counts: Counter[str] = Counter()
+    asset_candidates = []
+    for row in directory_entries:
+        if not isinstance(row, dict):
+            continue
+        asset_path = str(row.get("path", ""))
+        lower_path = asset_path.casefold()
+        suffix = Path(asset_path).suffix.casefold() or "<no-extension>"
+        extension_counts[suffix] += 1
+        is_skeleton_or_clip = suffix in {
+            ".skl", ".ask", ".frig", ".gani", ".mtar",
+            ".mot", ".anm", ".anim", ".model", ".fmdl",
+        }
+        is_animation_sidecar = (
+            suffix in {".bin", ".dat", ".json", ".xml"}
+            and any(term in lower_path for term in (
+                "face", "body", "anime", "animation", "skeleton", "bone"
+            ))
+        )
+        if is_skeleton_or_clip or is_animation_sidecar:
+            asset_candidates.append({
+                "path": asset_path,
+                "extension": suffix,
+                "file_size": row.get("file_size"),
+                "extract_size": row.get("extract_size"),
+                "file_offset": row.get("file_offset"),
+                "id": row.get("id"),
+                "crc": row.get("crc"),
+            })
     result = {
         "member": display_name,
         "size_bytes": info.file_size,
@@ -66,6 +96,9 @@ def _summary_from_cpk_report(
         "toc_table_validation": report.get("directory_table_validation"),
         "database_path_candidate_count": report.get("database_path_candidate_count", 0),
         "database_path_candidates": report.get("database_path_candidates", []),
+        "directory_extension_counts": dict(sorted(extension_counts.items())),
+        "animation_skeleton_asset_candidate_count": len(asset_candidates),
+        "animation_skeleton_asset_candidates": asset_candidates[:2000],
         "packet_summary": report.get("packets", []),
         "limitations": report.get("limitations", []),
     }
