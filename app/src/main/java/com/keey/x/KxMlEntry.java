@@ -214,6 +214,10 @@ final class KxMlEntry {
                     ui.margins(0, 16, 0, 0));
         }
 
+        right.addView(spaced("AKSES CEPAT", 12, ui.MUTED, true, 0.4f),
+                ui.margins(0, 18, 0, 8));
+        right.addView(quickAccessTiles(has), ui.margins(0, 0, 0, 4));
+
         boolean landscape = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout body = ui.vbox();
@@ -242,6 +246,52 @@ final class KxMlEntry {
         sv.setBackground(heroBg());
         sv.addView(body, new FrameLayout.LayoutParams(-1, -2));
         return sv;
+    }
+
+    /** Six direct-entry cards matching the X Legacy reference, routed to existing native screens. */
+    private View quickAccessTiles(boolean hasCareer) {
+        String[][] items = {
+                {"play", "Karier", "Ringkasan musim", "Beranda"},
+                {"pitch", "Skuad", "Susunan pemain", "Skuad"},
+                {"transfer", "Transfer", "Pasar dan tawaran", "Transfer"},
+                {"tactics", "Taktik", "Formasi dan instruksi", "Taktik"},
+                {"dev", "Latihan", "Rencana mingguan", "Perkembangan"},
+                {"editor", "Fasilitas & Aset", "Patch stadion, kit, bola", "assets"}
+        };
+        LinearLayout grid = ui.vbox();
+        int widthDp = Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density);
+        int columns = widthDp >= 620 ? 3 : 2;
+        for (int start = 0, number = 0; start < items.length; start += columns) {
+            LinearLayout row = ui.hbox();
+            for (int col = 0; col < columns; col++) {
+                int index = start + col;
+                if (index >= items.length) {
+                    row.addView(new View(a), new LinearLayout.LayoutParams(0, ui.dp(78), 1f));
+                    continue;
+                }
+                String[] item = items[index];
+                String route = item[3];
+                View tile = gs.menuItem(String.format(java.util.Locale.ROOT, "%02d", index + 1),
+                        item[0], item[1], item[2], index == 0,
+                        v -> {
+                            if ("assets".equals(route)) {
+                                shell.open("mods", "Mod PES");
+                            } else if (!hasCareer) {
+                                toast("Buat atau buka karier terlebih dahulu.");
+                                shell.showExternal(newGame());
+                            } else {
+                                shell.open("ml", route);
+                            }
+                        });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                if (col > 0) lp.leftMargin = ui.dp(6);
+                if (col < columns - 1) lp.rightMargin = ui.dp(6);
+                row.addView(tile, lp);
+            }
+            grid.addView(row, ui.margins(0, number == 0 ? 0 : 7, 0, 0));
+            number++;
+        }
+        return grid;
     }
 
     // ================================================================== GAME BARU
