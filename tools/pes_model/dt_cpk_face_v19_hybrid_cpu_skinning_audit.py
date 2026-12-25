@@ -33,9 +33,46 @@ def inverse_rigid(m):
 def max_matrix_delta(a,b):
     return max(abs(a[i][j]-b[i][j]) for i in range(4) for j in range(4))
 
+def rotation_x(degrees):
+    angle=math.radians(degrees)
+    c,s=math.cos(angle),math.sin(angle)
+    return [[1.0,0.0,0.0,0.0],[0.0,c,-s,0.0],[0.0,s,c,0.0],[0.0,0.0,0.0,1.0]]
+
+def evaluate_candidate_pose(nodes, locals_, driver="skf_jaw", angle_degrees=8.0):
+    """Apply one controlled local-X rotation without mutating rest-pose transforms."""
+    if driver not in nodes:
+        raise ValueError(f"synthetic pose driver is absent: {driver}")
+    state={}
+    posed={}
+    turn=rotation_x(angle_degrees)
+    def world(name):
+        if state.get(name)==1:
+            raise ValueError(f"pose hierarchy cycle at {name}")
+        if state.get(name)==2:
+            return posed[name]
+        state[name]=1
+        local=locals_[name]
+        if name==driver:
+            local=multiply(local,turn)
+        parent=nodes[name].get("render_parent")
+        posed[name]=multiply(world(parent),local) if parent else local
+        state[name]=2
+        return posed[name]
+    for name in nodes:
+        world(name)
+    descendants=[]
+    for name in nodes:
+        current=name
+        while nodes[current].get("render_parent") is not None:
+            current=nodes[current]["render_parent"]
+            if current==driver:
+                descendants.append(name)
+                break
+    return posed,sorted(descendants)
+
 def decode_face(payload):
-    if len(payload) != 188848 or payload[:5] != b"MODEL":
-        raise ValueError("not a complete FACE v19 MODEL payload")
+    if len(payload) < 0x2E1B0 or payload[:5] != b"MODEL" or int.from_bytes(payload[12:16], "big") != 19:
+        raise ValueError("not a complete MODEL v19 FACE payload")
     root_base=int.from_bytes(payload[8:12],"big")+8
     rel,count,width=struct.unpack_from(">3I",payload,root_base)
     if (count,width)!=(11,4) or rel<12:
@@ -123,9 +160,15 @@ def audit_model(path,candidate):
     nodes,globals_,locals_=candidate_globals(candidate,inverse_binds)
     skin_matrices={name:multiply(globals_[name],inverse_binds[name]) for name in names}
     max_skin_delta=max(max_matrix_delta(m,identity()) for m in skin_matrices.values())
+    posed_globals,jaw_descendants=evaluate_candidate_pose(nodes,locals_,"skf_jaw",8.0)
+    posed_skin_matrices={name:multiply(posed_globals[name],inverse_binds[name]) for name in names}
     max_vertex_drift=0.0
     vertex_total=0
     mesh_rows=[]
+    pose_max_displacement=0.0
+    pose_squared_displacement=0.0
+    pose_moved_vertices=0
+    pose_jaw_weight_sum=0.0
     root_base=int.from_bytes(payload[8:12],"big")+8
     root_records=root_base+12
     section_ptrs=[struct.unpack_from(">I",payload,root_records+i*4)[0] for i in range(11)]
@@ -159,24 +202,47 @@ def audit_model(path,candidate):
             if abs(sum(weights)-1.0)>1e-4:
                 raise ValueError(f"mesh {mi} vertex {v} weights do not sum to one")
             accum=[0.0,0.0,0.0]
+            posed_accum=[0.0,0.0,0.0]
             for local_index,weight in zip(indices,weights):
                 if weight<=0:
                     continue
                 if local_index>=len(group_names):
                     raise ValueError(f"mesh {mi} vertex {v} local bone index out of range")
                 bone=group_names[local_index]
-                if bone not in skin_matrices:
-                    raise ValueError(f"mesh {mi} influence bone {bone} has no FACE inverse bind")
+                if bone not in skin_matrices or bone not in posed_skin_matrices:
+                    raise ValueError(f"mesh {mi} influence bone {bone} has no FACE skin matrix")
                 sm=skin_matrices[bone]
+                pm=posed_skin_matrices[bone]
                 transformed=[sum(sm[r][k]*p[k] for k in range(3))+sm[r][3] for r in range(3)]
+                posed_transformed=[sum(pm[r][k]*p[k] for k in range(3))+pm[r][3] for r in range(3)]
                 for k in range(3):
                     accum[k]+=weight*transformed[k]
+                    posed_accum[k]+=weight*posed_transformed[k]
+                if bone=="skf_jaw":
+                    pose_jaw_weight_sum+=weight
             drift=max(abs(accum[k]-p[k]) for k in range(3))
+            pose_delta=max(abs(posed_accum[k]-p[k]) for k in range(3))
+            pose_squared_displacement+=sum((posed_accum[k]-p[k])**2 for k in range(3))
+            pose_moved_vertices+=int(pose_delta>1e-8)
+            pose_max_displacement=max(pose_max_displacement,pose_delta)
             max_mesh_drift=max(max_mesh_drift,drift)
         max_vertex_drift=max(max_vertex_drift,max_mesh_drift)
         vertex_total+=vcount
         mesh_rows.append({"mesh":mi,"vertices":vcount,"bone_group_size":group_size,
                           "max_bind_pose_vertex_drift":max_mesh_drift})
+    synthetic_pose={
+        "driver_bone":"skf_jaw",
+        "local_axis":"X",
+        "angle_degrees":8.0,
+        "descendant_node_count":len(jaw_descendants),
+        "jaw_weight_sum":pose_jaw_weight_sum,
+        "vertex_count":vertex_total,
+        "moved_vertex_count":pose_moved_vertices,
+        "max_vertex_displacement":pose_max_displacement,
+        "rms_vertex_displacement":math.sqrt(pose_squared_displacement/max(1,vertex_total*3)),
+        "non_neutral_deformation_observed":pose_moved_vertices>0 and pose_max_displacement>1e-8 and pose_jaw_weight_sum>0,
+        "evidence_class":"synthetic_controlled_pose_not_a_recovered_PES18_animation_clip"
+    }
     return {"source":str(path),"payload_sha256":geometry["payload_sha256"],
             "face_bones":len(names),"hierarchy_nodes":len(nodes),
             "hierarchy_parent_references_resolved":True,"hierarchy_acyclic":True,
@@ -185,8 +251,9 @@ def audit_model(path,candidate):
                 for n in nodes if nodes[n].get("render_parent") is not None) if len(nodes)>len(names) else 0.0,
             "max_skin_matrix_identity_error":max_skin_delta,
             "vertex_total":vertex_total,"max_bind_pose_vertex_drift":max_vertex_drift,
+            "synthetic_non_neutral_pose":synthetic_pose,
             "meshes":mesh_rows,
-            "interpretation":"algebraic rest-pose consistency only; global FACE transforms are inverted from FACE matrices. This is not an independent source-pose or animation parity proof."}
+            "interpretation":"rest-pose identity is algebraic because FACE globals are inverted from FACE matrices; the synthetic jaw pose verifies the candidate hierarchy and actual per-vertex weights produce a non-zero controlled deformation. It is not an independent source-pose or recovered-animation parity proof."}
 
 def main():
     ap=argparse.ArgumentParser()
@@ -212,6 +279,7 @@ def main():
         reason_counts[reason]=reason_counts.get(reason,0)+1
     print(json.dumps({"strictly_audited_count":len(rows),"rejected_count":len(rejected),
                       "max_bind_pose_vertex_drift":max((r["max_bind_pose_vertex_drift"] for r in rows),default=None),
+                      "synthetic_pose_deformation_observed":all(r["synthetic_non_neutral_pose"]["non_neutral_deformation_observed"] for r in rows),
                       "reason_counts":reason_counts,"rejection_samples":rejected[:3]+rejected[-4:],
                       "gate":result["gate"]},indent=2))
     return 0 if len(rows)>=2 else 2
