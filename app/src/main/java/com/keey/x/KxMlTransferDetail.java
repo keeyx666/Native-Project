@@ -54,9 +54,11 @@ final class KxMlTransferDetail {
 
         boolean landscape = a.getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
+        int usableWidthDp = Math.round(ml.availableContentWidthPx() / ui.density);
+        boolean wideWorkspace = landscape && usableWidthDp >= 880;
         LinearLayout cols = new LinearLayout(a);
-        cols.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        if (landscape) {
+        cols.setOrientation(wideWorkspace ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        if (wideWorkspace) {
             cols.addView(cardPanel(o, name, pos, club), col(1.0f, false));
             cols.addView(scoutPanel(o, pos), col(1.7f, true));
             cols.addView(sidePanel(o, name, club, mine), col(1.15f, true));
