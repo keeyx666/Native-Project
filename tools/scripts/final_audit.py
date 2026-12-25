@@ -254,6 +254,37 @@ music_overlay_lifecycle_ok = (
 )
 check("standalone music overlay rejects stale callbacks after Activity teardown", music_overlay_lifecycle_ok)
 
+audio_out_path = ROOT / "app/src/main/java/com/keey/x/KxAudioOut.java"
+audio_out_source = audio_out_path.read_text(errors="ignore") if audio_out_path.exists() else ""
+icon_path = ROOT / "app/src/main/java/com/keey/x/KxIconView.java"
+icon_source = icon_path.read_text(errors="ignore") if icon_path.exists() else ""
+output_policy_path = ROOT / "app/src/main/java/com/keey/x/AudioOutputDevicePolicy.java"
+output_policy = output_policy_path.read_text(errors="ignore") if output_policy_path.exists() else ""
+eq_path = ROOT / "app/src/main/java/com/keey/x/MusicEqualizer.java"
+eq_source = eq_path.read_text(errors="ignore") if eq_path.exists() else ""
+playback_source = (ROOT / "app/src/main/java/com/keey/x/MusicPlaybackService.java").read_text(errors="ignore")
+output_test_path = ROOT / "app/src/test/java/com/keey/x/AudioOutputDevicePolicyTest.java"
+bluetooth_output_ok = (
+    "MusicPlaybackService.routedOutputDevice()" in audio_out_source
+    and "AudioOutputDevicePolicy.classifyBluetooth" in audio_out_source
+    and "rememberBattery" in audio_out_source
+    and "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" in music_source
+    and "case \"bt_salon\":" in icon_source
+    and "case \"bt_speaker\":" in icon_source
+    and "case \"bt\":" in icon_source
+    and output_test_path.is_file()
+)
+check("Bluetooth route, speaker/salon icons and device battery reporting are wired", bluetooth_output_ok)
+
+bluetooth_eq_ok = (
+    "new LoudnessEnhancer(EFFECT_PRIORITY, sessionId)" in eq_source
+    and "setTargetGain(outputBoostMb)" in eq_source
+    and "AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput)" in eq_source
+    and "setOnRoutingChangedListener" in playback_source
+    and "applyEqualizerOutputRoute(player, player.getRoutedDevice())" in playback_source
+)
+check("Bluetooth speaker EQ route gain compensation is wired", bluetooth_eq_ok)
+
 # Do not bundle signing stores or private-key PEM files.
 secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
 secret_files = []
