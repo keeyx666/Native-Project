@@ -80,7 +80,7 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
         self.assertTrue(report["stream_intervals_non_overlapping"])
         self.assertTrue(report["all_stream_pointers_16_byte_aligned"])
         self.assertTrue(report["all_stream_b_weights_finite_and_unit_interval"])
-        self.assertEqual(report["descriptors"][0]["raw_name"], "6 bone_0")
+        self.assertEqual(report["descriptors"][0]["raw_name"], "bone_0")
 
     def test_rejects_overlapping_point_streams(self):
         payload = bytearray(make_payload())
