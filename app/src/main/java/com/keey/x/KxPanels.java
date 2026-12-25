@@ -146,8 +146,11 @@ public final class KxPanels {
         r.setPadding(dp(a, 8), dp(a, 5), dp(a, 8), dp(a, 5));
         r.setBackground(ui.rect(ui.BG2, 4, ui.LINE));
         LinearLayout tx = ui.vbox();
-        tx.addView(ui.text(Lang.t(name), 12.2f, ui.TEXT, true));
+        TextView title = ui.single(Lang.t(name), 12.2f, ui.TEXT, true);
+        tx.addView(title);
         TextView st = ui.text(Lang.t(state), 10.2f, ui.MUTED, false);
+        st.setMaxLines(2);
+        st.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(st, ui.margins(0, 1, 0, 0));
         r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
         if (right != null) {
