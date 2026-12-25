@@ -20,12 +20,12 @@ import android.widget.TextView;
  * remain owned by their existing feature controllers.
  */
 public final class KxDesignSystem {
-    public static final int PAGE_GUTTER = 16;
-    public static final int PAGE_GUTTER_WIDE = 24;
-    public static final int CARD_GAP = 12;
-    public static final int CONTROL_HEIGHT = 46;
-    public static final int INPUT_HEIGHT = 48;
-    public static final int CARD_RADIUS = 16;
+    public static final int PAGE_GUTTER = 14;
+    public static final int PAGE_GUTTER_WIDE = 20;
+    public static final int CARD_GAP = 10;
+    public static final int CONTROL_HEIGHT = 42;
+    public static final int INPUT_HEIGHT = 44;
+    public static final int CARD_RADIUS = 14;
     public static final int CONTROL_RADIUS = 11;
 
     private final KxUi ui;
@@ -66,17 +66,20 @@ public final class KxDesignSystem {
             shape = new GradientDrawable();
             shape.setColor(fill);
         } else {
-            // Deep stadium-blue surfaces with a small illuminated edge, not flat maroon cards.
-            int upper = KxUi.mix(fill, ui.ACCENT, 0.075f);
-            int lower = KxUi.mix(fill, ui.BG, 0.18f);
+            // Deep stadium surfaces with an electric edge and a controlled top-left light.
+            // The same tokens are theme-aware: standard stays navy/cyan, VIP follows its
+            // selected club/custom palette without changing layout geometry.
+            int upper = KxUi.mix(fill, ui.ACCENT, 0.13f);
+            int center = KxUi.mix(fill, ui.BG, 0.04f);
+            int lower = KxUi.mix(fill, ui.BG, 0.26f);
             shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{upper, fill, lower});
+                    new int[]{upper, center, lower});
         }
         // Preserve authored radii: chips are pills (99dp) while charts/progress rails
         // can be nearly square. The design system normalizes colors, not component geometry.
         shape.setCornerRadius(ui.dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
-            int edge = KxUi.mix(stroke, ui.ACCENT, 0.26f);
+            int edge = KxUi.mix(stroke, ui.ACCENT, 0.44f);
             shape.setStroke(Math.max(1, ui.dp(1)), edge);
         }
         shape.setDither(true);
@@ -101,7 +104,7 @@ public final class KxDesignSystem {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
         card.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
-        if (!ui.lite) card.setElevation(ui.dp(2));
+        if (!ui.lite) card.setElevation(ui.dp(3));
         card.setClipChildren(false);
         card.setClipToPadding(false);
         return card;
@@ -135,9 +138,9 @@ public final class KxDesignSystem {
         // Every menu/tab uses the same raised stadium panel instead of loose headings
         // floating over the page. This makes independent screen builders share one visual grid.
         LinearLayout section = group();
-        section.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14));
+        section.setPadding(ui.dp(13), ui.dp(11), ui.dp(13), ui.dp(13));
         section.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
-        if (!ui.lite) section.setElevation(ui.dp(2));
+        if (!ui.lite) section.setElevation(ui.dp(3));
         section.addView(header(heading, trailing));
         View rule = new View(ui.a);
         rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
@@ -193,7 +196,7 @@ public final class KxDesignSystem {
         TextView button = text(label, 12.5f, primary ? ui.ON_ACCENT : ui.TEXT, true);
         button.setGravity(Gravity.CENTER);
         button.setPadding(ui.dp(12), ui.dp(7), ui.dp(12), ui.dp(7));
-        button.setMinHeight(ui.dp(36));
+        button.setMinHeight(ui.dp(34));
         button.setBackground(ui.ripple(surface(primary ? ui.ACCENT : ui.PANEL2,
                 CONTROL_RADIUS, primary ? KxUi.alpha(ui.ACCENT, 0.20f) : ui.LINE),
                 CONTROL_RADIUS));

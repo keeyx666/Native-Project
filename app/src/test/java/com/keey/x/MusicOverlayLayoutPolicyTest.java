@@ -13,11 +13,13 @@ public class MusicOverlayLayoutPolicyTest {
         assertTrue(height > 0);
     }
 
-    @Test public void portraitPanelUsesAProportionalFloatingCard() {
+    @Test public void portraitPanelLeavesMostOfTheAppVisible() {
         int width = MusicOverlayLayoutPolicy.panelWidthPx(900, false, 2.25f);
         int height = MusicOverlayLayoutPolicy.panelHeightPx(1900, false, 2.25f);
-        assertEquals(Math.round(900 * .72f), width);
-        assertEquals(Math.round(1900 * .72f), height);
+        assertEquals(Math.round(900 * .50f), width);
+        assertEquals(Math.round(1900 * .66f), height);
+        assertTrue(width < 0.55f * 900);
+        assertTrue(height < 0.70f * 1900);
     }
 
     @Test public void largeWindowsRespectReadableMaximumBounds() {

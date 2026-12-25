@@ -123,6 +123,12 @@ public final class GameShell {
     public boolean isLandscape() { return landscape; }
 
     /** Measured width available to page content, excluding the landscape navigation rail. */
+    /** Compact navigation rail on phone landscape; full labels remain on wide windows. */
+    private int navigationRailWidthDp() {
+        float widthDp = viewportWidthPx() / Math.max(0.1f, a.getResources().getDisplayMetrics().density);
+        return widthDp < 720f ? 64 : 82;
+    }
+
     public int availableContentWidthPx() {
         int measured = content == null ? 0 : content.getWidth();
         int insets = root == null ? 0 : root.getPaddingLeft() + root.getPaddingRight();
@@ -130,7 +136,9 @@ public final class GameShell {
             // Immediately after rotation the detached content view can still report its
             // previous portrait width until the next measure pass. Use the new window
             // width for that transition so every page selects its landscape grid at once.
-            int expected = Math.max(1, viewportWidthPx() - (ui == null ? 0 : ui.dp(86)) - insets);
+            int expected = Math.max(1, viewportWidthPx()
+                    - (ui == null ? Math.round(navigationRailWidthDp()
+                    * a.getResources().getDisplayMetrics().density) : ui.dp(navigationRailWidthDp())) - insets);
             if (measured > 0 && Math.abs(measured - expected) <= (ui == null ? 48 : ui.dp(48)))
                 return measured;
             return expected;
@@ -665,7 +673,7 @@ public final class GameShell {
         LinearLayout page = ui.hbox();
         page.setClipChildren(false);
         page.setClipToPadding(false);
-        page.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(86), -1));
+        page.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(navigationRailWidthDp()), -1));
 
         View destination;
         if ("ml".equals(section)) {
@@ -954,7 +962,7 @@ public final class GameShell {
     /** Header mengikuti index.html: crest besar, identitas, lalu aksi dalam grid responsif. */
     private View headerBand() {
         int contentWidthPx = Math.max(ui.dp(1),
-                viewportWidthPx() - (landscape ? ui.dp(86) : 0));
+                viewportWidthPx() - (landscape ? ui.dp(navigationRailWidthDp()) : 0));
         int contentWidthDp = Math.round(contentWidthPx / ui.density);
         boolean roomy = contentWidthDp >= 390;
         boolean wideHeader = contentWidthDp >= 680;
@@ -1068,6 +1076,10 @@ public final class GameShell {
         rotateLp.leftMargin = ui.dp(6);
         context.addView(rotate, rotateLp);
         bar.addView(context, new LinearLayout.LayoutParams(-1, -2));
+        View accentEdge = new View(a);
+        accentEdge.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{ui.ACCENT, KxUi.alpha(ui.ACCENT, 0.46f), 0x00000000}));
+        bar.addView(accentEdge, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
         return bar;
     }
 
@@ -1307,8 +1319,10 @@ public final class GameShell {
         item.setMinimumWidth(ui.dp(60));
         if (on) {
             GradientDrawable selected = ui.design().surface(
-                    KxUi.alpha(ui.ACCENT, 0.12f), 12, KxUi.alpha(ui.ACCENT, 0.34f));
-            item.setBackground(ui.ripple(selected, 12));
+                    KxUi.alpha(ui.ACCENT, vertical ? 0.24f : 0.18f),
+                    vertical ? 10 : 12,
+                    KxUi.alpha(ui.ACCENT, vertical ? 0.64f : 0.48f));
+            item.setBackground(ui.ripple(selected, vertical ? 10 : 12));
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(vertical ? 22 : 20), ui.dp(vertical ? 22 : 20)));
@@ -1318,6 +1332,9 @@ public final class GameShell {
         t.setSingleLine(true);
         t.setPadding(0, ui.dp(4), 0, 0);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        if (on && vertical) {
+            item.setElevation(ui.lite ? 0 : ui.dp(3));
+        }
         if (on && !vertical) {
             View activeLine = new View(a);
             activeLine.setBackground(ui.rect(ui.ACCENT, 3, 0));
