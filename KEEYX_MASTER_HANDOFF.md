@@ -19,7 +19,7 @@
 - Face-Hair hierarchy audit now rejects duplicate palette names, malformed/duplicate body.skl indices, invalid parents, cycles in any skeleton chain, and active-weight names outside the MODEL palette. WESYS decode is output-bounded and does not call an unbounded flush.
 - Phase400 crosswalk now validates all 59 unique channel IDs, 32 unit IDs, one-to-one unit↔ASK mapping, expected explicit unit order, type-ID/type/component consistency, parent-name/index consistency, ASK acyclicity, player 100117 Face source identity, and Phase399 CPK/ASK/FRIG hash pins.
 - Exact-name crosswalk remains evidence only: 29/31 ASK names; 2 ASK-only names; 2 Face-only weighted bones; 7 body anchors; RIG_ROOT is separate. Bind transforms, renderer parent equivalence, actual mesh deformation, animation timing, and production asset approval remain blocked.
-- Latest implementation commit at time of this note: `816d0e342d861292e648dcb2503d3ca53d0b7e41`. Recheck live branch head and current CI before continuing. Physical-device/model-render verification is not claimed.
+- Latest implementation checkpoint: `d589fdf11306eaf2aa586295941e139517d80bb7`. Native unit tests run `51790886617` on this source checkpoint: **SUCCESS** — JVM tests, PESDB Release Data Pack tests, Debug APK compile, cloud `.Xsave` backend validation, backend syntax and All Rank leaderboard contract tests all passed. Documentation-only commits have since advanced the branch tip; check live HEAD before continuing. Physical-device/model-render verification is not claimed.
 
 ## 1. Repository and working checkpoint
 # KEEYX MASTER HANDOFF
