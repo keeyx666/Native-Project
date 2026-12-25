@@ -7,7 +7,7 @@
 - Phase401 compares 31 animation/render ASK XYZ offsets: 28 equal, three lower lip vectors differ in X/Y only; `skf_lip_b_l` 0.161983313, `skf_lip_b_r` 0.161983321, `skf_lip_b_c` 0.178907327 source units. All `delta_z=0`.
 - Artifact `17849967957`, ZIP SHA-256 `736f7700c21d78d6af90326e36533cb0fbd0b970115513b73624d0d8145e94e4`.
 - Face mesh bind, auxiliary quaternion semantics, full 3D orientation, coordinate units/basis, renderer parenting, posed skinning, animation timing and production approval remain NOT VERIFIED.
-- Native unit tests run `51790886617` were pending at the time of this checkpoint; verify before treating repository-wide CI as fully green.
+- Native unit tests run `51790886617` on source commit `d589fdf11306eaf2aa586295941e139517d80bb7`: **SUCCESS** — JVM tests, PESDB pack tooling tests, Debug APK compilation, strict cloud `.Xsave` validation, backend syntax and All Rank leaderboard contract tests passed. This verifies the implementation source; final documentation-only commits may trigger a fresh run.
 - Implementation source HEAD for these changes: `d589fdf11306eaf2aa586295941e139517d80bb7`; subsequent documentation commits may advance HEAD.
 
 # KeeyX Native — Checkpoint 25 December 2026: Phase400 Face-Hair integration hardening
