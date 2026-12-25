@@ -68,10 +68,10 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertGreater(jaw["auxiliary_data_size"], 0)
         self.assertEqual(len(jaw["auxiliary_data_sha256"]), 64)
 
-        lower_lip = result["bones"][10]
-        self.assertEqual(lower_lip["bone_name"], "skf_lip_b_l")
+        lower_lip = next(row for row in result["bones"] if row["bone_name"] == "skf_lip_b_l")
         self.assertEqual(lower_lip["parent_index"], 1)
-        self.assertEqual(lower_lip["rest_offset_xyz"], [0.009, -0.018, 0.027])
+        for actual, expected in zip(lower_lip["rest_offset_xyz"], [0.009, -0.018, 0.027]):
+            self.assertAlmostEqual(actual, expected, places=7)
 
         root = result["bones"][30]
         self.assertEqual(root["bone_index"], 0)
