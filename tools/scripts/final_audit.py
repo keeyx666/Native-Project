@@ -136,6 +136,57 @@ release_markers = [":app:assembleRelease", "KEYSTORE_BASE64", "apksigner", "mapp
 missing_release_markers = [marker for marker in release_markers if marker not in build_workflow]
 check("release CI signs/verifies APK and keeps R8 mapping", not missing_release_markers, ", ".join(missing_release_markers))
 
+# Every visible Master League menu entry must dispatch to a real page branch.
+master_path = ROOT / "app/src/main/java/com/keey/x/KxMasterLeague.java"
+master_source = master_path.read_text(errors="ignore") if master_path.exists() else ""
+menu_match = re.search(
+    r"public static final String\\[\\]\\[\\] MENU\\s*=\\s*\\{(.*?)\\n\\s*\\};",
+    master_source,
+    flags=re.S,
+)
+menu_source = menu_match.group(1) if menu_match else ""
+menu_tabs = re.findall(r'\\{\\s*"([^"]+)"\\s*,\\s*"[^"]+"\\s*\\}', menu_source)
+page_start = master_source.find("public View page(String tab)")
+page_end = master_source.find("\\n    LinearLayout pageBox()", page_start) if page_start >= 0 else -1
+page_source = master_source[page_start:page_end] if page_start >= 0 and page_end > page_start else ""
+page_routes = set(re.findall(r'case\\s+"([^"]+)"', page_source))
+missing_routes = sorted(set(menu_tabs) - page_routes - {"Beranda"})
+default_home = bool(re.search(r"default\\s*:\\s*content\\s*=\\s*home\\(\\);", page_source))
+check(
+    "every visible Master League menu tab dispatches to a page",
+    bool(menu_tabs) and not missing_routes and default_home,
+    ", ".join(missing_routes) if missing_routes else ("menu/dispatcher source missing" if not menu_tabs or not page_source else ""),
+)
+
+# Critical click/touch controls must retain their action paths.
+splash_path = ROOT / "app/src/main/java/com/keey/x/KxSplash.java"
+splash_source = splash_path.read_text(errors="ignore") if splash_path.exists() else ""
+splash_ok = (
+    "setClickable(true)" in splash_source
+    and "onTouchEvent(MotionEvent e)" in splash_source
+    and "MotionEvent.ACTION_DOWN" in splash_source
+    and "t() > 0.8f" in splash_source
+)
+volume_path = ROOT / "app/src/main/java/com/keey/x/VolumeService.java"
+volume_source = volume_path.read_text(errors="ignore") if volume_path.exists() else ""
+volume_ok = (
+    "ball.setOnClickListener" in volume_source
+    and "ball.setOnTouchListener" in volume_source
+    and "up.setOnTouchListener" in volume_source
+    and "down.setOnTouchListener" in volume_source
+    and "v.performClick()" in volume_source
+    and "adjustStreamVolume(AudioManager.STREAM_MUSIC" in volume_source
+)
+music_path = ROOT / "app/src/main/java/com/keey/x/KxMusicOverlay.java"
+music_source = music_path.read_text(errors="ignore") if music_path.exists() else ""
+music_ok = (
+    "muteButton.setOnClickListener" in music_source
+    and "MusicPlaybackService.setMuted(a, on)" in music_source
+    and "vol.setOnSeekBarChangeListener" in music_source
+    and "MusicPlaybackService.setVolume(a, v)" in music_source
+)
+check("splash, floating volume and music controls are wired", splash_ok and volume_ok and music_ok)
+
 # Do not bundle signing stores or private-key PEM files.
 secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
 secret_files = []
