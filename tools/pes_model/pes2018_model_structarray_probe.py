@@ -61,8 +61,11 @@ def inspect(p, *, include_buffers=False, allow_incomplete_skinning=False):
                 if count!=1 or cb+er+48>sec[1]: raise ValueError("invalid bone matrix range")
                 vals=struct.unpack_from(">12f",d,cb+er)
                 if not all(math.isfinite(x) for x in vals): raise ValueError("non-finite bone matrix")
-                matrix_records.append({"bone_name":names[matrices] if matrices<len(names) else None,
-                    "values":[round(x,7) for x in vals]})
+                matrix_records.append({
+                    "bone_name": names[matrices] if matrices < len(names) else None,
+                    "values": [round(x, 7) for x in vals],
+                    "raw_float32_values": [float(x) for x in vals],
+                })
                 matrices+=1
             elif typ==1:
                 raw=d[cb+er:cb+er+count*2]
