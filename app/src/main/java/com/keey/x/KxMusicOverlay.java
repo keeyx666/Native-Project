@@ -935,6 +935,14 @@ public final class KxMusicOverlay {
         topPart = top;
 
         LinearLayout pl = playlist(land, compactPanel);
+        // Keep the bounded portrait card dimensions for the non-expanded floating player.
+        int cw = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                safeWidth, dp(16),
+                MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
+        int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                safeHeight, dp(16),
+                MusicOverlayLayoutPolicy.panelHeightPx(safeHeight, land, den), 1);
+        int centeredSideGap = dp(8);
         if (fullScreenPlayer && land) {
             LinearLayout body = row();
             body.setGravity(Gravity.FILL);

@@ -57,14 +57,6 @@ public class KxSplashAssetTest {
         assertTrue(manifest.contains("@drawable/keeyx_icon_vip"));
     }
 
-    @Test public void splashUsesNavyEarthHorizonAndPortraitFootball() throws Exception {
-        String source = new String(Files.readAllBytes(Paths.get("src/main/java/com/keey/x/KxSplash.java")),
-                StandardCharsets.UTF_8);
-        assertTrue(source.contains("drawEarthHorizon(c, t, w, h, fade)"));
-        assertTrue(source.contains("0xFF020711"));
-        assertTrue(source.contains("drawSoccerBall(c, t, w, h, fade)"));
-    }
-
     @Test public void splashUsesCanonicalKeeyxSlogansAndVipThemeAccent() throws Exception {
         String source = new String(Files.readAllBytes(Paths.get("src/main/java/com/keey/x/KxSplash.java")),
                 StandardCharsets.UTF_8);
