@@ -11,12 +11,13 @@ test("hanya room Global dan Indonesia yang dapat dipilih pada v1", () => {
   assert.equal(normalizeChatRoom("division:1"), null);
 });
 
-test("pesan dipangkas dan dibatasi 500 karakter", () => {
+test("pesan dipangkas, mendukung baris baru, dan dibatasi 500 karakter", () => {
   assert.equal(normalizeChatBody("  Halo KeeyX  "), "Halo KeeyX");
   assert.equal(normalizeChatBody("   "), null);
   assert.equal(normalizeChatBody("x".repeat(500)), "x".repeat(500));
   assert.equal(normalizeChatBody("x".repeat(501)), null);
-  assert.equal(normalizeChatBody("halo\\nspam"), null);
+  assert.equal(normalizeChatBody("halo\nspam"), "halo\nspam");
+  assert.equal(normalizeChatBody("halo\u0001spam"), null);
   assert.equal(normalizeChatBody({ body: "halo" }), null);
 });
 

@@ -6,8 +6,8 @@ export function normalizeChatRoom(value) {
 
 export function normalizeChatBody(value) {
   if (typeof value !== "string") return null;
-  const body = value.trim();
-  if (!body || body.length > 500 || /[\\u0000-\\u001f\\u007f]/u.test(body)) return null;
+  const body = value.replace(/\r\n?/g, "\n").trim();
+  if (!body || body.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(body)) return null;
   return body;
 }
 
