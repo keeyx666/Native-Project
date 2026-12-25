@@ -25,18 +25,18 @@ public final class AudioOutputDevicePolicy {
     }
 
     /**
-     * Bounded loudness make-up for EQ cuts. Applies to every output route, including
+     * Bounded loudness make-up when EQ bands are adjusted. Applies to every output route, including
      * battery-powered BT speakers, TWS and wired/Bluetooth headsets. A speaker route
      * may use the full 6 dB ceiling; personal listening devices are capped at 3 dB.
      */
     public static int equalizerMakeupGainMb(boolean equalizerEnabled, int[] gainsDb,
                                             boolean bluetoothSpeakerRoute) {
         if (!equalizerEnabled || gainsDb == null || gainsDb.length == 0) return 0;
-        int sum = 0;
-        for (int gain : gainsDb) sum += Math.max(-12, Math.min(12, gain));
-        int averageDb = Math.round(sum / (float) gainsDb.length);
+        int magnitudeSum = 0;
+        for (int gain : gainsDb) magnitudeSum += Math.abs(Math.max(-12, Math.min(12, gain)));
+        int averageAdjustmentDb = Math.round(magnitudeSum / (float) gainsDb.length);
         int ceiling = bluetoothSpeakerRoute ? BLUETOOTH_SPEAKER_BOOST_MB : 300;
-        return Math.max(0, Math.min(ceiling, -averageDb * 100));
+        return Math.max(0, Math.min(ceiling, averageAdjustmentDb * 100));
     }
 
     /** Backward-compatible route helper retained for existing policy callers/tests. */
