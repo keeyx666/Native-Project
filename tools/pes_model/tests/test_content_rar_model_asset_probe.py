@@ -271,6 +271,31 @@ class ModelAssetPathTests(unittest.TestCase):
         self.assertEqual(candidates[0]["path"], "common/character1/model/player.model")
         self.assertTrue(any(row.get("table_name") == "CpkEtocInfo" for row in diagnostics))
 
+    def test_candidate_payload_decoder_accepts_raw_and_crilayla_entries(self):
+        from tools.pes_model.tests.test_crilayla import make_literal_payload
+
+        raw = b"raw player animation candidate"
+        decoded_raw, raw_codec = MODULE.extract_candidate_cpk_payload(
+            raw,
+            stored_size=len(raw),
+            extract_size=len(raw),
+            max_output_size=1024,
+        )
+        self.assertEqual(decoded_raw, raw)
+        self.assertEqual(raw_codec, "raw")
+
+        body = b"GANI"
+        header = bytes(0x100)
+        compressed = make_literal_payload(body, header)
+        decoded, codec = MODULE.extract_candidate_cpk_payload(
+            compressed,
+            stored_size=len(compressed),
+            extract_size=0x100 + len(body),
+            max_output_size=1024,
+        )
+        self.assertEqual(codec, "crilayla")
+        self.assertEqual(decoded, header + body)
+
     def test_classifies_known_payload_prefixes_without_guessing_unknowns(self):
         self.assertEqual(MODULE.classify_prefix(b"abcWESYS" + bytes(8)), "WESYS")
         self.assertEqual(MODULE.classify_prefix(b"MODEL" + bytes(8)), "MODEL")
