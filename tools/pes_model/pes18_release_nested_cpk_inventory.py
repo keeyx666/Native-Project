@@ -113,6 +113,7 @@ def _inspect_cpk_stream(
     display_name: str,
     *,
     max_inner_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
+    hash_inner_cpk: bool = False,
 ) -> dict:
     """Inspect either a raw CPK member or a CPK carried inside an Xbox 360 STFS package."""
     file_size = info.file_size
@@ -220,6 +221,8 @@ def _inspect_cpk_stream(
                             wrapper_type="stfs_inner_cpk",
                         )
                         child["size_bytes"] = inner_size
+                        if hash_inner_cpk:
+                            child["inner_cpk_full_hash"] = package.hash_entry(inner)
                     except (OSError, ValueError, RuntimeError) as exc:
                         child = {
                             "member": inner_display_name,
@@ -323,6 +326,7 @@ def inspect_zip_asset(
     max_single_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
     remaining_budget_bytes: int = MAX_TOTAL_CPK_BUDGET_BYTES,
     selected_member_names: set[str] | None = None,
+    hash_inner_cpk: bool = False,
 ) -> tuple[dict, int]:
     reader = HttpRangeReader(url, asset_size)
     member_reports = []
@@ -379,6 +383,7 @@ def inspect_zip_asset(
                             info,
                             f"{asset_name}!/{info.filename}",
                             max_inner_cpk_bytes=max_single_cpk_bytes,
+                            hash_inner_cpk=hash_inner_cpk,
                         )
                     scanned_bytes += info.file_size
                     member_reports.append(result)
@@ -459,6 +464,7 @@ def build_inventory(
     max_single_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
     max_total_cpk_budget_bytes: int = MAX_TOTAL_CPK_BUDGET_BYTES,
     selected_member_names: set[str] | None = None,
+    hash_inner_cpk: bool = False,
 ) -> dict:
     assets = manifest.get("assets")
     if not isinstance(assets, list):
@@ -489,6 +495,7 @@ def build_inventory(
             max_single_cpk_bytes=max_single_cpk_bytes,
             remaining_budget_bytes=remaining_budget,
             selected_member_names=selected_member_names,
+            hash_inner_cpk=hash_inner_cpk,
         )
         asset_reports.append(report)
         remaining_budget -= used
@@ -554,6 +561,10 @@ def main() -> int:
         "--member", action="append", default=None,
         help="Limit to an exact ZIP member path; repeatable. Supports extensionless STFS payloads.",
     )
+    parser.add_argument(
+        "--hash-inner-cpk", action="store_true",
+        help="Read every inner CPK and compute a SHA-256 while validating STFS block hashes.",
+    )
     args = parser.parse_args()
     try:
         selected = set(args.asset) if args.asset else None
@@ -564,6 +575,7 @@ def main() -> int:
             max_single_cpk_bytes=args.max_single_cpk_mb * 1024 * 1024,
             max_total_cpk_budget_bytes=args.max_total_cpk_mb * 1024 * 1024,
             selected_member_names=selected_members,
+            hash_inner_cpk=args.hash_inner_cpk,
         )
     except Exception as exc:
         report = {"status": "rejected", "error": str(exc)}
