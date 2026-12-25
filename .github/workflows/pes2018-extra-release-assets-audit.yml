@@ -197,7 +197,7 @@ jobs:
             "original_archive_hash_verified":True,
           }
           pathlib.Path("reports/content-rar-assembly-verification.json").write_text(
-            json.dumps(report,indent=2)+"\\n",encoding="utf-8")
+            json.dumps(report,indent=2)+"\n",encoding="utf-8")
           print("REASSEMBLED_RAR_VERIFIED",json.dumps(report))
           PY
           rm -rf work/rar-volumes
