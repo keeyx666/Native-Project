@@ -89,6 +89,10 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(root["parent_index"], -1)
         self.assertIsNone(root["pointer_span_sha256"])
         self.assertEqual(root["record_parent_field"], 0)
+        self.assertEqual(root["record_tail_u32_be"], [0x3F800000, 0])
+        self.assertEqual(jaw["pointer_span_range"][1], 0x55C)
+        self.assertEqual(lower_lip["pointer_target_offset"], 0x4E9)
+
 
     def test_phase401_committed_snapshot_has_all_31_xyz_rows_and_only_three_differences(self):
         root = Path(__file__).resolve().parents[3]
@@ -127,8 +131,20 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         root_row = rows[0]
         self.assertEqual(root_row["bone_index"], "0")
         self.assertEqual(root_row["parent_index"], "-1")
-        self.assertEqual(root_row["anim_auxiliary_data_sha256"], "")
-        self.assertEqual(root_row["render_auxiliary_data_sha256"], "")
+        self.assertEqual(root_row["anim_pointer_span_sha256"], "")
+        self.assertEqual(root_row["render_pointer_span_sha256"], "")
+
+    def test_rejects_little_endian_44_byte_pc_style_header(self):
+        data = make_ask_fixture()
+        struct.pack_into("<I", data, 0, 2)
+        with self.assertRaises(AskProbeError):
+            parse_ask_payload(bytes(data), "animation")
+
+    def test_rejects_changed_name_table_boundary(self):
+        data = make_ask_fixture()
+        struct.pack_into(">I", data, DATA_END_OFFSET, EXPECTED_DATA_END - 4)
+        with self.assertRaises(AskProbeError):
+            parse_ask_payload(bytes(data), "animation")
 
     def test_rejects_parent_index_that_disagrees_with_phase399_ask_map(self):
         data = make_ask_fixture()
@@ -137,7 +153,7 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         with self.assertRaises(AskProbeError):
             parse_ask_payload(bytes(data), "animation")
 
-    def test_rejects_non_descending_auxiliary_pointers(self):
+    def test_rejects_non_descending_record_pointers(self):
         data = make_ask_fixture()
         second_record = RECORD_START + RECORD_STRIDE
         struct.pack_into(">I", data, second_record, 0x54F)
