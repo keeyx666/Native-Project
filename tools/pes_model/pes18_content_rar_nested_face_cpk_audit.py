@@ -17,10 +17,16 @@ import sys
 import tempfile
 from typing import Any
 
-from cpk_archive_batch_audit import cpk_members, extract_member, parse_slt_listing
-from cpk_sparse_utf_inventory import CpkError, has_usable_cpk_directory, inventory_cpk_reader
-from pes18_x360_database_extract import cpk_entry_absolute_range
-from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsError, StfsPackage
+try:
+    from .cpk_archive_batch_audit import cpk_members, extract_member, parse_slt_listing
+    from .cpk_sparse_utf_inventory import CpkError, has_usable_cpk_directory, inventory_cpk_reader
+    from .pes18_x360_database_extract import cpk_entry_absolute_range
+    from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsError, StfsPackage
+except ImportError:
+    from cpk_archive_batch_audit import cpk_members, extract_member, parse_slt_listing
+    from cpk_sparse_utf_inventory import CpkError, has_usable_cpk_directory, inventory_cpk_reader
+    from pes18_x360_database_extract import cpk_entry_absolute_range
+    from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsError, StfsPackage
 
 EXPECTED_PARENT_CPK_SHA256 = "526136a125954f63d6e122ad506158cb0ba63e9fd936fb609ac54c781d797571"
 EXPECTED_PARENT_CPK_SIZE = 1_439_908_184
