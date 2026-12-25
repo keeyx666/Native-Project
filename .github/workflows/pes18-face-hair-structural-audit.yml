@@ -7,7 +7,11 @@ on:
     paths:
       - .github/workflows/pes18-face-hair-structural-audit.yml
       - tools/pes_model/pes18_face_hair_structural_audit.py
+      - tools/pes_model/pes18_face_ask_crosswalk.py
       - tools/pes_model/tests/test_pes18_face_hair_structural_audit.py
+      - tools/pes_model/tests/test_pes18_face_ask_crosswalk.py
+      - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
+      - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/cpk_model_asset_census.py
@@ -34,11 +38,15 @@ jobs:
           set -euo pipefail
           python -m py_compile \
             tools/pes_model/pes18_face_hair_structural_audit.py \
+            tools/pes_model/pes18_face_ask_crosswalk.py \
             tools/pes_model/tests/test_pes18_face_hair_structural_audit.py \
+            tools/pes_model/tests/test_pes18_face_ask_crosswalk.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes2018_wesys_skl_parser.py \
             tools/pes_model/cpk_model_asset_census.py
-          python -m unittest -v tools.pes_model.tests.test_pes18_face_hair_structural_audit
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_face_hair_structural_audit \
+            tools.pes_model.tests.test_pes18_face_ask_crosswalk
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -124,11 +132,11 @@ jobs:
       - name: Crosswalk player 100117 FACE palette to the DT13 ASK and FRIG rig
         run: |
           set -euo pipefail
-          python tools/pes_model/pes18_face_ask_crosswalk.py \\
-            --face-audit reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json \\
-            --frig-map docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv \\
-            --dt13-summary docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json \\
-            --output-json reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json \\
+          python tools/pes_model/pes18_face_ask_crosswalk.py \
+            --face-audit reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json \
+            --frig-map docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv \
+            --dt13-summary docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json \
+            --output-json reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json \
             --output-csv reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
 
       - name: Upload face-hair rig correspondence evidence
