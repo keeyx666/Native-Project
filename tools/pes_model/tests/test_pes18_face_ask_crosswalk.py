@@ -1,0 +1,137 @@
+import json
+import unittest
+from pathlib import Path
+
+from tools.pes_model.pes18_face_ask_crosswalk import (
+    FaceAskCrosswalkError,
+    build_crosswalk,
+    read_csv,
+)
+
+
+ROOT = Path(__file__).resolve().parents[3]
+DATA = ROOT / "docs" / "phases" / "data"
+
+
+class FaceAskCrosswalkTests(unittest.TestCase):
+    def setUp(self):
+        self.frig_path = DATA / "PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv"
+        self.summary_path = DATA / "PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json"
+        self.frig_bytes = self.frig_path.read_bytes()
+        self.frig_rows = read_csv(self.frig_path)
+        self.summary = json.loads(self.summary_path.read_text(encoding="utf-8"))
+
+        face_names = [
+            "dsk_neckback", "dsk_scm", "dsk_clavicle_l", "dsk_clavicle_r",
+            "sk_chest", "sk_head", "sk_neck",
+            "skf_brow_i_l", "skf_brow_i_r", "skf_brow_o_l", "skf_brow_o_r",
+            "skf_cheek_l", "skf_cheek_r", "skf_cheek_s_l", "skf_cheek_s_r",
+            "skf_doublechin", "skf_eyelid_b_l", "skf_eyelid_b_r",
+            "skf_eyelid_t_l", "skf_eyelid_t_r", "skf_glabella", "skf_jaw",
+            "skf_lip_b_c", "skf_lip_b_l", "skf_lip_b_r", "skf_lip_s_l",
+            "skf_lip_s_r", "skf_lip_t_c", "skf_lip_t_l", "skf_lip_t_r",
+            "skf_lip_volume", "skf_nasolabialfold_t_l", "skf_nasolabialfold_t_r",
+            "skf_nose", "skf_nosewing_l", "skf_nosewing_r",
+            "skf_orbicularisoculi_b_l", "skf_orbicularisoculi_b_r",
+        ]
+        self.face_audit = {
+            "player_id": "100117",
+            "face": {
+                "source_path": "100117/face_high_x360.model",
+                "source_wrapper_sha256": "a" * 64,
+                "decoded_model_sha256": "b" * 64,
+                "bone_name_count": len(face_names),
+                "model_palette_bones_in_file_order": [
+                    {"model_palette_index": index, "name": name}
+                    for index, name in enumerate(face_names)
+                ],
+                "active_weight_bones": [
+                    name for name in face_names if name.startswith("skf_") or name in {
+                        "dsk_neckback", "dsk_scm", "sk_chest", "sk_head", "sk_neck"
+                    }
+                ],
+            },
+        }
+
+    def test_exact_name_crosswalk_exposes_unmatched_bones_and_candidate(self):
+        result = build_crosswalk(
+            self.face_audit, self.frig_rows, self.summary, self.frig_bytes
+        )
+        counts = result["counts"]
+        self.assertEqual(counts["face_model_palette_bones"], 38)
+        self.assertEqual(counts["ask_bones"], 31)
+        self.assertEqual(counts["frig_units"], 32)
+        self.assertEqual(counts["frig_channels"], 59)
+        self.assertEqual(counts["exact_name_matches"], 29)
+        self.assertEqual(counts["ask_only_no_exact_name"], 2)
+        self.assertEqual(counts["face_model_only_no_ask_track"], 2)
+        self.assertEqual(counts["body_skeleton_anchors"], 7)
+
+        ask_only = {
+            row["ask_bone_name"]: row
+            for row in result["mapping"]["ask_only_no_exact_name"]
+        }
+        self.assertEqual(
+            ask_only["skf_head"]["candidate_face_anchor"]["model_palette_name"],
+            "sk_head",
+        )
+        self.assertEqual(ask_only["skf_head"]["mapping_class"], "ask_only_no_exact_face_palette_name")
+        self.assertNotEqual(ask_only["skf_head"]["mapping_class"], "exact_name_match")
+        self.assertIsNone(ask_only["NMdriverB"]["model_palette_index"])
+
+        face_only = {
+            row["model_palette_name"]: row
+            for row in result["mapping"]["face_model_only_no_ask_track"]
+        }
+        self.assertEqual(set(face_only), {"skf_doublechin", "skf_lip_volume"})
+        self.assertTrue(all(row["active_weighted_in_face_model"] for row in face_only.values()))
+
+    def test_explicit_frig_channel_indices_are_not_bone_indices(self):
+        result = build_crosswalk(
+            self.face_audit, self.frig_rows, self.summary, self.frig_bytes
+        )
+        jaw = next(
+            row for row in result["mapping"]["exact_name_matches"]
+            if row["ask_bone_name"] == "skf_jaw"
+        )
+        self.assertEqual(jaw["ask_bone_index"], 1)
+        self.assertEqual([row["channel_index"] for row in jaw["frig_channels"]], [4])
+        self.assertEqual([row["channel_type"] for row in jaw["frig_channels"]], ["QUAT"])
+        self.assertEqual(jaw["frig_channels"][0]["unit_index"], 2)
+
+        root = result["mapping"]["root_motion_channels"]
+        self.assertFalse(root["skin_bone"])
+        self.assertEqual([row["channel_index"] for row in root["channels"]], [0, 1])
+        self.assertFalse(result["gates"]["face_model_bind_transform_to_ask_verified"])
+
+    def test_preserves_model_palette_file_order(self):
+        result = build_crosswalk(
+            self.face_audit, self.frig_rows, self.summary, self.frig_bytes
+        )
+        jaw = next(
+            row for row in result["mapping"]["exact_name_matches"]
+            if row["ask_bone_name"] == "skf_jaw"
+        )
+        self.assertEqual(
+            jaw["model_palette_index"],
+            next(
+                row["model_palette_index"]
+                for row in self.face_audit["face"]["model_palette_bones_in_file_order"]
+                if row["name"] == "skf_jaw"
+            ),
+        )
+
+    def test_rejects_incomplete_frig_channel_coverage(self):
+        with self.assertRaises(FaceAskCrosswalkError):
+            build_crosswalk(
+                self.face_audit, self.frig_rows[:-1], self.summary, self.frig_bytes
+            )
+
+    def test_rejects_missing_palette_order_evidence(self):
+        incomplete = {"player_id": "100117", "face": {"active_weight_bones": []}}
+        with self.assertRaises(FaceAskCrosswalkError):
+            build_crosswalk(incomplete, self.frig_rows, self.summary, self.frig_bytes)
+
+
+if __name__ == "__main__":
+    unittest.main()
