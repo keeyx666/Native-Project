@@ -66,9 +66,18 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
-  if (req.method === 'GET' && req.url.startsWith('/v1/admin/chat/reports')) return await adminChatReports(req,res);
-  const adminChatReviewMatch = req.method === 'POST' ? req.url.match(new RegExp('^/v1/admin/chat/reports/([0-9]+)/review
-  if (adminChatReviewMatch) return await reviewAdminChatReport(req,res,Number(adminChatReviewMatch[1]));
+  if (req.method === 'GET' && (req.url === '/v1/admin/chat/reports' || req.url.startsWith('/v1/admin/chat/reports?'))) return await adminChatReports(req,res);
+  const adminChatReviewParts = req.method === 'POST' ? req.url.split('/') : [];
+  const adminChatReviewId = Number(adminChatReviewParts[5]);
+  if (adminChatReviewParts.length === 7
+      && adminChatReviewParts[1] === 'v1'
+      && adminChatReviewParts[2] === 'admin'
+      && adminChatReviewParts[3] === 'chat'
+      && adminChatReviewParts[4] === 'reports'
+      && /^[0-9]+$/.test(adminChatReviewParts[5] || '')
+      && Number.isSafeInteger(adminChatReviewId) && adminChatReviewId > 0
+      && adminChatReviewParts[6] === 'review')
+    return await reviewAdminChatReport(req,res,adminChatReviewId);
   if (req.method === 'GET' && req.url.startsWith('/v1/admin/wallet/topups')) return await adminWalletTopups(req, res);
   const manualWalletReviewMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/wallet\/topups\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (manualWalletReviewMatch) return await reviewManualWalletTopup(req,res,manualWalletReviewMatch[1],manualWalletReviewMatch[2].toLowerCase());
