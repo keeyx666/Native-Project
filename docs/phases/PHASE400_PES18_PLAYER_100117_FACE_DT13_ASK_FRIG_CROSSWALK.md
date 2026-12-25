@@ -104,9 +104,9 @@ The branch adds:
 - `tools/pes_model/pes18_face_hair_structural_audit.py` — now preserves `model_palette_bones_in_file_order`.
 - The Face-Hair workflow compiles/tests the new crosswalk and includes generated JSON/CSV in its artifact.
 
-Face-Hair workflow run `51785938280` on commit `e2045ee4a4b40e4ef7454e533a7df6a85f92a374`: **SUCCESS**. The run exercised the bounded source downloads, body.skl inventory, 100117 Face/Hair extraction, crosswalk generation, artifact upload, and source cleanup. The two Face-Hair regression modules passed: 7 hierarchy tests and 5 crosswalk tests.
+Face-Hair workflow run `51785938280` on commit `e2045ee4a4b40e4ef7454e533a7df6a85f92a374`: **SUCCESS**. The run exercised the bounded source downloads, body.skl inventory, 100117 Face/Hair extraction, crosswalk generation, artifact upload, and source cleanup. The Phase400 follow-up Face-Hair run `51786324845` also completed **SUCCESS** after the row-level CSV snapshot and its regression were added. It ran 7 hierarchy tests plus 6 crosswalk/snapshot tests (13 total).
 
-Artifact: `pes18-player-100117-face-hair-rig-correspondence`, ID `17848646956`; ZIP SHA-256 `4bc79b335663b439d3fa4a8b76351f01f58254ebb7eeae69cc9691da7ef0669e`.
+Artifact: `pes18-player-100117-face-hair-rig-correspondence`, ID `17848646956`; ZIP SHA-256 `4bc79b335663b439d3fa4a8b76351f01f58254ebb7eeae69cc9691da7ef0669e`. The row-level CSV is also committed at `docs/phases/data/PHASE400_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.csv` and checked by the Phase400 snapshot regression.
 
 The crosswalk output is a derived report from the fresh DT36 Face audit plus the committed Phase399 FRIG/ASK crosswalk and validation summary. The separate DT13 direct payload workflow verifies the pinned DT13 release source and payload hashes; the report does not claim that the Face-Hair workflow independently reparsed the raw DT13 ASK/FRIG bytes.
 
