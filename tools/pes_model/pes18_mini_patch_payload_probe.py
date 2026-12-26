@@ -215,8 +215,6 @@ TARGETS = [
     },
 ]
 
-]
-
 SKELETON_OR_CLIP_SUFFIXES = {".skl", ".ask", ".frig", ".gani", ".mtar", ".mot", ".anm", ".anim", ".motion"}
 
 
