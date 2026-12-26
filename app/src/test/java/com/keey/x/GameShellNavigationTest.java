@@ -67,7 +67,7 @@ public class GameShellNavigationTest {
         assertEquals("Beranda", GameShell.defaultTab("majesty"));
         assertEquals("Pemain", GameShell.defaultTab("players"));
         assertEquals("Data Pack", GameShell.defaultTab("database"));
-        assertEquals("Mod PES", GameShell.defaultTab("mods"));
+        assertEquals("Mod Aset", GameShell.defaultTab("mods"));
         assertEquals("Taktik", GameShell.defaultTab("tactics"));
         assertEquals("Umum", GameShell.defaultTab("settings"));
         assertEquals("Beranda", GameShell.defaultTab("x-league"));
@@ -81,7 +81,7 @@ public class GameShellNavigationTest {
 
     @Test public void primaryPagesHaveOwnSubmenusAndLegacyAliasesRemainStable() {
         org.junit.Assert.assertArrayEquals(new String[]{"Data Pack"}, GameShell.tabs("database"));
-        org.junit.Assert.assertArrayEquals(new String[]{"Mod PES"}, GameShell.tabs("mods"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Mod Aset"}, GameShell.tabs("mods"));
         org.junit.Assert.assertArrayEquals(new String[]{"Taktik"}, GameShell.tabs("tactics"));
         assertEquals("ml", GameShell.canonicalSectionKey("x-legacy"));
         assertEquals("mods", GameShell.canonicalSectionKey("mod-assets"));
