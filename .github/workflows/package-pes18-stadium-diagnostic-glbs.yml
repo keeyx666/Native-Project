@@ -1,10 +1,11 @@
 name: Package PES18 Stadium Diagnostic GLBs
 
 on:
-  workflow_run:
-    workflows: ["PES18 Stadium, Pitch and Gameplay Release Asset Audit"]
-    types: [completed]
+  push:
     branches: [KeeyX-Final]
+    paths:
+      - .github/workflows/package-pes18-stadium-diagnostic-glbs.yml
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -12,17 +13,16 @@ permissions:
 
 jobs:
   package-diagnostic-glbs:
-    if: github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     steps:
-      - name: Download intermediate stadium extraction report
+      - name: Download completed stadium extraction artifact
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
           name: PES18-Stadium-Intermediate-Extraction
           path: source
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          run-id: 51903407823
 
       - name: Select only GLBs and reports for stadium diagnostics
         shell: bash
@@ -47,8 +47,8 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(path, destination)
           manifest = {
-              "source_workflow_run_id": ${{ github.event.workflow_run.id }},
-              "source_commit": "${{ github.event.workflow_run.head_sha }}",
+              "source_workflow_run_id": 51903407823,
+              "source_commit": "811bccbe996054a248739b52e6abb4d716763513",
               "glb_count": len(glbs),
               "report_count": len(reports),
               "diagnostic_only": True,
@@ -61,7 +61,7 @@ jobs:
               ]
           }
           (output / "diagnostic-package-manifest.json").write_text(
-              json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+              json.dumps(manifest, indent=2) + chr(10), encoding="utf-8")
           print(json.dumps({k: manifest[k] for k in ("glb_count","report_count","diagnostic_only","runtime_ready")}))
           PY
 
