@@ -407,7 +407,7 @@ def build_audit(
         },
         "boots_edit_material": {
             "source_path": edit_mtl_path,
-            "source": edit_mtl_source,
+            "source": boots_edit_mtl_source,
             **edit_mtl_info,
             "decoded_sha256": sha256(boots_edit_mtl_decoded),
             "decoded_bytes": len(boots_edit_mtl_decoded),
