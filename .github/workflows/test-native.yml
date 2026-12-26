@@ -75,7 +75,8 @@ jobs:
             tools.pes_model.tests.test_pes18_player100117_frig_parent_candidate \
             tools.pes_model.tests.test_pes18_boots_body_bind_crosswalk \
             tools.pes_model.tests.test_pes18_boots_skinned_glb_export \
-            tools.pes_model.tests.test_pes18_boots_body_glb_retarget_audit
+            tools.pes_model.tests.test_pes18_boots_body_glb_retarget_audit \
+            tools.pes_model.tests.test_pes18_boots_body_glb_retarget_export
       - name: Run PES18 player 100117 boots-to-BODY matrix crosswalk
         run: |
           python3 tools/pes_model/pes18_boots_body_bind_crosswalk.py \
@@ -103,6 +104,23 @@ jobs:
         with:
           name: PES18-Player100117-Boots-BODY-GLB-Retarget-Audit
           path: /tmp/boots100117-body-glb-retarget-audit.json
+          if-no-files-found: ignore
+      - name: Export combined PES18 BODY boots rest-pose diagnostic GLB
+        run: |
+          python3 tools/pes_model/pes18_boots_body_glb_retarget_export.py \
+            --boot-model app/src/main/assets/asset-packs/pes18-player100117/source/boots/decoded/boots.model \
+            --body-skl app/src/main/assets/asset-packs/pes18-player100117/source/boots/source-wesys/body.skl.wesys \
+            --body-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-body-face-hair-diagnostic.glb \
+            --output-glb /tmp/boots100117-body-boots-restpose-candidate.glb \
+            --output-report /tmp/boots100117-body-boots-restpose-candidate.json
+      - name: Upload combined BODY boots rest-pose diagnostic GLB
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Player100117-BODY-Boots-RestPose-Diagnostic
+          path: |
+            /tmp/boots100117-body-boots-restpose-candidate.glb
+            /tmp/boots100117-body-boots-restpose-candidate.json
           if-no-files-found: ignore
       - name: Upload native unit test report
         if: always()
