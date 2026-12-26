@@ -224,7 +224,7 @@ def _resolve_skin_palette(
         joint_world = graph["world"][target_to_node_index[target]]
         correction = matrix_multiply(
             matrix_multiply(root_inverse, joint_world),
-            matrix4_from_3x4([float(value) for value in source_matrix_by_name[boot_name]]),
+            inverse_bind_by_target[target],
         )
         skin_matrices_by_boot[boot_name] = correction
         side = "left" if boot_name.endswith("_l") else "right" if boot_name.endswith("_r") else None
@@ -318,7 +318,6 @@ def _append_mesh(
     weight_rows: list[list[float]] = []
     total_weight_error = 0.0
     mesh_cpu_rest_error = 0.0
-    per_side_reference: dict[str, list[list[float]]] = {}
     for vertex_index, (local_ids, raw_weights) in enumerate(zip(bone_ids, weights)):
         if len(local_ids) != len(raw_weights) or len(raw_weights) not in (2, 3, 4):
             raise BootsBodyGlbExportError(f"boot mesh {mesh_index} vertex {vertex_index}: influence width invalid")
