@@ -3,6 +3,7 @@ package com.keey.x;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -48,6 +49,9 @@ public final class PlayMatchView extends View {
             text = new Paint(Paint.ANTI_ALIAS_FLAG), hud = new Paint(Paint.ANTI_ALIAS_FLAG), shade = new Paint(Paint.ANTI_ALIAS_FLAG),
             ctl = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
+    private final RectF homeCrestRect = new RectF(), awayCrestRect = new RectF();
+    private final Paint crestPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private Bitmap homeCrest, awayCrest;
     private final GoalFx fx = new GoalFx();
     private final MatchCommentary commentary;
     private FilamentMatchSceneView spectatorScene;
@@ -95,6 +99,26 @@ public final class PlayMatchView extends View {
     }
 
     void setSpectatorScene(FilamentMatchSceneView scene) { this.spectatorScene = scene; }
+
+    void setClubIds(long homeClubId, long awayClubId) {
+        if (homeClubId > 0) ClubCrests.get(getContext()).fetch(homeClubId, homeName, bitmap -> {
+            if (bitmap == null || bitmap.isRecycled()) return;
+            homeCrest = bitmap;
+            invalidate();
+        });
+        if (awayClubId > 0) ClubCrests.get(getContext()).fetch(awayClubId, awayName, bitmap -> {
+            if (bitmap == null || bitmap.isRecycled()) return;
+            awayCrest = bitmap;
+            invalidate();
+        });
+    }
+
+    private void drawClubCrest(Canvas canvas, Bitmap bitmap, RectF target, float centerX, float centerY, float size) {
+        if (bitmap == null || bitmap.isRecycled() || size <= 0f) return;
+        target.set(centerX - size * 0.5f, centerY - size * 0.5f,
+                centerX + size * 0.5f, centerY + size * 0.5f);
+        canvas.drawBitmap(bitmap, null, target, crestPaint);
+    }
 
     public void togglePause() { paused = !paused; lastNs = 0; invalidate(); }
 
@@ -354,11 +378,18 @@ public final class PlayMatchView extends View {
         float keep = hud.getTextSize();
         c.drawText(hg + "  -  " + ag, w / 2f, hudH * 0.64f, hud);
         hud.setTextSize(keep * 0.72f);
-        float nameMax = w / 2f - keep * 2.2f - pl - w * 0.01f;
+        float crestSize = Math.min(hudH * 0.48f, w * 0.06f);
+        float sidePad = w * 0.02f;
+        float homeNameLeft = pl + sidePad + (homeCrest != null ? crestSize * 1.28f : 0f);
+        float awayNameRight = pr - sidePad - (awayCrest != null ? crestSize * 1.28f : 0f);
+        float homeNameMax = Math.max(0f, w / 2f - keep * 2.2f - homeNameLeft);
+        float awayNameMax = Math.max(0f, awayNameRight - (w / 2f + keep * 2.2f));
         hud.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(LiveMatchView.fit(hud, homeName, nameMax), w / 2f - keep * 2.2f, hudH * 0.62f, hud);
+        c.drawText(LiveMatchView.fit(hud, homeName, homeNameMax), w / 2f - keep * 2.2f, hudH * 0.62f, hud);
         hud.setTextAlign(Paint.Align.LEFT);
-        c.drawText(LiveMatchView.fit(hud, awayName, nameMax), w / 2f + keep * 2.2f, hudH * 0.62f, hud);
+        c.drawText(LiveMatchView.fit(hud, awayName, awayNameMax), w / 2f + keep * 2.2f, hudH * 0.62f, hud);
+        drawClubCrest(c, homeCrest, homeCrestRect, pl + sidePad + crestSize * 0.5f, hudH * 0.55f, crestSize);
+        drawClubCrest(c, awayCrest, awayCrestRect, pr - sidePad - crestSize * 0.5f, hudH * 0.55f, crestSize);
         hud.setTextAlign(Paint.Align.RIGHT);
         c.drawText(game.finished ? "FT" : game.minute() + "'", pr - w * 0.02f, hudH * 0.88f, hud);
         if (tacticLabel == null) tacticLabel = game.tactics.formation + " · " + Lang.t(game.tactics.style);
@@ -512,17 +543,24 @@ public final class PlayMatchView extends View {
     /** Spectator-only AI match: no joystick, no pass/shoot/switch buttons, only pause/speed/skip. */
     public static Dialog showSpectator(final Activity a, final AIMatchSimulation simulation,
             String homeName, String awayName, boolean mineIsHome, final Callback cb) {
+        return showSpectator(a, simulation, homeName, awayName, mineIsHome, -1L, -1L, cb);
+    }
+
+    public static Dialog showSpectator(final Activity a, final AIMatchSimulation simulation,
+            String homeName, String awayName, boolean mineIsHome, long homeClubId, long awayClubId,
+            final Callback cb) {
         if (simulation == null) throw new IllegalArgumentException("Simulasi AI diperlukan.");
-        return showInternal(a, simulation.renderState(), homeName, awayName, mineIsHome, true, cb);
+        return showInternal(a, simulation.renderState(), homeName, awayName, mineIsHome,
+                true, homeClubId, awayClubId, cb);
     }
 
     public static Dialog show(final Activity a, final PlayMatch game, String homeName, String awayName, boolean mineIsHome,
                               final Callback cb) {
-        return showInternal(a, game, homeName, awayName, mineIsHome, false, cb);
+        return showInternal(a, game, homeName, awayName, mineIsHome, false, -1L, -1L, cb);
     }
 
     private static Dialog showInternal(final Activity a, final PlayMatch game, String homeName, String awayName,
-            boolean mineIsHome, boolean spectator, final Callback cb) {
+            boolean mineIsHome, boolean spectator, long homeClubId, long awayClubId, final Callback cb) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         final boolean[] done = {false};
         final Callback once = new Callback() {
@@ -541,6 +579,7 @@ public final class PlayMatchView extends View {
             }
         };
         final PlayMatchView v = new PlayMatchView(a, game, homeName, awayName, mineIsHome, spectator, once);
+        v.setClubIds(homeClubId, awayClubId);
         FrameLayout root = new FrameLayout(a);
         if (spectator) {
             FilamentMatchSceneView scene = new FilamentMatchSceneView(a);
