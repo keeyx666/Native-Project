@@ -29,6 +29,8 @@ PLAYER_CAPACITY = (TEAM_TABLE_OFFSET - PLAYER_TABLE_OFFSET) // PLAYER_RECORD_SIZ
 
 # PES18 X360 EDIT team/name and player-to-team roster areas.
 TEAM_RECORD_SIZE = 0x1E0
+# PES18 EDIT/TEAM entry: 16-bit Team Emblem field (byte order remains a candidate).
+TEAM_EMBLEM_OFFSET = 0x08
 TEAM_NAME_OFFSET = 0x98
 TEAM_NAME_SIZE = 0x46
 TEAM_SHORT_NAME_OFFSET = 0xDE
@@ -93,6 +95,11 @@ def _parse_team_tables(
         if len(record) != TEAM_RECORD_SIZE:
             raise RosterFormatError(f"truncated Team record at index {index}")
         raw_id = record[:4]
+        raw_emblem_id = record[TEAM_EMBLEM_OFFSET:TEAM_EMBLEM_OFFSET + 2]
+        if len(raw_emblem_id) != 2:
+            raise RosterFormatError(f"truncated Team Emblem field at record {index}")
+        team_emblem_be = int.from_bytes(raw_emblem_id, "big")
+        team_emblem_le = int.from_bytes(raw_emblem_id, "little")
         team_name = _decode_text(
             record[TEAM_NAME_OFFSET:TEAM_NAME_OFFSET + TEAM_NAME_SIZE],
             "team name", index
@@ -113,6 +120,9 @@ def _parse_team_tables(
             "raw_team_id_hex": raw_id.hex(),
             "team_id_be_candidate": value_be,
             "team_id_le_candidate": value_le,
+            "raw_team_emblem_id_hex": raw_emblem_id.hex(),
+            "team_emblem_id_be_candidate": team_emblem_be,
+            "team_emblem_id_le_candidate": team_emblem_le,
             "team_name": team_name,
             "team_short_name": short_name,
         })
@@ -219,6 +229,20 @@ def _parse_team_tables(
         ),
         "team_name_nonempty": sum(bool(team["team_name"]) for team in teams),
         "team_short_name_nonempty": sum(bool(team["team_short_name"]) for team in teams),
+        "team_emblem_offset": TEAM_EMBLEM_OFFSET,
+        "team_emblem_field_bytes": 2,
+        "team_emblem_be_non_default_count": sum(team["team_emblem_id_be_candidate"] not in {0x00FF, 0xFFFF} for team in teams),
+        "team_emblem_be_unique_non_default_count": len({
+            team["team_emblem_id_be_candidate"] for team in teams
+            if team["team_emblem_id_be_candidate"] not in {0x00FF, 0xFFFF}
+        }),
+        "team_emblem_le_non_default_count": sum(team["team_emblem_id_le_candidate"] not in {0x00FF, 0xFFFF} for team in teams),
+        "team_emblem_le_unique_non_default_count": len({
+            team["team_emblem_id_le_candidate"] for team in teams
+            if team["team_emblem_id_le_candidate"] not in {0x00FF, 0xFFFF}
+        }),
+        "team_emblem_endianness_selected": None,
+        "team_emblem_default_markers_considered": ["0x00FF", "0xFFFF"],
         "name_offset": TEAM_NAME_OFFSET,
         "name_bytes": TEAM_NAME_SIZE,
         "short_name_offset": TEAM_SHORT_NAME_OFFSET,
@@ -393,6 +417,7 @@ def parse_x360_edit_identity(data: bytes) -> dict[str, object]:
         "team_assignments": assignments,
         "limitations": [
             "Player identity, Team names, and the EDIT save's team-roster assignment table are structurally indexed.",
+            "The Team Emblem 16-bit field is exposed in both byte orders as candidates; no endian or emblem-resource mapping is selected by this parser alone.",
             "Numeric player-ID byte order remains unselected in this standalone parser; the separate verified dt36 PlayerAppearance cross-check determines it.",
             "Player attributes, positions, skills, weak foot, tactics, transfers and database-only players outside this EDIT save are not decoded.",
             "This EDIT save is not a replacement for PES18 DT10 Player.bin/PlayerAssignment.bin/Team.bin payloads.",
