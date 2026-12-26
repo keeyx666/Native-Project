@@ -277,8 +277,8 @@ public final class KxPanels {
             });
             row(a, ui, card, "Musik di luar KeeyX", "Piringan melayang di atas aplikasi lain", out);
         }
-        row(a, ui, card, "Bahasa", Lang.current().equals("id") ? "Indonesia" : KeeyXLocale.displayName(KeeyXLocale.getTag(a)),
-                btn(a, ui, "Pilih", false, v -> { close(); nav.languagePicker(); }));
+        row(a, ui, card, a.getString(R.string.language_title), KeeyXLocale.displayName(a, KeeyXLocale.selected(a)),
+                btn(a, ui, a.getString(R.string.choose_language), false, v -> { close(); nav.languagePicker(); }));
         // Index setNt: native Android notification permission/status, used by media controls.
         boolean notificationsOn = true;
         try {

@@ -132,3 +132,4 @@ git diff d1cd6485..8de5e4c9 hanya lima dokumen. Inventaris sebelumnya tetap berl
 - KEEP GPTX MusicPlaybackService (observer external media, penanganan kehilangan focus), ThemeManager (delta palet visual bukan perbaikan bug terverifikasi). Pertahankan policy viewport/audio target.
 - FIX KeeyXLocale dan konsumen. Indeks biner picker tidak sesuai tiga pilihan. Pisahkan preferensi dari bahasa efektif.
 - BLOCKED BodyMaterialAsset/Catalog, KxBodyAssetsScreen, KxBodyV11AssetDownloader, Pes18BootCatalogRepository/KitMaterialSelector/TeamFlagPack. Integrasi katalog/material membutuhkan izin, bukan renderer mandiri.
+- KEEP GPTX KxMlPages/KxMasterLeague (useLandscapeColumns), CareerScreens (ukuran konten setelah chrome), LiveOnlineMatch (13 cadangan, hasil server). FIX daftar lokal F03. Tunda quick actions GameShell dan landing GameScreens sampai ada bukti visual.

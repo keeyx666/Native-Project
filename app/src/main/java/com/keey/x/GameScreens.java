@@ -4647,7 +4647,7 @@ public final class GameScreens implements GameShell.Renderer {
                 KxVersion.label());
         LinearLayout lang = ui.section(a.getString(R.string.language_title).toUpperCase(Locale.ROOT), null);
         android.widget.Button pick = ui.accentButton(a.getString(R.string.choose_language) + " · "
-                + KeeyXLocale.displayName(KeeyXLocale.getTag(a)));
+                + KeeyXLocale.displayName(a, KeeyXLocale.selected(a)));
         pick.setOnClickListener(v -> host.languagePicker());
         lang.addView(pick, ui.match());
 

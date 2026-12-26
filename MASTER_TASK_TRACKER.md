@@ -43,3 +43,6 @@ T04 review chat atomik dan proteksi replay. backend/src/global-chat.mjs, server.
 
 ### F03 • PARTIAL
 T09 perbaiki cadangan ke-13 pada LocalMatch, GameScreens dan MatchDay. Kedua branch memotong daftar lokal. Pertahankan simulasi otomatis dan viewport GPTX. NewCareerTest menutup batas pemain ke-24/25, menunggu CI dan uji orientasi perangkat.
+
+### F04 • PARTIAL
+T12 pilihan sistem tersimpan terpisah dari bahasa efektif, fallback EN. KeeyXLocale, Lang, MainActivity, GameScreens, KxPanels, resources ID/default, tes locale. XML valid. Sinkronisasi akun, cakupan terjemahan, audio dan restart perangkat belum terbukti.

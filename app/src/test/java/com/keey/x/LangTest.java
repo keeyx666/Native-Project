@@ -145,8 +145,8 @@ public class LangTest {
     }
 
     @Test public void appLanguageSelectorMatchesTheShippedTranslationPair() {
-        org.junit.Assert.assertArrayEquals(new String[]{"id", "en"}, KeeyXLocale.availableTags());
-        org.junit.Assert.assertEquals("id", KeeyXLocale.normalizeTag("fr"));
+        org.junit.Assert.assertArrayEquals(new String[]{"system", "id", "en"}, KeeyXLocale.availableTags());
+        org.junit.Assert.assertEquals("en", KeeyXLocale.normalizeTag("fr"));
         org.junit.Assert.assertEquals("id", KeeyXLocale.normalizeTag("in"));
         org.junit.Assert.assertEquals("en", KeeyXLocale.normalizeTag("en-US"));
     }

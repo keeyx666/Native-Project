@@ -2518,7 +2518,7 @@ public final class MainActivity extends Activity {
         LinearLayout languageBox = panel();
         languageBox.addView(text(getString(R.string.language_title), 16, TEXT, true));
         languageBox.addView(text(getString(R.string.language_description), 12, MUTED, false), margin(0, 4, 0, 10));
-        Button chooseLanguage = actionButton(getString(R.string.choose_language) + " • " + KeeyXLocale.displayName(KeeyXLocale.getTag(this)));
+        Button chooseLanguage = actionButton(getString(R.string.choose_language) + " • " + KeeyXLocale.displayName(this, KeeyXLocale.selected(this)));
         chooseLanguage.setOnClickListener(v -> showLanguagePicker());
         languageBox.addView(chooseLanguage, matchWrap());
         page.addView(languageBox, margin(0, 0, 0, 12));
@@ -2666,12 +2666,12 @@ public final class MainActivity extends Activity {
     private void showLanguagePicker() {
         final String[] tags = KeeyXLocale.availableTags();
         final String[] labels = new String[tags.length];
-        for (int i = 0; i < tags.length; i++) labels[i] = KeeyXLocale.displayName(tags[i]);
+        for (int i = 0; i < tags.length; i++) labels[i] = KeeyXLocale.displayName(this, tags[i]);
 
         ListView list = new ListView(this);
         list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_single_choice, labels));
-        list.setItemChecked("en".equals(KeeyXLocale.getTag(this)) ? 1 : 0, true);
+        list.setItemChecked(java.util.Arrays.asList(tags).indexOf(KeeyXLocale.selected(this)), true);
         list.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(112)));
 
         AlertDialog dialog = new KxDialog(this)

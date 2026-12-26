@@ -14,7 +14,7 @@ import java.util.Map;
 public final class Lang {
     private Lang() { }
 
-    private static volatile String cur = "id";
+    private static volatile String cur = "en";
 
     /** Perbarui bahasa aktif dari KeeyXLocale (bila diset) atau bahasa sistem HP. */
     public static void refresh(Context c) {
@@ -25,7 +25,7 @@ public final class Lang {
                     : Locale.forLanguageTag(tag).getLanguage();
             cur = normalize(l);
         } catch (Exception e) {
-            cur = "id";
+            cur = "en";
         }
     }
 
