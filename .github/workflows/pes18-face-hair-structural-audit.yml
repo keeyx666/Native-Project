@@ -183,9 +183,9 @@ jobs:
       - name: Export source-pinned 100117 FACE weighted rest-pose GLB
         run: |
           set -euo pipefail
-          python tools/pes_model/pes18_face100117_restpose_glb_export.py \\
-            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \\
-            --output-glb reports/dt36-cpk-map/playersuit-100117-face-restpose-diagnostic.glb \\
+          python tools/pes_model/pes18_face100117_restpose_glb_export.py \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --output-glb reports/dt36-cpk-map/playersuit-100117-face-restpose-diagnostic.glb \
             --output-report reports/dt36-cpk-map/player-100117-face-restpose-glb-report.json
           test -s reports/dt36-cpk-map/playersuit-100117-face-restpose-diagnostic.glb
 
