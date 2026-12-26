@@ -1,5 +1,22 @@
 # DEVELOPMENT CHECKPOINT — aktif
 
+## Audit aktif — 27 Desember 2026 (WIB) • 1.0.0 • NOT READY
+
+Source snapshot: `6b8d87ce254bc143e3099a8b1468ae0d565aac2f` (keeyx-gptx). Guarded update hanya ke keeyx-gptx, tanpa merge/branch baru, perubahan main, KeeyX-Final atau KeeyX-Resend-OTP. Versi tetap 1.0.0; pertandingan simulasi-only, kompetisi poin tanpa taruhan.
+
+### Bukti audit read-only
+- Main `84d3deae6e61b11175dd5f69ff459522d2acbf3c`, Claude `7ccc5b2d13a50e4725b97360a0d439fe6b115b5d`, Final `64cf3af219f9db497e763fad73eeaf0b9ba0dce7`, OTP `f55c31c484cdedec8198f37e307a13b5bbb9b320`. GPTX 272 commit di atas Claude; Final 971 ahead/635 behind dan OTP 565 ahead/635 behind relatif GPTX. PR #58 dan #59 open draft, mergeable=false (835 dan 190 file dari metadata PR); jangan merge besar. Metadata base PR masih menunjuk SHA historis Claude; compare HEAD aktual lebih berwenang.
+- [Native CI 52005494486](https://github.com/keeyx666/Native-Project/actions/runs/52005494486), job 160795402748 FAIL: FilamentMatchSceneView.java:36 Utils.init() non-static method called from static context; compileDebugJavaWithJavac gagal sebelum tes JVM; langkah APK dan tes selanjutnya skipped. Filament-utils-android 1.56.0 [sumber Utils.kt](https://github.com/google/filament/blob/v1.56.0/android/filament-utils-android/src/main/java/com/google/android/filament/utils/Utils.kt) adalah Kotlin object dengan init() instance. Fix terisolasi di `faedeba0ef2c26071c9c9be2b88527e043aa960f`: Utils.INSTANCE.init(), tanpa perubahan asset/renderer/gameplay. CI baru belum diperiksa.
+- [Website Pages 52005493971](https://github.com/keeyx666/Native-Project/actions/runs/52005493971) SUCCESS job 160795475553. Live custom domain dapat dibuka; SVG bola datar, hero tiga baris, enam card karena 2 duplikat. workers.dev masih menyajikan situs historis yang berbeda: FAIL untuk gate penonaktifan. Tidak ada perubahan Cloudflare, DNS, CNAME atau Worker.
+- Railway production (KeeyX-Resend-OTP) dan staging (KeeyX-Resend-OTP-Staging): latest API deploy SUCCESS, API dan database Online, 0 issue/failure dari environment_status (jendela default). Bukan bukti OTP inbox, MFA atau kapasitas production. Tidak ada perubahan deployment/config/secret.
+- Native playlist: MusicPlaylistBackup menyatakan write incremental tanpa ceiling, queue reference bukan Binder payload penuh; masih PARTIAL untuk seluruh persistence/large-list runtime dan VIP gating. VolumeService source menyatakan single tap volume/double tap panel, tidak memenuhi spesifikasi long press; Android 12, audio focus, EQ dan crash NOT VERIFIED. Jangan menerapkan ceiling 250.
+- PES/3D: phase 412 melaporkan sumber DT10 upload terpisah (12.354 player/476 team, big endian), bukan data EDIT historis 19.315/599. Ada kit material selector dan laporan runtime; tidak membuktikan validasi mapping menyeluruh atau deformasi 2.258 vertex. Tidak gunakan ulang aset pihak ketiga tanpa izin distribusi terdokumentasi.
+
+### Website batch — PARTIAL sampai verifikasi live
+- ID/EN: ganti SVG dengan original generated visual stadion/bola fotorealistis (WebP 76.818 B), empat artwork card original dalam sprite (32.868 B). Hilangkan exact duplicate Career/Compete, konsolidasi CSS navy-cyan, pertahankan kedua slogan dan 18 harga serta peringatan katalog belum checkout. Support CTA mengarah ke info dukungan di terms (kanal in-app; tidak membuat email/link Telegram fiktif). Layout mobile stacked, desktop empat card, tanpa animasi terus-menerus; CNAME tetap.
+- Tes lokal `python preview/validate_landing.py preview/website` (versi repo `python tools/website/validate_landing.py`): ID/EN empat card unik, slogan, 18 harga, notifikasi katalog, semua link/anchor internal, CSS breakpoint/reduced motion, WebP container, batas ukuran dan CNAME PASS. Aset juga dibuka PIL sebagai WebP. Chromium executable tidak tersedia pada executor; screenshot responsive lokal NOT VERIFIED, perlu browser/live/Android test. Deploy Pages otomatis diizinkan user setelah tes lokal.
+- Gate berikut: konfirmasi deployment Pages & tampilan desktop/mobile; retest Native CI hasil perubahan init; pertahankan manual workflows. Lanjutkan workers.dev-only melalui dashboard dengan verifikasi custom domain; prioritas kemudian T11 audio gesture/playlist/device, backend OTP staging, review bukti hak aset, release gate. Jangan menyatakan release-ready.
+
 ## Checkpoint aktif • 1.0.0 • NOT READY
 Sumber terakhir e1ab9fa9770ddc7cbf540c6a96548cf3aad2337e di keeyx-gptx. Semua status PENDING terdahulu untuk batch sampai SHA ini digantikan hasil berikut.
 

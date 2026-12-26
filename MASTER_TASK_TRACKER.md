@@ -1,5 +1,10 @@
 # MASTER TASK TRACKER — KeeyX 1.0.0
 
+## Audit 27 Desember 2026 — NOT READY
+- P0 Native compile: FAIL pada 6b8d87ce, fix Kotlin object terisolasi faedeba0ef2c26071c9c9be2b88527e043aa960f, CI PENDING; jangan ulang test lama sebagai bukti HEAD.
+- Website: PARTIAL. Dual-language static checks PASS; Pages deployment/visual responsive baru PENDING. Worker alias masih aktif. T11 long press vs double tap mismatch, unlimited backup source ada, device/persistence besar NOT VERIFIED. T05 Railway deploy SUCCESS tetapi real OTP/MFA NOT VERIFIED. T13 rights/runtime/face deformation belum lulus. Lihat DEVELOPMENT_CHECKPOINT.md.
+
+
 ## Checkpoint aktif • 1.0.0 • NOT READY
 Sumber terakhir e1ab9fa9770ddc7cbf540c6a96548cf3aad2337e di keeyx-gptx. Semua status PENDING terdahulu untuk batch sampai SHA ini digantikan hasil berikut.
 

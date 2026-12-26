@@ -1,5 +1,10 @@
 # RELEASE EVIDENCE — KeeyX 1.0.0
 
+## Audit 27 Des 2026 — sumber 6b8d87ce254bc143e3099a8b1468ae0d565aac2f
+- Native CI 52005494486 FAIL karena compileDebugJavaWithJavac (Utils.init() non-static); fix kandidat faedeba0ef2c26071c9c9be2b88527e043aa960f; CI hasil fix PENDING. Website Pages 52005493971 SUCCESS; visual mismatch dan duplikasi terkonfirmasi di domain live. Static validation ID/EN PASS untuk batch baru; browser lokal tidak tersedia; deployment/visual baru PENDING.
+- Production/staging Railway Online, API deploy SUCCESS; real OTP/MFA dan kapasitas production NOT VERIFIED. workers.dev masih aktif, custom domain bisa dibuka. No DNS/config mutation. Lihat DEVELOPMENT_CHECKPOINT.md untuk bukti dan limitasi.
+
+
 ## Checkpoint aktif • 1.0.0 • NOT READY
 Sumber terakhir e1ab9fa9770ddc7cbf540c6a96548cf3aad2337e di keeyx-gptx. Semua status PENDING terdahulu untuk batch sampai SHA ini digantikan hasil berikut.
 

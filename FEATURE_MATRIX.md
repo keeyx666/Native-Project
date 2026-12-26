@@ -1,5 +1,10 @@
 # FEATURE MATRIX — branch/legacy evidence
 
+## Delta audit 27 Desember 2026
+- GPTX 272 commits ahead Claude; Final 971 ahead / 635 behind; OTP 565 ahead / 635 behind; PR #58/#59 draft non-mergeable. Tidak ada merge. Exact HEAD di DEVELOPMENT_CHECKPOINT.md.
+- T11: playlist backup incremental tanpa ceiling; full persistence/device belum terverifikasi. VolumeService double tap panel != requirement long press. T13: kit selector dan phase 412 source/report ada; izin aset, integrasi runtime dan face animation tetap PARTIAL/NOT VERIFIED. Native compile blocker ditemukan dan fix calon terisolasi, bukan bukti renderer.
+
+
 Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HEAD `9a14cab623bfe3c35423ff108e2a9b5a0a930c08` | target 1.0.0.
 
 ## Metode
