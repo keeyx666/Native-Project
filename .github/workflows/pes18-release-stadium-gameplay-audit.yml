@@ -26,9 +26,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Test bounded release archive audit tools
       - name: Install bounded DDS preview decoder
         run: python -m pip install "Pillow>=10,<13"
+      - name: Test bounded release archive audit tools
         run: |
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
@@ -36,7 +36,7 @@ jobs:
             tools.pes_model.tests.test_cpk_extract_path_candidates \
             tools.pes_model.tests.test_pes2018_wesys_asset_decoder \
             tools.pes_model.tests.test_pes18_stadium_static_glb_export \
-            tools.pes_model.tests.test_pes18_stadium_st029_assembly
+            tools.pes_model.tests.test_pes18_stadium_st029_assembly \
             tools.pes_model.tests.test_pes18_stadium_materials
       - name: Inventory turf, scoreboard, Master League and gameplay patch archives
         env:
