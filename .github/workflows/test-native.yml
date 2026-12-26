@@ -1,6 +1,6 @@
 on:
   push:
-    branches: [main, KeeyX-Update, KeeyX-PES-New, KeeyX-Duel, KeeyX-UI-Reference-Audit]
+    branches: [main, KeeyX-Update, KeeyX-PES-New, KeeyX-Duel, KeeyX-UI-Reference-Audit, KeeyX-Resend-OTP]
   pull_request:
     branches: [main]
 
