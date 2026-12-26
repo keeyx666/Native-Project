@@ -45,9 +45,9 @@ public final class KxBodyAssetsScreen {
         previewCard.setBackground(panel(ui));
         page.addView(previewCard, margins(0, 0, 0, pad));
 
-        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117 • RIGGED BODY + ARMS + FACE/HAIR PREVIEW", 13, ui.TEXT, true));
+        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117 • UNIFORM STACK + FACE/HAIR PREVIEW", 13, ui.TEXT, true));
         previewCard.addView(text(activity,
-                "Rakitan diagnostik dari polo/body PES18 generik + mesh lengan asli + FACE/HAIR Player Appearance 100117. Ujung lengan berhenti di pergelangan; ini bukan kit pertandingan. Unduh GLB lalu pilih dari perangkat untuk membukanya di renderer 3D.",
+                "Rakitan diagnostik dari shirt_in DT32, pants_014 DT35 sebagai celana dasar, pants_in_sub, socks_long, mesh lengan asli, serta FACE/HAIR Player Appearance 100117. Celana dasar sudah cocok bind-pose dengan celana sub. Warna kit masih placeholder tanpa atlas klub; lengan berhenti di pergelangan dan boots belum ada. Unduh GLB lalu pilih dari perangkat untuk membukanya di renderer 3D.",
                 12, ui.MUTED, false), margins(0, dp(activity, 7), 0, dp(activity, 5)));
         previewCard.addView(text(activity, KxPes18Player100117Preview.statusDescription(),
                 11, ui.MUTED, false), margins(0, 0, 0, pad / 2));
