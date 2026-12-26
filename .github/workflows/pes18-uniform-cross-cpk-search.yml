@@ -238,7 +238,7 @@ jobs:
               "Structural model checks are not renderer/runtime validation.",
             ],
           }
-          pathlib.Path("reports/cross-cpk/character0-models/EXTRACTION_REPORT.json").write_text(json.dumps(report, indent=2) + "\\n")
+          pathlib.Path("reports/cross-cpk/character0-models/EXTRACTION_REPORT.json").write_text(json.dumps(report, indent=2) + "\n")
           PY
 
       - name: Upload cross-CPK inventory and search report
