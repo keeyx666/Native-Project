@@ -305,7 +305,10 @@ jobs:
                   "common/character0/model/character/uniform/texture/EPL_red_name.dds",
                   "common/character0/model/character/uniform/texture/EPL_whi_back.dds",
                   "common/character0/model/character/uniform/texture/EPL_whi_leg.dds",
-                  "common/character0/model/character/uniform/texture/EPL_whi_name.dds"
+                  "common/character0/model/character/uniform/texture/EPL_whi_name.dds",
+                  "common/character0/model/character/uniform/texture/u0101p1.dds",
+                  "common/character0/model/character/uniform/texture/u0101p2.dds",
+                  "common/character0/model/character/uniform/texture/u0101g1.dds"
               },
               "emblem-lc-payload-sample": {
                   "common/render/symbol/emblemLc/emb_0001.png"
