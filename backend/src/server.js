@@ -283,7 +283,7 @@ const PAYMENT_PLANS = Object.freeze([
   { id: 'vip-90d', days: 90, amount: 500000 },
   { id: 'vip-120d', days: 120, amount: 650000 },
   { id: 'vip-180d', days: 180, amount: 900000 },
-  { id: 'vip-365d', days: 365, amount: 1500000 }
+  { id: 'vip-365d', days: 365, amount: 1200000 }
 ]);
 function paypalConfigured() {
   return !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_WEBHOOK_ID &&
@@ -295,7 +295,7 @@ function paypalBaseUrl() {
 }
 function paypalPrice(plan) { return env[`PAYPAL_PRICE_${plan.id.replaceAll('-', '_').toUpperCase()}`]; }
 function midtransConfigured() {
-  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
+  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && env.MIDTRANS_SIGNATURE_SECRET_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
 }
 function midtransSnapBaseUrl() {
   return env.MIDTRANS_ENV === 'production' ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
@@ -347,9 +347,9 @@ async function midtransWebhook(req, res) {
   if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured' });
   const b = await body(req);
   if (!isString(b.order_id, 64) || !isString(b.status_code, 8) || !isString(b.gross_amount, 32) || !isString(b.signature_key, 256)) return send(res, 400, { error: 'invalid_notification' });
-  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`).digest('hex');
-  const supplied = Buffer.from(b.signature_key, 'hex'); const wanted = Buffer.from(expected, 'hex');
-  if (supplied.length !== wanted.length || !timingSafeEqual(supplied, wanted)) return send(res, 401, { error: 'invalid_notification_signature' });
+  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SIGNATURE_SECRET_KEY}`).digest();
+  const supplied = Buffer.from(b.signature_key, 'hex');
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return send(res, 401, { error: 'invalid_notification_signature' });
   const walletQ = await pool.query(`SELECT id,amount,currency,status,provider_order_id FROM wallet_topups WHERE provider_order_id=$1 AND provider='midtrans'`, [b.order_id]);
   if (walletQ.rows[0]) return await settleWalletTopupFromProvider(walletQ.rows[0], res);
   const localQ = await pool.query(`SELECT id,amount,currency,status,provider FROM payment_orders WHERE id=$1 AND provider='midtrans'`, [b.order_id]);
@@ -2052,7 +2052,21 @@ async function signCareerXsave(req, res) {
 }
 
 async function putCloudCareerSave(req, res, slot) {
+  const diagnosticsStarted = performance.now();
+  const timings = env.CLOUD_SAVE_DIAGNOSTICS === 'true' ? {} : null;
+  const recordTiming = (name, started) => {
+    if (timings) timings[name] = Number((performance.now() - started).toFixed(2));
+  };
+  const writeTimingHeader = () => {
+    if (!timings) return;
+    timings.total = Number((performance.now() - diagnosticsStarted).toFixed(2));
+    res.setHeader('Server-Timing', Object.entries(timings)
+      .map(([name, duration]) => `${name};dur=${duration}`).join(', '));
+  };
+
+  let phaseStarted = performance.now();
   const account = await authenticatedAccount(req);
+  recordTiming('auth', phaseStarted);
   if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
   const expectedRaw = req.headers['x-keeyx-expected-revision'];
@@ -2063,31 +2077,85 @@ async function putCloudCareerSave(req, res, slot) {
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
   if (!contentType.startsWith('application/gzip') && !contentType.startsWith('application/octet-stream'))
     return send(res, 415, { error: 'unsupported_media_type' });
+
   let payload;
+  phaseStarted = performance.now();
   try { payload = await rawBodyLimit(req, 70 * 1024 * 1024); }
-  catch { return send(res, 413, { error: 'cloud_save_too_large' }); }
+  catch {
+    writeTimingHeader();
+    return send(res, 413, { error: 'cloud_save_too_large' });
+  }
+  recordTiming('body_read', phaseStarted);
+
   let inspected;
-  try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
-  catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
-  const client = await pool.connect();
+  phaseStarted = performance.now();
   try {
-    await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [account.id + ':' + slot]);
-    const latest = await client.query('SELECT COALESCE(MAX(revision),0)::bigint AS revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2', [account.id, slot]);
-    const currentRevision = Number(latest.rows[0]?.revision || 0);
-    if (currentRevision !== expectedRevision) {
-      await client.query('ROLLBACK');
-      return send(res, 409, { error: 'cloud_save_revision_conflict', current_revision: currentRevision });
-    }
-    const nextRevision = currentRevision + 1;
-    await client.query(`INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
-      VALUES($1,$2,$3,$4,$5,$6)`, [account.id, slot, nextRevision, payload, inspected.sha256, inspected.bytes]);
-    await client.query('COMMIT');
-    return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
+    inspected = inspectCloudSave(payload, {
+      requireSignature: true,
+      publicKeys: xsaveSigningPublicKeys,
+      ...(timings ? { onTiming: (name, duration) => {
+        timings[name] = Number(duration.toFixed(2));
+      } } : {})
+    });
   } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally { client.release(); }
+    recordTiming('inspect_total', phaseStarted);
+    writeTimingHeader();
+    return send(res, 400, { error: error?.message || 'cloud_save_invalid' });
+  }
+  recordTiming('inspect_total', phaseStarted);
+
+  // Use the same transaction-level advisory lock key as older replicas, but acquire it
+  // inside the write statement to avoid separate lock/unlock database round-trips.
+  // Both versions therefore serialize on accountId:slot during a rolling deployment.
+  const lockKey = account.id + ':' + slot;
+  phaseStarted = performance.now();
+  const client = await pool.connect();
+  recordTiming('pool_wait', phaseStarted);
+  try {
+    phaseStarted = performance.now();
+    const saved = await client.query(`
+      WITH slot_lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(hashtextextended($1,0))
+      ),
+      advanced AS (
+        INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
+        SELECT $2,$3::varchar(48),1
+        FROM slot_lock
+        WHERE $4=0 OR EXISTS (
+          SELECT 1 FROM cloud_career_save_heads current_head
+          WHERE current_head.account_id=$2 AND current_head.slot_id=$3::varchar(48)
+        )
+        ON CONFLICT (account_id,slot_id) DO UPDATE
+          SET revision=cloud_career_save_heads.revision+1,updated_at=now()
+          WHERE cloud_career_save_heads.revision=$4
+        RETURNING revision
+      )
+      INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+      SELECT $2,$3::varchar(48),advanced.revision,$5,$6,$7
+      FROM advanced
+      RETURNING revision
+    `, [lockKey, account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
+    recordTiming('db_write', phaseStarted);
+    if (!saved.rowCount) {
+      // Conflict is an exceptional path; fetch the current revision only when needed.
+      phaseStarted = performance.now();
+      const latest = await client.query(
+        'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2 LIMIT 1',
+        [account.id, slot]
+      );
+      recordTiming('db_conflict_read', phaseStarted);
+      writeTimingHeader();
+      return send(res, 409, {
+        error: 'cloud_save_revision_conflict',
+        current_revision: Number(latest.rows[0]?.revision || 0)
+      });
+    }
+    const nextRevision = Number(saved.rows[0].revision);
+    writeTimingHeader();
+    return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
+  } finally {
+    client.release();
+  }
 }
 
 async function rawBodyLimit(req, maxBytes) {
@@ -2518,31 +2586,74 @@ async function onlineMatchResult(req, res, id) {
 }
 
 async function allRankLeaderboard(req,res) {
-  const account = await authenticatedAccount(req); if (!account) return send(res,401,{error:'unauthorized'});
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res,401,{error:'unauthorized'});
   const params = new URL(req.url,'http://localhost').searchParams;
   const requested = params.get('month') || '';
-  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)) return send(res,400,{error:'invalid_month'});
-  const periodQ = requested
-    ? await pool.query(`SELECT to_date($1 || '-01','YYYY-MM-DD')::date AS period_start`,[requested])
-    : await pool.query(`SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
-  const periodStart = periodQ.rows[0].period_start;
-  const rows = await pool.query(`SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
-      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,
-      account_id,club_name,played,won,drawn,lost,goals_for,goals_against,
-      (goals_for-goals_against)::int AS goal_difference,points
-    FROM all_rank_monthly_standings WHERE period_start=$1
-    ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,won DESC,club_name ASC,account_id ASC
-    LIMIT 100`,[periodStart]);
-  const mine = await pool.query(`SELECT rank,account_id,club_name,played,won,drawn,lost,goals_for,goals_against,
-      (goals_for-goals_against)::int AS goal_difference,points FROM (
-      SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
-        goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,* FROM all_rank_monthly_standings WHERE period_start=$1
-    ) ranked WHERE account_id=$2 LIMIT 1`,[periodStart,account.id]);
-  const resetQ = await pool.query(`SELECT ((date_trunc('month', $1::date::timestamp) + interval '1 month') AT TIME ZONE 'Asia/Jakarta') AS next_reset_at`,[periodStart]);
-  return send(res,200,{period: String(periodStart).slice(0,7),timezone:'Asia/Jakarta',
-    next_reset_at:resetQ.rows[0].next_reset_at,points_policy:{win:3,draw:1,loss:0},
-    leaderboard:rows.rows.map(row=>({...row,is_me:row.account_id===account.id})),
-    me:mine.rows[0]||null});
+  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested))
+    return send(res,400,{error:'invalid_month'});
+
+  // Resolve period, top 100, current account rank and reset date in one DB round-trip.
+  const query = [
+    "WITH period AS (",
+    "  SELECT CASE WHEN $1='' THEN date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date",
+    "    ELSE to_date($1 || '-01','YYYY-MM-DD') END AS period_start",
+    "), top_rows AS (",
+    "  SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,",
+    "      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,",
+    "    ranked.account_id,ranked.club_name,ranked.played,ranked.won,ranked.drawn,ranked.lost,",
+    "    ranked.goals_for,ranked.goals_against,(ranked.goals_for-ranked.goals_against)::int AS goal_difference,",
+    "    ranked.points",
+    "  FROM (",
+    "    SELECT s.account_id,s.club_name,s.played,s.won,s.drawn,s.lost,s.goals_for,s.goals_against,s.points",
+    "    FROM all_rank_monthly_standings s",
+    "    WHERE s.period_start=(SELECT period_start FROM period)",
+    "    ORDER BY s.points DESC,(s.goals_for-s.goals_against) DESC,",
+    "      s.goals_for DESC,s.won DESC,s.club_name ASC,s.account_id ASC",
+    "    LIMIT 100",
+    "  ) ranked",
+    "), mine AS (",
+    "  SELECT (1 + (",
+    "    SELECT COUNT(*) FROM all_rank_monthly_standings ahead",
+    "    WHERE ahead.period_start=me.period_start",
+    "      AND ROW(-ahead.points,ahead.goals_against-ahead.goals_for,-ahead.goals_for,-ahead.won,ahead.club_name,ahead.account_id)",
+    "        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)",
+    "  ))::int AS rank,",
+    "    me.account_id,me.club_name,me.played,me.won,me.drawn,me.lost,",
+    "    me.goals_for,me.goals_against,(me.goals_for-me.goals_against)::int AS goal_difference,me.points",
+    "  FROM all_rank_monthly_standings me",
+    "  JOIN period p ON p.period_start=me.period_start",
+    "  WHERE me.account_id=$2",
+    "), reset AS (",
+    "  SELECT ((date_trunc('month',p.period_start::timestamp) + interval '1 month')",
+    "    AT TIME ZONE 'Asia/Jakarta') AS next_reset_at",
+    "  FROM period p",
+    ")",
+    "SELECT p.period_start,reset.next_reset_at,",
+    "  COALESCE((SELECT json_agg(json_build_object(",
+    "    'rank',t.rank,'account_id',t.account_id,'club_name',t.club_name,",
+    "    'played',t.played,'won',t.won,'drawn',t.drawn,'lost',t.lost,",
+    "    'goals_for',t.goals_for,'goals_against',t.goals_against,",
+    "    'goal_difference',t.goal_difference,'points',t.points,'is_me',t.account_id=$2",
+    "  ) ORDER BY t.rank) FROM top_rows t),'[]'::json) AS leaderboard,",
+    "  (SELECT json_build_object(",
+    "    'rank',m.rank,'account_id',m.account_id,'club_name',m.club_name,",
+    "    'played',m.played,'won',m.won,'drawn',m.drawn,'lost',m.lost,",
+    "    'goals_for',m.goals_for,'goals_against',m.goals_against,",
+    "    'goal_difference',m.goal_difference,'points',m.points",
+    "  ) FROM mine m) AS me",
+    "FROM period p CROSS JOIN reset"
+  ].join('\n');
+  const result = await pool.query(query,[requested,account.id]);
+  const row = result.rows[0];
+  return send(res,200,{
+    period:String(row.period_start).slice(0,7),
+    timezone:'Asia/Jakarta',
+    next_reset_at:row.next_reset_at,
+    points_policy:{win:3,draw:1,loss:0},
+    leaderboard:row.leaderboard || [],
+    me:row.me || null
+  });
 }
 async function onlineRankSeasons(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
