@@ -68,6 +68,7 @@ public final class MusicPlaybackService extends Service {
         if(destroyed)return;
         externalMediaActive=active;
         if(active){
+            externalMediaObservedInterruption=true;
             stateHandler.removeCallbacks(externalResumeRetry);
             externalResumeAttempts=0;
             // Preserve intent even when Android reports permanent focus loss and
@@ -82,10 +83,14 @@ public final class MusicPlaybackService extends Service {
                 persistPlaybackState();
                 notifyState();
             }
-        }else if(playbackRequested&&resumeOnFocusGain){
+        }else if(MusicAudioFocusPolicy.shouldResumeAfterExternalSessionStops(
+                externalMediaObservedInterruption, externalMediaActive)
+                && playbackRequested && resumeOnFocusGain){
             externalResumeAttempts=0;
             stateHandler.removeCallbacks(externalResumeRetry);
-            stateHandler.post(externalResumeRetry);
+            // The listener already debounces idle; a short grace period avoids racing
+            // the video app's final audio-focus release on slower OEM implementations.
+            stateHandler.postDelayed(externalResumeRetry, 700L);
         }
     }
     /** Best available output selected by the prepared MediaPlayer (API 28+); may be null while paused. */
@@ -204,10 +209,13 @@ public final class MusicPlaybackService extends Service {
     // Keep a requested seek visible until MediaPlayer confirms the asynchronous operation.
     private volatile int pendingSeekPositionMs=-1;
     private volatile boolean externalMediaActive=false;
+    // True only after the opt-in media-session observer actually saw an external player active.
+    private boolean externalMediaObservedInterruption=false;
     private int externalResumeAttempts=0;
     private final Runnable externalResumeRetry = new Runnable() {
         @Override public void run() {
-            if (destroyed || externalMediaActive || !playbackRequested || !resumeOnFocusGain) {
+            if (destroyed || externalMediaActive || !externalMediaObservedInterruption
+                    || !playbackRequested || !resumeOnFocusGain) {
                 externalResumeAttempts=0;
                 return;
             }
@@ -218,6 +226,7 @@ public final class MusicPlaybackService extends Service {
             if (requestFocus()) {
                 if (hasAudioFocus) {
                     resumeOnFocusGain=false;
+                    externalMediaObservedInterruption=false;
                     externalResumeAttempts=0;
                     startIfReady();
                 }
@@ -511,11 +520,12 @@ public final class MusicPlaybackService extends Service {
                 return START_NOT_STICKY;
             }
             playbackRequested=true;
+            externalMediaObservedInterruption=false; // explicit user Play takes precedence over a prior automatic hand-off
             if(player==null)playCurrent();
             else if(prepared){if(requestFocus())startIfReady();else notifyState();}
         }
-        else if(ACTION_PAUSE.equals(a)){cancelSleepFade();playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
-        else if(ACTION_NEXT.equals(a)){cancelSleepFade();next();}else if(ACTION_PREV.equals(a)){cancelSleepFade();previous();}else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){cancelSleepFade();stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_PAUSE.equals(a)){cancelSleepFade();playbackRequested=false;resumeOnFocusGain=false;externalMediaObservedInterruption=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
+        else if(ACTION_NEXT.equals(a)){cancelSleepFade();next();}else if(ACTION_PREV.equals(a)){cancelSleepFade();previous();}else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){cancelSleepFade();externalMediaObservedInterruption=false;stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){setMuted(this,in.getBooleanExtra("muted",false));notifyState();}
         else if("VOLUME".equals(a)){setVolume(this,in.getIntExtra("volume",getVolumePercent(this)));notifyState();}
         else if(ACTION_EQ.equals(a)){
@@ -821,6 +831,12 @@ public final class MusicPlaybackService extends Service {
             if(!playbackRequested){abandonFocus();notifyState();return;}
             hasAudioFocus=true;
             audioDucked=false;
+            if(externalMediaActive){
+                // A delayed/late gain must not restart KeeyX while a third-party player is still active.
+                resumeOnFocusGain=true;
+                notifyState();
+                return;
+            }
             boolean resumeAfterInterruption=resumeOnFocusGain;
             resumeOnFocusGain=false;
             if(resumeAfterInterruption&&player!=null&&prepared)startIfReady();
@@ -847,11 +863,9 @@ public final class MusicPlaybackService extends Service {
             // Do not abandon here: we need the focus-gain callback to resume automatically.
             persistPlaybackState();
             notifyState();
-            if(resumeOnFocusGain&&!externalMediaActive){
-                externalResumeAttempts=0;
-                stateHandler.removeCallbacks(externalResumeRetry);
-                stateHandler.post(externalResumeRetry);
-            }
+            // Do not immediately request focus again here. A video app may have
+            // reported permanent focus loss despite still playing; only the debounced
+            // external-session observer may authorize automatic reacquisition.
         }
     }
     /** Release focus only when playback has reached a terminal stopped state. */
