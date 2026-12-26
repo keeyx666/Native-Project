@@ -7,14 +7,15 @@ import android.net.Uri;
 import android.widget.Toast;
 
 import org.json.JSONArray;
-import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import android.util.JsonReader;
+import android.util.JsonToken;
+import android.util.JsonWriter;
 
 /**
  * Native JSON backup for playlist references and display names.
@@ -27,8 +28,6 @@ public final class MusicPlaylistBackup {
     private static final String PREF = "keeyx_native_music";
     private static final String FORMAT = "KeeyXPlaylistBackup";
     private static final int VERSION = 1;
-    private static final int MAX_TRACKS = 1000;
-    private static final int MAX_BYTES = 4 * 1024 * 1024;
 
     private MusicPlaylistBackup() { }
 
@@ -74,44 +73,81 @@ public final class MusicPlaylistBackup {
 
     private static void writeBackup(Context c, Uri destination) throws Exception {
         android.content.SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        JSONObject root = new JSONObject();
-        root.put("format", FORMAT);
-        root.put("version", VERSION);
-        root.put("createdAt", System.currentTimeMillis());
-        root.put("localUris", safeArray(p.getString("local_queue_json", "[]")));
-        root.put("localNames", safeArray(p.getString("local_queue_names", "[]")));
-        root.put("onlineUris", safeArray(p.getString("online_queue_json", "[]")));
-        root.put("onlineNames", safeArray(p.getString("online_queue_names", "[]")));
         try (OutputStream out = c.getContentResolver().openOutputStream(destination, "wt")) {
             if (out == null) throw new java.io.IOException("File backup tidak dapat ditulis.");
-            out.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
-            out.flush();
+            JsonWriter writer = new JsonWriter(new OutputStreamWriter(out, java.nio.charset.StandardCharsets.UTF_8));
+            writer.setIndent("  ");
+            writer.beginObject();
+            writer.name("format").value(FORMAT);
+            writer.name("version").value(VERSION);
+            writer.name("createdAt").value(System.currentTimeMillis());
+            writer.name("localUris"); writeJsonArray(writer, p.getString("local_queue_json", "[]"));
+            writer.name("localNames"); writeJsonArray(writer, p.getString("local_queue_names", "[]"));
+            writer.name("onlineUris"); writeJsonArray(writer, p.getString("online_queue_json", "[]"));
+            writer.name("onlineNames"); writeJsonArray(writer, p.getString("online_queue_names", "[]"));
+            writer.endObject();
+            writer.flush();
         }
     }
 
+    /** Writes playlist references incrementally. No product-level song or backup-size ceiling. */
+    private static void writeJsonArray(JsonWriter writer, String raw) throws Exception {
+        writer.beginArray();
+        try {
+            JSONArray values = new JSONArray(raw == null ? "[]" : raw);
+            for (int i = 0; i < values.length(); i++) writer.value(values.optString(i, ""));
+        } catch (org.json.JSONException ignored) {
+            // A malformed local list is exported as an empty array rather than corrupt JSON.
+        }
+        writer.endArray();
+    }
+
+    private static ArrayList<String> readJsonArray(JsonReader reader) throws Exception {
+        ArrayList<String> values = new ArrayList<>();
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull();
+            return values;
+        }
+        reader.beginArray();
+        while (reader.hasNext()) {
+            if (reader.peek() == JsonToken.NULL) {
+                reader.nextNull();
+                values.add("");
+            } else {
+                String value = reader.nextString();
+                values.add(value == null ? "" : value);
+            }
+        }
+        reader.endArray();
+        return values;
+    }
+
     private static int[] restoreBackup(Context c, Uri source) throws Exception {
-        byte[] bytes;
+        String format = "";
+        int version = -1;
+        ArrayList<String> localIn = null, localNamesIn = null, onlineIn = null, onlineNamesIn = null;
         try (InputStream in = c.getContentResolver().openInputStream(source)) {
             if (in == null) throw new java.io.IOException("File backup tidak dapat dibuka.");
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int n;
-            while ((n = in.read(buffer)) != -1) {
-                if (out.size() + n > MAX_BYTES) throw new java.io.IOException("File backup terlalu besar.");
-                out.write(buffer, 0, n);
+            JsonReader reader = new JsonReader(new InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            reader.beginObject();
+            while (reader.hasNext()) {
+                String key = reader.nextName();
+                switch (key) {
+                    case "format": format = reader.nextString(); break;
+                    case "version": version = reader.nextInt(); break;
+                    case "localUris": localIn = readJsonArray(reader); break;
+                    case "localNames": localNamesIn = readJsonArray(reader); break;
+                    case "onlineUris": onlineIn = readJsonArray(reader); break;
+                    case "onlineNames": onlineNamesIn = readJsonArray(reader); break;
+                    default: reader.skipValue(); break;
+                }
             }
-            bytes = out.toByteArray();
+            reader.endObject();
         }
-        JSONObject root = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
-        if (!FORMAT.equals(root.optString("format")) || root.optInt("version", -1) != VERSION)
+        if (!FORMAT.equals(format) || version != VERSION)
             throw new java.io.IOException("Format backup playlist tidak dikenal.");
-        JSONArray localIn = root.optJSONArray("localUris");
-        JSONArray localNamesIn = root.optJSONArray("localNames");
-        JSONArray onlineIn = root.optJSONArray("onlineUris");
-        JSONArray onlineNamesIn = root.optJSONArray("onlineNames");
-        if (localIn == null || onlineIn == null) throw new java.io.IOException("Daftar lagu tidak lengkap.");
-        if (localIn.length() > MAX_TRACKS || onlineIn.length() > MAX_TRACKS)
-            throw new java.io.IOException("Jumlah lagu melebihi batas backup.");
+        if (localIn == null || onlineIn == null)
+            throw new java.io.IOException("Daftar lagu tidak lengkap.");
 
         android.content.SharedPreferences p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         ArrayList<String> local = strings(p.getString("local_queue_json", "[]"));
@@ -123,34 +159,32 @@ public final class MusicPlaylistBackup {
         HashSet<String> seenLocal = new HashSet<>(local), seenOnline = new HashSet<>(online);
         int addedLocal = 0, addedOnline = 0, skipped = 0;
 
-        for (int i = 0; i < localIn.length(); i++) {
-            String value = localIn.optString(i, "").trim();
+        for (int i = 0; i < localIn.size(); i++) {
+            String value = localIn.get(i) == null ? "" : localIn.get(i).trim();
             if (value.isEmpty() || seenLocal.contains(value)) continue;
             Uri u = Uri.parse(value);
             if (!isReadableLocal(c, u)) { skipped++; continue; }
             local.add(value); localNames.add(nameAt(localNamesIn, i));
             seenLocal.add(value); addedLocal++;
         }
-        for (int i = 0; i < onlineIn.length(); i++) {
-            String value = onlineIn.optString(i, "").trim();
+        for (int i = 0; i < onlineIn.size(); i++) {
+            String value = onlineIn.get(i) == null ? "" : onlineIn.get(i).trim();
             if (value.isEmpty() || seenOnline.contains(value)) continue;
             Uri u = Uri.parse(value);
             if (!isAudius(u)) { skipped++; continue; }
             online.add(value); onlineNames.add(nameAt(onlineNamesIn, i));
             seenOnline.add(value); addedOnline++;
         }
-        p.edit().putString("local_queue_json", new JSONArray(local).toString())
+        boolean saved = p.edit().putString("local_queue_json", new JSONArray(local).toString())
                 .putString("local_queue_names", new JSONArray(localNames).toString())
                 .putString("online_queue_json", new JSONArray(online).toString())
-                .putString("online_queue_names", new JSONArray(onlineNames).toString()).apply();
+                .putString("online_queue_names", new JSONArray(onlineNames).toString()).commit();
+        if (!saved) throw new java.io.IOException("Playlist tidak dapat disimpan. Periksa ruang penyimpanan perangkat.");
 
-        // Keep the current source. Refresh a local queue through the service only when
-        // local playback currently owns it; Audius is never substituted for local tracks.
+        // Use the saved queue reference instead of sending the whole playlist through Binder.
         if (addedLocal > 0 && !"online".equals(p.getString("queue_source", "local"))) {
             Intent queue = new Intent(c, MusicPlaybackService.class)
                     .setAction(MusicPlaybackService.ACTION_QUEUE)
-                    .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, local)
-                    .putStringArrayListExtra(MusicPlaybackService.EXTRA_NAMES, localNames)
                     .putExtra(MusicPlaybackService.EXTRA_INDEX, 0);
             MusicPlaybackService.startQueue(c, queue);
         }
@@ -172,7 +206,7 @@ public final class MusicPlaylistBackup {
     }
 
     private static JSONArray safeArray(String raw) {
-        try { JSONArray a = new JSONArray(raw); return a.length() <= MAX_TRACKS ? a : new JSONArray(); }
+        try { return new JSONArray(raw == null ? "[]" : raw); }
         catch (Exception e) { return new JSONArray(); }
     }
 
@@ -191,8 +225,8 @@ public final class MusicPlaylistBackup {
         while (names.size() > uris.size()) names.remove(names.size() - 1);
     }
 
-    private static String nameAt(JSONArray names, int index) {
-        String name = names == null ? "" : names.optString(index, "");
+    private static String nameAt(ArrayList<String> names, int index) {
+        String name = names == null || index < 0 || index >= names.size() ? "" : names.get(index);
         name = name == null ? "" : name.trim();
         if (name.length() > 180) name = name.substring(0, 180);
         return name.isEmpty() ? "Lagu" : name;

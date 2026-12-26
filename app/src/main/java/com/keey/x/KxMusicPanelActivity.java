@@ -209,8 +209,10 @@ public final class KxMusicPanelActivity extends Activity {
             int firstNew = merged.size();
             for (String u : uris) if (!merged.contains(u)) merged.add(u);
             if (firstNew >= merged.size()) firstNew = Math.max(0, merged.indexOf(uris.get(0)));
+            boolean playlistSaved = c.getSharedPreferences("keeyx_native_music", android.content.Context.MODE_PRIVATE)
+                    .edit().putString("local_queue_json", new org.json.JSONArray(merged).toString()).commit();
+            if (!playlistSaved) throw new IOException("Playlist tidak dapat disimpan. Periksa ruang penyimpanan perangkat.");
             Intent service = new Intent(c, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
-                    .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, merged)
                     .putExtra(MusicPlaybackService.EXTRA_INDEX, firstNew);
             MusicPlaybackService.startQueue(c, service);
             String message = uris.size() + " lagu ditambahkan ke playlist.";

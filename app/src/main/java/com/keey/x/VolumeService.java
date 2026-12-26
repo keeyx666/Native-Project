@@ -43,7 +43,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
- * Tombol volume melayang (+ / -) di tepi layar, di atas semua aplikasi.
+ * Kontrol musik/volume vertikal di tepi layar: + / ikon musik / −.
  * Warna: mode "app" = mengikuti tema KeeyX Editor (dikirim halaman lewat AndroidVolume.appColor),
  *        mode "custom" = warna pilihan bebas dari pengguna.
  */
@@ -58,9 +58,11 @@ public class VolumeService extends Service {
     private WindowManager wm;
     private AudioManager audio;
     private SharedPreferences prefs;
-    private LinearLayout root, controlRow, actionRow, volumeMeter;
+    private LinearLayout root;
     private View ball;
-    private TextView up, down, musicButton, muteButton, closeButton, volumeValue;
+    private TextView up, down, musicGlyph;
+    private TextView musicButton, muteButton, closeButton, volumeValue;
+    private LinearLayout controlRow, actionRow, volumeMeter;
     private SeekBar volumeSlider;
     private int lastAudibleVolume = -1;
     private WindowManager.LayoutParams lp;
@@ -257,79 +259,40 @@ public class VolumeService extends Service {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
-        ball = new View(this);
+        // The center music glyph is the only primary trigger. Album artwork remains
+        // underneath it; the glyph itself stays white for consistent contrast.
+        android.widget.FrameLayout orb = new android.widget.FrameLayout(this);
+        ball = orb;
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk melihat HUD volume 0 sampai 15, tahan untuk membuka panel musik, geser untuk memindahkan tombol");
+        ball.setContentDescription("Kontrol musik KeeyX: ketuk untuk menampilkan volume, tahan untuk membuka panel musik, geser untuk memindahkan tombol");
+        musicGlyph = label("♫");
+        musicGlyph.setTextColor(Color.WHITE);
+        musicGlyph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        musicGlyph.setGravity(Gravity.CENTER);
+        musicGlyph.setContentDescription("Ikon musik KeeyX");
+        orb.addView(musicGlyph, new android.widget.FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         ball.setOnClickListener(v -> setOpen(!open));
         ball.setOnTouchListener(new CombinedTouch());
 
-        down = label("−");
         up = label("+");
-        muteButton = label("◖))");
-        muteButton.setContentDescription("Bisukan audio media");
-        muteButton.setOnClickListener(v -> toggleMute());
-        volumeMeter = new LinearLayout(this);
-        volumeMeter.setOrientation(LinearLayout.VERTICAL);
-        volumeMeter.setGravity(Gravity.CENTER);
-        volumeValue = label("0/15");
-        volumeValue.setGravity(Gravity.CENTER);
-        volumeValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        volumeValue.setContentDescription("Level volume media, skala 0 sampai 15");
-        volumeMeter.addView(volumeValue, new LinearLayout.LayoutParams(-1, dp(15)));
-
-        volumeSlider = new SeekBar(this);
-        volumeSlider.setContentDescription("Volume media, skala perangkat");
-        volumeSlider.setMax(Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
-        volumeSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser || audio == null) return;
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0);
-                if (progress > 0) lastAudibleVolume = progress;
-                updateMuteAppearance();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) {
-                h.removeCallbacks(collapse);
-            }
-            @Override public void onStopTrackingTouch(SeekBar bar) {
-                armCollapse();
-            }
-        });
-        volumeMeter.addView(volumeSlider,
-                new LinearLayout.LayoutParams(-1, 0, 1f));
-
-        musicButton = label("BUKA PANEL MUSIK");
-        musicButton.setSingleLine(true);
-        musicButton.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        musicButton.setContentDescription("Buka Panel Musik KeeyX");
-        closeButton = label("×");
-        closeButton.setContentDescription("Tutup kontrol volume");
-        closeButton.setOnClickListener(v -> setOpen(false));
-
-        down.setOnTouchListener(new Touch(true, new Runnable() {
-            public void run() { adjust(AudioManager.ADJUST_LOWER); } }));
+        down = label("−");
+        up.setContentDescription("Naikkan volume media");
+        down.setContentDescription("Turunkan volume media");
+        up.setGravity(Gravity.CENTER);
+        down.setGravity(Gravity.CENTER);
         up.setOnTouchListener(new Touch(true, new Runnable() {
-            public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
-        musicButton.setOnTouchListener(new Touch(false, new Runnable() {
-            public void run() { openMusicOverlay(); } }));
+            @Override public void run() { adjust(AudioManager.ADJUST_RAISE); }
+        }));
+        down.setOnTouchListener(new Touch(true, new Runnable() {
+            @Override public void run() { adjust(AudioManager.ADJUST_LOWER); }
+        }));
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        controlRow = new LinearLayout(this);
-        controlRow.setOrientation(LinearLayout.HORIZONTAL);
-        controlRow.setGravity(Gravity.CENTER_VERTICAL);
-        controlRow.addView(down);
-        controlRow.addView(volumeMeter);
-        controlRow.addView(up);
-        controlRow.addView(muteButton);
-        actionRow = new LinearLayout(this);
-        actionRow.setGravity(Gravity.CENTER);
-        actionRow.addView(musicButton);
-        actionRow.addView(closeButton);
-
+        root.addView(up);
         root.addView(ball);
-        root.addView(controlRow);
-        root.addView(actionRow);
+        root.addView(down);
 
         lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -565,12 +528,7 @@ public class VolumeService extends Service {
      * Keep the expanded controls inside the actual display width. On narrow portrait
      * devices the preferred button size yields gracefully to a readable slider track.
      */
-    private int controlSizePx() {
-        int gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
-        int sliderMinimum = dp(88);
-        int maxButton = Math.max(dp(32), (screenWidth() - sliderMinimum - gap * 3) / 3);
-        return Math.min(sizePx(), maxButton);
-    }
+    private int controlSizePx() { return sizePx(); }
 
     /** Persentase tombol yang tetap terlihat saat menempel di tepi layar. */
     private float show() { return Math.max(30, Math.min(100, prefs.getInt("show", 100))) / 100f; }
@@ -602,15 +560,15 @@ public class VolumeService extends Service {
 
     private boolean portraitLayout() { return screenHeight() >= screenWidth(); }
 
+    private boolean controlsExpanded() { return open || !prefs.getBoolean("bubble", true); }
+
     private int stackHeight() {
         int s = controlSizePx(), gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
-        return s * 2 + gap;
+        return controlsExpanded() ? s * 3 + gap * 2 : s;
     }
 
-    private int expandedWidth() {
-        int s = controlSizePx(), gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
-        return Math.min(screenWidth(), s * 3 + dp(88) + gap * 3);
-    }
+    // The approved control remains one column; it never grows into a horizontal volume bar.
+    private int expandedWidth() { return controlSizePx(); }
 
     private int initialY() {
         float ratio = prefs.getFloat("y_ratio", -1f);
@@ -638,75 +596,42 @@ public class VolumeService extends Service {
             lastWidth = width;
             lastHeight = height;
         }
+
         int s = controlSizePx();
-        boolean bubble = prefs.getBoolean("bubble", true);
         int gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
         int hidden = Math.round(s * (1f - show()));
+        boolean expanded = controlsExpanded();
+
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
-        down.setBackground(skin(2));
         up.setBackground(skin(1));
-        muteButton.setBackground(skin(0));
-        musicButton.setBackground(skin(1));
-        closeButton.setBackground(skin(0));
+        down.setBackground(skin(2));
+        up.setTextColor(Color.WHITE);
+        down.setTextColor(Color.WHITE);
+        up.setGravity(Gravity.CENTER);
+        down.setGravity(Gravity.CENTER);
+        up.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.48f);
+        down.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.48f);
+        musicGlyph.setTextColor(Color.WHITE);
+        musicGlyph.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
+        musicGlyph.setGravity(Gravity.CENTER);
 
-        int fg = textColor();
-        down.setTextColor(fg);
-        up.setTextColor(fg);
-        musicButton.setTextColor(fg);
-        closeButton.setTextColor(fg);
-        updateVolumeSlider();
-        updateMuteAppearance();
-
-        ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        controlRow.setOrientation(LinearLayout.HORIZONTAL);
-        controlRow.setGravity(Gravity.CENTER_VERTICAL);
-        controlRow.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), s));
-        down.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        LinearLayout.LayoutParams sliderLp = new LinearLayout.LayoutParams(0, s, 1f);
-        sliderLp.leftMargin = gap;
-        sliderLp.rightMargin = gap;
-        volumeMeter.setLayoutParams(sliderLp);
         LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
-        upLp.rightMargin = gap;
+        upLp.bottomMargin = gap;
         up.setLayoutParams(upLp);
-        muteButton.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(s, s);
+        downLp.topMargin = gap;
+        down.setLayoutParams(downLp);
 
-        actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setGravity(Gravity.CENTER);
-        actionRow.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), s));
-        int musicActionWidth = Math.max(dp(96), expandedWidth() - s - gap);
-        musicButton.setLayoutParams(new LinearLayout.LayoutParams(musicActionWidth, s));
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(s, s);
-        closeLp.leftMargin = gap;
-        closeButton.setLayoutParams(closeLp);
-        LinearLayout.LayoutParams actionLp = (LinearLayout.LayoutParams) actionRow.getLayoutParams();
-        actionLp.topMargin = gap;
-        actionRow.setLayoutParams(actionLp);
+        up.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        down.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        ball.setVisibility(View.VISIBLE);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setLayoutParams(new LinearLayout.LayoutParams(s, stackHeight()));
 
-        for (TextView t : new TextView[]{up, down, muteButton, musicButton, closeButton}) {
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, 0, 0, 0);
-        }
-        down.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
-        up.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
-        muteButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.30f);
-        musicButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        musicButton.setGravity(Gravity.CENTER);
-        closeButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
-        volumeValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        volumeSlider.setPadding(dp(2), 0, dp(2), 0);
-
-        ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
-        boolean controlsVisible = !bubble || open;
-        controlRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        actionRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-
-        if (open || !bubble) {
-            lp.x = rightSide() ? Math.max(0, screenWidth() - expandedWidth()) : 0;
-        } else {
-            lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
-        }
+        lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }
@@ -714,16 +639,17 @@ public class VolumeService extends Service {
     private void setOpen(boolean o) {
         open = o;
         applyStyle();
-        if (o) {
-            View[] items = {controlRow, actionRow};
+        if (controlsExpanded()) {
+            View[] items = {up, down};
             for (int i = 0; i < items.length; i++) {
                 View item = items[i];
+                if (item.getVisibility() != View.VISIBLE) continue;
                 item.setAlpha(0f);
-                item.setScaleX(0.92f);
-                item.setScaleY(0.92f);
+                item.setScaleX(0.88f);
+                item.setScaleY(0.88f);
                 item.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setStartDelay((long) (i * 55L * animScale())).setDuration(animMs(220))
-                        .setInterpolator(new OvershootInterpolator(1.25f)).start();
+                        .setStartDelay((long) (i * 45L * animScale())).setDuration(animMs(180))
+                        .setInterpolator(new OvershootInterpolator(1.15f)).start();
             }
         }
         armCollapse();

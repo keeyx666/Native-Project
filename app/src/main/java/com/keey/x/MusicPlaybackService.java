@@ -461,7 +461,7 @@ public final class MusicPlaybackService extends Service {
                 }
             }
         }
-        else if(ACTION_QUEUE.equals(a)){cancelSleepFade();goForeground();shuffleHistory.clear();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);ArrayList<String> suppliedNames=in.getStringArrayListExtra(EXTRA_NAMES);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();int basicLimit=VipStatus.active(this)?Integer.MAX_VALUE:2;if(values!=null)for(int sourceIndex=0;sourceIndex<values.size()&&queue.size()<basicLimit;sourceIndex++){String s=values.get(sourceIndex);Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=suppliedNames!=null&&sourceIndex<suppliedNames.size()?suppliedNames.get(sourceIndex):null;if(nm==null||nm.trim().isEmpty())nm=known.get(s);if(nm==null||nm.trim().isEmpty())nm=resolveName(u);nm=nm.trim();if(nm.length()>180)nm=nm.substring(0,180);names.add(nm);}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        else if(ACTION_QUEUE.equals(a)){cancelSleepFade();goForeground();shuffleHistory.clear();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);ArrayList<String> suppliedNames=in.getStringArrayListExtra(EXTRA_NAMES);if(values==null){android.content.SharedPreferences stored=getSharedPreferences(PREF,0);values=readStringArray(stored.getString(KEY_LOCAL_URIS,"[]"));suppliedNames=readStringArray(stored.getString(KEY_LOCAL_NAMES,"[]"));}java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();int basicLimit=VipStatus.active(this)?Integer.MAX_VALUE:2;if(values!=null)for(int sourceIndex=0;sourceIndex<values.size()&&queue.size()<basicLimit;sourceIndex++){String s=values.get(sourceIndex);Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=suppliedNames!=null&&sourceIndex<suppliedNames.size()?suppliedNames.get(sourceIndex):null;if(nm==null||nm.trim().isEmpty())nm=known.get(s);if(nm==null||nm.trim().isEmpty())nm=resolveName(u);nm=nm.trim();if(nm.length()>180)nm=nm.substring(0,180);names.add(nm);}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if("REMOVE".equals(a)){
             int r=in.getIntExtra(EXTRA_INDEX,-1);
             String expected=in.getStringExtra("expected_uri");
@@ -719,24 +719,12 @@ public final class MusicPlaybackService extends Service {
                 || !KxMusicOverlay.installed(context)) return;
         android.content.SharedPreferences sp = context.getSharedPreferences(PREF, 0);
         if (!sp.getBoolean("auto_play_on_launch", true)) return;
-        ArrayList<String> uris = new ArrayList<>();
-        ArrayList<String> trackNames = new ArrayList<>();
         try {
-            org.json.JSONArray stored = new org.json.JSONArray(sp.getString(KEY_LOCAL_URIS, "[]"));
-            org.json.JSONArray storedNames = new org.json.JSONArray(sp.getString(KEY_LOCAL_NAMES, "[]"));
-            for (int i = 0; i < stored.length(); i++) {
-                String uri = stored.optString(i, "");
-                if (uri != null && !uri.trim().isEmpty()) {
-                    uris.add(uri);
-                    trackNames.add(i < storedNames.length() ? storedNames.optString(i, "") : "");
-                }
-            }
-        } catch (org.json.JSONException ignored) { }
-        if (uris.isEmpty()) return;
+            if (new org.json.JSONArray(sp.getString(KEY_LOCAL_URIS, "[]")).length() == 0) return;
+        } catch (org.json.JSONException invalid) { return; }
+        // Do not put an unbounded playlist into an Intent/ Binder transaction.
         Intent intent = new Intent(context, MusicPlaybackService.class)
                 .setAction(ACTION_QUEUE)
-                .putStringArrayListExtra(EXTRA_URIS, uris)
-                .putStringArrayListExtra(EXTRA_NAMES, trackNames)
                 .putExtra(EXTRA_INDEX, 0);
         startQueue(context, intent);
     }

@@ -2298,6 +2298,11 @@ public final class KxMusicOverlay {
         playlistScroll = new ScrollView(a);
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
+        playlistScroll.setOnScrollChangeListener((View v, int scrollX, int scrollY, int oldX, int oldY) -> {
+            View child = playlistScroll.getChildAt(0);
+            if (child != null && scrollY + playlistScroll.getHeight() >= child.getHeight() - dp(120))
+                appendPlaylistRows();
+        });
         p.addView(playlistScroll, compact
                 ? new LinearLayout.LayoutParams(-1, dp(land ? 78 : 108))
                 : land ? new LinearLayout.LayoutParams(-1, 0, 1f)
@@ -2578,7 +2583,6 @@ public final class KxMusicOverlay {
         }
         android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
                 .setAction(MusicPlaybackService.ACTION_QUEUE)
-                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>(uris))
                 .putExtra(MusicPlaybackService.EXTRA_INDEX, idx);
         MusicPlaybackService.startQueue(a, i);
     }
@@ -2882,18 +2886,20 @@ public final class KxMusicOverlay {
             lastFavoritesJson = favoritesJson; lastActiveTab = activeTab;
             list.removeAllViews();
             rowByIndex.clear();
+            playlistFilteredIndices.clear();
+            playlistFilteredNames.clear();
+            playlistRenderedCount = 0;
+            playlistMore = null;
             List<String> names = queueNames(size);
-            int shown = 0;
             for (int i = 0; i < names.size(); i++) {
                 String n = names.get(i);
                 String uri = queueUriAt(i);
                 if (!q.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(q)) continue;
                 if ("favorites".equals(activeTab) && !isFavorite(uri)) continue;
-                View rv = songRow(i, n, false);
-                rowByIndex.put(i, rv);
-                list.addView(rv);
-                shown++;
+                playlistFilteredIndices.add(i);
+                playlistFilteredNames.add(n);
             }
+            int shown = playlistFilteredIndices.size();
             if (shown == 0) {
                 TextView e = ui.text(size == 0
                         ? ("online".equals(source) ? "Playlist online kosong. Cari lagu online untuk menambahkannya."
@@ -2902,6 +2908,8 @@ public final class KxMusicOverlay {
                 e.setGravity(Gravity.CENTER);
                 e.setPadding(0, dp(14), 0, dp(14));
                 list.addView(e);
+            } else {
+                appendPlaylistRows();
             }
             markedIdx = -1;
             if (animRows) { animRows = false; if (q.isEmpty() && shown > 0) animateRowsIn(); }
@@ -2912,6 +2920,41 @@ public final class KxMusicOverlay {
             styleRow(want, true);
             markedIdx = want;
             if (q.isEmpty()) scrollToSong(want);
+        }
+    }
+
+    private static final int PLAYLIST_RENDER_BATCH_SIZE = 60;
+    private final ArrayList<Integer> playlistFilteredIndices = new ArrayList<>();
+    private final ArrayList<String> playlistFilteredNames = new ArrayList<>();
+    private int playlistRenderedCount = 0;
+    private TextView playlistMore;
+
+    /** Adds only the next small window of playlist rows; the playlist itself has no item cap. */
+    private void appendPlaylistRows() {
+        if (list == null || playlistFilteredIndices.isEmpty()) return;
+        if (playlistMore != null) {
+            list.removeView(playlistMore);
+            playlistMore = null;
+        }
+        int end = Math.min(playlistFilteredIndices.size(), playlistRenderedCount + PLAYLIST_RENDER_BATCH_SIZE);
+        for (int i = playlistRenderedCount; i < end; i++) {
+            int queueIndex = playlistFilteredIndices.get(i);
+            String name = playlistFilteredNames.get(i);
+            View row = songRow(queueIndex, name, false);
+            rowByIndex.put(queueIndex, row);
+            list.addView(row);
+        }
+        playlistRenderedCount = end;
+        if (playlistRenderedCount < playlistFilteredIndices.size()) {
+            int remaining = playlistFilteredIndices.size() - playlistRenderedCount;
+            playlistMore = ui.text("Muat " + Math.min(PLAYLIST_RENDER_BATCH_SIZE, remaining)
+                    + " lagu berikutnya", 11.5f, ui.ACCENT, true);
+            playlistMore.setGravity(Gravity.CENTER);
+            playlistMore.setPadding(dp(8), dp(12), dp(8), dp(12));
+            playlistMore.setFocusable(true);
+            playlistMore.setClickable(true);
+            playlistMore.setOnClickListener(v -> appendPlaylistRows());
+            list.addView(playlistMore, new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
