@@ -9,9 +9,13 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 try:
-    from .pes18_playersuit_skin_glb_export import read_entry_payload, sha256_file
+    from .pes18_playersuit_skin_glb_export import sha256_file
+    from .pes18_x360_database_extract import cpk_entry_absolute_range
+    from .crilayla import extract_cpk_payload
 except ImportError:
-    from pes18_playersuit_skin_glb_export import read_entry_payload, sha256_file
+    from pes18_playersuit_skin_glb_export import sha256_file
+    from pes18_x360_database_extract import cpk_entry_absolute_range
+    from crilayla import extract_cpk_payload
 
 EXPECTED_CPK_BYTES = 43_335_503
 EXPECTED_CPK_SHA256 = "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032"
@@ -91,25 +95,47 @@ def extract_boots_catalog(
 
     for relative, _entry in selected:
         source_path = BOOT_PREFIX + relative
-        decoded, source_meta, stored = read_entry_payload(cpk_path, header, entries, source_path)
-        if len(stored) > MAX_ENTRY_BYTES or len(decoded) > MAX_ENTRY_BYTES:
+        entry = next((row for row in entries if row.get("path") == source_path), None)
+        if entry is None:
+            raise BootsCatalogError(f"selected DT33 path disappeared from inventory: {source_path}")
+        absolute, stored_size, extract_size = cpk_entry_absolute_range(
+            header, entry, cpk_path.stat().st_size
+        )
+        if stored_size > MAX_ENTRY_BYTES or extract_size > MAX_ENTRY_BYTES:
             raise BootsCatalogError(f"entry exceeds per-file extraction limit: {source_path}")
-        total_bytes += len(decoded)
+        with cpk_path.open("rb") as stream:
+            stream.seek(absolute)
+            stored = stream.read(stored_size)
+        if len(stored) != stored_size:
+            raise BootsCatalogError(f"short read from pinned DT33 CPK: {source_path}")
+        # Decode only the CPK storage layer. Some entries are raw payloads,
+        # while others contain a WESYS wrapper; retain that wrapper exactly.
+        payload, codec = extract_cpk_payload(
+            stored,
+            stored_size=stored_size,
+            extract_size=extract_size,
+            max_output_size=MAX_ENTRY_BYTES,
+        )
+        if len(payload) != extract_size:
+            raise BootsCatalogError(f"CPK decoded length mismatch: {source_path}")
+        total_bytes += len(payload)
         if total_bytes > MAX_TOTAL_BYTES:
             raise BootsCatalogError("DT33 boots extraction exceeded the bounded total size limit")
         target = output_dir / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(decoded)
+        target.write_bytes(payload)
         extension = target.suffix.casefold()
         extension_counts[extension] = extension_counts.get(extension, 0) + 1
         file_rows.append({
             "source_path": source_path,
             "catalog_path": relative,
-            "bytes": len(decoded),
-            "sha256": sha256_bytes(decoded),
+            "bytes": len(payload),
+            "sha256": sha256_bytes(payload),
             "stored_bytes": len(stored),
             "stored_sha256": sha256_bytes(stored),
-            "cpk_entry": source_meta,
+            "cpk_codec": codec,
+            "wesys_wrapper_present": len(payload) >= 8 and payload[3:8] == b"WESYS",
+            "absolute_offset": absolute,
         })
 
     manifest = {
