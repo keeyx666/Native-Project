@@ -45,9 +45,9 @@ public final class KxBodyAssetsScreen {
         previewCard.setBackground(panel(ui));
         page.addView(previewCard, margins(0, 0, 0, pad));
 
-        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117 • FULL BODY DIAGNOSTIC", 13, ui.TEXT, true));
+        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117 • RIGGED BODY + FACE PREVIEW", 13, ui.TEXT, true));
         previewCard.addView(text(activity,
-                "Rakitan diagnostik: playersuit PES18 generik + FACE/HAIR asli dari direktori Player Appearance 100117. Unduh GLB, lalu pilih dari perangkat untuk membukanya di renderer 3D.",
+                "Rakitan diagnostik dari polo_shirt PES18 + FACE/HAIR asli Player Appearance 100117, memakai satu hierarki tulang kandidat. Bukan kit pertandingan; unduh GLB lalu pilih dari perangkat untuk membukanya di renderer 3D.",
                 12, ui.MUTED, false), margins(0, dp(activity, 7), 0, dp(activity, 5)));
         previewCard.addView(text(activity, KxPes18Player100117Preview.statusDescription(),
                 11, ui.MUTED, false), margins(0, 0, 0, pad / 2));
@@ -59,7 +59,7 @@ public final class KxBodyAssetsScreen {
         preview.setTextColor(ui.TEXT);
         preview.setBackground(buttonBg(ui));
         preview.setPadding(pad, dp(activity, 11), pad, dp(activity, 11));
-        preview.setText(Lang.t("Pilih GLB rakitan • Buka preview 3D"));
+        preview.setText(Lang.t("Pilih GLB skinned • Buka preview 3D"));
         preview.setOnClickListener(v -> {
             try {
                 KxPes18Player100117Preview.pickAndPreview(activity);
