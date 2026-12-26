@@ -5,6 +5,9 @@ on:
     branches:
       - KeeyX-Resend-OTP
     paths:
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/test/**"
       - "backend/ops/capacity-loadtest.mjs"
       - "backend/test/capacity-loadtest-contract.test.js"
       - ".github/workflows/backend-capacity-staging.yml"

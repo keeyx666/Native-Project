@@ -35,6 +35,8 @@ test('capacity workflow is scoped to the active branch and isolated PostgreSQL 1
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /push:/);
   assert.match(workflow, /- KeeyX-Resend-OTP/);
+  assert.match(workflow, /backend\/src\/\*\*/);
+  assert.match(workflow, /backend\/migrations\/\*\*/);
   assert.match(workflow, /postgres:16/);
   assert.match(workflow, /keeyx_capacity_test/);
   assert.match(workflow, /PG_POOL_MAX: "10"/);
