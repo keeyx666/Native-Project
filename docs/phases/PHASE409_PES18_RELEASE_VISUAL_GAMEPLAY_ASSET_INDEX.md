@@ -51,3 +51,8 @@ The follow-up extracts only size/hash-verified raw path candidates from dt30 wit
 ## Audit reuse and targeted follow-up
 
 The completed broad nested-CPK census from the earlier stadium/gameplay audit is retained as the baseline report. This follow-up workflow reuses that evidence and spends its scan budget on the uninspected stadium CPK (`dt30_x36.cpk`), the stadium database (`dt10_x36.cpk`), the GRAMADOS wrapper signature, a single neutral turf CPK, the PES2018 baseline scoreboard package, and the explicitly selected MINI patch STFS members including `PATCH/nicho_stadium`.
+
+
+## PHASE409 follow-up — corrected WESYS and path selection
+
+A direct PES18 `.model` header sample showed the WESYS size words in little-endian order. The decoder now identifies either little- or big-endian fields only when the compressed-size word matches the exact physical payload length; the cumulative decode budget uses that detected byte order too. The dt30 extraction filter is now restricted to `common/bg/model/bg/stadium/`, `pitch/`, and `goal/`, preventing `st001` tokens in audio/cheer paths from consuming the extraction budget. Decoded stadium models receive bounded header/boundary/payload and generic structural probes, but none is promoted to GLB/runtime until geometry layout is independently understood. `dt10` stadium database records are separately extracted under hash/offset/size limits.

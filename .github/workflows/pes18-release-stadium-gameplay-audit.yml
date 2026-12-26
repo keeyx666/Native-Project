@@ -68,6 +68,13 @@ jobs:
         run: |
           python tools/pes_model/cpk_utf_inventory.py work/dt30_x36.cpk --output reports/dt30_x36.stadium-inventory.json --scan-mb 300
           python tools/pes_model/cpk_utf_inventory.py work/dt10_x36.cpk --output reports/dt10_x36.stadium-database-inventory.json --scan-mb 2
+      - name: Extract dt10 stadium database records and order tables
+        run: |
+          python tools/pes_model/cpk_extract_path_candidates.py \
+            work/dt10_x36.cpk reports/dt10_x36.stadium-database-inventory.json \
+            --output reports/dt10-stadium-database-raw-candidates \
+            --match-regex "^common/etc/(pesdb/Stadium[^/]*|StadiumEditParam\\.bin)$" \
+            --extensions ".bin" --max-size-mb 4 --max-total-mb 16 --max-files 32
       - name: Extract bounded stadium FMDL and material candidates from dt30
         run: |
           python tools/pes_model/cpk_extract_path_candidates.py \
@@ -82,6 +89,17 @@ jobs:
             reports/dt30-stadium-raw-candidates/dt30_x36 \
             --output reports/dt30-stadium-wesys-decoded \
             --max-decoded-mb 64 --max-total-decoded-mb 384
+
+      - name: Inventory decoded stadium MODEL headers and boundary candidates
+        run: |
+          python tools/pes_model/pes2018_model_header_inventory.py \
+            reports/dt30-stadium-wesys-decoded --output reports/dt30-stadium-model-headers.json
+          python tools/pes_model/pes2018_model_header_bounds.py \
+            reports/dt30-stadium-wesys-decoded --output reports/dt30-stadium-model-bounds.json
+          python tools/pes_model/pes2018_model_payload_probe.py \
+            reports/dt30-stadium-wesys-decoded --output reports/dt30-stadium-model-payload-probe.json
+          python tools/pes_model/pes2018_model_batch_structural_probe.py \
+            reports/dt30-stadium-wesys-decoded --output reports/dt30-stadium-model-structural-probe.json
       - name: Download and classify GRAMADOS wrapper and one turf CPK
         shell: bash
         run: |
@@ -131,6 +149,30 @@ jobs:
           else:
               print("GRAMADOS_MEMBER_KIND=UNKNOWN",magic.hex())
           PY
+
+      - name: Validate GRAMADOS and turf Version 1 STFS wrappers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/stfs-wrappers
+          for item in "gramados|work/GRAMADOS.payload" "turf-v1|work/turf-version-1-ONFIRE06.cpk"; do
+            name="${item%%|*}"
+            input="${item#*|}"
+            set +e
+            python tools/pes_model/stfs_cpk_audit.py "$input" \
+              --output-cpk "work/$name-inner.cpk" \
+              --output-json "reports/stfs-wrappers/$name-stfs-audit.json"
+            code=$?
+            set -e
+            echo "$code" > "reports/stfs-wrappers/$name-stfs-exit-code.txt"
+            if [ "$code" -eq 0 ] && [ -s "work/$name-inner.cpk" ]; then
+              python tools/pes_model/cpk_utf_inventory.py "work/$name-inner.cpk" \
+                --output "reports/stfs-wrappers/$name-inner-cpk.inventory.json" --scan-mb 64
+            else
+              echo "No single validated inner CPK was extracted; retain wrapper-level inventory only." \
+                > "reports/stfs-wrappers/$name-inner-cpk-not-extracted.txt"
+            fi
+          done
       - name: Inspect the official PES18 scoreboard CPK variant
         run: |
           set -euo pipefail
@@ -161,6 +203,12 @@ jobs:
             reports/pes18-visual-gameplay-zip-metadata.json
             reports/dt30_x36.stadium-inventory.json
             reports/dt10_x36.stadium-database-inventory.json
+            reports/dt10-stadium-database-raw-candidates/
+            reports/dt30-stadium-model-headers.json
+            reports/dt30-stadium-model-bounds.json
+            reports/dt30-stadium-model-payload-probe.json
+            reports/dt30-stadium-model-structural-probe.json
+            reports/stfs-wrappers/
             reports/dt30-stadium-raw-candidates/
             reports/dt30-stadium-wesys-decoded/
             reports/turf-wrapper-inspection.json
