@@ -1407,7 +1407,7 @@ public final class CareerScreens {
             String err = null;
             try {
                 picks = KxPesdbSync.collect(raw, n, u -> { Thread.sleep(250); return PesdbFetcher.fetch(u); },
-                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "\n" + name)),
+                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "\n" + PlayerNames.formatDisplayName(name))),
                         GameData.SKILL_NAMES.keySet(), GameData.PLAY_STYLE_ATTACK.keySet(),
                         GameData.PLAY_STYLE_DEFENCE.keySet(), GameData.NATIONS.keySet());
             } catch (Exception e) { err = e.getMessage() == null ? "Gagal membaca pesdb (periksa internet)" : e.getMessage(); }
