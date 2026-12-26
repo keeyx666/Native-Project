@@ -9,7 +9,6 @@ on:
       - tools/pes_model/pes18_x360_phase400_gani_audit.py
       - tools/pes_model/tests/test_pes18_x360_phase400_gani_audit.py
       - tools/pes_model/pes18_x360_phase400_vector_semantics.py
-      - tools/pes_model/tests/test_pes18_x360_phase400_vector_semantics.py
       - tools/pes_model/pes18_x360_phase400_ask_layout.py
       - tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
       - tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py
@@ -48,7 +47,6 @@ jobs:
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_x360_phase400_source_extract \
             tools.pes_model.tests.test_pes18_x360_phase400_gani_audit \
-            tools.pes_model.tests.test_pes18_x360_phase400_vector_semantics \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla
 
@@ -94,13 +92,6 @@ jobs:
             reports/phase400-source/common/anime/FoxAnim/Face/Animations \
             --output reports/phase400-source/phase400-face-gani-raw-audit.json
 
-      - name: Compare Face vector scalar, layout and timing candidates
-        run: |
-          python tools/pes_model/pes18_x360_phase400_vector_semantics.py \
-            reports/phase400-source/common/anime/FoxAnim/Face/Animations \
-            --output reports/phase400-source/phase400-face-vector-semantics.json \
-            --ticks-per-frame 96 --ticks-per-frame 128 --ticks-per-frame 160
-
       - name: Decode bounded Face FRIG constraint masks
         run: >-
           python tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py
@@ -114,11 +105,16 @@ jobs:
           reports/phase400-source/common/anime/FoxAnim/Face/CharacterAssets/face_render_skel.ask
           --output reports/phase400-source/phase400-face-ask-layout.json
 
-      - name: Decode all Face quaternion channels with Word16-BE candidate
+      - name: Compile and test Word16-BE quaternion and Vector3 decoders
+        run: |
+          python -m py_compile tools/pes_model/pes18_x360_phase400_gani_pose_decode.py tools/pes_model/tests/test_pes18_x360_phase400_gani_pose_decode.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_gani_pose_decode
+
+      - name: Decode all Face quaternion and Vector3 channels
         run: >-
           python tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
           reports/phase400-source/common/anime/FoxAnim/Face/Animations
-          --output reports/phase400-source/phase400-face-gani-word16be-quaternion-candidate.json
+          --output reports/phase400-source/phase400-face-gani-word16be-transform-candidate.json
 
       - name: Cross-check FRIG Face masks against all GANI unit activity
         run: >-
