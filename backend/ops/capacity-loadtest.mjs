@@ -7,6 +7,7 @@ const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/
 const databaseUrl = process.env.DATABASE_URL || '';
 const outputPath = process.env.CAPACITY_REPORT_PATH || 'capacity-loadtest-results.json';
 const maxVus = Number(readArg('--max-vus', '1000'));
+const syntheticAccountCount = Number(readArg('--accounts', '10000'));
 const stageSeconds = Number(readArg('--stage-seconds', '20'));
 const requestIntervalMs = 1000;
 const requestTimeoutMs = 8000;
@@ -79,7 +80,7 @@ async function databaseSnapshot(pool) {
   };
 }
 
-async function seedSyntheticData(pool, count) {
+async function seedSyntheticData(pool, count, activeCount) {
   const users = Array.from({ length: count }, () => {
     const id = randomUUID();
     const accessToken = randomBytes(32).toString('base64url');
@@ -93,6 +94,7 @@ async function seedSyntheticData(pool, count) {
     };
   });
   const ids = users.map((user) => user.id);
+  const activeIds = ids.slice(0, activeCount);
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
 
   await pool.query(
@@ -121,7 +123,7 @@ async function seedSyntheticData(pool, count) {
   );
   const matches = await pool.query(
     "WITH users AS (SELECT id,ord FROM unnest($1::uuid[]) WITH ORDINALITY AS src(id,ord)) INSERT INTO online_matches(home_account,away_account,home_team,away_team,live,started_at) SELECT home.id,away.id,jsonb_build_object('synthetic',true),jsonb_build_object('synthetic',true),true,now()-interval '10 seconds' FROM users home JOIN users away ON away.ord=home.ord+1 WHERE mod(home.ord,2)=1 RETURNING id,home_account,away_account",
-    [ids]
+    [activeIds]
   );
   const matchIds = matches.rows.map((row) => row.id);
   if (!matchIds.length) throw new Error('Could not seed synthetic live matches.');
@@ -241,6 +243,9 @@ async function main() {
   if (!Number.isInteger(maxVus) || ![100, 300, 500, 1000].includes(maxVus)) {
     throw new Error('--max-vus must be one of 100, 300, 500, or 1000.');
   }
+  if (!Number.isInteger(syntheticAccountCount) || syntheticAccountCount < maxVus || syntheticAccountCount > 50000) {
+    throw new Error('--accounts must be an integer at least as large as --max-vus and no greater than 50000.');
+  }
   if (!Number.isInteger(stageSeconds) || stageSeconds < 10 || stageSeconds > 60) {
     throw new Error('--stage-seconds must be between 10 and 60.');
   }
@@ -259,6 +264,7 @@ async function main() {
       loadAverage: os.loadavg()
     },
     syntheticUsers: maxVus,
+    syntheticAccounts: syntheticAccountCount,
     seededData: {},
     thresholds: {
       p95MaxMs: p95LimitMs,
@@ -270,8 +276,8 @@ async function main() {
 
   let exitCode = 0;
   try {
-    const seed = await seedSyntheticData(pool, maxVus);
-    report.seededData = { users: seed.users.length, liveMatches: seed.seededMatches, chatMessages: maxVus, cloudSaveSlots: maxVus, leaderboardRows: maxVus, queueEntries: maxVus };
+    const seed = await seedSyntheticData(pool, syntheticAccountCount, maxVus);
+    report.seededData = { accounts: seed.users.length, activeVirtualUsers: maxVus, liveMatches: seed.seededMatches, chatMessages: syntheticAccountCount, cloudSaveSlots: syntheticAccountCount, leaderboardRows: syntheticAccountCount, queueEntries: syntheticAccountCount };
     const stages = [100, 300, 500, 1000].filter((value) => value <= maxVus);
 
     for (const profile of ['live_sync', 'mixed_backend']) {

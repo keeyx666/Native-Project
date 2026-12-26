@@ -21,6 +21,12 @@ test('capacity load test is fenced to a local disposable database and local API'
   assert.match(loadTest, /production and remote hosts are blocked/);
 });
 
+test('capacity workload seeds 10,000 accounts separately from active virtual users', () => {
+  assert.match(loadTest, /readArg\('--accounts', '10000'\)/);
+  assert.match(loadTest, /seedSyntheticData\(pool, syntheticAccountCount, maxVus\)/);
+  assert.match(loadTest, /const activeIds = ids\.slice\(0, activeCount\)/);
+});
+
 test('capacity workload covers online live sync and mixed backend routes', () => {
   assert.match(loadTest, /\/v1\/online\/live\//);
   assert.match(loadTest, /\/v1\/chat\/messages/);
