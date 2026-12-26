@@ -73,11 +73,18 @@ jobs:
               print(f"VERIFIED {output} {len(raw)} {actual}")
           PY
 
+      - name: Pin the original match scene GLB from the checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          git show b4329f59a5439dba1cd0972194dd6d0376661149:app/src/main/assets/match/keeyx_native_match.glb > work/keeyx_native_match.source.glb
+          echo "d814eea8c379db0a9ee71cc2e267c2245dd035fb3a099db3270cd45fefb24860  work/keeyx_native_match.source.glb" | sha256sum -c -
+
       - name: Integrate PES18 shirt-out geometry and six atlases
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_match_kit_texture_integrator.py \
-            --match-glb app/src/main/assets/match/keeyx_native_match.glb \
+            --match-glb work/keeyx_native_match.source.glb \
             --source-shirt-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-uniform-stack-shirtout-static-preview.glb \
             --output-glb work/keeyx_native_match.integrated.glb \
             --report reports/pes18-match-kit/runtime-integration.json \
@@ -93,7 +100,7 @@ jobs:
           python - <<'PY'
           import hashlib, json, pathlib, struct
           from tools.pes_model.pes18_match_kit_texture_integrator import read_glb
-          original=pathlib.Path("app/src/main/assets/match/keeyx_native_match.glb")
+          original=pathlib.Path("work/keeyx_native_match.source.glb")
           integrated=pathlib.Path("work/keeyx_native_match.integrated.glb")
           report_path=pathlib.Path("reports/pes18-match-kit/runtime-integration.json")
           original_doc,_=read_glb(original)
@@ -145,6 +152,16 @@ jobs:
             git commit -m "assets(pes18): integrate Team 100 and 101 match kit atlases"
             git push origin HEAD:KeeyX-Final
           fi
+
+      - name: Upload integrated match GLB and verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-PES18-Match-Kit-Runtime-Integration
+          path: |
+            work/keeyx_native_match.integrated.glb
+            reports/pes18-match-kit/runtime-integration.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Publish verification summary
         if: always()
