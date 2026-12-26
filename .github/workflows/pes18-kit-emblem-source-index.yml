@@ -36,7 +36,7 @@ jobs:
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
             tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
-            tools.pes_model.tests.test_pes18_patch_edit_team_emblem_crosswalk
+            tools.pes_model.tests.test_pes18_patch_edit_team_emblem_crosswalk \
             tools.pes_model.tests.test_pes18_mini_patch_team_flag_pack
 
       - name: Inventory only the MINI patch emblem and kit CPKs
