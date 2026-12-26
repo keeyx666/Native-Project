@@ -148,8 +148,13 @@ class Player100117FrigCandidateTests(unittest.TestCase):
             root = Path(td)
             csv_path = root / "frig.csv"
             write_frig_fixture(csv_path)
-            text = csv_path.read_text().replace('"skf_head",1,1,"skf_jaw"', '"skf_head",99,1,"skf_jaw"')
-            csv_path.write_text(text)
+            with csv_path.open("r", encoding="utf-8", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            rows[2]["parent_unit_index"] = "99"
+            with csv_path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=FIELDS)
+                writer.writeheader()
+                writer.writerows(rows)
             source, output, report_path = root / "merged.glb", root / "candidate.glb", root / "candidate.json"
             make_merged_fixture(source)
             with self.assertRaises(CandidateError):
