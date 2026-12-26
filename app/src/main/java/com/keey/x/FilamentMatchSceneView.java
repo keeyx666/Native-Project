@@ -248,10 +248,19 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 player, homeClubId, awayClubId, team0IsHome, goalkeeper);
         MaterialInstance selected = name == null ? null : pes18KitMaterials.get(name);
         if (selected == null) selected = appearanceBaseMaterials[player][0];
-        if (selected == null || activePes18KitMaterials[player] == selected) return;
+        if (selected == null) return;
         int renderable = appearanceRenderableInstances[player][0];
         if (renderable == 0) return;
-        viewer.getEngine().getRenderableManager().setMaterialInstanceAt(renderable, 0, selected);
+        RenderableManager renderables = viewer.getEngine().getRenderableManager();
+        // Cosmetic updates can install a duplicate torso material after the previous kit
+        // assignment. Compare the currently bound native material name, not only our cache,
+        // so the verified club texture always wins without repeatedly rebinding it.
+        MaterialInstance current = renderables.getMaterialInstanceAt(renderable, 0);
+        if (current != null && selected.getName().equals(current.getName())) {
+            activePes18KitMaterials[player] = selected;
+            return;
+        }
+        renderables.setMaterialInstanceAt(renderable, 0, selected);
         activePes18KitMaterials[player] = selected;
     }
 
