@@ -1,5 +1,3 @@
-import { ONLINE_LIVE_ENGINE_VERSION } from './online-live-engine.mjs';
-
 const U64_GAMMA = 0x9E3779B97F4A7C15n;
 const U64_M1 = 0xBF58476D1CE4E5B9n;
 const U64_M2 = 0x94D049BB133111EBn;
