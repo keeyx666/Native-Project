@@ -3,8 +3,8 @@ package com.keey.x;
 import org.json.JSONObject;
 
 /**
- * Data-only pin for the PES18 Player Appearance 100117 diagnostic preview.
- * Screen wiring is intentionally excluded from KeeyX-Final.
+ * Asset integrity contract for PES18 Player Appearance 100117 diagnostics and editor preview.
+ * Diagnostic assets are not eligible for production player assignment until all gates pass.
  */
 public final class KxPes18Player100117Preview {
     public static final String PLAYER_ID = "100117";
