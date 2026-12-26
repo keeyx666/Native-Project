@@ -103,6 +103,7 @@ test('capacity workflow is scoped to the active branch and isolated PostgreSQL 1
   assert.match(workflow, /XSAVE_ED25519_KEY_ID: keeyx-capacity-stage/);
   assert.match(workflow, /capacity-smtp-sink\.mjs/);
   assert.match(workflow, /capacity-extended-loadtest\.mjs/);
+  assert.match(workflow, /Run backend test suite/);
   assert.match(workflow, /continue-on-error: true/);
   assert.match(workflow, /if: always\(\) && steps\.start-api\.outcome == 'success'/);
   assert.match(workflow, /Enforce all capacity gates/);
