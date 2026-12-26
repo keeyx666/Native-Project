@@ -1025,6 +1025,9 @@ async function sendEmail({to,subject,text,html}) {
 }
 async function otpRequest(req, res) {
   if (!emailConfigured) return send(res, 503, { error: 'email_auth_not_configured' });
+  // OTP HMAC must use a stable Railway secret; never issue a code signed with a
+  // per-process random fallback that could change across restart or replicas.
+  if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });
   const b = await body(req); const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!validEmail(email)) return send(res, 400, { error: 'invalid_email' });
   const recent = await pool.query(`SELECT count(*)::int AS n FROM otp_challenges WHERE email=$1 AND created_at > now()-interval '1 hour'`, [email]);
@@ -1078,9 +1081,25 @@ async function otpVerify(req, res) {
   const b = await body(req); if (!isString(b.challenge_id, 256) || !/^\d{6,8}$/.test(b.code || '')) return send(res, 400, { error: 'invalid_request' });
   const c = await pool.connect(); try { await c.query('BEGIN');
     const q = await c.query('SELECT * FROM otp_challenges WHERE id=$1 FOR UPDATE', [b.challenge_id]); const ch = q.rows[0];
-    if (!ch || ch.consumed_at || Number(ch.expires_at) < epoch() || ch.attempts >= otpMax) { await c.query('ROLLBACK'); return send(res, 401, { error: 'challenge_invalid' }); }
-    const expected = Buffer.from(ch.code_hmac); const actual = Buffer.from(otpDigest(ch.id, ch.email, b.code));
-    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) { await c.query('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=$1', [ch.id]); await c.query('COMMIT'); return send(res, 401, { error: 'code_invalid' }); }
+    if (!ch || ch.consumed_at || Number(ch.expires_at) < epoch() || ch.attempts >= otpMax) {
+      await c.query('ROLLBACK');
+      console.warn('otp_verify_rejected', {
+        reason: 'challenge_invalid',
+        found: Boolean(ch),
+        consumed: Boolean(ch?.consumed_at),
+        expired: Boolean(ch && Number(ch.expires_at) < epoch()),
+        attempts_exhausted: Boolean(ch && ch.attempts >= otpMax)
+      });
+      return send(res, 401, { error: 'challenge_invalid' });
+    }
+    const expected = Buffer.from(ch.code_hmac);
+    const actual = Buffer.from(otpDigest(ch.id, ch.email, b.code));
+    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+      await c.query('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=$1', [ch.id]);
+      await c.query('COMMIT');
+      console.warn('otp_verify_rejected', { reason: 'code_invalid', attempts: Number(ch.attempts) + 1 });
+      return send(res, 401, { error: 'code_invalid' });
+    }
     await c.query('UPDATE otp_challenges SET consumed_at=now() WHERE id=$1', [ch.id]);
     const a = await c.query('INSERT INTO accounts(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET email=EXCLUDED.email RETURNING id', [ch.email]);
     const grant = await issueSession(c, a.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
