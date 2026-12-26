@@ -175,26 +175,30 @@ volume_path = ROOT / "app/src/main/java/com/keey/x/VolumeService.java"
 volume_source = volume_path.read_text(errors="ignore") if volume_path.exists() else ""
 volume_ok = (
     "ball.setOnClickListener(v -> setOpen(!open));" in volume_source
-    and "ball.setOnTouchListener" in volume_source
+    and "ball.setOnTouchListener(new CombinedTouch())" in volume_source
     and "up.setOnTouchListener" in volume_source
     and "down.setOnTouchListener" in volume_source
     and "controlRow.addView(down);" in volume_source
-    and "controlRow.addView(volumeSlider);" in volume_source
+    and "controlRow.addView(volumeMeter);" in volume_source
+    and "volumeMeter.addView(volumeSlider," in volume_source
     and "controlRow.addView(up);" in volume_source
     and "controlRow.addView(muteButton);" in volume_source
     and "volumeSlider.setOnSeekBarChangeListener" in volume_source
     and "audio.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0)" in volume_source
-    and 'musicButton = label("♫")' in volume_source
+    and 'musicButton = label("BUKA PANEL MUSIK")' in volume_source
     and "musicButton.setOnTouchListener(new Touch(false" in volume_source
     and "toggleMute()" in volume_source
     and "updateVolumeSlider()" in volume_source
-    and '"/15"' not in volume_source
-    and "PANEL MUSIK" not in volume_source
+    and "AudioVolumePolicy.hudLevel(safeCurrent, max)" in volume_source
+    and 'volumeValue.setText(hudLevel + "/15")' in volume_source
+    and "openMusicOnHold" in volume_source
+    and "h.postDelayed(openMusicOnHold, 520L)" in volume_source
+    and "openMusicOverlay();" in volume_source
     and "v.performClick()" in volume_source
+    and "snap();" in volume_source
     and "adjustStreamVolume(AudioManager.STREAM_MUSIC" in volume_source
     and "startActivity(new Intent(this, KxMusicPanelActivity.class)" in volume_source
     and "private void launchMusicPanel()" not in volume_source
-    and "longPress" not in volume_source
     and "AudioManager.FLAG_SHOW_UI" not in volume_source
 )
 music_path = ROOT / "app/src/main/java/com/keey/x/KxMusicOverlay.java"
