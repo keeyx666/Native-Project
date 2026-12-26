@@ -41,7 +41,9 @@ public final class LiveMatchView extends View {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), dot = new Paint(Paint.ANTI_ALIAS_FLAG),
             text = new Paint(Paint.ANTI_ALIAS_FLAG), hud = new Paint(Paint.ANTI_ALIAS_FLAG), shade = new Paint();
     private final RectF r = new RectF();
-    private Bitmap pitchCache;
+    private Bitmap pitchCache, homeCrest, awayCrest;
+    private final RectF homeCrestRect = new RectF(), awayCrestRect = new RectF();
+    private final Paint crestPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private float left, top, pw, ph, rad;
     private final boolean lite;
 
@@ -62,6 +64,12 @@ public final class LiveMatchView extends View {
     public LiveMatchView(Context c, String homeName, String awayName, List<MatchEngine.Player> home,
                          List<MatchEngine.Player> away, MatchEngine.Result result, Map<String, String> names,
                          Tactics mine, boolean mineIsHome, Runnable onFinish) {
+        this(c, homeName, awayName, home, away, result, names, mine, mineIsHome, -1L, -1L, onFinish);
+    }
+
+    public LiveMatchView(Context c, String homeName, String awayName, List<MatchEngine.Player> home,
+                         List<MatchEngine.Player> away, MatchEngine.Result result, Map<String, String> names,
+                         Tactics mine, boolean mineIsHome, long homeClubId, long awayClubId, Runnable onFinish) {
         super(c);
         this.mine = mine;
         this.commentary = new MatchCommentary(c);
@@ -84,6 +92,27 @@ public final class LiveMatchView extends View {
         hud.setColor(Color.WHITE);
         hud.setTypeface(Typeface.DEFAULT_BOLD);
         shade.setColor(0xB0000000);
+        setClubIds(homeClubId, awayClubId);
+    }
+
+    void setClubIds(long homeClubId, long awayClubId) {
+        if (homeClubId > 0) ClubCrests.get(getContext()).fetch(homeClubId, homeName, bitmap -> {
+            if (bitmap == null || bitmap.isRecycled()) return;
+            homeCrest = bitmap;
+            invalidate();
+        });
+        if (awayClubId > 0) ClubCrests.get(getContext()).fetch(awayClubId, awayName, bitmap -> {
+            if (bitmap == null || bitmap.isRecycled()) return;
+            awayCrest = bitmap;
+            invalidate();
+        });
+    }
+
+    private void drawClubCrest(Canvas canvas, Bitmap bitmap, RectF target, float centerX, float centerY, float size) {
+        if (bitmap == null || bitmap.isRecycled() || size <= 0f) return;
+        target.set(centerX - size * 0.5f, centerY - size * 0.5f,
+                centerX + size * 0.5f, centerY + size * 0.5f);
+        canvas.drawBitmap(bitmap, null, target, crestPaint);
     }
 
     public void togglePause() { paused = !paused; lastNs = 0; invalidate(); }
@@ -380,10 +409,18 @@ public final class LiveMatchView extends View {
         float keep = hud.getTextSize();
         hud.setTextSize(side);
         float nameMax = w / 2f - keep * 2.2f - pl - w * 0.01f;
+        float crestSize = Math.min(hudH * 0.46f, w * 0.06f);
+        float sidePad = w * 0.02f;
+        float homeNameLeft = pl + sidePad + (homeCrest != null ? crestSize * 1.28f : 0f);
+        float awayNameRight = pr - sidePad - (awayCrest != null ? crestSize * 1.28f : 0f);
+        float homeNameMax = Math.max(0f, w / 2f - keep * 2.2f - homeNameLeft);
+        float awayNameMax = Math.max(0f, awayNameRight - (w / 2f + keep * 2.2f));
         hud.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(fit(hud, homeName, nameMax), w / 2f - keep * 2.2f, hudH * 0.6f, hud);
+        c.drawText(fit(hud, homeName, homeNameMax), w / 2f - keep * 2.2f, hudH * 0.6f, hud);
         hud.setTextAlign(Paint.Align.LEFT);
-        c.drawText(fit(hud, awayName, nameMax), w / 2f + keep * 2.2f, hudH * 0.6f, hud);
+        c.drawText(fit(hud, awayName, awayNameMax), w / 2f + keep * 2.2f, hudH * 0.6f, hud);
+        drawClubCrest(c, homeCrest, homeCrestRect, pl + sidePad + crestSize * 0.5f, hudH * 0.54f, crestSize);
+        drawClubCrest(c, awayCrest, awayCrestRect, pr - sidePad - crestSize * 0.5f, hudH * 0.54f, crestSize);
         hud.setTextAlign(Paint.Align.RIGHT);
         c.drawText(clock + (paused ? "  II" : "  " + speedLabel()), pr - w * 0.02f, hudH * 0.86f, hud);
         // kejadian terakhir (tampil 8 detik laga × kecepatan)
@@ -437,6 +474,13 @@ public final class LiveMatchView extends View {
     public static Dialog show(Activity a, String homeName, String awayName, List<MatchEngine.Player> home,
                               List<MatchEngine.Player> away, MatchEngine.Result result, Map<String, String> names,
                               Tactics mine, boolean mineIsHome, final Runnable onDone) {
+        return show(a, homeName, awayName, home, away, result, names, mine, mineIsHome, -1L, -1L, onDone);
+    }
+
+    public static Dialog show(Activity a, String homeName, String awayName, List<MatchEngine.Player> home,
+                              List<MatchEngine.Player> away, MatchEngine.Result result, Map<String, String> names,
+                              Tactics mine, boolean mineIsHome, long homeClubId, long awayClubId,
+                              final Runnable onDone) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         final boolean[] done = {false};
         final Runnable finish = () -> {
@@ -445,7 +489,8 @@ public final class LiveMatchView extends View {
             if (d.isShowing()) d.dismiss();
             if (onDone != null) onDone.run();
         };
-        final LiveMatchView v = new LiveMatchView(a, homeName, awayName, home, away, result, names, mine, mineIsHome, () -> v0(finish));
+        final LiveMatchView v = new LiveMatchView(a, homeName, awayName, home, away, result, names,
+                mine, mineIsHome, homeClubId, awayClubId, () -> v0(finish));
         FrameLayout root = new FrameLayout(a);
         root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout bar = new LinearLayout(a);
