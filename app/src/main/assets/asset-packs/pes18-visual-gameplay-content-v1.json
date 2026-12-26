@@ -12,12 +12,14 @@
   "categories": {
     "stadium_and_pitch": {
       "assets": [
+        "dt10_x36.cpk",
+        "dt30_x36.cpk",
         "GRAFICOS.cpk",
         "GRAMADOS.zip",
         "PATCH.TURF_PITCH_RUMPUT.zip"
       ],
       "runtimeReady": false,
-      "status": "source_catalogued_audit_pending"
+      "status": "source_catalogued_with_dt30_stadium_cpk_extraction_pending"
     },
     "scoreboard": {
       "assets": [
@@ -44,7 +46,6 @@
     },
     "players_body_face_and_kit": {
       "assets": [
-        "dt30_x36.cpk",
         "dt32_x36.cpk",
         "dt33_x36.cpk",
         "dt34_x36.cpk",

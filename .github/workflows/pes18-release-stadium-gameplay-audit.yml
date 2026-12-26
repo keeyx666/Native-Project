@@ -8,6 +8,8 @@ on:
       - app/src/main/assets/asset-packs/pes18-visual-gameplay-content-v1.json
       - tools/pes_model/pes18_release_zip_metadata_inventory.py
       - tools/pes_model/pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/cpk_extract_path_candidates.py
+      - tools/pes_model/tests/test_cpk_extract_path_candidates.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +26,8 @@ jobs:
         run: |
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
-            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory
+            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
+            tools.pes_model.tests.test_cpk_extract_path_candidates
       - name: Inventory turf, scoreboard, Master League and gameplay patch archives
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,6 +65,123 @@ jobs:
             --asset "pes18_elitevippatch_upd2627_callname.1.zip" \
             --max-single-cpk-mb 128 --max-total-cpk-mb 1024 \
             --output reports/pes18-visual-gameplay-nested-cpk.json
+      - name: Download and verify stadium model and database CPKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 60 "$base/dt30_x36.cpk" -o work/dt30_x36.cpk
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 60 "$base/dt10_x36.cpk" -o work/dt10_x36.cpk
+          echo "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46  work/dt30_x36.cpk" | sha256sum --check -
+          echo "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c  work/dt10_x36.cpk" | sha256sum --check -
+      - name: Inventory dt30 stadium and dt10 stadium database CPKs
+        run: |
+          python tools/pes_model/cpk_utf_inventory.py work/dt30_x36.cpk --output reports/dt30_x36.stadium-inventory.json --scan-mb 300
+          python tools/pes_model/cpk_utf_inventory.py work/dt10_x36.cpk --output reports/dt10_x36.stadium-database-inventory.json --scan-mb 2
+      - name: Extract bounded stadium FMDL and material candidates from dt30
+        run: |
+          python tools/pes_model/cpk_extract_path_candidates.py \
+            work/dt30_x36.cpk reports/dt30_x36.stadium-inventory.json \
+            --output reports/dt30-stadium-raw-candidates \
+            --match-regex "(?i)(stad|pitch|turf|goal|field|st[0-9]{3})" \
+            --extensions ".fmdl,.model,.mtl,.dds,.ftex,.skl,.xml,.db,.irv,.lmn,.bin" \
+            --max-size-mb 32 --max-total-mb 256 --max-files 1500
+      - name: Decode bounded WESYS payloads from stadium candidates
+        run: |
+          python tools/pes_model/pes2018_wesys_asset_decoder.py \
+            reports/dt30-stadium-raw-candidates/dt30_x36 \
+            --output reports/dt30-stadium-wesys-decoded \
+            --max-decoded-mb 64 --max-total-decoded-mb 384
+      - name: Download and classify GRAMADOS wrapper and one turf CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$base/GRAMADOS.zip" -o work/GRAMADOS.zip
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$base/PATCH.TURF_PITCH_RUMPUT.zip" -o work/PATCH.TURF_PITCH_RUMPUT.zip
+          echo "4736c3f27c54f83eb4ebf800f406d91c04616328b8e6cb4cdfd6acb681dda0a5  work/GRAMADOS.zip" | sha256sum --check -
+          echo "2f915196c03339f6304bf4308383c95e53e6cc9213ddd3456d6593e72097f720  work/PATCH.TURF_PITCH_RUMPUT.zip" | sha256sum --check -
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          report={}
+          with zipfile.ZipFile("work/GRAMADOS.zip") as z:
+              files=[x for x in z.infolist() if not x.is_dir()]
+              if len(files)!=1 or files[0].filename!="GRAMADOS":
+                  raise SystemExit(f"Unexpected GRAMADOS wrapper contents: {[x.filename for x in files]}")
+              info=files[0]
+              data=z.read(info)
+              if len(data)!=info.file_size:
+                  raise SystemExit("GRAMADOS member size mismatch")
+              pathlib.Path("work/GRAMADOS.payload").write_bytes(data)
+              report={"member":info.filename,"size":len(data),"crc32":f"{info.CRC:08x}",
+                      "sha256":hashlib.sha256(data).hexdigest(),"magic_hex":data[:16].hex(),
+                      "magic_ascii":data[:4].decode("latin-1")}
+          with zipfile.ZipFile("work/PATCH.TURF_PITCH_RUMPUT.zip") as z:
+              candidates=[x for x in z.infolist() if not x.is_dir() and x.filename.replace("\\","/").endswith("Turf Versi 1/ONFIRE06.cpk")]
+              if len(candidates)!=1:
+                  raise SystemExit(f"Expected one Version 1 turf CPK, got {len(candidates)}")
+              info=candidates[0]; data=z.read(info)
+              pathlib.Path("work/turf-version-1-ONFIRE06.cpk").write_bytes(data)
+              report["turf_version_1"]={"member":info.filename,"size":len(data),"crc32":f"{info.CRC:08x}",
+                  "sha256":hashlib.sha256(data).hexdigest(),"magic_hex":data[:16].hex()}
+          pathlib.Path("reports/turf-wrapper-inspection.json").write_text(json.dumps(report,indent=2)+"\\n")
+          print(json.dumps(report,indent=2))
+          PY
+          python tools/pes_model/cpk_utf_inventory.py work/turf-version-1-ONFIRE06.cpk --output reports/turf-version-1-ONFIRE06.inventory.json --scan-mb 60
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("work/GRAMADOS.payload")
+          magic=p.read_bytes()[:4]
+          if magic==b"CPK ":
+              print("GRAMADOS_MEMBER_KIND=CPK")
+          elif magic in (b"CON ",b"LIVE",b"PIRS"):
+              print("GRAMADOS_MEMBER_KIND=STFS")
+          elif magic[:2]==b"PK":
+              print("GRAMADOS_MEMBER_KIND=ZIP")
+          else:
+              print("GRAMADOS_MEMBER_KIND=UNKNOWN",magic.hex())
+          PY
+      - name: Inspect the official PES18 scoreboard CPK variant
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/SCOREBOARD.PES2018.PORT.zip" -o work/SCOREBOARD.PES2018.PORT.zip
+          echo "e6f7c562af6bd147a57072b38860b7fd5cbbc5eebf85f7f063e35b0c83593d19  work/SCOREBOARD.PES2018.PORT.zip" | sha256sum --check -
+          python - <<'PY'
+          import pathlib,zipfile
+          needle="THEME PES OLD (4)/Oficial Pes 18/ONFIRE15.cpk"
+          with zipfile.ZipFile("work/SCOREBOARD.PES2018.PORT.zip") as z:
+              matches=[i for i in z.infolist() if not i.is_dir() and needle.lower() in i.filename.lower()]
+              if len(matches)!=1: raise SystemExit(f"Expected one official PES18 scoreboard variant, got {len(matches)}")
+              out=pathlib.Path("work/scoreboard-pes18-official.stfs")
+              out.write_bytes(z.read(matches[0]))
+              print({"member":matches[0].filename,"size":matches[0].file_size,"output":str(out)})
+          PY
+          python tools/pes_model/stfs_cpk_audit.py work/scoreboard-pes18-official.stfs \
+            --output-cpk work/scoreboard-pes18-official.cpk \
+            --output-json reports/scoreboard-pes18-official-stfs.json
+          python tools/pes_model/cpk_utf_inventory.py work/scoreboard-pes18-official.cpk \
+            --output reports/scoreboard-pes18-official-cpk.inventory.json --scan-mb 8
+      - name: Inventory the nested CPKs inside MINI patch gameplay/stadium groups
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --max-single-cpk-mb 1024 --max-total-cpk-mb 2560 \
+            --member "PATCH/bobagu" \
+            --member "PATCH/dt80_100U_x36" \
+            --member "PATCH/emblema" \
+            --member "PATCH/etc" \
+            --member "PATCH/face" \
+            --member "PATCH/kit" \
+            --member "PATCH/leyenda" \
+            --member "PATCH/nicho_fix" \
+            --member "PATCH/nicho_stadium" \
+            --hash-inner-cpk \
+            --output reports/mini-patch-content-nested-cpk-inventory.json
       - name: Download and verify GRAFICOS.cpk
         shell: bash
         run: |

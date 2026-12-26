@@ -100,10 +100,10 @@
       "sha256": "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c",
       "githubAssetId": 939762961,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt10_x36.cpk",
-      "assetCategory": "core_game_content",
+      "assetCategory": "stadium_and_pitch",
       "appManagedDownloadable": true,
       "runtimeStatus": "source_only_pending_runtime_validation",
-      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+      "notes": "PES2018 stadium database/support CPK source; mapping to stadium IDs requires parser validation."
     },
     {
       "name": "dt11_x36.cpk",
@@ -221,10 +221,10 @@
       "sha256": "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46",
       "githubAssetId": 939774783,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt30_x36.cpk",
-      "assetCategory": "players_body_face_and_kit",
+      "assetCategory": "stadium_and_pitch",
       "appManagedDownloadable": true,
       "runtimeStatus": "source_only_pending_runtime_validation",
-      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+      "notes": "PES2018 stadium/field model and texture CPK source; FMDL and material candidates require conversion and scene validation."
     },
     {
       "name": "dt30_x36.cpk.bak",

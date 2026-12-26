@@ -24,11 +24,11 @@ public final class Pes18ReleaseAssetCatalog {
     }
     private static List<Item> build() {
         List<Item> out=new ArrayList<>();
-        add(out,Category.STADIUM_AND_PITCH,"GRAFICOS.cpk","GRAMADOS.zip","PATCH.TURF_PITCH_RUMPUT.zip");
+        add(out,Category.STADIUM_AND_PITCH,"dt10_x36.cpk","dt30_x36.cpk","GRAFICOS.cpk","GRAMADOS.zip","PATCH.TURF_PITCH_RUMPUT.zip");
         add(out,Category.SCOREBOARD,"SCOREBOARD.PES2018.PORT.zip");
         add(out,Category.MASTER_LEAGUE_PRESENTATION,"ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip","COACH-MANAGER.MASTERLEAGUE.zip");
         add(out,Category.GAMEPLAY_PATCH_SOURCE,"MINI.PATCH.PES18.V1.zip","pes18_elitevippatch_upd2627_callname.1.zip");
-        add(out,Category.PLAYERS_BODY_FACE_AND_KIT,"dt30_x36.cpk","dt32_x36.cpk","dt33_x36.cpk","dt34_x36.cpk","dt35_x36.cpk","dt36_x36.cpk");
+        add(out,Category.PLAYERS_BODY_FACE_AND_KIT,"dt32_x36.cpk","dt33_x36.cpk","dt34_x36.cpk","dt35_x36.cpk","dt36_x36.cpk");
         add(out,Category.FACE_ANIMATION,"dt13_x36.cpk","pes18-x360-face-animation-source-v1.zip");
         add(out,Category.AUDIO_AND_COMMENTARY,"KeeyX-NonVIP-Soundtrack-Pack.zip","dt40_all.cpk","dt41_bra_all.cpk","dt41_eng_all.cpk","dt42_x36.cpk","dt43_bra_x36.cpk","dt43_eng_x36.cpk");
         add(out,Category.LANGUAGE,"bahasa_indo.zip","dt20_bra_x36.cpk","dt20_use_x36.cpk");

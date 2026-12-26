@@ -33,3 +33,16 @@ Do not replace the match GLB blockout with unvalidated geometry. Face playback r
 ## Audit workflow
 
 `.github/workflows/pes18-release-stadium-gameplay-audit.yml` performs bounded ZIP central-directory and nested CPK inventories for turf, scoreboard, conference-room, coach and gameplay patch archives; it also verifies and inventories `GRAFICOS.cpk`. Reports are retained as an Actions artifact; original Release archives remain untouched.
+
+
+## PHASE409 follow-up — stadium source identification
+
+The first visual/gameplay audit confirms that:
+- `GRAFICOS.cpk` is primarily stadium/pitch visual configuration and textures; it has the `common/bg/model/bg/stadium/` and `common/bg/model/bg/pitch/` namespaces.
+- The turf patch has nine separate `ONFIRE06.cpk` variants. They are alternatives, not a merge set; Version 1 is inventoried independently as a neutral candidate.
+- `SCOREBOARD.PES2018.PORT.zip` has multiple score/TV overlays. The exact `THEME PES OLD (4)/Oficial Pes 18/ONFIRE15.cpk` is inspected as the PES2018 baseline rather than arbitrarily selecting a newer theme.
+- `GRAMADOS.zip` has one extensionless member. The follow-up workflow checks its actual file signature before assigning a format.
+- `dt30_x36.cpk` is now classified as the stadium/field CPK source; `dt10_x36.cpk` is included for stadium database mapping.
+- The MINI patch's non-`.cpk` STFS wrapper members are scanned individually, including `PATCH/nicho_stadium`, so stadium content is not overlooked just because the ZIP member suffix lacks `.cpk`.
+
+The follow-up extracts only size/hash-verified raw path candidates from dt30 within explicit per-file, total-byte and file-count limits; WESYS decoding is separate and bounded. No candidate geometry is activated in the match scene until FMDL decode, GLB export, material checks and Filament scene regression pass.
