@@ -49,7 +49,8 @@ const migrationFiles = [
   "044_online_league_matchday_squad.sql",
   "045_manual_wallet_topups.sql",
   "046_global_chat_indonesia.sql",
-  "047_vip_signing_keys.sql"
+  "047_vip_signing_keys.sql",
+  "048_online_queue_liveness.sql"
 ];
 
 try {

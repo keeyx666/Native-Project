@@ -30,7 +30,17 @@ if (missing.length) { console.error(`Missing required environment: ${missing.joi
 const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
 if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
-const pool = new Pool({ connectionString: env.DATABASE_URL, ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true }, max: 10, idleTimeoutMillis: 30000 });
+const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true },
+  // Limits are per API process. Keep defaults conservative until staging measurements justify a change.
+  max: clampInt(env.PG_POOL_MAX, 10, 1, 50),
+  idleTimeoutMillis: clampInt(env.PG_IDLE_TIMEOUT_MS, 30000, 5000, 120000),
+  connectionTimeoutMillis: clampInt(env.PG_CONNECTION_TIMEOUT_MS, 5000, 1000, 30000)
+});
+pool.on('error', (error) => {
+  console.error('postgres_idle_client_error', { name: error?.name || 'Error' });
+});
 const google = env.GOOGLE_WEB_CLIENT_ID ? new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID) : null;
 const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIALS ? new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/firebase.messaging'] }) : null;
 let firebaseClientPromise = null;
@@ -1030,11 +1040,36 @@ async function otpRequest(req, res) {
   if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });
   const b = await body(req); const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!validEmail(email)) return send(res, 400, { error: 'invalid_email' });
-  const recent = await pool.query(`SELECT count(*)::int AS n FROM otp_challenges WHERE email=$1 AND created_at > now()-interval '1 hour'`, [email]);
-  if (recent.rows[0].n >= 5) return send(res, 429, { error: 'rate_limited' });
-  const code = String(randomInt(0, 1000000)).padStart(6, '0'); const id = randomUUID(); const expires = epoch() + otpTtl;
+  const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  const id = randomUUID();
+  const expires = epoch() + otpTtl;
   const digest = otpDigest(id, email, code);
-  await pool.query('INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)', [id, email, digest, expires]);
+
+  // Serialize the per-email count-and-insert across every API replica.
+  const otpClient = await pool.connect();
+  try {
+    await otpClient.query('BEGIN');
+    await otpClient.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['otp-request:' + email]);
+    const recent = await otpClient.query(
+      `SELECT count(*)::int AS n FROM otp_challenges
+       WHERE email=$1 AND created_at > now()-interval '1 hour'`,
+      [email]
+    );
+    if (Number(recent.rows[0]?.n || 0) >= 5) {
+      await otpClient.query('ROLLBACK');
+      return send(res, 429, { error: 'rate_limited' });
+    }
+    await otpClient.query(
+      'INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)',
+      [id, email, digest, expires]
+    );
+    await otpClient.query('COMMIT');
+  } catch (error) {
+    await otpClient.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    otpClient.release();
+  }
   const minutes = Math.max(1, Math.floor(otpTtl / 60));
   const text = [
     'VERIFIKASI AKUN KEEYX',
@@ -2302,7 +2337,7 @@ async function onlineQueueJoin(req, res) {
     if(!canonical.eligible) { await c.query('ROLLBACK'); return send(res,400,{error:canonical.reason}); }
     const team=sanitizeTeam(canonical.team);
     if(!team || team.xi.length!==11 || team.bench.length!==13) { await c.query('ROLLBACK'); return send(res,400,{error:'official_team_invalid'}); }
-    await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`,[account.id]);
+    await c.query(`DELETE FROM online_queue WHERE last_seen_at < now() - interval '45 seconds' OR account_id=$1`,[account.id]);
     const opp=await c.query(`SELECT q.account_id,q.team FROM online_queue q
       WHERE q.account_id<>$1 AND q.live=$2 AND q.queue_mode=$3
         AND (SELECT count(*) FROM online_matches pm WHERE pm.status<>'void' AND pm.created_at>now()-interval '24 hours'
@@ -2359,7 +2394,9 @@ async function onlineQueuePoll(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const m = await pool.query(`UPDATE online_matches SET home_seen=true WHERE id=(SELECT id FROM online_matches WHERE home_account=$1 AND home_seen=false AND status='pending' AND created_at > now() - interval '2 minutes' ORDER BY created_at DESC LIMIT 1) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [account.id]);
   if (m.rows[0]) return send(res, 200, { status: 'matched', match: onlineMatchView(m.rows[0], account.id) });
-  await pool.query(`UPDATE online_queue SET created_at=now() WHERE account_id=$1`, [account.id]);
+  // Refresh liveness at most once every 10 seconds; preserve created_at as FIFO order.
+  await pool.query(`UPDATE online_queue SET last_seen_at=now()
+    WHERE account_id=$1 AND last_seen_at < now() - interval '10 seconds'`, [account.id]);
   send(res, 200, { status: 'waiting' });
 }
 async function onlineQueueLeave(req, res) {
