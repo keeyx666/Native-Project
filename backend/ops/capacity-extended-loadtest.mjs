@@ -167,10 +167,12 @@ async function makeSignedPayload(privateKey) {
   return gzipSync(Buffer.from(JSON.stringify(signed), 'utf8'), { level: 6 });
 }
 
-async function runCloudStage(users, vus, payload, expectedSha256) {
+async function runCloudStage(users, vus, payload, expectedSha256, userOffset = 0) {
   const metrics = makeMetrics();
   const startedAt = performance.now();
-  const workers = users.slice(0, vus).map(async (user) => {
+  const stageUsers = users.slice(userOffset, userOffset + vus);
+  if (stageUsers.length !== vus) throw new Error('cloud_save_stage_user_pool_too_small');
+  const workers = stageUsers.map(async (user) => {
     const path = '/v1/cloud/saves/capacity-roundtrip';
     const headers = {
       authorization: 'Bearer ' + user.accessToken,
@@ -332,20 +334,26 @@ async function main() {
 
   let exitCode = 0;
   try {
-    const users = await seedAuthenticatedUsers(pool, maxVus);
+    // Each cloud-save stage gets fresh synthetic accounts so expected revision=0
+    // remains valid; a reused account would correctly receive HTTP 409 on later stages.
+    const cloudSaveStageUserCount = stages.reduce((total, vus) => total + vus, 0);
+    const users = await seedAuthenticatedUsers(pool, Math.max(maxVus, cloudSaveStageUserCount));
     const payload = await makeSignedPayload(privateKey);
     const digest = sha(payload);
     report.seededData = {
       authenticatedUsers: users.length,
+      cloudSaveStageAccounts: cloudSaveStageUserCount,
       signedCloudSaveBytes: payload.length,
       cloudSaveFormat: 'gzip signed schema-2 Xsave',
       emailMode: 'localhost SMTP sink; no external email provider'
     };
 
+    let cloudUserOffset = 0;
     for (const vus of stages) {
-      const result = await runCloudStage(users, vus, payload, digest);
+      const result = await runCloudStage(users, vus, payload, digest, cloudUserOffset);
       report.profiles.cloud_save_roundtrip.push({ virtualUsers: vus, ...result });
       console.log(JSON.stringify({ profile: 'cloud_save_roundtrip', virtualUsers: vus, requests: result.requests, failures: result.failures, p95Ms: result.latencyMs.p95, pass: result.pass }));
+      cloudUserOffset += vus;
       if (!result.pass) exitCode = 1;
     }
 
