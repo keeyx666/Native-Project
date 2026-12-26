@@ -437,6 +437,73 @@ public final class GameScreens implements GameShell.Renderer {
     
     // =================================================================== SELAMAT DATANG
 
+    /**
+     * Purpose-built card for one of the three KeeyX worlds.
+     * Navigation and authority remain in the existing world-specific screen handlers.
+     */
+    private View worldModeTile(String eyebrow, String title, String description,
+                                String icon, int accent, View.OnClickListener action) {
+        LinearLayout card = ui.vbox();
+        card.setPadding(ui.dp(13), ui.dp(12), ui.dp(13), ui.dp(11));
+        card.setMinimumHeight(ui.dp(122));
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
+
+        GradientDrawable surface = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{
+                        KxUi.mix(ui.PANEL, accent, 0.18f),
+                        ui.PANEL,
+                        KxUi.mix(ui.PANEL, ui.BG, 0.16f)
+                });
+        surface.setCornerRadius(ui.dp(16));
+        surface.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(accent, 0.62f));
+        card.setBackground(ui.ripple(surface, 16));
+        if (!ui.lite) card.setElevation(ui.dp(2));
+
+        LinearLayout heading = ui.hbox();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout iconPlate = new FrameLayout(a);
+        iconPlate.setBackground(ui.rect(KxUi.alpha(accent, 0.16f), 11,
+                KxUi.alpha(accent, 0.58f)));
+        KxIconView worldIcon = new KxIconView(a, icon, accent);
+        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(ui.dp(20), ui.dp(20));
+        iconLp.gravity = Gravity.CENTER;
+        iconPlate.addView(worldIcon, iconLp);
+        heading.addView(iconPlate, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
+
+        LinearLayout identity = ui.vbox();
+        identity.setPadding(ui.dp(9), 0, ui.dp(4), 0);
+        identity.addView(ui.caps(eyebrow, 8.2f, accent));
+        TextView worldName = ui.text(title, 14.5f, ui.TEXT, true);
+        worldName.setLetterSpacing(0.035f);
+        worldName.setSingleLine(true);
+        worldName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        identity.addView(worldName, ui.margins(0, 2, 0, 0));
+        heading.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView arrow = ui.single("›", 23, accent, true);
+        arrow.setGravity(Gravity.CENTER);
+        heading.addView(arrow, new LinearLayout.LayoutParams(ui.dp(20), ui.dp(30)));
+        card.addView(heading);
+
+        TextView detail = ui.text(description, 10.5f, ui.MUTED, false);
+        detail.setMaxLines(2);
+        detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(detail, ui.margins(0, 9, 0, 9));
+
+        View divider = new View(a);
+        divider.setBackgroundColor(KxUi.alpha(accent, 0.24f));
+        card.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
+        TextView enter = ui.caps("MASUK KE DUNIA", 8.2f, accent);
+        enter.setLetterSpacing(0.08f);
+        card.addView(enter, ui.margins(0, 7, 0, 0));
+
+        card.setContentDescription(title + " · " + eyebrow + " · " + description);
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setOnClickListener(action);
+        return card;
+    }
+
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
     /** Three-world dashboard cards shared by Welcome and the saved-career Home. */
     private View worldHub(boolean showCareerActions) {
@@ -467,11 +534,14 @@ public final class GameScreens implements GameShell.Renderer {
             if (spotlight != null) panel.addView(spotlight, ui.margins(0, 0, 0, 14));
         }
 
-        View legacy = qaTile("trophy", "X Legacy", "Karier profesional · Offline",
+        View legacy = worldModeTile("OFFLINE CAREER", "X LEGACY",
+                "Master League · Karier dan simulasi otomatis", "pitch", ui.ACCENT,
                 v -> shell.open("ml", "Menu"));
-        View league = qaTile("trophy", "X League", "Kompetisi resmi · Online",
+        View league = worldModeTile("OFFICIAL ONLINE", "X LEAGUE",
+                "Kompetisi resmi · Liga dan skuad server", "trophy", 0xFF35C8EB,
                 v -> shell.open("league", "Beranda"));
-        View majesty = qaTile("starf", "X Majesty", "Peringkat global · All Rank",
+        View majesty = worldModeTile("GLOBAL ALL RANK", "X MAJESTY",
+                "Peringkat global · Kompetisi berbasis poin", "starf", KxUi.GOLD,
                 v -> shell.open("majesty", "Beranda"));
         panel.addView(ui.columns(wide, new float[]{1f, 1f, 1f}, legacy, league, majesty));
 
