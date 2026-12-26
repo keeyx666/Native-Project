@@ -88,21 +88,21 @@ async function inspectAllRankRankLookup(pool, periodAccountId = null) {
   const periodStart = periodResult.rows[0].period_start;
   const sampleResult = periodAccountId
     ? { rows: [{ account_id: periodAccountId }] }
-    : await pool.query(\`SELECT account_id
+    : await pool.query(`SELECT account_id
         FROM all_rank_monthly_standings
         WHERE period_start=$1
         ORDER BY points ASC,(goals_for-goals_against) ASC,
           goals_for ASC,won ASC,club_name DESC,account_id DESC
-        LIMIT 1\`,[periodStart]);
+        LIMIT 1`,[periodStart]);
   const sampleAccountId = sampleResult.rows[0]?.account_id;
   if (!sampleAccountId) throw new Error('all_rank_capacity_probe_account_missing');
-  const explained = await pool.query(\`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+  const explained = await pool.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
     SELECT COUNT(*)::int
     FROM all_rank_monthly_standings ahead
     JOIN all_rank_monthly_standings me ON me.period_start=ahead.period_start
     WHERE ahead.period_start=$1 AND me.account_id=$2
       AND ROW(-ahead.points,ahead.goals_against-ahead.goals_for,-ahead.goals_for,-ahead.won,ahead.club_name,ahead.account_id)
-        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)\`,
+        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)`,
     [periodStart, sampleAccountId]
   );
   const report = explained.rows[0]?.['QUERY PLAN']?.[0];
