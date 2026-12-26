@@ -106,14 +106,14 @@ jobs:
             `);
             assert.equal(annualCap.rowCount, 1, 'annual VIP price cap must exist in PostgreSQL');
             await pool.query(`
-              DO $
+              DO $body$
               BEGIN
                 UPDATE vip_catalog SET amount=1200001 WHERE plan_id='vip-365d';
                 RAISE EXCEPTION 'annual price cap accepted an amount above IDR 1.2 million';
               EXCEPTION WHEN check_violation THEN
                 NULL;
               END
-              $;
+              $body$;
             `);
             const annualPlan = await pool.query("SELECT amount FROM vip_catalog WHERE plan_id='vip-365d'");
             assert.equal(Number(annualPlan.rows[0]?.amount), 1200000, 'annual VIP plan stays at or below IDR 1.2 million');
