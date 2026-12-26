@@ -160,9 +160,13 @@ def parse_stadium_order_confederation_bin(
         stadium_id, order_rank, opaque_association_code, reserved = struct.unpack_from(
             ">4H", data, offset
         )
-        if stadium_id not in stadium_ids:
+        if stadium_id != 0 and stadium_id not in stadium_ids:
             raise StadiumDatabaseAuditError(
                 f"StadiumOrderInConfederation.bin row {index}: stadium ID {stadium_id} not present in Stadium.bin"
+            )
+        if stadium_id == 0 and opaque_association_code != 0:
+            raise StadiumDatabaseAuditError(
+                f"StadiumOrderInConfederation.bin row {index}: unassigned stadium sentinel has a non-zero association code"
             )
         if order_rank <= 0 or order_rank in seen_orders:
             raise StadiumDatabaseAuditError(
@@ -229,8 +233,9 @@ def build_report(input_dir: Path) -> dict[str, Any]:
     conf_rows = [
         {
             **row,
-            "stadium_name_english": by_id[row["stadium_id"]]["name_english"],
-            "stadium_slug": by_id[row["stadium_id"]]["slug"],
+            "stadium_id_assigned": row["stadium_id"] != 0,
+            "stadium_name_english": by_id[row["stadium_id"]]["name_english"] if row["stadium_id"] in by_id else None,
+            "stadium_slug": by_id[row["stadium_id"]]["slug"] if row["stadium_id"] in by_id else None,
         }
         for row in conf["rows"]
     ]

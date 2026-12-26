@@ -89,6 +89,12 @@ class StadiumDatabaseAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(StadiumDatabaseAuditError, "reserved"):
             parse_stadium_order_confederation_bin(bad_reserved, {1})
 
+    def test_confederation_zero_stadium_is_an_explicit_unassigned_sentinel(self):
+        row = struct.pack(">4H", 0, 1, 0, 0)
+        parsed = parse_stadium_order_confederation_bin(row, {1, 2})
+        self.assertEqual(parsed["rows"][0]["stadium_id"], 0)
+        self.assertEqual(parsed["rows"][0]["opaque_association_code_u16be"], 0)
+
     def test_end_to_end_report_validates_name_joins_and_keeps_team_schema_open(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
