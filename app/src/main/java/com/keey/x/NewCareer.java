@@ -379,7 +379,7 @@ public final class NewCareer {
                     if (sourcePlayer == null) continue;
                     int sourcePos = recPos(sourcePlayer, -1);
                     JSONObject entry = new JSONObject()
-                            .put("name", sourcePlayer.optString("name", "").trim())
+                            .put("name", PlayerNameFormat.display(sourcePlayer.optString("name", "")))
                             .put("position", sourcePos >= 0 && sourcePos < GameData.POS.length
                                     ? GameData.POS[sourcePos] : "")
                             .put("overall", recOvr(sourcePlayer))
@@ -411,7 +411,7 @@ public final class NewCareer {
                 int age = rec != null ? Math.max(16, Math.min(45, rec.optInt("age", 26))) : playerAge(k, ovr, power, rnd);
                 String nat = rec != null ? recNat(rec, nationFor(lg, rnd)) : nationFor(lg, rnd);
                 String name;
-                if (rec != null) { name = rec.optString("name").trim(); usedNames.add(name); }
+                if (rec != null) { name = PlayerNameFormat.display(rec.optString("name")); usedNames.add(name); }
                 else name = uniqueName(nat, rnd, usedNames);
                 int ca = ovr * 2;
                 int pa = Math.min(200, ca + Math.max(0, (27 - age)) * (2 + rnd.nextInt(3)));
