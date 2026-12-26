@@ -195,14 +195,14 @@ The FRIG unit region is corrected to 32 records x 32 bytes [176,1200), followed 
 
 ## PHASE400 continuation — FRIG Face unit masks (2026-12-26)
 
-The separate 748-byte FRIG Face block has now been decoded as four 32-wide binary membership masks. `Eyelid` selects orbicularis units 9/10 and eyelid units 15–18. `Mouth` selects jaw unit 2, lower-lip units 11–13 and units 19–30. `MirrorL` and `MirrorR` carry explicit left/right unit lists. Each mask is stored as a 4-byte name hash, 12-byte name field and 32 BE float32 values, all exactly 0 or 1. The first table entry is `Eye` with trailing float4 fields (0,0,0,1); its runtime purpose remains unassigned. The block is therefore no longer entirely opaque, but its engine-side constraint/blend/mirror semantics remain unresolved and these masks are not applied to playback.
+The separate 748-byte FRIG Face block contains five 144-byte child groups: `Eye`, `Eyelid`, `Mouth`, `MirrorL` and `MirrorR`. Every child has a 4-byte name hash, 12-byte name field and 32 BE float32 unit-membership values, all exactly 0 or 1. The first child's hash occupies the final 4 bytes of the declared 32-byte header; it is not a separate table record. `Eye` selects units 3, 4, 5, 6, 9, 10, 14, 15, 16, 17 and 18, including `skf_glabella`. Runtime constraint/blend/mirror semantics remain unresolved, and no group is applied to playback.
 
 
 ## PHASE400 continuation — FRIG mask/GANI activity cross-check (2026-12-26)
 
-The four 32-unit FRIG masks were compared against all 181 decoded GANI clips, using explicit FRIG unit groups and quaternion deltas from `base_normal.gani` (0.5° threshold). All 15 Add clips have their changed quaternion units covered by at least one of `Eyelid`, `Mouth`, `MirrorL` or `MirrorR`; none has an unmasked quaternion unit after excluding root, head-root and NMdriverB. `MirrorL` and `MirrorR` are disjoint 12-unit sets; `Eyelid` is contained within their combined 24-unit set.
+The five 32-unit FRIG Face groups were compared against all 181 decoded GANI clips using explicit FRIG unit indices and quaternion deltas from `base_normal.gani` (0.5° threshold). All 15 Add clips have changed quaternion units within the union of `Eye`, `Eyelid`, `Mouth`, `MirrorL` and `MirrorR`, after excluding root, head-root and NMdriverB. The left/right mirror groups are disjoint 12-unit sets.
 
-The raw BE-half vector comparison (0.001 raw-unit threshold) reports unit 14 (`skf_glabella`) outside those masks in seven Add clips: `add_d_me_mihiraku`, `add_mayu_down/up`, `add_me_toji`, `add_miken_yose`, `old_add_metoji` and `old_add_mihiraki`. The vector delta is diagnostic only; no physical scale or runtime semantics is assigned. The cross-check is useful group-membership evidence, not proof of the engine's mask-application logic. PHASE400 remains PARTIAL and playback stays closed.
+The raw BE-half vector comparison (0.001 raw-unit threshold) is also covered by the five-group union: `skf_glabella` unit 14 belongs to `Eye`. The earlier seven-clip Glabella exception came from a parser that skipped the first child and is withdrawn. Raw vector deltas remain diagnostic only and do not prove physical scale or runtime group behavior. PHASE400 remains PARTIAL and playback stays closed.
 
 
 ## PHASE400 correction — FRIG Face node includes an Eye child (2026-12-26)
