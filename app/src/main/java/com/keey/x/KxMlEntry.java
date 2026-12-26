@@ -248,30 +248,33 @@ final class KxMlEntry {
         return sv;
     }
 
-    /** Six direct-entry cards matching the X Legacy reference, routed to existing native screens. */
+    /** Six Master League actions from the X Legacy hub, each routed to an existing native page. */
     private View quickAccessTiles(boolean hasCareer) {
         String[][] items = {
                 {"play", "Karier", "Ringkasan musim", "Beranda"},
-                {"pitch", "Skuad", "Susunan pemain", "Skuad"},
-                {"transfer", "Transfer", "Pasar dan tawaran", "Transfer"},
-                {"tactics", "Taktik", "Formasi dan instruksi", "Taktik"},
+                {"pitch", "Skuad", "Pemain & susunan XI", "Skuad"},
+                {"transfer", "Transfer", "Pasar dan negosiasi", "Transfer"},
+                {"tactics", "Taktik", "Formasi & instruksi", "Taktik"},
                 {"dev", "Latihan", "Rencana mingguan", "Perkembangan"},
-                {"editor", "Fasilitas & Aset", "Patch stadion, kit, bola", "assets"}
+                {"editor", "Fasilitas & Aset", "Stadion, kit, bola", "assets"}
         };
-        LinearLayout grid = ui.vbox();
         int widthDp = Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density);
-        int columns = widthDp >= 620 ? 3 : 2;
-        for (int start = 0, number = 0; start < items.length; start += columns) {
+        boolean landscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int columns = landscape && widthDp >= 760 ? 3 : 2;
+        LinearLayout grid = ui.vbox();
+        for (int start = 0, rowIndex = 0; start < items.length; start += columns, rowIndex++) {
             LinearLayout row = ui.hbox();
+            row.setGravity(Gravity.TOP);
             for (int col = 0; col < columns; col++) {
-                int index = start + col;
+                final int index = start + col;
                 if (index >= items.length) {
-                    row.addView(new View(a), new LinearLayout.LayoutParams(0, ui.dp(78), 1f));
+                    row.addView(new View(a), new LinearLayout.LayoutParams(0, ui.dp(92), 1f));
                     continue;
                 }
                 String[] item = items[index];
                 String route = item[3];
-                View tile = gs.menuItem(String.format(java.util.Locale.ROOT, "%02d", index + 1),
+                View tile = legacyActionTile(String.format(Locale.ROOT, "%02d", index + 1),
                         item[0], item[1], item[2], index == 0,
                         v -> {
                             if ("assets".equals(route)) {
@@ -283,15 +286,55 @@ final class KxMlEntry {
                                 shell.open("ml", route);
                             }
                         });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-                if (col > 0) lp.leftMargin = ui.dp(6);
-                if (col < columns - 1) lp.rightMargin = ui.dp(6);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ui.dp(92), 1f);
+                if (col > 0) lp.leftMargin = ui.dp(7);
                 row.addView(tile, lp);
             }
-            grid.addView(row, ui.margins(0, number == 0 ? 0 : 7, 0, 0));
-            number++;
+            grid.addView(row, ui.margins(0, rowIndex == 0 ? 0 : 8, 0, 0));
         }
         return grid;
+    }
+
+    /** Compact neon glass tile inspired by the PES 2018 Master League command cards. */
+    private View legacyActionTile(String number, String icon, String title, String subtitle,
+                                  boolean primary, View.OnClickListener action) {
+        int accent = primary ? ui.ACCENT : KxUi.mix(ui.ACCENT, ui.ACCENT2, 0.38f);
+        LinearLayout tile = ui.vbox();
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(ui.dp(11), ui.dp(9), ui.dp(10), ui.dp(9));
+        GradientDrawable surface = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.alpha(accent, primary ? 0.24f : 0.13f),
+                        KxUi.mix(ui.PANEL, ui.BG2, 0.24f)});
+        surface.setCornerRadius(ui.dp(13));
+        surface.setStroke(Math.max(1, ui.dp(1)),
+                KxUi.alpha(accent, primary ? 0.78f : 0.42f));
+        tile.setBackground(ui.ripple(surface, 13));
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setContentDescription(title + " — " + subtitle);
+
+        LinearLayout top = ui.hbox();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout badge = new FrameLayout(a);
+        badge.setBackground(ui.rect(KxUi.alpha(accent, 0.16f), 9,
+                KxUi.alpha(accent, 0.58f)));
+        badge.addView(new KxIconView(a, icon, accent),
+                new FrameLayout.LayoutParams(ui.dp(22), ui.dp(22), Gravity.CENTER));
+        top.addView(badge, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
+        View spacer = new View(a);
+        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView no = ui.num(number, 10.5f, primary ? ui.ACCENT : ui.MUTED);
+        top.addView(no);
+        tile.addView(top);
+
+        TextView name = ui.single(title, 13.5f, ui.TEXT, true);
+        name.setPadding(0, ui.dp(7), 0, 0);
+        tile.addView(name);
+        TextView desc = ui.single(subtitle, 10.5f, ui.MUTED, false);
+        desc.setPadding(0, ui.dp(2), 0, 0);
+        tile.addView(desc);
+        tile.setOnClickListener(action);
+        return tile;
     }
 
     // ================================================================== GAME BARU
