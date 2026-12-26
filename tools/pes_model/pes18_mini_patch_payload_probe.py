@@ -517,7 +517,7 @@ def decode_uniform_texture_payload(payload: bytes, *, max_output_bytes: int = MA
     if block_bytes is None:
         raise ProbeError(f"uniform DDS uses unsupported FOURCC {fourcc_text!r}")
     mip_levels = max(1, mip_count)
-    maximum_mip_levels = int(math.floor(math.log2(max(width, height)))) + 1
+    maximum_mip_levels = max(width, height).bit_length()
     if mip_levels > maximum_mip_levels:
         raise ProbeError(
             f"uniform DDS mip count {mip_levels} exceeds maximum chain {maximum_mip_levels}"
