@@ -196,9 +196,9 @@ def validate_glb(path: Path) -> dict[str,Any]:
     if doc.get("asset",{}).get("version") != "2.0":
         raise ExportError("GLB asset version is not 2.0")
     if len(doc.get("skins",[])) != 1 or len(doc["skins"][0].get("joints",[])) != 6:
-        raise ExportError("GLB hair skin does not retain the 6-entry source palette")
+        raise ExportError("GLB hair skin does not retain the six-entry source palette")
     if len(doc.get("meshes",[])) != 2:
-        raise ExportError("GLB must contain two source HAIR meshes with complete skin weights")
+        raise ExportError("GLB must contain two fully skinned hair meshes; the source slot-0 rigid candidate is excluded")
     if len(doc.get("accessors",[])) < 1:
         raise ExportError("GLB accessors missing")
     return {"valid":True,"bytes":len(data),"nodes":len(doc.get("nodes",[])),
@@ -293,7 +293,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         ja=add_accessor(accessors,jview,5123,count,"VEC4")
         wa=add_accessor(accessors,wview,5126,count,"VEC4")
         ia=add_accessor(accessors,iview,5125,len(indices),"SCALAR",[min(indices)],[max(indices)])
-        material_index = len(meshes_json)
+        material_index = mesh_index
         meshes_json.append({"name":f"PES18_HAIR_GEOMETRY_{gi}_MESH_{mesh_index}",
             "primitives":[{"attributes":{**attributes,"JOINTS_0":ja,"WEIGHTS_0":wa},
                           "indices":ia,"material":material_index,"mode":4}]})
@@ -331,10 +331,16 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     if max_error > 2e-5:
         raise ExportError(f"CPU rest-pose displacement too high: {max_error}")
 
-    materials = [{"name":f"PES18 HAIR source material slot {i} (neutral diagnostic)",
+    source_materials = [
+        {"name":"hairTubeShader","shader":"Hair","diffuse":"face.dds","specular":"face_specular_roughness.dds"},
+        {"name":"head_phong","shader":"Wrinkle","diffuse":"face.dds","normal":"face_normal.dds","specular":"face_specular_roughness.dds"},
+        {"name":"hairparts_htShader","shader":"Hair","diffuse":"hair_parts_col.dds","specular":"hair_parts_spe.dds","alpha_test":True}
+    ]
+    materials = [{"name":f"PES18 HAIR MTL slot {i}: {source_materials[i]['name']} (neutral diagnostic)",
                   "pbrMetallicRoughness":{"baseColorFactor":[0.72,0.67,0.62,1.0],
-                                           "metallicFactor":0.0,"roughnessFactor":0.82}}
-                 for i in range(len(meshes_json))]
+                                           "metallicFactor":0.0,"roughnessFactor":0.82},
+                  "extras":{"source_mtl":source_materials[i],"texture_conversion_status":"not_converted"}}
+                 for i in range(3)]
     document = {
         "asset":{"version":"2.0","generator":"KeeyX PES18 X360 HAIR 100117 rest-pose diagnostic exporter"},
         "scene":0,"scenes":[{"nodes":[0]}],"nodes":nodes,
@@ -345,7 +351,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         "extras":{"source_player_folder":"100117","identity_matched":False,
                   "source_wrapper_sha256":WRAPPER_SHA256,"decoded_model_sha256":DECODED_SHA256,
                   "animation_enabled":False,"hierarchy_status":"flat_palette_no_inferred_parent_edges",
-                  "material_status":"neutral_placeholder_shader_not_converted"}
+                  "material_status":"neutral_placeholder_shader_not_converted","source_material_slots":["hairTubeShader","head_phong","hairparts_htShader"]}
     }
     write_glb(document,binary,output_glb)
     container = validate_glb(output_glb)
@@ -362,7 +368,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         "limitations":["flat joint hierarchy preserves the source palette but is not a proven runtime parent hierarchy",
                        "GANI quaternion/translation retargeting remains disabled",
                        "PES shader, DDS texture channels and material slots are not converted",
-                       "hair/head/neck attachment and player identity are not certified",
+                       "hair/head/neck attachment and player identity are not certified","source material slot identities are retained but their PES shader and DDS channels are not converted",
                        "diagnostic GLB must not be registered as a production player"]}
     output_report.parent.mkdir(parents=True,exist_ok=True)
     output_report.write_text(json.dumps(report,indent=2),encoding="utf-8")
