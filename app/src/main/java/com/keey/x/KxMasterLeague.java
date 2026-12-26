@@ -1032,7 +1032,7 @@ public final class KxMasterLeague {
             r.setBackground(rect(ui, panel2A(0.85f), 4, LINE));
             LinearLayout m = new LinearLayout(a);
             m.setOrientation(LinearLayout.VERTICAL);
-            m.addView(label(a, it.optString("name", it.optString("player", "Transfer")), 13.5f, TXT, true));
+            m.addView(label(a, PlayerNames.formatDisplayName(it.optString("name", it.optString("player", "Transfer"))), 13.5f, TXT, true));
             String from = it.optString("from", it.optString("from_club", "")), to = it.optString("to", it.optString("to_club", ""));
             if (!from.isEmpty() || !to.isEmpty()) m.addView(label(a, from + "  →  " + to, 11.5f, MUT, false), margins(0, 3, 0, 0));
             r.addView(m, new LinearLayout.LayoutParams(0, -2, 1f));
