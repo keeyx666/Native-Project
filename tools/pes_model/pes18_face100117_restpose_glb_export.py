@@ -244,11 +244,15 @@ def export_face(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         geom = model["geometries"][gi]
         pos,norm,uv = geom.get("_positions"),geom.get("_normals"),geom.get("_uvs")
         weights,boneids,indices = geom.get("_weights"),geom.get("_boneids"),geom.get("_face_indices")
-        if not all(isinstance(x,list) for x in (pos,norm,uv,weights,boneids,indices)):
-            raise ExportError(f"geometry {gi} is missing required position/normal/UV/skin/index streams")
+        if not all(isinstance(x,list) for x in (pos,weights,boneids,indices)):
+            raise ExportError(f"geometry {gi} is missing required position/skin/index streams")
         count = int(geom["vertex_count"])
-        if not all(len(x)==count for x in (pos,norm,uv,weights,boneids)):
-            raise ExportError(f"geometry {gi} vertex streams have different lengths")
+        if not all(len(x)==count for x in (pos,weights,boneids)):
+            raise ExportError(f"geometry {gi} required vertex streams have different lengths")
+        if norm is not None and (not isinstance(norm,list) or len(norm)!=count):
+            raise ExportError(f"geometry {gi} normal stream is malformed")
+        if uv is not None and (not isinstance(uv,list) or len(uv)!=count):
+            raise ExportError(f"geometry {gi} UV stream is malformed")
         group_names = mesh["bone_group_names"]
         if not group_names or any(name not in palette_index for name in group_names):
             raise ExportError(f"mesh {mesh_index} has an unresolved source bone group name")
@@ -263,24 +267,25 @@ def export_face(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
             raise ExportError(f"geometry {gi} index exceeds vertex count")
 
         pview=append_buffer(binary,views,pack_floats(pos),34962)
-        nview=append_buffer(binary,views,pack_floats(norm),34962)
-        uvview=append_buffer(binary,views,pack_floats(uv),34962)
         jview=append_buffer(binary,views,pack_u16(joints_out),34962)
         wview=append_buffer(binary,views,pack_floats(weights_out),34962)
         iview=append_buffer(binary,views,struct.pack("<"+"I"*len(indices),*indices),34963)
-        flatp=[v for row in pos for v in row]
         pmin=[min(row[k] for row in pos) for k in range(3)]
         pmax=[max(row[k] for row in pos) for k in range(3)]
         pa=add_accessor(accessors,pview,5126,count,"VEC3",pmin,pmax)
-        na=add_accessor(accessors,nview,5126,count,"VEC3")
-        ta=add_accessor(accessors,uvview,5126,count,"VEC2")
+        attributes = {"POSITION":pa}
+        if norm is not None:
+            nview=append_buffer(binary,views,pack_floats(norm),34962)
+            attributes["NORMAL"]=add_accessor(accessors,nview,5126,count,"VEC3")
+        if uv is not None:
+            uvview=append_buffer(binary,views,pack_floats(uv),34962)
+            attributes["TEXCOORD_0"]=add_accessor(accessors,uvview,5126,count,"VEC2")
         ja=add_accessor(accessors,jview,5123,count,"VEC4")
         wa=add_accessor(accessors,wview,5126,count,"VEC4")
         ia=add_accessor(accessors,iview,5125,len(indices),"SCALAR",[min(indices)],[max(indices)])
         material_index = mesh_index
         meshes_json.append({"name":f"PES18_FACE_GEOMETRY_{gi}_MESH_{mesh_index}",
-            "primitives":[{"attributes":{"POSITION":pa,"NORMAL":na,"TEXCOORD_0":ta,
-                          "JOINTS_0":ja,"WEIGHTS_0":wa},
+            "primitives":[{"attributes":{**attributes,"JOINTS_0":ja,"WEIGHTS_0":wa},
                           "indices":ia,"material":material_index,"mode":4}]})
         mesh_node = 39+mesh_index
         nodes.append({"name":f"PES18_FACE_GEOMETRY_{gi}_MESH_{mesh_index}",
