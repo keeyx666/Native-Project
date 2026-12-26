@@ -30,7 +30,7 @@ The API uses one PostgreSQL pool per Node.js process. Configure `PG_POOL_MAX`, `
 
 ## Setup
 
-1. Provision PostgreSQL 16 and a domain with HTTPS termination (Caddy, nginx, or a managed load balancer). Do not expose port 8080 directly to the public internet.
+1. Provision PostgreSQL 16 and a domain with HTTPS termination (Caddy, nginx, or a managed load balancer). Do not expose port 8080 directly to the public internet. The container image runs the migration runner before starting the API; local/manual deployments should still run `npm run migrate` explicitly before `npm start`.
 2. Create a Google OAuth **Web application** client. Set `GOOGLE_WEB_CLIENT_ID` to its client ID; do not put a client secret in the APK.
 3. Generate a 2048-bit-or-stronger RSA key pair. Keep the private key in a secret manager / mounted secret file. Configure the matching public key (X.509 SubjectPublicKeyInfo DER, Base64) in Android build property `KEEYX_VIP_PUBLIC_KEY_BASE64`.
 4. Copy `.env.example` to `.env` and set every required value. Generate `OTP_HMAC_SECRET` from a cryptographically secure random source (at least 32 bytes). Configure a real SMTP sender.
@@ -48,7 +48,7 @@ For local container development, copy `.env.example` to `.env`, configure secret
 - The current Android logout client sends `{access_token?, refresh_token?}` and expects a JSON success body.
 - VIP canonical payload is exactly `keeyx-vip-v1\n<account_id>\n<true|false>\n<expires_at>` without a trailing newline, signed using RSA-SHA256.
 
-## PayPal Sandbox setup (operator-managed)
+## Optional PayPal Sandbox setup (legacy/international only)
 
 1. Use a PayPal Business/merchant account managed by an eligible adult account owner. Keep all credentials in the backend secret manager; never place them in Android or source control.
 2. Create a PayPal REST app in Sandbox and set `PAYPAL_ENV=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, and the webhook ID created for the HTTPS listener `POST /v1/payments/paypal/webhook`.
@@ -60,7 +60,7 @@ PayPal's Orders API is called only by this backend. The buyer approval URL is op
 
 ## Not included / release blockers
 
-No live PayPal credentials, merchant account, webhook registration, USD price approval, admin interface, refund/chargeback handling, account deletion workflow, privacy/consent UI, distributed abuse throttling, device-risk policy, production TLS/proxy config, backups/restore drills, monitoring, or deployment secrets are provided. Sandbox integration code is present but not connected to a hosted service or Android checkout UI. VIP columns default to inactive; do not manually update production VIP records outside a verified payment/admin workflow. The API is not live until hosted and security-reviewed.
+The source repository does not contain live payment credentials, a PayPal merchant account, webhook registration, USD price approval, account-deletion workflow, distributed abuse throttling, device-risk policy, production TLS/proxy configuration, offsite backup/restore drills, or monitoring guarantees. Midtrans and Admin/MFA code are present, but this does not mean a transaction or administrator enrollment has been exercised end-to-end against a live user account. Hosted deployment status must be checked in the relevant Railway environment; a GitHub source update on `keeyx-gptx` is not itself a deployment. VIP must only be activated by a verified payment/admin workflow. Do not edit production VIP rows manually.
 
 
 ## Indonesia-first payments (Midtrans Sandbox)
