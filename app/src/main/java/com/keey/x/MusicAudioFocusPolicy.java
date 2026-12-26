@@ -17,8 +17,13 @@ public final class MusicAudioFocusPolicy {
                 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
     }
 
-    /** Preserve the user's play intent for any focus hand-off; resume only after Android grants focus back. */
+    /** Preserve play intent through a focus hand-off; never reacquire focus while external media is active. */
     public static boolean shouldPreservePlaybackIntent(int change) {
         return shouldPauseForInterruption(change);
+    }
+
+    /** External-session recovery is permitted only after this app observed that session and it is now idle. */
+    public static boolean shouldResumeAfterExternalSessionStops(boolean sessionWasObserved, boolean sessionStillActive) {
+        return sessionWasObserved && !sessionStillActive;
     }
 }
