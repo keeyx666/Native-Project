@@ -2,12 +2,111 @@ import unittest
 
 from tools.pes_model.pes18_boots_identity_catalog import (
     BootsIdentityCatalogError,
+    parse_boots_bin,
+    classify_model_family,
+    build_identity_crosswalk,
     select_boots_database,
     select_spike_thumbnails,
 )
 
 
 class BootsIdentityCatalogTests(unittest.TestCase):
+    @staticmethod
+    def _make_boots_record(boot_id, colorway="Black / White",
+                           material="Kangaroo Leather", model_name="WEPES Classic",
+                           opaque=b"\\xD5\\x00"):
+        import struct
+        fields = []
+        for value in (colorway, material, model_name):
+            encoded = value.encode("utf-8")
+            if len(encoded) > 100:
+                raise ValueError("fixture field too long")
+            fields.append(encoded + b"\\0" * (100 - len(encoded)))
+        return struct.pack(">H", boot_id) + opaque + b"".join(fields)
+
+    def test_parses_fixed_304_byte_boots_bin_record_and_be16_id(self):
+        record = self._make_boots_record(
+            2011, "Laser Orange", "Flyknit", "Magista Obra II"
+        )
+        parsed = parse_boots_bin(record)
+        self.assertEqual(parsed["record_size_bytes"], 304)
+        self.assertEqual(parsed["record_count"], 1)
+        self.assertEqual(parsed["rows"][0]["boot_id"], 2011)
+        self.assertEqual(parsed["rows"][0]["colorway"], "Laser Orange")
+        self.assertEqual(parsed["rows"][0]["material_description"], "Flyknit")
+        self.assertEqual(parsed["rows"][0]["model_name"], "Magista Obra II")
+        self.assertEqual(parsed["rows"][0]["opaque_prefix_tail_hex"], "d500")
+
+    def test_boots_bin_ids_must_be_unique_and_increasing(self):
+        record_a = self._make_boots_record(51)
+        record_b = self._make_boots_record(51, colorway="Blue")
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "duplicate"):
+            parse_boots_bin(record_a + record_b)
+        record_c = self._make_boots_record(52)
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "strictly increasing"):
+            parse_boots_bin(record_c + record_a)
+
+    def test_boots_bin_rejects_nonzero_string_padding(self):
+        record = bytearray(self._make_boots_record(51))
+        record[4 + len("Black / White") + 1] = 0x41
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "non-zero padding"):
+            parse_boots_bin(bytes(record))
+
+    def test_boots_bin_rejects_bad_utf8_and_partial_records(self):
+        record = bytearray(self._make_boots_record(51))
+        record[4:6] = b"\\xFF\\xFE"
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "UTF-8"):
+            parse_boots_bin(bytes(record))
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "multiple of 304"):
+            parse_boots_bin(bytes(record) + b"x")
+
+    def test_classifies_known_source_model_families(self):
+        self.assertEqual(classify_model_family("Ocean Storm X17+ 360 SPEED"),
+                         {"brand": "Adidas", "series": "X"})
+        self.assertEqual(classify_model_family("Magista Obra II"),
+                         {"brand": "Nike", "series": "Magista"})
+        self.assertEqual(classify_model_family("PUMA ONE 17.1"),
+                         {"brand": "PUMA", "series": "ONE"})
+        self.assertEqual(classify_model_family("MORELIA NEO II"),
+                         {"brand": "Mizuno", "series": "Morelia"})
+        self.assertEqual(classify_model_family("FURON 3.0"),
+                         {"brand": "New Balance", "series": "Furon"})
+        self.assertEqual(classify_model_family("WEPES Classic")["brand"], "WEPES / Generic")
+
+    def test_crosswalk_requires_exact_database_thumbnail_and_model_folder_ids(self):
+        boots_rows = [{
+            "row_index": 0, "record_offset": 0, "boot_id": 51,
+            "opaque_prefix_tail_hex": "d500", "colorway": "Black / White",
+            "material_description": "Kangaroo Leather", "model_name": "WEPES Classic"
+        }]
+        thumbs = [
+            {"boot_id": 51, "variant": "t"},
+            {"boot_id": 51, "variant": "l"},
+        ]
+        root = "common/character0/model/character/boots/k0051/"
+        entries = [{"path": root + name} for name in (
+            "boots.model", "boots.mtl", "k0051_c.dds", "k0051_n.dds", "k0051_sr.dds"
+        )]
+        report = build_identity_crosswalk(boots_rows, thumbs, entries)
+        self.assertTrue(report["all_boots_ids_match_thumbnails"])
+        self.assertTrue(report["all_boots_ids_match_dt33_model_folders"])
+        self.assertEqual(report["entries"][0]["runtime_model_folder"], "k0051")
+        self.assertEqual(report["entries"][0]["brand"], "WEPES / Generic")
+
+    def test_crosswalk_rejects_mismatched_thumbnail_or_mesh_ids(self):
+        boots_rows = [{
+            "row_index": 0, "record_offset": 0, "boot_id": 51,
+            "opaque_prefix_tail_hex": "d500", "colorway": "Black / White",
+            "material_description": "Kangaroo Leather", "model_name": "WEPES Classic"
+        }]
+        thumbs = [{"boot_id": 52, "variant": "t"}, {"boot_id": 52, "variant": "l"}]
+        root = "common/character0/model/character/boots/k0051/"
+        entries = [{"path": root + name} for name in (
+            "boots.model", "boots.mtl", "k0051_c.dds", "k0051_n.dds", "k0051_sr.dds"
+        )]
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "IDs do not exactly match Spike"):
+            build_identity_crosswalk(boots_rows, thumbs, entries)
+
     def test_selects_one_exact_boots_database_entry(self):
         rows = [
             {"path": "common/etc/pesdb/Boots.bin", "file_size": 256, "extract_size": 256},
