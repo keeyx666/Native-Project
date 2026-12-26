@@ -2380,5 +2380,35 @@
   ],
   "diagnostic_reports": {
     "uniform_stack_static_preview": "reports/player100117-uniform-stack-static-preview.json"
+  },
+  "uniform_stack_preview": {
+    "format": "pes18-static-uniform-stack-preview-v1",
+    "asset_path": "models/player100117-uniform-stack-static-preview.glb",
+    "file_name": "player100117-uniform-stack-static-preview.glb",
+    "bytes": 1163996,
+    "sha256": "eb5395a34053314ede3e75da204b516d34a281a4f01fdc20dbb7ef2031ace858",
+    "mesh_count": 15,
+    "node_count": 107,
+    "skin_count": 3,
+    "vertex_count": 19907,
+    "triangle_count": 27478,
+    "static_overlay_meshes": 5,
+    "diagnostic_only": true,
+    "production_ready": false,
+    "editor_integration": {
+      "activity": "com.keey.x.KxGlbViewerActivity",
+      "editor_entry": "MainActivity.showPlayerEditor",
+      "player_match": "gameplayer_id.id == 100117",
+      "default_renderer": "Filament 1.56.0"
+    },
+    "production_gates": {
+      "identity_specific_body": false,
+      "club_kit_mapping": false,
+      "uniform_runtime_skinning": false,
+      "boots_runtime_skinning": false,
+      "face_hair_gani_playback": false,
+      "android_filament_validation": false,
+      "production_player_assignment": false
+    }
   }
 }

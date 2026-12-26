@@ -20,10 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 
-/**
- * Native Filament GLB smoke-test viewer.
- * The bundled asset is a static arm reference only, never a player identity/model.
- */
+/** Native Filament GLB viewer for bundled diagnostic assets and smoke tests. */
 public final class KxGlbViewerActivity extends Activity implements Choreographer.FrameCallback {
     public static final String EXTRA_ASSET = "kx_glb_asset";
     private static final String DEFAULT_ASSET = "players/preflight_arm_reference.glb";
@@ -72,7 +69,9 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             byte[] bytes = readAsset(asset);
             modelViewer.loadModelGlb(ByteBuffer.wrap(bytes));
             modelViewer.transformToUnitCube(new Float3(0.0f, 0.0f, -4.0f));
-            status.setText("Model uji GLB lokal • bukan model pemain");
+            status.setText(KxPes18Player100117Preview.isUniformStackAsset(asset)
+                    ? "PES 2018 • Player Appearance 100117 • preview statis diagnostik"
+                    : "Model uji GLB lokal • bukan model pemain");
         } catch (Exception error) {
             status.setText("Model GLB belum dapat dimuat");
             Toast.makeText(this, "Preview GLB gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();

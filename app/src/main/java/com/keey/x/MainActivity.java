@@ -2336,6 +2336,20 @@ public final class MainActivity extends Activity {
             editorScroll.setFillViewport(false);
             editorScroll.addView(form);
 
+            // The 100117 source assembly is a local diagnostic preview, not a production player assignment.
+            if (KxPes18Player100117Preview.matchesPlayer(player)) {
+                Button modelPreviewButton = actionButton("Lihat preview model PES 2018");
+                modelPreviewButton.setOnClickListener(v -> {
+                    Intent previewIntent = new Intent(this, KxGlbViewerActivity.class);
+                    previewIntent.putExtra(KxGlbViewerActivity.EXTRA_ASSET,
+                            KxPes18Player100117Preview.UNIFORM_STACK_ASSET_PATH);
+                    startActivity(previewIntent);
+                });
+                form.addView(modelPreviewButton, margin(0, 4, 0, 4));
+                form.addView(text(KxPes18Player100117Preview.uniformStackStatusDescription(),
+                        11, MUTED, false), margin(0, 0, 0, 10));
+            }
+
             EditText nameInput = editorTextField(form, "Nama pemain", player.optString("name", playerName == null ? "" : playerName));
             EditText overallInput = editorField(form, "Overall (0–150)", currentOverall);
             EditText numberInput = editorField(form, "Nomor punggung (0–99)", currentNumber);

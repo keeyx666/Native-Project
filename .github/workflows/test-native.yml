@@ -18,20 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        if: github.ref != 'refs/heads/KeeyX-Final'
         with:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-        if: github.ref != 'refs/heads/KeeyX-Final'
         with:
           packages: 'platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
-        if: github.ref != 'refs/heads/KeeyX-Final'
         with:
           gradle-version: '8.9'
       - name: Run native JVM unit tests
-        if: github.ref != 'refs/heads/KeeyX-Final'
         run: gradle --no-daemon :app:testDebugUnitTest --stacktrace
       - name: Run PESDB Release Data Pack tooling tests
         run: python3 -m unittest tools.pesdb_tests.test_pesdb_release_pack -v
