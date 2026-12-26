@@ -2082,10 +2082,10 @@ async function putCloudCareerSave(req, res, slot) {
     const saved = await client.query(`
       WITH advanced AS (
         INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
-        SELECT $1,$2,1
+        SELECT $1,$2::varchar(48),1
         WHERE $3=0 OR EXISTS (
           SELECT 1 FROM cloud_career_save_heads current_head
-          WHERE current_head.account_id=$1 AND current_head.slot_id=$2
+          WHERE current_head.account_id=$1 AND current_head.slot_id=$2::varchar(48)
         )
         ON CONFLICT (account_id,slot_id) DO UPDATE
           SET revision=cloud_career_save_heads.revision+1,updated_at=now()
@@ -2093,7 +2093,7 @@ async function putCloudCareerSave(req, res, slot) {
         RETURNING revision
       )
       INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
-      SELECT $1,$2,advanced.revision,$4,$5,$6
+      SELECT $1,$2::varchar(48),advanced.revision,$4,$5,$6
       FROM advanced
       RETURNING revision
     `, [account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
