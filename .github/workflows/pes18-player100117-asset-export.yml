@@ -17,6 +17,8 @@ on:
       - tools/pes_model/pes18_face100117_restpose_glb_export.py
       - tools/pes_model/pes18_hair100117_restpose_glb_export.py
       - tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py
+      - tools/pes_model/pes18_player100117_frig_parent_candidate.py
+      - tools/pes_model/tests/test_pes18_player100117_frig_parent_candidate.py
       - tools/pes18_cpk_mapper.py
 
 permissions:
@@ -56,6 +58,7 @@ jobs:
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
             tools/pes_model/pes18_hair100117_restpose_glb_export.py \
             tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \
+            tools/pes_model/pes18_player100117_frig_parent_candidate.py \
             tools/pes_model/pes18_boots100117_static_glb_export.py \
             tools/pes_model/pes18_dt33_boots_catalog_extract.py
           python -m unittest -v \
@@ -65,6 +68,7 @@ jobs:
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
+            tools.pes_model.tests.test_pes18_player100117_frig_parent_candidate \
             tools.pes_model.tests.test_pes18_boots100117_static_glb_export
 
       - name: Run DT32 full-body rig candidate pack regressions
@@ -200,6 +204,11 @@ jobs:
             --hair reports/hair100117-rest-pose-diagnostic.glb \
             --output-glb reports/player100117-body-face-hair-diagnostic.glb \
             --output-report reports/player100117-body-face-hair-diagnostic.json
+          python tools/pes_model/pes18_player100117_frig_parent_candidate.py \
+            --input-glb reports/player100117-body-face-hair-diagnostic.glb \
+            --frig-units-csv app/src/main/assets/asset-packs/pes18-x360-face-animation-frig-units.csv \
+            --output-glb reports/player100117-face-frig-parent-diagnostic.glb \
+            --output-report reports/player100117-face-frig-parent-diagnostic.json
 
       - name: Assemble verified source and diagnostic asset pack
         shell: bash
@@ -214,11 +223,13 @@ jobs:
           cp reports/face100117-rest-pose-diagnostic.glb "$dest/models/"
           cp reports/hair100117-rest-pose-diagnostic.glb "$dest/models/"
           cp reports/player100117-body-face-hair-diagnostic.glb "$dest/models/"
+          cp reports/player100117-face-frig-parent-diagnostic.glb "$dest/models/"
           cp reports/boots100117-static-preview.glb "$dest/models/"
           cp reports/playersuit-rest-pose-diagnostic.json "$dest/reports/"
           cp reports/face100117-rest-pose-diagnostic.json "$dest/reports/"
           cp reports/hair100117-rest-pose-diagnostic.json "$dest/reports/"
           cp reports/player100117-body-face-hair-diagnostic.json "$dest/reports/"
+          cp reports/player100117-face-frig-parent-diagnostic.json "$dest/reports/"
           cp reports/boots100117-static-preview.json "$dest/reports/"
           cp -a reports/playersuit-source/. "$dest/source/body/"
           cp -a reports/dt36-cpk-map/sample-face-assets/100117/. "$dest/source/dt36/100117/"
@@ -256,12 +267,14 @@ jobs:
               "body":"generic playersuit; not identity-specific 100117 geometry",
               "face":"source 100117 FACE high; rest-pose diagnostic only",
               "hair":"source 100117 HAIR high; rest-pose diagnostic only",
-              "assembly":"eight meshes; separate BODY/FACE/HAIR skins; no invented runtime parents",
+              "assembly":"eight meshes; separate BODY/FACE/HAIR skins; source rest transforms preserved",
+              "face_frig_parent_candidate":"diagnostic-only face hierarchy candidate built from audited FRIG parentUnit table; world rest transforms preserved",
               "boots":"two static meshes; source skinning retained in audit, not applied to preview"
             },
             "production_gates":{
               "identity_specific_body_verified":False,
               "face_hair_parent_binding_verified":False,
+              "face_frig_candidate_renderer_parent_equivalence_verified":False,
               "face_hair_runtime_skinning_verified":False,
               "boots_renderer_parity_verified":False,
               "original_shader_parity_verified":False,
@@ -317,6 +330,7 @@ jobs:
             reports/face100117-rest-pose-diagnostic.json
             reports/hair100117-rest-pose-diagnostic.json
             reports/player100117-body-face-hair-diagnostic.json
+            reports/player100117-face-frig-parent-diagnostic.json
             reports/player-100117-boots/player-boots-audit.json
           if-no-files-found: error
           retention-days: 30
