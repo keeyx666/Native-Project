@@ -6,6 +6,41 @@
 **Status:** **PARTIAL — RELEASE BLOCKER**  
 **Audit type:** read-only source and migration review; no production enforcement or live match records changed.
 
+## Implementation update — 26 December 2026, Gptx
+
+**Update status:** Live Match result authority implemented at source level; PHASE401 remains PARTIAL / RELEASE BLOCKER.
+
+The original audit below records the pre-implementation state. The following changes supersede its statements about the Live Match result path only; the non-Live, competitive-save and moderation findings remain open.
+
+### Live Match server result path
+
+For online matches with the stored live flag set to true, the result endpoint no longer trusts a goals/cards/saves report from either participant. It loads the locked match row, its canonical home/away snapshots and nonce seed, then reads the ordered online_live_events rows and replays a deterministic 90-minute server engine. The resulting goals are normalized against the stored roster and used by the existing settlement transaction for player statistics, GM rewards and All Rank/league updates.
+
+The server replay is versioned as keeyx-live-poisson-v1 and was ported against the Java LiveEngine golden vector. The regression fixture expects seed 6622148385680841576, score 2–1 and the exact three goal events. The engine validates the stored 11+13 player snapshots, roster uniqueness, event sequence, minute, side, tactics, and substitutions. It rejects a forged substitution payload that does not match the stored bench player.
+
+The result is persisted in online_match_results by migration 056. The attestation binds match ID, engine version, seed, canonical team-snapshot SHA-256, event-log SHA-256, score and goals. Its HMAC-SHA256 key is derived with a domain-separated label from the configured stable OTP_HMAC_SECRET. Live result finalization fails closed if that secret is not configured. A retry after successful settlement reloads and verifies the persisted HMAC receipt instead of settling statistics or rewards a second time.
+
+The Android Live Match client now calls reportLive with a protocol marker only; it no longer sends its locally generated goals array. Once a verified server receipt returns, the UI displays the server score and marks any local/server display mismatch. Failure to obtain a valid receipt is not presented as a successful ranked result.
+
+### Verification evidence and limits
+
+- Backend tests, including five deterministic engine/attestation tests and a cross-layer settlement contract test: SUCCESS on the latest backend test run after the name-sanitizer correction.
+- PostgreSQL 16 clean install applying the complete migration chain through 056: SUCCESS.
+- Java/JavaScript golden vector: exact expected seed, score and goal event parity is asserted in the backend test suite.
+- Native unit tests and isolated capacity run are still in progress as of this update; do not treat them as completed.
+- A two-authenticated-device Live Match session against a running API has not yet been exercised. Source tests and clean database install do not prove physical-device timing, network reconnection or end-to-end gameplay behavior.
+
+### Remaining PHASE401 release blockers
+
+1. Non-Live matchmaking (live=false) deliberately retains the prior two-client report comparison. Two colluding clients can still submit the same fabricated report. This path needs its own compatible authoritative simulation/input model before it can be marked PASS.
+2. Competitive-save eligibility remains fail-closed because the server still passes serverVerifiedRoster=false. Do not relax it based on client digests; trusted save parsing and roster/lineage verification are still needed.
+3. Chat report/block/remove/mute is present, but a full player-account warning/restriction/suspension/ban lifecycle, session revocation, ban history, appeal submission/review and reversal flow remains unimplemented.
+4. The server HMAC receipt is an internal server attestation. It is not a public-key signature that an offline client can independently verify. The authoritative decision and settlement remain server-side.
+
+**Current decision:** Live Match result authority is SOURCE PASS with automated tests and migration validation; Live two-device E2E is NOT TESTED. Non-Live authority is BLOCKED. Competitive-save remains FAIL-CLOSED / NOT COMPLETE. Ban/appeal is NOT IMPLEMENTED. Therefore PHASE401 remains PARTIAL / RELEASE BLOCKER.
+
+---
+
 ## 1. Executive result
 
 KeeyX already has meaningful online integrity controls: queue entry is tied to server-owned roster/profile snapshots, submitted teams are canonicalized, live tactical/substitution actions are validated and recorded, match reports are structurally checked against the stored squads, and both participants must submit the same normalized report before the server settles the match.
