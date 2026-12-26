@@ -3,7 +3,7 @@ name: PES18 Face-Hair Rig Correspondence Audit
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-Update]
+    branches: [KeeyX-Update, KeeyX-Final]
     paths:
       - .github/workflows/pes18-face-hair-structural-audit.yml
       - tools/pes_model/pes18_face_hair_structural_audit.py

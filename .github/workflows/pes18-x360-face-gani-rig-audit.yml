@@ -3,7 +3,7 @@ name: PES18 X360 Face GANI / FRIG / ASK Source Audit
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-Claude]
+    branches: [KeeyX-Claude, KeeyX-Final]
     paths:
       - .github/workflows/pes18-x360-face-gani-rig-audit.yml
       - tools/pes_model/pes18_dt13_face_gani_extract.py

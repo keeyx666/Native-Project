@@ -1,6 +1,6 @@
 on:
   push:
-    branches: [main, KeeyX-Update, KeeyX-PES-New]
+    branches: [main, KeeyX-Update, KeeyX-PES-New, KeeyX-Final]
   pull_request:
     branches: [main]
 
