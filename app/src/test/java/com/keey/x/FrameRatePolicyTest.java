@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class FrameRatePolicyTest {
+    @Test public void pocoX3NfcUsesConservativeMediumTierProfile() {
+        assertTrue(KxPerf.isMidTierDevice("surya"));
+        assertTrue(KxPerf.isMidTierDevice("SURYA"));
+        assertFalse(KxPerf.isMidTierDevice("vayu"));
+        assertFalse(KxPerf.isMidTierDevice("karna"));
+        assertFalse(KxPerf.isMidTierDevice(null));
+    }
     @Test public void highTierFollowsAvailablePanelRefresh() {
         assertEquals(60f, FrameRatePolicy.targetFps(60f, KxPerf.HIGH, true), 0f);
         assertEquals(90f, FrameRatePolicy.targetFps(90f, KxPerf.HIGH, true), 0f);

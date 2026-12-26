@@ -56,9 +56,14 @@ public final class KxPerf {
         return Math.max(t, learned(c));
     }
 
+    /** Device-specific conservative profile for Snapdragon 732G POCO X3 NFC (surya). */
+    static boolean isMidTierDevice(String device) {
+        return device != null && "surya".equalsIgnoreCase(device.trim());
+    }
+
     static synchronized boolean detectMid(Context c) {
         if (mid != null) return mid;
-        boolean m = false;
+        boolean m = isMidTierDevice(android.os.Build.DEVICE);
         try {
             if (android.os.Build.VERSION.SDK_INT < 28) m = true;
             ActivityManager am = (ActivityManager) c.getApplicationContext().getSystemService(Context.ACTIVITY_SERVICE);
