@@ -83,16 +83,18 @@ public class KxPes18Player100117PreviewTest {
         assertEquals("3214", KxPes18Player100117Preview.HYBRID_CANDIDATE_PLAYER_ID);
         assertEquals("face-hybrid-player-3214-trial.glb",
                 KxPes18Player100117Preview.HYBRID_CANDIDATE_SOURCE_FILE);
-        assertEquals(1522492L, KxPes18Player100117Preview.HYBRID_CANDIDATE_BYTES);
-        assertEquals("16f998388b98a4f557345ed3b0e7237f133b9863178be45e5a4a32dd1313d715",
+        assertEquals(1522168L, KxPes18Player100117Preview.HYBRID_CANDIDATE_BYTES);
+        assertEquals("40c666524bbeba9f71315efd1c37c942cbdee9781c1dacb2c5cb9ae8f5082e07",
                 KxPes18Player100117Preview.HYBRID_CANDIDATE_SHA256);
-        assertEquals(12, KxPes18Player100117Preview.HYBRID_CANDIDATE_MESH_COUNT);
+        assertEquals(10, KxPes18Player100117Preview.HYBRID_CANDIDATE_MESH_COUNT);
         assertEquals(100, KxPes18Player100117Preview.HYBRID_CANDIDATE_NODE_COUNT);
+        assertFalse(KxPes18Player100117Preview.HYBRID_CANDIDATE_STATIC_BOOTS_INCLUDED);
         assertEquals(2, KxPes18Player100117Preview.HYBRID_CANDIDATE_SKIN_COUNT);
-        assertEquals(18030, KxPes18Player100117Preview.HYBRID_CANDIDATE_VERTEX_COUNT);
-        assertEquals(25230, KxPes18Player100117Preview.HYBRID_CANDIDATE_TRIANGLE_COUNT);
+        assertEquals(16966, KxPes18Player100117Preview.HYBRID_CANDIDATE_VERTEX_COUNT);
+        assertEquals(23802, KxPes18Player100117Preview.HYBRID_CANDIDATE_TRIANGLE_COUNT);
         assertTrue(KxPes18Player100117Preview.hybridCandidateStatusDescription().contains("diagnostik"));
         assertTrue(KxPes18Player100117Preview.hybridCandidateStatusDescription().contains("tanpa GANI"));
+        assertTrue(KxPes18Player100117Preview.hybridCandidateStatusDescription().contains("shell kaki"));
         assertFalse(KxPes18Player100117Preview.productionReady());
     }
 

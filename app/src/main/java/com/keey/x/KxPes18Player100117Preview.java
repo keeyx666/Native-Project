@@ -44,13 +44,14 @@ public final class KxPes18Player100117Preview {
     public static final String HYBRID_CANDIDATE_FILE_NAME =
             "player3214-hybrid-face-body-uniform-static-preview.glb";
     public static final String HYBRID_CANDIDATE_SHA256 =
-            "16f998388b98a4f557345ed3b0e7237f133b9863178be45e5a4a32dd1313d715";
-    public static final long HYBRID_CANDIDATE_BYTES = 1522492L;
-    public static final int HYBRID_CANDIDATE_MESH_COUNT = 12;
+            "40c666524bbeba9f71315efd1c37c942cbdee9781c1dacb2c5cb9ae8f5082e07";
+    public static final long HYBRID_CANDIDATE_BYTES = 1522168L;
+    public static final int HYBRID_CANDIDATE_MESH_COUNT = 10;
     public static final int HYBRID_CANDIDATE_NODE_COUNT = 100;
+    public static final boolean HYBRID_CANDIDATE_STATIC_BOOTS_INCLUDED = false;
     public static final int HYBRID_CANDIDATE_SKIN_COUNT = 2;
-    public static final int HYBRID_CANDIDATE_VERTEX_COUNT = 18030;
-    public static final int HYBRID_CANDIDATE_TRIANGLE_COUNT = 25230;
+    public static final int HYBRID_CANDIDATE_VERTEX_COUNT = 16966;
+    public static final int HYBRID_CANDIDATE_TRIANGLE_COUNT = 23802;
 
     private KxPes18Player100117Preview() { }
 
@@ -73,7 +74,8 @@ public final class KxPes18Player100117Preview {
     public static String hybridCandidateStatusDescription() {
         return "Preview gabungan diagnostik. FACE hybrid 3214 terhubung ke 10 tulang jangkar BODY "
                 + "dan 35 tulang wajah privat; BODY/seragam/sepatu masih referensi generik/statis, "
-                + "tanpa rambut, tanpa GANI runtime. Graph GLB bersih tanpa child ganda atau node terlepas. "
+                + "tanpa rambut, tanpa GANI runtime. Overlay BOOTS statis dilepas karena BODY sudah memiliki shell kaki. "
+                + "Graph GLB bersih tanpa child ganda atau node terlepas. "
                 + "Rig crosswalk kandidat: 29 nama exact, 1 alias head, 1 unit belum terpetakan. Pilih GLB paket integrasi. "
                 + "Bukan model produksi atau bukti identitas pemain.";
     }
