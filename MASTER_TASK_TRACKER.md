@@ -150,3 +150,11 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 - Narrower landscape viewports use vertically stacked content rather than compressed side panels. Each threshold has dedicated unit and source-contract regression coverage.
 - Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517): **SUCCESS** at this code/test SHA.
 - Physical device QA, screenshot review, Android 12 runtime, 3D renderer, rights and signed-release gates remain open. **NOT READY**.
+
+
+## T11 follow-up • Audio focus / equalizer / floating notification
+- Code SHA: `fa7cc2b538c3902e1afabe5b332eaf89235a53d3`.
+- Fix: stop eager focus reacquisition on focus loss; automatic restart now requires the opt-in external media-session observer to have seen an external player and then confirm it idle. External idle transitions are debounced; observer disconnect no longer counts as video completion.
+- Equalizer: retain native Android `Equalizer`/`BassBoost`/`LoudnessEnhancer` effects bound to the active `MediaPlayer` session; read back band gains and enabled state so UI status reflects applied values rather than saved slider values.
+- Overlay notification: demote `VolumeService` from special-use foreground service to normal overlay service, removing its redundant notification ID 74. The actual music MediaSession notification (ID 41) remains. Android/Gboard “Pilih metode masukan” is outside KeeyX and unchanged.
+- Native CI `51992395625` was triggered by the final code push; result pending at documentation update. Android 12 device, Bluetooth/TWS and audible EQ verification remain NOT TESTED. No release/signing/deployment.
