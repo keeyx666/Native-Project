@@ -174,6 +174,95 @@ def _save_source(out: Path, label: str, raw: bytes, decoded: bytes) -> dict[str,
     }
 
 
+def summarize_edit_boot_model(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[str, Any>:
+    """Classify an EDIT MODEL as rigged or static without inventing a skeleton."""
+    if not bool(model.get("validated")) or model.get("model_version") != 19:
+        raise BootsAuditError("boots_edit.MODEL v19 structural validation failed")
+
+    bone_names = model.get("bone_names")
+    if isinstance(bone_names, list) and bone_names:
+        return {
+            "rig_status": "body_skl_hierarchy_audited",
+            **analyze_hierarchy(model, skeleton),
+        }
+
+    geometries = model.get("geometries", [])
+    meshes = model.get("meshes", [])
+    descriptor_statuses = [
+        str(row.get("skinning_descriptor_status", "unknown"))
+        for row in geometries if isinstance(row, dict)
+    ]
+    active_histograms = [
+        hist
+        for geometry in geometries if isinstance(geometry, dict)
+        for hist in geometry.get("active_bone_index_histograms", [])
+        if isinstance(hist, dict)
+    ]
+    has_active_weights = any(
+        bool(hist.get("active_local_to_global_bone_counts"))
+        for hist in active_histograms
+    )
+    return {
+        "rig_status": "unskinned_edit_mesh_candidate",
+        "structural_model_validated": True,
+        "model_version": model.get("model_version"),
+        "bone_name_count": 0,
+        "bone_matrix_count": int(model.get("bone_matrix_count", 0)),
+        "geometry_count": int(model.get("geometry_count", len(geometries))),
+        "mesh_count": int(model.get("mesh_count", len(meshes))),
+        "geometries": [
+            {
+                "geometry_index": index,
+                "vertex_count": row.get("vertex_count"),
+                "triangle_count": row.get("triangle_count"),
+                "skinning_present": row.get("skinning_present"),
+                "skinning_descriptor_status": row.get("skinning_descriptor_status", "unknown"),
+                "weight_sum_min": row.get("weight_sum_min"),
+                "weight_sum_max": row.get("weight_sum_max"),
+            }
+            for index, row in enumerate(geometries)
+        ],
+        "meshes": [
+            {
+                "mesh_index": index,
+                "geometry_index": row.get("geometry_index"),
+                "bone_group_size": row.get("bone_group_size"),
+                "material_pointer_nonzero": row.get("material_pointer_nonzero"),
+            }
+            for index, row in enumerate(meshes)
+        ],
+        "skinning_descriptor_statuses": descriptor_statuses,
+        "has_active_skin_weights": has_active_weights,
+        "all_skinning_descriptors_resolved": all(
+            status in ("complete", "not_present") for status in descriptor_statuses
+        ),
+        "body_skl_bone_count": None,
+        "model_palette_bones_matching_body_skl": 0,
+        "model_palette_bones_missing_from_body_skl": [],
+        "active_weight_bones": [],
+        "active_weight_bones_missing_from_body_skl": [],
+        "all_active_weight_bones_present_in_body_skl": False,
+        "all_model_palette_bones_present_in_body_skl": False,
+        "model_palette_parent_chain_ancestors_missing": [],
+        "all_model_palette_parent_ancestors_present": False,
+        "body_skl_parent_edges_for_model_palette": [],
+        "gates": {
+            "model_is_unskinned_edit_mesh": True,
+            "rigged_skin_deformation_verified": False,
+            "rigid_foot_joint_attachment_verified": False,
+            "renderer_transform_space_verified": False,
+            "original_animation_deformation_verified": False,
+            "production_asset_approved": False,
+        },
+        "limits": (
+            "boots_edit.model has no MODEL bone-name palette. It is retained as an unskinned "
+            "edit-mesh candidate only. A static preview or rigid foot-joint attachment must not "
+            "be claimed until its local origin, scale, orientation, foot-joint transform and "
+            "in-match renderer attachment are independently validated."
+        ),
+    }
+
+
 def build_audit(
     dt32_cpk: Path,
     dt32_inventory_path: Path,
@@ -285,7 +374,7 @@ def build_audit(
     temp_edit_model = output_dir / "decoded" / "boots_edit.model"
     temp_edit_model.write_bytes(boots_edit_decoded)
     edit_model_data = inspect_model(temp_edit_model, allow_incomplete_skinning=True)
-    edit_hierarchy = analyze_hierarchy(edit_model_data, body_skl_report)
+    edit_hierarchy = summarize_edit_boot_model(edit_model_data, body_skl_report)
 
     report = {
         "format": "keeyx-pes18-player-boots-audit-v1",
