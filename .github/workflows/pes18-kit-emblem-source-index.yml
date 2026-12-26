@@ -219,15 +219,66 @@ jobs:
               if (match := re.search(r"/emb_(\d+)(?:_l)?\.(?:png|dds)$", str(row.get("path", "")), re.I))
           })
 
+          # This patch also contains the direct PES team-ID emblem namespace:
+          # common/render/symbol/flag/emblem_<TEAM_ID>_{f|r}.png (+ optional _l low-res).
+          flag_pattern = re.compile(r"/emblem_(\d+)_(f|r)(?:_l)?\.png$", re.I)
+          flag_paths = collections.defaultdict(dict)
+          for row in emblem_entries:
+              path = str(row.get("path", ""))
+              match = flag_pattern.search(path)
+              if not match:
+                  continue
+              team_id = int(match.group(1))
+              variant = match.group(2).upper()
+              is_low_res = "_l." in path.lower()
+              key = variant + ("_low" if is_low_res else "_full")
+              flag_paths[team_id][key] = path
+
+          flag_team_ids = sorted(flag_paths)
+          flag_team_bin_matched = sorted(set(flag_team_ids) & team_id_set)
+          flag_kit_matched = sorted(set(flag_team_ids) & set(kit_team_ids))
+          flag_team_crosswalk = [
+              {
+                  "team_id": team_id,
+                  "team_bin_match": team_id in team_id_set,
+                  "kit_folder_present": team_id in set(kit_team_ids),
+                  "available_variants": {
+                      key: value for key, value in sorted(flag_paths[team_id].items())
+                  },
+              }
+              for team_id in flag_team_ids
+          ]
+
           sample_payloads = [
               row
               for member in probe.get("selected_stfs_members", [])
               for row in member.get("selected_payloads", [])
-              if row.get("role") in {"uniform-kit-descriptor-sample", "club-emblem-payload-sample"}
+              if row.get("role") in {
+                  "uniform-kit-descriptor-sample",
+                  "emblem-lc-payload-sample",
+                  "club-team-flag-sample",
+              }
           ]
-          required_roles = {"uniform-kit-descriptor-sample", "club-emblem-payload-sample"}
-          if {row.get("role") for row in sample_payloads if row.get("status") == "extracted"} != required_roles:
-              raise SystemExit(f"Expected both sample payloads extracted, got {sample_payloads}")
+          required_samples = {
+              "uniform-kit-descriptor-sample": {
+                  "common/character0/model/character/uniform/team/100/100_DEF_1st_realUni.bin"
+              },
+              "emblem-lc-payload-sample": {
+                  "common/render/symbol/emblemLc/emb_0001.png"
+              },
+              "club-team-flag-sample": {
+                  "common/render/symbol/flag/emblem_0100_f.png",
+                  "common/render/symbol/flag/emblem_0101_r.png",
+              },
+          }
+          for role, expected_paths in required_samples.items():
+              actual = {
+                  row.get("cpk_entry")
+                  for row in sample_payloads
+                  if row.get("role") == role and row.get("status") == "extracted"
+              }
+              if actual != expected_paths:
+                  raise SystemExit(f"Expected {role} samples {sorted(expected_paths)}, got {sorted(actual)}")
 
           samples = []
           for row in sample_payloads:
@@ -244,9 +295,9 @@ jobs:
                   "codec": row.get("codec"),
                   "prefix_hex": data[:32].hex(),
               }
-              if row["role"] == "club-emblem-payload-sample":
+              if row["role"] in {"emblem-lc-payload-sample", "club-team-flag-sample"}:
                   if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 24:
-                      raise SystemExit("Selected emblem sample is not a valid PNG signature/header")
+                      raise SystemExit(f"Selected emblem PNG is invalid: {row['cpk_entry']}")
                   sample["png"] = {
                       "width": struct.unpack_from(">I", data, 16)[0],
                       "height": struct.unpack_from(">I", data, 20)[0],
@@ -279,17 +330,32 @@ jobs:
               },
               "emblem_directory": {
                   "source_inner_cpk_sha256": index["groups"]["emblema"].get("inner_cpk_sha256"),
-                  "emblem_numeric_id_count": len(emblem_ids),
-                  "emblem_numeric_ids": emblem_ids,
-                  "club_team_mapping_status": "not_established",
-                  "note": "emb_#### is a separate numeric namespace until a validated crosswalk is found; no club emblem mapping is guessed.",
+                  "emblem_lc_numeric_id_count": len(emblem_ids),
+                  "emblem_lc_numeric_ids": emblem_ids,
+                  "direct_flag_team_id_count": len(flag_team_ids),
+                  "direct_flag_team_bin_matched_count": len(flag_team_bin_matched),
+                  "direct_flag_team_bin_unmatched_ids": sorted(set(flag_team_ids) - team_id_set),
+                  "direct_flag_kit_folder_matched_count": len(flag_kit_matched),
+                  "direct_flag_kit_folder_unmatched_ids": sorted(set(kit_team_ids) - set(flag_team_ids)),
+                  "direct_team_id_filename_crosswalk": flag_team_crosswalk,
+                  "flag_suffix_legend": {
+                      "F": "unlicensed-team emblem resource",
+                      "R": "licensed-team emblem resource",
+                  },
+                  "club_team_mapping_status": (
+                      "direct_team_id_filename_crosswalk"
+                      if len(flag_team_bin_matched) == len(flag_team_ids) and flag_team_ids
+                      else "partial_direct_team_id_filename_crosswalk"
+                  ),
+                  "note": "The flag-folder filename embeds the PES Team ID directly. This is a stronger team mapping than the separate emb_#### numeric namespace; F/R is retained as licensing variant, not inferred from ID.",
               },
               "sample_payloads": samples,
               "limitations": [
                   "Team IDs are matched by exact big-endian ID equality between this patch's validated Team.bin and kit/team/<ID> folders.",
                   "Descriptor labels DEF/CL and 1st/2nd/3rd/GK1st are preserved verbatim; no uniform gameplay activation is claimed.",
                   "The sample PNG and uniform descriptor are extracted and hashed; remaining textures/models are still source candidates, not runtime-integrated assets.",
-                  "The numeric emblem IDs are inventoried but not linked to club IDs.",
+                  "Direct flag/emblem filenames embed a Team ID and are cross-checked against this patch's validated Team.bin; F/R variants are preserved and not interchanged.",
+                  "The separate emb_#### files under emblemLc are not assumed to share the team-ID namespace.",
               ],
           }
           (root / "mini-patch-kit-team-crosswalk.json").write_text(
@@ -300,7 +366,11 @@ jobs:
               "kit_team_folders": len(kit_team_ids),
               "matched_team_ids": len(matched),
               "unmatched_team_ids": unmatched,
-              "emblem_numeric_ids": len(emblem_ids),
+              "emblem_lc_numeric_ids": len(emblem_ids),
+              "direct_flag_team_ids": len(flag_team_ids),
+              "direct_flag_team_bin_matched": len(flag_team_bin_matched),
+              "direct_flag_kit_matched": len(flag_kit_matched),
+              "direct_flag_team_bin_unmatched": sorted(set(flag_team_ids) - team_id_set),
               "sample_payloads": samples,
           }, indent=2, ensure_ascii=False))
           PY
