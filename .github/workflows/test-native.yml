@@ -139,6 +139,27 @@ jobs:
           name: KeeyX-PES18-Face-Runtime-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Compile and verify KeeyX-Final debug APK
+        if: github.ref == 'refs/heads/KeeyX-Final'
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleDebug --stacktrace
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='1.0.0'"
+          EMBEDDED="$RUNNER_TEMP/pes18-team-flags-v1.zip"
+          unzip -p "$APK" assets/club-logos/pes18-team-flags-v1.zip > "$EMBEDDED"
+          cmp "app/src/main/assets/club-logos/pes18-team-flags-v1.zip" "$EMBEDDED"
+          unzip -t "$EMBEDDED" >/dev/null
+          sha256sum "$EMBEDDED"
+          echo "APK debug branch KeeyX-Final memuat paket logo PES18 persis seperti sumber dan versionName 1.0.0." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload KeeyX-Final debug APK
+        if: github.ref == 'refs/heads/KeeyX-Final'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-Final-PES18-Team-Flags-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Run cloud .Xsave backend validation tests
         run: node --test backend/test/cloud-career-saves.test.js
       - name: Check backend server syntax
