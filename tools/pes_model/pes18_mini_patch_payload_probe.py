@@ -58,6 +58,18 @@ TARGETS = [
         "role": "body-skeleton-candidate",
     },
     {
+        "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/team/100/100_DEF_1st_realUni.bin",
+        "output_name": "kit-team-100-DEF-1st-realUni.bin",
+        "role": "uniform-kit-descriptor-sample",
+    },
+    {
+        "zip_member": "PATCH/emblema",
+        "cpk_entry": "common/render/symbol/emblemLc/emb_0001.png",
+        "output_name": "emblem-0001.png",
+        "role": "club-emblem-payload-sample",
+    },
+    {
         "zip_member": "PATCH/face",
         "cpk_entry": "common/character0/model/character/face/real/105029/face.xml",
         "output_name": "face-105029.xml",
