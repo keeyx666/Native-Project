@@ -80,19 +80,29 @@ async function databaseSnapshot(pool) {
   };
 }
 
-async function inspectAllRankRankLookup(pool, sampleAccountId) {
+async function inspectAllRankRankLookup(pool, periodAccountId = null) {
   await pool.query('ANALYZE all_rank_monthly_standings');
   const periodResult = await pool.query(
     "SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start"
   );
   const periodStart = periodResult.rows[0].period_start;
-  const explained = await pool.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+  const sampleResult = periodAccountId
+    ? { rows: [{ account_id: periodAccountId }] }
+    : await pool.query(\`SELECT account_id
+        FROM all_rank_monthly_standings
+        WHERE period_start=$1
+        ORDER BY points ASC,(goals_for-goals_against) ASC,
+          goals_for ASC,won ASC,club_name DESC,account_id DESC
+        LIMIT 1\`,[periodStart]);
+  const sampleAccountId = sampleResult.rows[0]?.account_id;
+  if (!sampleAccountId) throw new Error('all_rank_capacity_probe_account_missing');
+  const explained = await pool.query(\`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
     SELECT COUNT(*)::int
     FROM all_rank_monthly_standings ahead
     JOIN all_rank_monthly_standings me ON me.period_start=ahead.period_start
     WHERE ahead.period_start=$1 AND me.account_id=$2
       AND ROW(-ahead.points,ahead.goals_against-ahead.goals_for,-ahead.goals_for,-ahead.won,ahead.club_name,ahead.account_id)
-        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)`,
+        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)\`,
     [periodStart, sampleAccountId]
   );
   const report = explained.rows[0]?.['QUERY PLAN']?.[0];
@@ -113,6 +123,7 @@ async function inspectAllRankRankLookup(pool, sampleAccountId) {
   }
   visit(report?.Plan);
   return {
+    sampleAccountId,
     planningTimeMs: report?.['Planning Time'] ?? null,
     executionTimeMs: report?.['Execution Time'] ?? null,
     usesRankKeyIndex: nodes.some((node) => node.indexName === 'all_rank_monthly_standings_rank_key_idx'),
@@ -134,7 +145,12 @@ async function seedSyntheticData(pool, count, activeCount) {
     };
   });
   const ids = users.map((user) => user.id);
-  const activeIds = ids.slice(0, activeCount);
+  // Spread active players across the complete seeded leaderboard, not just its first rows.
+  const activeIndexes = Array.from({ length: activeCount }, (_, index) =>
+    Math.min(count - 1, Math.floor(((index + 0.5) * count) / activeCount))
+  );
+  const activeUsers = activeIndexes.map((index) => users[index]);
+  const activeIds = activeUsers.map((user) => user.id);
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
 
   await pool.query(
@@ -177,7 +193,7 @@ async function seedSyntheticData(pool, count, activeCount) {
     matchByAccount.set(match.home_account, match.id);
     matchByAccount.set(match.away_account, match.id);
   }
-  return { users, matchByAccount, seededMatches: matchIds.length };
+  return { users, activeUsers, activeIndexes, matchByAccount, seededMatches: matchIds.length };
 }
 
 const mixedRoutes = [
@@ -201,7 +217,7 @@ async function runStage(pool, seed, profile, vus, seconds) {
   let failures = 0;
 
   const workers = Array.from({ length: vus }, async (_, workerId) => {
-    const user = seed.users[workerId];
+    const user = seed.activeUsers[workerId];
     const token = user.accessToken;
     let iteration = 0;
     let nextStart = performance.now();
@@ -346,7 +362,7 @@ async function main() {
   try {
     const seed = await seedSyntheticData(pool, syntheticAccountCount, maxVus);
     report.diagnostics = {
-      allRankCurrentAccountRank: await inspectAllRankRankLookup(pool, seed.users[0].id)
+      allRankCurrentAccountRank: await inspectAllRankRankLookup(pool)
     };
     console.log(JSON.stringify({
       diagnostic: 'all_rank_current_account_rank',
@@ -354,7 +370,7 @@ async function main() {
       executionTimeMs: report.diagnostics.allRankCurrentAccountRank.executionTimeMs,
       nodes: report.diagnostics.allRankCurrentAccountRank.nodes
     }));
-    report.seededData = { accounts: seed.users.length, activeVirtualUsers: maxVus, liveMatches: seed.seededMatches, chatMessages: syntheticAccountCount, cloudSaveSlots: syntheticAccountCount, leaderboardRows: syntheticAccountCount, queueEntries: syntheticAccountCount };
+    report.seededData = { accounts: seed.users.length, activeVirtualUsers: maxVus, liveMatches: seed.seededMatches, activeAccountsSpread: { firstIndex: seed.activeIndexes[0], lastIndex: seed.activeIndexes.at(-1) }, chatMessages: syntheticAccountCount, cloudSaveSlots: syntheticAccountCount, leaderboardRows: syntheticAccountCount, queueEntries: syntheticAccountCount };
     const stages = [100, 300, 500, 1000].filter((value) => value <= maxVus);
 
     for (const profile of ['live_sync', 'mixed_backend']) {
