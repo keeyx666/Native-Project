@@ -122,6 +122,19 @@ async function route(req, res) {
     if (!vipPublicKeyBase64) return send(res, 503, { error: 'vip_signing_not_configured' });
     return send(res, 200, { algorithm: 'RSA-SHA256', format: 'X.509 SPKI DER Base64', public_key_base64: vipPublicKeyBase64 });
   }
+  if (req.method === 'GET' && req.url === '/v1/meta/capabilities') {
+    return send(res, 200, {
+      google_login: Boolean(google),
+      email_otp: Boolean(mailer && env.OTP_HMAC_SECRET),
+      vip_signing: Boolean(vipPrivateKey && vipPublicKeyBase64),
+      midtrans_checkout: midtransConfigured(),
+      midtrans_environment: midtransConfigured() ? (env.MIDTRANS_ENV || 'sandbox') : null,
+      paypal_checkout: paypalConfigured(),
+      push_notifications: Boolean(firebaseAuth && env.FIREBASE_PROJECT_ID),
+      admin_allowlist: Boolean((env.ADMIN_EMAILS || '').trim()),
+      admin_mfa_encryption: Boolean(env.ADMIN_MFA_ENCRYPTION_KEY)
+    });
+  }
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
