@@ -23,6 +23,7 @@ import { createOnlineMatchAttestation, simulateOnlineLiveMatch, verifyOnlineMatc
 import { simulateOnlineMatch } from './online-match-engine.mjs';
 import { loadOnlineResultHmacKeyring } from './online-result-keyring.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId, reviewChatReport } from './global-chat.mjs';
+import { syncLanguage } from './account-language.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -219,6 +220,12 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url === '/v1/payments/orders') return await listPaymentOrders(req, res);
     const paymentStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/payments\/orders\/([A-Za-z0-9-]{1,64})\/status$/);
     if (paymentStatusMatch) return await getPaymentOrderStatus(req, res, paymentStatusMatch[1]);
+    if (req.method === 'POST' && req.url === '/v1/account/language') {
+      const account = await authenticatedAccount(req);
+      if (!account) return send(res, 401, {error:'unauthorized'});
+      const language = await syncLanguage(pool, account.id, await body(req));
+      return language ? send(res, 200, {language}) : send(res, 400, {error:'invalid_language'});
+    }
     if (req.method === 'POST' && req.url === '/v1/auth/session') return await googleSession(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/email/otp/request') return await otpRequest(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/email/otp/verify') return await otpVerify(req, res);

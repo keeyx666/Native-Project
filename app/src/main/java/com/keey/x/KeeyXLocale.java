@@ -21,6 +21,10 @@ public final class KeeyXLocale {
         return "en";
     }
 
+    static boolean validServerChoice(String tag) {
+        return SYSTEM.equals(tag) || "en".equals(tag) || "id".equals(tag);
+    }
+
     static String preference(String tag) {
         return tag == null || tag.trim().isEmpty() || SYSTEM.equalsIgnoreCase(tag.trim())
                 ? SYSTEM : normalizeTag(tag);

@@ -276,6 +276,7 @@ public final class MainActivity extends Activity {
         shell.setRenderer(screens);
         VipStatus.setVipScreenOpener(() -> shell.open("settings", "VIP"));
         KxAccount.init(this);
+        AccountLanguageSync.sync(this, false);
         installFloatingMusicControl();
         KxFps.apply(this);
         final KxSplash[] splashRef = new KxSplash[1];
@@ -2682,6 +2683,7 @@ public final class MainActivity extends Activity {
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (position < 0 || position >= tags.length) return;
             KeeyXLocale.setTag(this, tags[position]);
+            AccountLanguageSync.sync(this, true);
             dialog.dismiss();
             KxToast.make(this, getString(R.string.language_saved), Toast.LENGTH_LONG).show();
             recreate();

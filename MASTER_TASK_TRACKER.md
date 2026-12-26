@@ -52,3 +52,6 @@ T13 tools/asset_rights memeriksa deklarasi izin, bukti, mapping dan checksum. py
 
 ### F06 • PARTIAL
 T14 NativeModeSelector target bahasa minimal 48dp dan deskripsi pilihan aktif, MainActivity tinggi picker adaptif. Backend Actions 51970805653 success pada a3a99f695d75e9f17976c83b1ae060a5008dc6ad. TalkBack, perangkat, recovery dan signed release T15 belum diuji. NOT READY.
+
+### F04 follow-up • PARTIAL
+T12 sinkronisasi preferensi akun via AccountLanguageSync, KeeyXLocale, KxAccount, MainActivity, NativeOnlineApiClient dan backend account-language, server, migrate, migrasi 057. Login mempertahankan pilihan server, edit lokal antre per akun, perubahan jarak jauh berlaku saat Activity dibuat ulang. Tes backend account-language 2/2 mock lokal. Uji dua perangkat dan penerapan staging belum dilakukan. F02 CI 51970805653 node-tests dan postgres16-clean-install sukses sebelum 057.

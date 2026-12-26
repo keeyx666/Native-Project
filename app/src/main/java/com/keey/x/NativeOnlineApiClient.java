@@ -396,6 +396,11 @@ public final class NativeOnlineApiClient {
         return request("DELETE", "/v1/notifications/push/register", sessionToken, new JSONObject().put("token", fcmToken));
     }
 
+    String syncLanguage(String token, String language, boolean replace) throws Exception {
+        JSONObject input = new JSONObject().put("language", language).put("replace", replace);
+        return request("POST", "/v1/account/language", token, input).getString("language");
+    }
+
     private JSONObject request(String method, String path, String token, JSONObject payload) throws Exception {
         if (token == null || token.trim().isEmpty() || token.length() > 8192) throw new IllegalArgumentException("Sesi akun tidak valid");
         HttpURLConnection c = (HttpURLConnection) new URL(baseUrl + path).openConnection();

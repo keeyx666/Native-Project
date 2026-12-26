@@ -126,6 +126,7 @@ public final class KxAccount {
         }
         if (runtime != null) runtime.onAccountChanged();
         toast(a, "Login berhasil.");
+        AccountLanguageSync.sync(a, false);
         refresh(a, done);
     }
 

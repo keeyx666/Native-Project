@@ -33,6 +33,13 @@ public class KeeyXLocaleTest {
         assertEquals("en", KeeyXLocale.resolve("de", "id"));
     }
 
+    @Test public void malformedRemotePreferencesCannotReplaceLocalSelection() {
+        for (String tag : KeeyXLocale.availableTags()) org.junit.Assert.assertTrue(KeeyXLocale.validServerChoice(tag));
+        org.junit.Assert.assertFalse(KeeyXLocale.validServerChoice(null));
+        org.junit.Assert.assertFalse(KeeyXLocale.validServerChoice("fr"));
+        org.junit.Assert.assertFalse(KeeyXLocale.validServerChoice(""));
+    }
+
     @Test public void englishVariantsNormalizeToTheSingleEnglishChoice() {
         assertEquals("en", KeeyXLocale.normalizeTag("en"));
         assertEquals("en", KeeyXLocale.normalizeTag("en-US"));
