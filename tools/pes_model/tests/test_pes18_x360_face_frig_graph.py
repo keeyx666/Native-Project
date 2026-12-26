@@ -135,16 +135,19 @@ class FaceFrigGraphTests(unittest.TestCase):
         self.assertEqual(graph["unit_records_end_offset_exclusive"], 1200)
         constraint = graph["face_constraint_block"]
         self.assertEqual((constraint["offset"], constraint["size_bytes"], constraint["end_offset_exclusive"]), (1200, 748, 1948))
-        self.assertEqual(constraint["record_count"], 5)
-        self.assertEqual(constraint["record_width_bytes"], 28)
-        self.assertEqual(constraint["subblock_names"], ["Eyelid", "Mouth", "MirrorL", "MirrorR"])
-        self.assertEqual(constraint["root_group_hash_u32_be"], "0x1e7cbe3d")
-        masks = {row["name"]: row for row in constraint["masks"]}
-        self.assertEqual(masks["Eyelid"]["indices"], [9, 10, 15, 16, 17, 18])
-        self.assertEqual(masks["Mouth"]["indices"], [2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])
-        self.assertEqual(masks["MirrorL"]["active_unit_count"], 12)
-        self.assertEqual(masks["MirrorR"]["active_unit_count"], 12)
-        self.assertIn("not proven", constraint["semantics"])
+        header = constraint["group_header"]
+        self.assertEqual(header["header_size_bytes"], 32)
+        self.assertEqual(header["child_count"], 5)
+        self.assertEqual(header["child_offsets_relative"], [28, 172, 316, 460, 604])
+        self.assertEqual(constraint["subblock_names"], ["Eye", "Eyelid", "Mouth", "MirrorL", "MirrorR"])
+        groups = {row["name"]: row for row in constraint["children"]}
+        self.assertEqual(groups["Eye"]["active_unit_indices"], [3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18])
+        self.assertEqual(groups["Eyelid"]["active_unit_indices"], [9, 10, 15, 16, 17, 18])
+        self.assertEqual(groups["Mouth"]["active_unit_indices"], [2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])
+        self.assertEqual(groups["MirrorL"]["active_unit_count"], 12)
+        self.assertEqual(groups["MirrorR"]["active_unit_count"], 12)
+        self.assertIn(14, groups["Eye"]["active_unit_indices"])
+        self.assertIn("unresolved", constraint["semantics"])
         self.assertEqual(graph["bone_table"], {"offset": 1948, "count": 31, "entry_stride_bytes": 8, "end_offset_exclusive": 2200})
         self.assertFalse(self.manifest["runtime_gate"]["playback_ready"])
         self.assertFalse(
