@@ -97,3 +97,6 @@ Panel Moderasi chat untuk laporan dan banding. backend/admin dan tools/moderatio
 
 ### F04 T11–T12 • PARTIAL
 Lokalisasi notifikasi dan mode pemutar musik, label taktik dan pengelolaan save. MusicPlaybackService, MainActivity, KxMusicOverlay, strings dan LanguageResourcesTest. 195 kunci XML selaras lokal. CI PENDING. Panel admin sebelumnya ffc9fdb64db9030cc2119d31cb35d618ff48ac42 lulus Native 51973302812 dan Backend 51973302824. Uji perangkat belum dilakukan.
+
+### F05 T13 • PARTIAL
+Validasi isi assets/ APK terhadap manifest dan payload yang diperiksa. tools/asset_rights/check_apk.py dan test_apk.py. 9/9 tes lokal sintetis termasuk perubahan hash, duplikasi, entri asing dan berkas hilang. Belum memverifikasi APK rilis atau bukti izin. Inventaris Git 571 file app/src/main/assets belum setara isi akhir APK.
