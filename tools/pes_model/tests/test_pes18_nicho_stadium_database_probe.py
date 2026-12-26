@@ -108,7 +108,7 @@ class NichoStadiumDatabaseProbeTests(unittest.TestCase):
             decode_selected_entry(read_at, 4096, header, row)
 
     def test_rejects_offset_ranges_outside_cpk_without_reading(self):
-        header = {"ContentOffset": 4000, "TocOffset": 128}
+        header = {"ContentOffset": 0, "TocOffset": 128}
         row = {
             "file_offset": 5000,
             "file_size": 64,
