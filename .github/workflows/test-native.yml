@@ -31,6 +31,8 @@ jobs:
           gradle-version: '8.9'
       - name: Audit repository hygiene and native source boundaries
         run: python3 tools/scripts/final_audit.py
+      - name: Verify asset rights and APK comparison with synthetic fixtures
+        run: python3 -B -m unittest discover -s tools/asset_rights -v
       - name: Run native JVM unit tests
         run: gradle --no-daemon :app:testDebugUnitTest --stacktrace
       - name: Run PESDB Release Data Pack tooling tests

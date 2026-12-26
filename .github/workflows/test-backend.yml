@@ -57,6 +57,11 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/keeyx_test
           PGSSLMODE: disable
         run: npm run migrate
+      - name: Exercise concurrent chat appeals in an isolated schema
+        working-directory: backend
+        env:
+          KEEYX_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/keeyx_test
+        run: node --test test/chat-appeals.test.mjs
       - name: Verify critical schema contracts
         working-directory: backend
         env:

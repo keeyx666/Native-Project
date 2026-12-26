@@ -100,3 +100,6 @@ Lokalisasi notifikasi dan mode pemutar musik, label taktik dan pengelolaan save.
 
 ### F05 T13 • PARTIAL
 Validasi isi assets/ APK terhadap manifest dan payload yang diperiksa. tools/asset_rights/check_apk.py dan test_apk.py. 9/9 tes lokal sintetis termasuk perubahan hash, duplikasi, entri asing dan berkas hilang. Belum memverifikasi APK rilis atau bukti izin. Inventaris Git 571 file app/src/main/assets belum setara isi akhir APK.
+
+### F06 CI • PARTIAL
+Tambahkan pemeriksaan fixture APK dan tes integrasi banding PostgreSQL ke test-native dan test-backend. Database sementara CI saja, tanpa signing. PENDING.
