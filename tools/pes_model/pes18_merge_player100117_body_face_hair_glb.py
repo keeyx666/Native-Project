@@ -174,7 +174,10 @@ def _append_source(
         node.pop("children", None)
         node["name"] = f"{name_prefix}{node.get('name', label + '_mesh')}"
         node["mesh"] = int(node["mesh"]) + mesh_base
-        node["skin"] = skin_index
+        if "skin" in source_node:
+            node["skin"] = skin_index
+        else:
+            node.pop("skin", None)
         new_index = len(target["nodes"])
         target["nodes"].append(node)
         new_mesh_nodes.append(new_index)
@@ -192,8 +195,8 @@ def _append_source(
 
 def validate_merged_glb(path: Path) -> dict[str, Any]:
     doc, binary = read_glb(path)
-    if len(doc.get("meshes", [])) != 7:
-        raise MergeError(f"expected 7 merged meshes, got {len(doc.get('meshes', []))}")
+    if len(doc.get("meshes", [])) != 8:
+        raise MergeError(f"expected 8 merged meshes, got {len(doc.get('meshes', []))}")
     if len(doc.get("skins", [])) != 3:
         raise MergeError(f"expected 3 source skins, got {len(doc.get('skins', []))}")
     for skin in doc["skins"]:
@@ -205,8 +208,12 @@ def validate_merged_glb(path: Path) -> dict[str, Any]:
         if "mesh" in node:
             if node["mesh"] < 0 or node["mesh"] >= len(doc["meshes"]):
                 raise MergeError("merged node references invalid mesh")
-            if node.get("skin") is None or not (0 <= node["skin"] < len(doc["skins"])):
-                raise MergeError("merged skinned mesh node references invalid skin")
+            if "skin" in node and not (0 <= node["skin"] < len(doc["skins"])):
+                raise MergeError("merged mesh node references invalid skin")
+            if "skin" not in node:
+                primitives = doc["meshes"][node["mesh"]].get("primitives", [])
+                if any("JOINTS_0" in primitive.get("attributes", {}) or "WEIGHTS_0" in primitive.get("attributes", {}) for primitive in primitives):
+                    raise MergeError("unskinned merged mesh still has JOINTS_0/WEIGHTS_0 attributes")
     for mesh in doc["meshes"]:
         for primitive in mesh.get("primitives", []):
             if "material" in primitive and not (0 <= primitive["material"] < len(doc.get("materials", []))):
@@ -243,8 +250,8 @@ def merge_assets(body_path: Path, face_path: Path, hair_path: Path,
         raise MergeError("body source must contain one mesh and one skin")
     if len(face.get("skins", [])) != 1 or len(face.get("meshes", [])) != 4:
         raise MergeError("FACE source must contain four meshes and one skin")
-    if len(hair.get("skins", [])) != 1 or len(hair.get("meshes", [])) != 2:
-        raise MergeError("hair source must contain two weighted meshes and one skin")
+    if len(hair.get("skins", [])) != 1 or len(hair.get("meshes", [])) != 3:
+        raise MergeError("hair source must contain two weighted meshes, one static mesh, and one skin palette")
     if len(body.get("scenes", [])) != 1:
         raise MergeError("body source must contain one scene")
 
@@ -292,7 +299,7 @@ def merge_assets(body_path: Path, face_path: Path, hair_path: Path,
             "hair_binding": "independent six-bone palette retained without inferred parent edges",
             "animation": "disabled; GANI transform basis/timebase and runtime facial parent graph remain unproven",
             "materials": "source material slot names retained; PES shaders and DDS channels not converted",
-            "omitted_hair_geometry": "source hair mesh 0 has 4 vertices and bone IDs but no weight stream; omitted rather than assigning invented weights",
+            "static_hair_geometry": "source hair mesh 0 has 4 vertices and bone IDs but no weight stream; retained as static unskinned geometry without invented weights",
         },
     }
     body["nodes"].append(root)
@@ -335,7 +342,7 @@ def merge_assets(body_path: Path, face_path: Path, hair_path: Path,
             "This merged file is a static diagnostic assembly, not an approved production player asset.",
             "The playersuit is generic and has not been identity-matched to player folder 100117.",
             "Five shared FACE/BODY palette names are reused; facial helper-node parent semantics are not proven.",
-            "Hair keeps its own six-joint palette. The four-vertex hair source mesh without weights is omitted.",
+            "Hair keeps its own six-joint palette; the four-vertex source mesh without weights is preserved as static unskinned geometry.",
             "Neutral materials are used. PES Wrinkle_Face, Wrinkle, Hair, Constant, Overlay and Basic_CNSR shaders and DDS channels are not converted.",
             "No GANI animation is included; quaternion basis, translation units/timebase and live animated deformation remain unproven.",
             "No Android Filament or physical-device rendering test is claimed.",

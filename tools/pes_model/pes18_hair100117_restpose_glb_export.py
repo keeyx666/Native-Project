@@ -191,25 +191,36 @@ def validate_glb(path: Path) -> dict[str,Any]:
     doc = json.loads(data[20:20+jlen].decode("utf-8"))
     off = 20+jlen
     blen,btype = struct.unpack_from("<I4s",data,off)
-    if btype != b"BIN\x00" or off+8+blen != len(data):
+    if btype != b"BIN\\x00" or off+8+blen != len(data):
         raise ExportError("GLB BIN chunk bounds invalid")
     if doc.get("asset",{}).get("version") != "2.0":
         raise ExportError("GLB asset version is not 2.0")
     if len(doc.get("skins",[])) != 1 or len(doc["skins"][0].get("joints",[])) != 6:
         raise ExportError("GLB hair skin does not retain the six-entry source palette")
-    if len(doc.get("meshes",[])) != 2:
-        raise ExportError("GLB must contain two fully skinned hair meshes; the source slot-0 rigid candidate is excluded")
-    for node in doc.get("nodes",[]):
-        if "mesh" in node and not (0 <= node["mesh"] < len(doc["meshes"])):
+    if len(doc.get("meshes",[])) != 3:
+        raise ExportError("GLB must preserve all three source hair meshes")
+    mesh_nodes = [node for node in doc.get("nodes",[]) if "mesh" in node]
+    if len(mesh_nodes) != 3:
+        raise ExportError("hair scene must contain exactly three mesh nodes")
+    skinned_nodes = [node for node in mesh_nodes if "skin" in node]
+    static_nodes = [node for node in mesh_nodes if "skin" not in node]
+    if len(skinned_nodes) != 2 or len(static_nodes) != 1:
+        raise ExportError("hair must retain two weighted meshes and one unweighted static source mesh")
+    static_mesh = doc["meshes"][static_nodes[0]["mesh"]]
+    for primitive in static_mesh.get("primitives",[]):
+        attributes = primitive.get("attributes",{})
+        if "JOINTS_0" in attributes or "WEIGHTS_0" in attributes:
+            raise ExportError("unweighted source hair mesh must not receive invented skin attributes")
+    for node in mesh_nodes:
+        if not (0 <= node["mesh"] < len(doc["meshes"])):
             raise ExportError("hair node references a non-existent output mesh index")
     if len(doc.get("accessors",[])) < 1:
         raise ExportError("GLB accessors missing")
     return {"valid":True,"bytes":len(data),"nodes":len(doc.get("nodes",[])),
             "meshes":len(doc["meshes"]),"skins":len(doc["skins"]),
             "joints":len(doc["skins"][0]["joints"]),
+            "static_mesh_nodes":len(static_nodes),
             "accessors":len(doc["accessors"]),"sha256":sha256(data)}
-
-
 def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> dict[str,Any]:
     raw = wrapper_path.read_bytes()
     decoded = decode_pinned_wesys(raw)
@@ -231,7 +242,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     global_rows = [inverse_affine(x) for x in ibm_rows]
     binary,views,accessors = bytearray(),[],[]
     nodes = [{"name":"PES18_HAIR_100117_DIAGNOSTIC_ROOT",
-              "children":list(range(1,7))+list(range(7,9)),
+              "children":list(range(1,7)),
               "extras":{"purpose":"rest-pose diagnostic; flat palette; no inferred animation hierarchy"}}]
     for index,(name,global_m) in enumerate(zip(palette,global_rows),start=1):
         nodes.append({"name":name,"matrix":gltf_matrix(affine4(global_m)),
@@ -240,7 +251,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     ibm_view = append_buffer(binary,views,pack_floats(inverse_matrices))
     ibm_accessor = add_accessor(accessors,ibm_view,5126,6,"MAT4")
 
-    meshes_json, mesh_report, skipped_meshes = [], [], []
+    meshes_json, mesh_report, static_meshes = [], [], []
     total_vertices = total_triangles = 0
     for mesh_index,mesh in enumerate(model["meshes"]):
         gi = int(mesh["geometry_index"])
@@ -253,9 +264,39 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
                     or not isinstance(pos,list) or not isinstance(indices,list)
                     or len(pos) != 4 or len(indices) != 6):
                 raise ExportError(f"hair geometry {gi} has unresolved skinning; only the pinned 4-vertex static candidate may be omitted")
-            skipped_meshes.append({"mesh_index":mesh_index,"geometry_index":gi,
-                                   "vertices":len(pos),"triangles":len(indices)//3,
-                                   "reason":"source contains bone indices but no weight stream; weights were not invented"})
+            count = len(pos)
+            if len(indices) == 0 or len(indices) % 3 or max(indices) >= count:
+                raise ExportError("static hair candidate has an invalid triangle index stream")
+            if norm is not None and (not isinstance(norm,list) or len(norm) != count):
+                raise ExportError("static hair candidate normal stream is malformed")
+            if uv is not None and (not isinstance(uv,list) or len(uv) != count):
+                raise ExportError("static hair candidate UV stream is malformed")
+            pview = append_buffer(binary,views,pack_floats(pos),34962)
+            pmin = [min(row[k] for row in pos) for k in range(3)]
+            pmax = [max(row[k] for row in pos) for k in range(3)]
+            pa = add_accessor(accessors,pview,5126,count,"VEC3",pmin,pmax)
+            attributes = {"POSITION":pa}
+            if norm is not None:
+                nview = append_buffer(binary,views,pack_floats(norm),34962)
+                attributes["NORMAL"] = add_accessor(accessors,nview,5126,count,"VEC3")
+            if uv is not None:
+                uvview = append_buffer(binary,views,pack_floats(uv),34962)
+                attributes["TEXCOORD_0"] = add_accessor(accessors,uvview,5126,count,"VEC2")
+            iview = append_buffer(binary,views,struct.pack("<"+"I"*len(indices),*indices),34963)
+            ia = add_accessor(accessors,iview,5125,len(indices),"SCALAR",[min(indices)],[max(indices)])
+            meshes_json.append({"name":f"PES18_HAIR_GEOMETRY_{gi}_STATIC_MESH_{mesh_index}",
+                "primitives":[{"attributes":attributes,"indices":ia,"material":mesh_index,"mode":4}]})
+            nodes.append({"name":f"PES18_HAIR_GEOMETRY_{gi}_STATIC_MESH_{mesh_index}",
+                          "mesh":len(meshes_json)-1,
+                          "extras":{"source_geometry_index":gi,"source_mesh_index":mesh_index,
+                                    "skinning_status":"static_unweighted_source; no weights invented"}})
+            tri = len(indices)//3
+            total_vertices += count
+            total_triangles += tri
+            static_meshes.append({"mesh_index":mesh_index,"geometry_index":gi,
+                                  "vertices":count,"triangles":tri,
+                                  "status":"retained_static_without_skinning",
+                                  "reason":"source has bone IDs but no weight stream; geometry is preserved without invented weights"})
             continue
         if not all(isinstance(x,list) for x in (pos,weights,boneids,indices)):
             raise ExportError(f"geometry {gi} is missing required position/skin/index streams")
@@ -333,6 +374,8 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     if max_error > 2e-5:
         raise ExportError(f"CPU rest-pose displacement too high: {max_error}")
 
+    nodes[0]["children"] = list(range(1,len(nodes)))
+
     source_materials = [
         {"name":"hairTubeShader","shader":"Hair","diffuse":"face.dds","specular":"face_specular_roughness.dds"},
         {"name":"head_phong","shader":"Wrinkle","diffuse":"face.dds","normal":"face_normal.dds","specular":"face_specular_roughness.dds"},
@@ -363,7 +406,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         "model":{"version":19,"palette_bones":6,"geometry_count":3,"mesh_count":3,
                  "vertices":total_vertices,"triangles":total_triangles,
                  "palette_order":palette,"exported_mesh_count":len(meshes_json),
-                 "skipped_source_meshes":skipped_meshes},
+                 "static_unweighted_source_meshes":static_meshes},
         "meshes":mesh_report,"glb":container,
         "rest_pose":{"max_cpu_vertex_displacement":max_error,
                      "tolerance":2e-5,"status":"PASS"},
@@ -371,6 +414,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
                        "GANI quaternion/translation retargeting remains disabled",
                        "PES shader, DDS texture channels and material slots are not converted",
                        "hair/head/neck attachment and player identity are not certified","source material slot identities are retained but their PES shader and DDS channels are not converted",
+                       "the 4-vertex source mesh without weights is retained as unskinned static geometry; no weights were invented",
                        "diagnostic GLB must not be registered as a production player"]}
     output_report.parent.mkdir(parents=True,exist_ok=True)
     output_report.write_text(json.dumps(report,indent=2),encoding="utf-8")

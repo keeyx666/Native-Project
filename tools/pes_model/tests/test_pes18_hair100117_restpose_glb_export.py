@@ -22,16 +22,17 @@ class Hair100117RestPoseTests(unittest.TestCase):
         with self.assertRaises(ExportError):
             remap_local_influences([0, 1], [0.3, 0.3], [0, 1], palette_size=6)
 
-    def test_glb_container_requires_six_joint_two_mesh_hair_export(self):
+    def test_glb_container_preserves_two_weighted_and_one_static_hair_mesh(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "hair.glb"
             document = {
                 "asset": {"version": "2.0"},
                 "nodes": ([{"name": f"joint-{i}"} for i in range(6)]
                           + [{"name": "hair-mesh-0", "mesh": 0, "skin": 0},
-                             {"name": "hair-mesh-1", "mesh": 1, "skin": 0}]),
+                             {"name": "hair-mesh-1", "mesh": 1, "skin": 0},
+                             {"name": "hair-mesh-2-static", "mesh": 2}]),
                 "skins": [{"joints": [0, 1, 2, 3, 4, 5]}],
-                "meshes": [{"name": "hair-1"}, {"name": "hair-2"}],
+                "meshes": [{"name": "hair-1"}, {"name": "hair-2"}, {"name": "hair-static"}],
                 "accessors": [{"bufferView": 0, "componentType": 5126,
                                "count": 1, "type": "SCALAR"}],
                 "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 4}],
@@ -40,7 +41,7 @@ class Hair100117RestPoseTests(unittest.TestCase):
             result = validate_glb(path)
             self.assertTrue(result["valid"])
             self.assertEqual(result["joints"], 6)
-            self.assertEqual(result["meshes"], 2)
+            self.assertEqual(result["meshes"], 3)
 
 
 if __name__ == "__main__":

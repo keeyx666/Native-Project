@@ -13,7 +13,7 @@ from tools.pes_model.pes18_merge_player100117_body_face_hair_glb import (
 )
 
 
-def make_source(path: Path, joint_names, mesh_count: int, material_count: int):
+def make_source(path: Path, joint_names, mesh_count: int, material_count: int, static_mesh_indices=()):
     joint_count = len(joint_names)
     mesh_nodes = list(range(1 + joint_count, 1 + joint_count + mesh_count))
     nodes = [{"name": "SOURCE_ROOT", "children": list(range(1, 1 + joint_count)) + mesh_nodes}]
@@ -21,7 +21,11 @@ def make_source(path: Path, joint_names, mesh_count: int, material_count: int):
         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
         0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0
     ]} for name in joint_names)
-    nodes.extend({"name": f"mesh_node_{i}", "mesh": i, "skin": 0} for i in range(mesh_count))
+    nodes.extend(
+        ({"name": f"mesh_node_{i}", "mesh": i}
+         if i in static_mesh_indices else {"name": f"mesh_node_{i}", "mesh": i, "skin": 0})
+        for i in range(mesh_count)
+    )
     position_bytes = struct.pack("<9f", 0.0,0.0,0.0, 1.0,0.0,0.0, 0.0,1.0,0.0)
     ibm_bytes = bytes(64 * joint_count)
     binary = bytearray(position_bytes + ibm_bytes)
@@ -66,12 +70,12 @@ class BodyFaceHairMergeTests(unittest.TestCase):
             report_path = root / "merged.json"
             make_source(body, body_names, 1, 1)
             make_source(face, face_names, 4, 4)
-            make_source(hair, hair_names, 2, 3)
+            make_source(hair, hair_names, 3, 3, static_mesh_indices=(0,))
 
             report = merge_assets(body, face, hair, output, report_path)
             validation = validate_merged_glb(output)
             merged, _ = read_glb(output)
-            self.assertEqual(validation["meshes"], 7)
+            self.assertEqual(validation["meshes"], 8)
             self.assertEqual(validation["skins"], 3)
             self.assertEqual(validation["skin_joint_counts"], [5, 38, 6])
             self.assertEqual(report["skeleton"]["face_added_joint_node_count"], 33)
@@ -91,7 +95,7 @@ class BodyFaceHairMergeTests(unittest.TestCase):
             body, face, hair = root/"body.glb", root/"face.glb", root/"hair.glb"
             make_source(body, body_names, 1, 1)
             make_source(face, face_names, 4, 4)
-            make_source(hair, hair_names, 2, 3)
+            make_source(hair, hair_names, 3, 3, static_mesh_indices=(0,))
             with self.assertRaises(MergeError):
                 merge_assets(body, face, hair, root/"out.glb", root/"out.json")
 
