@@ -158,3 +158,10 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 - Equalizer: retain native Android `Equalizer`/`BassBoost`/`LoudnessEnhancer` effects bound to the active `MediaPlayer` session; read back band gains and enabled state so UI status reflects applied values rather than saved slider values.
 - Overlay notification: demote `VolumeService` from special-use foreground service to normal overlay service, removing its redundant notification ID 74. The actual music MediaSession notification (ID 41) remains. Android/Gboard “Pilih metode masukan” is outside KeeyX and unchanged.
 - Native CI `51992395625` was triggered by the final code push; result pending at documentation update. Android 12 device, Bluetooth/TWS and audible EQ verification remain NOT TESTED. No release/signing/deployment.
+
+
+### T11 follow-up validation result • final code commit 158eda5f34ef95ee867002d5a1072b11a8d209df
+- Native CI run: https://github.com/keeyx666/Native-Project/actions/runs/51992666127 — SUCCESS.
+- Repository hygiene audit, asset-rights fixtures, native JVM unit tests, PESDB Release Data Pack tooling tests, debug APK compilation, APK identity check (com.keey.x, 1.0.0), cloud save backend tests, backend syntax and All Rank leaderboard tests: all passed.
+- Run #4196 first exposed one stale HUD regression assertion that still expected /15 text and old panel layout. The test was updated to assert the actual no-number volume-meter orb and no overlay FGS notification; run #4198 passed.
+- Still pending outside CI: verify external video playback/focus return, audible EQ curve, route stability over Bluetooth/TWS and overlay lifecycle on the Xiaomi Android 12 device.
