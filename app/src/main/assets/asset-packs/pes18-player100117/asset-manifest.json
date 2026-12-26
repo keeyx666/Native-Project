@@ -33,7 +33,8 @@
     "face_frig_parent_candidate": "diagnostic-only face hierarchy candidate built from audited FRIG parentUnit table; world rest transforms preserved",
     "boots": "two static meshes; source skinning retained in audit, not applied to preview",
     "uniform_stack_static_preview": "BODY/FACE/HAIR diagnostic skins plus DT32 shirt/arm/pants-underlayer/socks, DT35 pants_014 base candidate and k2011 BOOTS; new clothing/boots static",
-    "uniform_stack_shirtout_static_preview": "BODY/FACE/HAIR diagnostic skins plus DT32 shirt_out (uniform id 1), pants_out_sub, arm and socks, DT35 pants_014 base candidate and k2011 BOOTS; overlays static"
+    "uniform_stack_shirtout_static_preview": "BODY/FACE/HAIR diagnostic skins plus DT32 shirt_out (uniform id 1), pants_out_sub, arm and socks, DT35 pants_014 base candidate and k2011 BOOTS; overlays static",
+    "shirtout_bodyparts_static_preview": "BODY/FACE/HAIR diagnostic skins with generic playersuit shell removed; DT32 shirt_out (uniform id 1), arm_cap, thigh_short, pants_out_sub and socks, DT35 pants_014 candidate and k2011 BOOTS; overlays static"
   },
   "production_gates": {
     "identity_specific_body_verified": false,
@@ -124,6 +125,11 @@
       "sha256": "0510aef8a93695964016827990ab3ff1c96cd48d44eebd0e235d1a7f0057cedd"
     },
     {
+      "path": "models/player100117-shirtout-bodyparts-static-preview.glb",
+      "bytes": 1244036,
+      "sha256": "08732f9d4d855491431992bc4c64f08bc4570af33a1e26dc985ebe502cd6130a"
+    },
+    {
       "path": "models/player100117-uniform-stack-shirtout-static-preview.glb",
       "bytes": 1178984,
       "sha256": "53de68046357346c44b0427a29a45b2040efc3b8e78788d2f8acaefa075aaef8"
@@ -172,6 +178,11 @@
       "path": "reports/player100117-face-frig-parent-diagnostic.json",
       "bytes": 9222,
       "sha256": "044df92ef7d1920573364221ccc409448a963e98ab0a22255673abdb2f278bc7"
+    },
+    {
+      "path": "reports/player100117-shirtout-bodyparts-static-preview.json",
+      "bytes": 13465,
+      "sha256": "05334b294a8f682c790dab545b16b4fbedce82bfcb142293806373c4eb5bee3b"
     },
     {
       "path": "reports/player100117-uniform-stack-shirtout-static-preview.json",
@@ -2391,7 +2402,8 @@
   ],
   "diagnostic_reports": {
     "uniform_stack_static_preview": "reports/player100117-uniform-stack-static-preview.json",
-    "uniform_stack_shirtout_static_preview": "reports/player100117-uniform-stack-shirtout-static-preview.json"
+    "uniform_stack_shirtout_static_preview": "reports/player100117-uniform-stack-shirtout-static-preview.json",
+    "shirtout_bodyparts_static_preview": "reports/player100117-shirtout-bodyparts-static-preview.json"
   },
   "uniform_stack_preview": {
     "format": "pes18-static-uniform-stack-preview-v1",
