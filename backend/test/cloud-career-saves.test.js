@@ -119,3 +119,21 @@ function requireGzip(bytes) {
   // Kept local to the test so the inspected object is the exact signed envelope.
   return gunzipForTest(bytes);
 }
+
+const serverSource = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+
+test('cloud-save uploads use one atomic revision read-and-insert while holding the per-slot lock', () => {
+  const start = serverSource.indexOf('async function putCloudCareerSave(');
+  const end = serverSource.indexOf('\\nasync function rawBodyLimit', start);
+  assert.ok(start >= 0 && end > start, 'cloud-save upload handler must remain present');
+  const handler = serverSource.slice(start, end);
+
+  assert.match(handler, /pg_advisory_lock\\(hashtextextended\\(\\$1,0\\)\\)/);
+  assert.match(handler, /WITH latest AS MATERIALIZED/);
+  assert.match(handler, /INSERT INTO cloud_career_saves/);
+  assert.match(handler, /WHERE latest\\.revision=\\$3/);
+  assert.match(handler, /pg_advisory_unlock\\(hashtextextended\\(\\$1,0\\)\\)/);
+  assert.match(handler, /client\\.release\\(releaseError\\)/);
+  assert.doesNotMatch(handler, /client\\.query\\('BEGIN'\\)|client\\.query\\('COMMIT'\\)/);
+  assert.doesNotMatch(handler, /pg_advisory_xact_lock/);
+});
