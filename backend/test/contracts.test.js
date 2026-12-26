@@ -106,6 +106,9 @@ test('Indonesia-first checkout uses Midtrans Snap with IDR server catalog', asyn
 test('Midtrans notification verifies signature and fetches provider status before VIP grant', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("createHash(\'sha512\')"));
+  assert.ok(source.includes('MIDTRANS_SIGNATURE_SECRET_KEY'));
+  assert.ok(source.includes('env.MIDTRANS_SIGNATURE_SECRET_KEY'));
+  assert.ok(source.includes('env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && env.MIDTRANS_SIGNATURE_SECRET_KEY'));
   assert.ok(source.includes('/v2/${encodeURIComponent(local.id)}/status'));
   assert.ok(source.includes("status.transaction_status === 'settlement'"));
   assert.ok(source.includes("status.fraud_status === 'accept'"));
