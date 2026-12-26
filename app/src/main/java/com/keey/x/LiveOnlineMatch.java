@@ -233,6 +233,7 @@ final class LiveOnlineMatch {
         resultNote.setText("Memverifikasi hasil di server…");
         new Thread(() -> {
             String message;
+            String clockMessage = "Selesai · Verifikasi server";
             try {
                 JSONObject receipt = api.reportLive(token, match.id);
                 JSONObject verified = receipt.optJSONObject("live_result");
@@ -250,13 +251,18 @@ final class LiveOnlineMatch {
                             ? "✓ Hasil server terverifikasi: " + serverHome + "-" + serverAway + " · " + serverOutcome + "."
                             : "✓ Skor server " + serverHome + "-" + serverAway + " · " + serverOutcome +
                               ". Tampilan lokal berbeda; hasil server yang digunakan.";
-                    clock.setText("Server · " + serverHome + "-" + serverAway + " · " + serverOutcome);
+                    clockMessage = "Server · " + serverHome + "-" + serverAway + " · " + serverOutcome;
                 }
             } catch (Exception e) {
                 message = "Verifikasi hasil gagal. Hasil tidak boleh dianggap masuk rank.";
+                clockMessage = "Verifikasi gagal";
             }
             final String displayedMessage = message;
-            a.runOnUiThread(() -> resultNote.setText(displayedMessage));
+            final String displayedClock = clockMessage;
+            a.runOnUiThread(() -> {
+                clock.setText(displayedClock);
+                resultNote.setText(displayedMessage);
+            });
         }, "keeyx-live-result-verify").start();
     }
 
