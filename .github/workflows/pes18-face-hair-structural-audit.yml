@@ -3,11 +3,31 @@ name: PES18 Face-Hair Rig Correspondence Audit
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-PES-New]
+    branches: [KeeyX-Update]
     paths:
       - .github/workflows/pes18-face-hair-structural-audit.yml
       - tools/pes_model/pes18_face_hair_structural_audit.py
+      - tools/pes_model/pes18_face_ask_crosswalk.py
+      - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
+      - tools/pes_model/pes18_common_face_model_source_extract.py
+      - tools/pes_model/pes18_facebonepoint_source_extract.py
+      - tools/pes_model/pes18_facebonepoint_100117_anchor_audit.py
+      - tools/pes_model/tests/test_pes18_facebonepoint_100117_anchor_audit.py
+      - tools/pes_model/tests/test_pes18_facebonepoint_source_extract.py
+      - tools/pes_model/pes18_common_face_model_crosscheck.py
+      - tools/pes_model/tests/test_pes18_common_face_model_source_extract.py
+      - tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py
+      - tools/pes_model/pes18_face_100117_inverse_reference_audit.py
+      - tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py
+      - tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py
+      - tools/pes_model/tests/test_pes18_face_100117_candidate_cpu_skinning.py
+      - assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json
       - tools/pes_model/tests/test_pes18_face_hair_structural_audit.py
+      - tools/pes_model/tests/test_pes18_face_ask_crosswalk.py
+      - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
+      - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
+      - docs/phases/data/PHASE400_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.csv
+      - docs/phases/PHASE400_PES18_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.md
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/cpk_model_asset_census.py
@@ -15,6 +35,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: pes18-face-hair-rig-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   face-hair-rig-audit:
@@ -29,16 +53,40 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile and test face-hair hierarchy audit
+      - name: Compile and test face-hair hierarchy and DT13 crosswalk
         run: |
           set -euo pipefail
           python -m py_compile \
             tools/pes_model/pes18_face_hair_structural_audit.py \
+            tools/pes_model/pes18_face_ask_crosswalk.py \
+            tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py \
+            tools/pes_model/pes18_face_100117_inverse_reference_audit.py \
+            tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py \
+            tools/pes_model/pes18_common_face_model_source_extract.py \
+            tools/pes_model/pes18_facebonepoint_source_extract.py \
+            tools/pes_model/pes18_facebonepoint_100117_anchor_audit.py \
+            tools/pes_model/pes18_common_face_model_crosscheck.py \
+            tools/pes_model/tests/test_pes18_facebonepoint_100117_anchor_audit.py \
+            tools/pes_model/tests/test_pes18_facebonepoint_source_extract.py \
+            tools/pes_model/tests/test_pes18_common_face_model_source_extract.py \
+            tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py \
+            tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py \
+            tools/pes_model/tests/test_pes18_face_100117_candidate_cpu_skinning.py \
+            tools/pes_model/tests/test_dt_cpk_face_v19_mesh_geometry_audit.py \
             tools/pes_model/tests/test_pes18_face_hair_structural_audit.py \
+            tools/pes_model/tests/test_pes18_face_ask_crosswalk.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes2018_wesys_skl_parser.py \
             tools/pes_model/cpk_model_asset_census.py
-          python -m unittest -v tools.pes_model.tests.test_pes18_face_hair_structural_audit
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_face_hair_structural_audit \
+            tools.pes_model.tests.test_pes18_face_ask_crosswalk \
+            tools.pes_model.tests.test_pes18_face_100117_candidate_cpu_skinning \
+            tools.pes_model.tests.test_pes18_face_100117_inverse_reference_audit \
+            tools.pes_model.tests.test_pes18_common_face_model_source_extract \
+            tools.pes_model.tests.test_pes18_common_face_model_crosscheck \
+            tools.pes_model.tests.test_pes18_facebonepoint_100117_anchor_audit \
+            tools.pes_model.tests.test_dt_cpk_face_v19_mesh_geometry_audit
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -80,23 +128,50 @@ jobs:
             --scan-mb 64
           python - <<'PY'
           import json,pathlib
-          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          from tools.pes_model.pes18_x360_database_extract import cpk_entry_absolute_range
+          from tools.pes_model.crilayla import extract_cpk_payload
           source=pathlib.Path("work/cpk/dt32_x36.cpk")
           inv=json.loads(pathlib.Path("reports/dt32_x36.cpk.inventory.json").read_text())
           path="common/character1/model/character/body/body.skl"
-          payload,metadata,details=read_entry_payload(
-              source,inv["header_values"],inv["directory_entries"],path)
-          target=pathlib.Path("work/body.skl")
+          matches=[row for row in inv["directory_entries"] if row.get("path")==path]
+          if len(matches)!=1:
+              raise SystemExit(f"expected one exact body.skl CPK entry, found {len(matches)}")
+          entry=matches[0]
+          absolute,stored_size,extract_size=cpk_entry_absolute_range(
+              inv["header_values"],entry,source.stat().st_size)
           with source.open("rb") as stream:
-              stream.seek(metadata["absolute_offset"])
-              stored=stream.read(metadata["stored_size"])
-          if len(stored)!=metadata["stored_size"]:
+              stream.seek(absolute)
+              stored=stream.read(stored_size)
+          if len(stored)!=stored_size:
               raise SystemExit("body.skl stored CPK payload was truncated")
-          target.write_bytes(stored)
-          print("PES18_BODY_SKL_EXTRACTED",path,"stored",len(stored),"decoded",len(payload),metadata)
+          payload,codec=extract_cpk_payload(
+              stored,stored_size=stored_size,extract_size=extract_size,
+              max_output_size=64*1024*1024)
+          target=pathlib.Path("work/body.skl")
+          target.write_bytes(payload)
+          print("PES18_BODY_SKL_EXTRACTED",path,"codec",codec,"stored",len(stored),"decoded",len(payload))
           PY
           python tools/pes_model/pes2018_wesys_skl_parser.py \
             work/body.skl --output reports/body-skl-source-audit.json
+
+      - name: Extract six pinned common FACE MODEL references from dt32
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_common_face_model_source_extract.py \
+            --cpk work/cpk/dt32_x36.cpk \
+            --inventory reports/dt32_x36.cpk.inventory.json \
+            --output-dir work/common-face-models \
+            --output-json reports/dt32-common-face-models/source-verification.json
+
+      - name: Extract exact pinned common facebonepoint payload
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_facebonepoint_source_extract.py \
+            --cpk work/cpk/dt32_x36.cpk \
+            --inventory reports/dt32_x36.cpk.inventory.json \
+            --output work/facebonepoint.bin \
+            --manifest reports/dt32-common-face-models/facebonepoint-source.json
 
       - name: Extract exact face and hair candidates from dt36
         shell: bash
@@ -121,6 +196,56 @@ jobs:
             --body-skl work/body.skl \
             --output reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json
 
+      - name: Crosswalk player 100117 FACE palette to pinned DT13 ASK and FRIG
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_face_ask_crosswalk.py \
+            --face-audit reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json \
+            --frig-map docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv \
+            --dt13-summary docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json \
+            --output-json reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json \
+            --output-csv reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
+
+      - name: Cross-check player 100117 FACE matrices against pinned body.skl inverse transforms and weighted centroids
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_face_100117_inverse_reference_audit.py \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --body-skl-json reports/body-skl-source-audit.json \
+            --candidate-hierarchy-json assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
+            --output-json reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
+
+      - name: Cross-check common FACE MODEL palettes and matrices as non-player-specific references
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_common_face_model_crosscheck.py \
+            --common-root work/common-face-models \
+            --extraction-manifest reports/dt32-common-face-models/source-verification.json \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --body-skl-json reports/body-skl-source-audit.json \
+            --candidate-hierarchy-json assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
+            --output-json reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
+
+      - name: Cross-check pinned facebonepoint indices against player100117 inverse FACE matrix points
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_facebonepoint_100117_anchor_audit.py \
+            --facebonepoint work/facebonepoint.bin \
+            --manifest reports/dt32-common-face-models/facebonepoint-source.json \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --common-face-model work/common-face-models/faceHi.model \
+            --output-json reports/dt36-cpk-map/player-100117-facebonepoint-crosscheck.json
+
+      - name: Candidate-only CPU rest-pose skinning audit on original player 100117 Face MODEL
+        run: |
+          set -euo pipefail
+          python tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py \
+            reports/dt36-cpk-map/sample-face-assets/100117 \
+            --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
+            --output reports/dt36-cpk-map/player-100117-face-candidate-cpu-rest-pose-audit.json \
+            --body-skl-json reports/body-skl-source-audit.json \
+            --min-model-count 1
+
       - name: Upload face-hair rig correspondence evidence
         uses: actions/upload-artifact@v4
         with:
@@ -129,6 +254,16 @@ jobs:
             reports/body-skl-source-audit.json
             reports/dt32_x36.cpk.inventory.json
             reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json
+            reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json
+            reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
+            reports/dt36-cpk-map/player-100117-face-candidate-cpu-rest-pose-audit.json
+            reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
+            reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
+            reports/dt36-cpk-map/player-100117-facebonepoint-crosscheck.json
+            reports/dt32-common-face-models/source-verification.json
+            reports/dt32-common-face-models/facebonepoint-source.json
+            work/common-face-models/*.model
+            work/facebonepoint.bin
             reports/dt36-cpk-map/source-asset-verification.json
             reports/dt36-cpk-map/face-100117-toc.csv
             reports/dt36-cpk-map/sample-face-assets/100117/**

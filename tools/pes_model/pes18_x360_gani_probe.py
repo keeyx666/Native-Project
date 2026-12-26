@@ -29,6 +29,7 @@ VECTOR_COMPONENTS = {1: 1, 2: 2, 3: 3, 4: 4, 6: 3}
 MAX_GROUPS = 4096
 MAX_CHANNELS = 16384
 MAX_FRAMES = 1_000_000
+CANDIDATE_TICKS_PER_FRAME = 96  # PHASE399-observed tick/frame candidate; not engine timing proof
 
 
 class GaniProbeError(ValueError):
@@ -82,19 +83,41 @@ def _read_packed_quaternion(reader: BitReader, bit_size: int) -> dict[str, Any]:
     }
 
 
-def _read_half_or_float(data: bytes, offset: int, width: int) -> float:
-    if width == 2:
-        value = struct.unpack_from("<e", data, offset)[0]
-    elif width == 4:
-        value = struct.unpack_from("<f", data, offset)[0]
-    else:
+def _read_half_or_float(data: bytes, offset: int, width: int) -> dict[str, Any]:
+    if width not in (2, 4):
         raise GaniProbeError(f"unsupported vector scalar width: {width}")
-    if not math.isfinite(value):
-        raise GaniProbeError("non-finite scalar in animation channel")
-    return float(value)
+    raw = data[offset:offset + width]
+    if len(raw) != width:
+        raise GaniProbeError("scalar read exceeds its bounded channel payload")
+    raw_bits = int.from_bytes(raw, "little", signed=False)
+    if width == 2:
+        value = struct.unpack("<e", raw)[0]
+        if not math.isfinite(value):
+            # Preserve the exact non-finite IEEE-754 half-float source marker.
+            # The batch validator independently checks status, raw bytes,
+            # little-endian bits and source offset before accepting JSON null.
+            return {
+                "value": None,
+                "status": "non_finite_preserved",
+                "raw_hex": raw.hex(),
+                "raw_bits_hex": f"0x{raw_bits:04X}",
+            }
+    else:
+        value = struct.unpack("<f", raw)[0]
+        if not math.isfinite(value):
+            raise GaniProbeError(
+                f"non-finite float32 scalar with raw bits 0x{raw_bits:08X}"
+            )
+    return {
+        "value": float(value),
+        "status": "finite",
+        "raw_hex": raw.hex(),
+        "raw_bits_hex": f"0x{raw_bits:0{width * 2}X}",
+    }
 
 
-def _decode_channel(data: bytes, channel: dict[str, Any], frames: int) -> dict[str, Any]:
+def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
+                    source_offset: int = 0) -> dict[str, Any]:
     kind = channel["type"]
     size = channel["value_size"]
     if kind in (0, 5):
@@ -107,15 +130,22 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int) -> dict[s
         keys = []
         frame = 0
         keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
-        while frame < frames and reader.remaining >= 8:
+        terminal_form = "static_single_key"
+        while frame < frames * CANDIDATE_TICKS_PER_FRAME:
+            # A delta byte is meaningful only when a complete following packed
+            # quaternion could fit. Otherwise these are trailing alignment/
+            # padding bits, not an observed zero-delta terminator.
+            if reader.remaining < 8 + key_bits:
+                terminal_form = "static_single_key" if len(keys) == 1 else "payload_boundary"
+                break
             step = reader.read(8)
             if step == 0:
-                break
-            if reader.remaining < key_bits:
+                terminal_form = "zero_delta_terminal"
                 break
             frame += step
             keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
-        return {"key_count": len(keys), "keys": keys}
+            terminal_form = "payload_boundary"
+        return {"key_count": len(keys), "keys": keys, "terminal_form": terminal_form}
 
     components = VECTOR_COMPONENTS.get(kind)
     if components is None:
@@ -127,21 +157,46 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int) -> dict[s
     if len(data) < value_bytes:
         raise GaniProbeError("channel does not contain one complete vector/scalar key")
 
-    def read_value(pos: int) -> list[float]:
-        return [_read_half_or_float(data, pos + i * width, width) for i in range(components)]
+    def read_value(pos: int) -> dict[str, Any]:
+        decoded = [_read_half_or_float(data, pos + i * width, width) for i in range(components)]
+        return {
+            "value": [item["value"] for item in decoded],
+            "component_status": [item["status"] for item in decoded],
+            "component_raw_hex": [item["raw_hex"] for item in decoded],
+            "component_raw_bits_hex": [item["raw_bits_hex"] for item in decoded],
+            "component_data_offsets": [source_offset + pos + i * width for i in range(components)],
+        }
 
-    keys = [{"frame": 0, "value": read_value(0)}]
+    keys = [{"frame": 0, **read_value(0)}]
     pos = value_bytes
     frame = 0
-    while frame < frames and pos < len(data):
+    terminal_form = "static_single_key"
+    while frame < frames * CANDIDATE_TICKS_PER_FRAME:
+        # Require the delta byte plus one complete following value before
+        # interpreting the byte as a key delta. A short trailing zero byte is
+        # indistinguishable from padding and remains a bounded payload tail.
+        if len(data) - pos < 1 + value_bytes:
+            terminal_form = "static_single_key" if len(keys) == 1 else "payload_boundary"
+            break
         step = data[pos]
         pos += 1
-        if step == 0 or pos + value_bytes > len(data):
+        if step == 0:
+            # A one-key vector followed by a zero delta and one complete
+            # all-zero vector-sized tail is the source's static-tail pattern,
+            # not an additional animated key. Preserve the bytes in the source
+            # hash; only the terminal classification is static.
+            zero_tail_end = pos + value_bytes
+            if (len(keys) == 1 and zero_tail_end <= len(data)
+                    and data[pos:zero_tail_end] == bytes(value_bytes)):
+                terminal_form = "static_single_key"
+            else:
+                terminal_form = "zero_delta_terminal"
             break
         frame += step
-        keys.append({"frame": frame, "value": read_value(pos)})
+        keys.append({"frame": frame, **read_value(pos)})
         pos += value_bytes
-    return {"key_count": len(keys), "keys": keys}
+        terminal_form = "payload_boundary"
+    return {"key_count": len(keys), "keys": keys, "terminal_form": terminal_form}
 
 
 def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
@@ -238,9 +293,10 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
     key_counts = []
     for row in channels:
         payload = data[row["data_start"]:row["data_end"]]
-        decoded = _decode_channel(payload, row, frame_count)
+        decoded = _decode_channel(payload, row, frame_count, source_offset=row["data_start"])
         row["key_count"] = decoded["key_count"]
         row["keys"] = decoded["keys"]
+        row["terminal_form"] = decoded["terminal_form"]
         row["data_sha256"] = sha256(payload)
         row["last_key_frame"] = decoded["keys"][-1]["frame"] if decoded["keys"] else None
         row["last_key_exceeds_declared_frames"] = bool(
@@ -250,9 +306,16 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
 
     channels.sort(key=lambda row: row["channel_index"])
     type_counts = Counter(row["type_name"] for row in channels)
+    preserved_non_finite_counts = Counter(
+        raw_bits
+        for row in channels
+        for key in row["keys"]
+        for status, raw_bits in zip(
+            key.get("component_status", []), key.get("component_raw_bits_hex", [])
+        )
+        if status == "non_finite_preserved"
+    )
     fps = 300.0 / ticks_per_frame
-    lower_name = source_name.casefold()
-    is_demo = "audi_yell" in lower_name or "fixdemo" in lower_name or "demo" in lower_name
     return {
         "format": "keeyx-pes18-x360-gani-probe-v1",
         "source": {
@@ -273,6 +336,7 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
             "ticks_per_frame": ticks_per_frame,
             "fps_candidate": fps,
             "duration_seconds_candidate": frame_count / fps,
+            "key_timebase_ticks_per_frame_candidate": CANDIDATE_TICKS_PER_FRAME,
         },
         "groups": group_rows,
         "summary": {
@@ -282,19 +346,20 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
             "channels_last_key_beyond_declared_frames": sum(
                 row["last_key_exceeds_declared_frames"] for row in channels
             ),
+            "terminal_form_counts": dict(sorted(Counter(row["terminal_form"] for row in channels).items())),
+            "preserved_non_finite_component_count": sum(preserved_non_finite_counts.values()),
+            "preserved_non_finite_raw_marker_counts": dict(sorted(preserved_non_finite_counts.items())),
             "track_names_resolved": False,
             "bone_names_mapped": False,
             "face_rig_mapped": False,
             "real_face_pose_validated": False,
         },
         "scope": {
-            "asset_family": "demo_animation_candidate" if is_demo else "unclassified_gani_payload",
-            "player_face_animation": False if is_demo else None,
+            "asset_family": "unclassified_gani_payload",
+            "player_face_animation": None,
             "note": (
-                "The supplied source paths identify demo Audi yell clips; this validates an X360 GANI layout, "
-                "not a player-face clip or face-rig mapping."
-                if is_demo else
-                "GANI channel structure parsed; animation family and rig binding remain unclassified."
+                "The GANI payload structure parsed, but clip identity and rig binding "
+                "remain unclassified until matching ASK/FRIG semantics are decoded."
             ),
         },
         "channels": channels,
@@ -305,122 +370,3 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
         ],
     }
 
-
-def build_report(
-    paths: list[Path], output_path: Path, provenance_report_path: Path | None = None
-) -> dict[str, Any]:
-    if not paths:
-        raise GaniProbeError("at least one .gani file is required")
-    provenance: dict[str, dict[str, Any]] = {}
-    source_asset = None
-    if provenance_report_path is not None:
-        raw = json.loads(provenance_report_path.read_text(encoding="utf-8"))
-        source_asset = {
-            "release_tag": raw.get("release_tag"),
-            "release_asset_size": raw.get("release_asset_size"),
-            "release_asset_digest": raw.get("release_asset_digest"),
-            "release_asset_provenance": raw.get("release_asset_provenance"),
-        }
-        for member in raw.get("selected_stfs_members", []):
-            for item in member.get("selected_payloads", []):
-                if item.get("output_file"):
-                    provenance[str(item["output_file"])] = {
-                        "zip_member": item.get("zip_member", member.get("zip_member")),
-                        "inner_cpk_name": member.get("inner_cpk_name"),
-                        "inner_cpk_sha256": member.get("inner_cpk_sha256"),
-                        "cpk_entry": item.get("cpk_entry"),
-                        "role": item.get("role"),
-                        "stored_size": item.get("stored_size"),
-                        "extract_size": item.get("extract_size"),
-                        "stored_sha256": item.get("stored_sha256"),
-                        "payload_sha256": item.get("payload_sha256"),
-                    }
-    results = []
-    for path in paths:
-        if not path.is_file():
-            raise FileNotFoundError(path)
-        try:
-            payload = path.read_bytes()
-            result = parse_gani(payload, path.as_posix())
-            result["status"] = "decoded_for_structural_track_probe"
-            source_row = provenance.get(path.name)
-            if source_row is not None:
-                payload_hash = result["source"]["sha256"]
-                result["source_provenance"] = {
-                    **source_row,
-                    "payload_hash_matches_prior_extraction_report": (
-                        payload_hash == source_row.get("payload_sha256")
-                    ),
-                }
-            else:
-                result["source_provenance"] = None
-        except (OSError, ValueError, struct.error) as exc:
-            result = {
-                "source": {"name": path.as_posix()},
-                "status": "rejected",
-                "error": str(exc)[:500],
-                "source_provenance": provenance.get(path.name),
-            }
-        results.append(result)
-    accepted = [row for row in results if row.get("status") == "decoded_for_structural_track_probe"]
-    provenance_crosschecked = (
-        provenance_report_path is not None
-        and len(accepted) == len(results)
-        and all(
-            isinstance(row.get("source_provenance"), dict)
-            and row["source_provenance"].get("payload_hash_matches_prior_extraction_report") is True
-            for row in accepted
-        )
-    )
-    provenance_required_but_failed = provenance_report_path is not None and not provenance_crosschecked
-    report = {
-        "format": "keeyx-pes18-x360-gani-batch-probe-v1",
-        "status": "complete" if len(accepted) == len(results) and not provenance_required_but_failed else "partial",
-        "source_file_count": len(results),
-        "source_asset": source_asset,
-        "provenance_report": (
-            provenance_report_path.as_posix() if provenance_report_path is not None else None
-        ),
-        "decoded_file_count": len(accepted),
-        "rejected_file_count": len(results) - len(accepted),
-        "results": results,
-        "evidence_gate": {
-            "x360_gani_container_parsed": bool(accepted),
-            "x360_gani_payloads_track_descriptors_decoded": bool(accepted),
-            "x360_demo_gani_source_hashes_crosschecked": provenance_crosschecked,
-            "face_animation_clip_verified": False,
-            "face_ask_or_frig_decoded": False,
-            "tracks_mapped_to_40_bone_face_rig": False,
-            "real_face_pose_validated": False,
-            "production_glb_approved": False,
-        },
-        "interpretation_limit": (
-            "A correctly parsed X360 demo GANI validates only the container/track descriptor/packed channel layer. "
-            "It does not establish that the clip is a player-face animation or that its channel indices map to the FACE rig."
-        ),
-    }
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return report
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", nargs="+", type=Path, help="extracted X360 .gani files")
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--provenance-report", type=Path)
-    args = parser.parse_args()
-    report = build_report(args.files, args.output, args.provenance_report)
-    print(json.dumps({
-        "status": report["status"],
-        "source_file_count": report["source_file_count"],
-        "decoded_file_count": report["decoded_file_count"],
-        "rejected_file_count": report["rejected_file_count"],
-        "face_animation_clip_verified": report["evidence_gate"]["face_animation_clip_verified"],
-        "x360_demo_gani_source_hashes_crosschecked": report["evidence_gate"]["x360_demo_gani_source_hashes_crosschecked"],
-    }, indent=2))
-    return 0 if report["status"] == "complete" else 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

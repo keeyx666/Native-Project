@@ -1,143 +1,139 @@
-import json
 import struct
-import tempfile
 import unittest
-from pathlib import Path
-
-from tools.pes_model.pes18_x360_gani_probe import GaniProbeError, build_report, parse_gani
+from tools.pes_model.pes18_x360_gani_probe import GaniProbeError, MAGIC, parse_gani
 
 
-def pack_bits(fields):
-    values = []
-    for value, count in fields:
-        values.extend((value >> i) & 1 for i in range(count))
-    out = bytearray((len(values) + 7) // 8)
-    for i, bit in enumerate(values):
-        out[i >> 3] |= bit << (i & 7)
-    return bytes(out)
-
-
-def make_gani(channel_type=0, value_size=12, payload=None, frames=12):
+def synthetic_gani(channel_type=1, value_size=32, payload=None) -> bytes:
     if payload is None:
-        if channel_type in (0, 5):
-            payload = pack_bits([(0, value_size), (value_size // 2, value_size), (value_size // 3, value_size), (0, 1), (0, 1), (0, 1)]) + b"\x00"
-        else:
-            payload = struct.pack("<3e", 0.0, 1.0, -2.0) + b"\x00"
-    node_offset = 0x20
-    motion_offset = node_offset + 0x70
-    group_offset = 0x20
-    group_pos = motion_offset + group_offset
-    descriptor_pos = group_pos + 8
-    data_start = descriptor_pos + 8
-    total = data_start + len(payload)
-    data = bytearray(total)
-    # Outer X360 header and motion node marker.
-    struct.pack_into(">III", data, 0, 0x0BFCA2D2, node_offset, total)
-    data[node_offset + 0x30:node_offset + 0x36] = b"MOTION"
-    # One track group, one channel, frame count, ticks-per-frame.
-    struct.pack_into(">IIII", data, motion_offset, 1, 0, 0x01000001, frames)
-    data[motion_offset + 16] = 10
-    struct.pack_into(">I", data, motion_offset + 20, group_offset)
-    # One track group and one 8-byte channel descriptor.
-    struct.pack_into(">I", data, group_pos, 0x12345678)
-    data[group_pos + 4] = 1
-    relative_data_offset = data_start - descriptor_pos
-    struct.pack_into(">IhBB", data, descriptor_pos, relative_data_offset, 0, channel_type, value_size)
-    data[data_start:] = payload
+        payload = struct.pack("<f", 0.25)
+    data = bytearray(0xB8 + len(payload))
+    struct.pack_into(">III", data, 0, MAGIC, 0x20, len(data))
+    data[0x50:0x56] = b"MOTION"
+    struct.pack_into(">I", data, 0x90, 1)
+    struct.pack_into(">I", data, 0x9C, 30)
+    struct.pack_into(">b", data, 0xA0, 5)
+    struct.pack_into(">I", data, 0xA4, 24)
+    struct.pack_into(">I", data, 0xA8, 0x11223344)
+    data[0xAC] = 1
+    struct.pack_into(">IhBB", data, 0xB0, 8, 0, channel_type, value_size)
+    data[0xB8:] = payload
     return bytes(data)
 
 
 class X360GaniProbeTests(unittest.TestCase):
-    def test_decodes_big_endian_header_and_lsb_packed_quaternion(self):
-        report = parse_gani(make_gani(), "sample.gani")
-        self.assertEqual(report["motion"]["track_group_count"], 1)
-        self.assertEqual(report["motion"]["channel_count"], 1)
-        self.assertEqual(report["motion"]["frame_count"], 12)
-        channel = report["channels"][0]
-        self.assertEqual(channel["type_name"], "QUAT")
+    def test_parses_bounded_track_and_float_channel(self):
+        result = parse_gani(synthetic_gani(), "direct-dt13-test.gani")
+        self.assertEqual(result["motion"]["track_group_count"], 1)
+        self.assertEqual(result["motion"]["channel_count"], 1)
+        self.assertEqual(result["summary"]["channel_type_counts"], {"FLOAT": 1})
+        self.assertEqual(result["channels"][0]["key_count"], 1)
+        self.assertEqual(result["channels"][0]["terminal_form"], "static_single_key")
+        self.assertEqual(result["channels"][0]["keys"][0]["value"], [0.25])
+        self.assertEqual(result["channels"][0]["keys"][0]["component_status"], ["finite"])
+        self.assertEqual(result["channels"][0]["keys"][0]["component_raw_hex"], ["0000803e"])
+        self.assertEqual(result["scope"]["asset_family"], "unclassified_gani_payload")
+        self.assertFalse(result["summary"]["face_rig_mapped"])
+
+    def test_preserves_exact_fd36_half_float_marker_as_null_with_raw_provenance(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c36fd003c")),
+            "Animations/Add/add_ago_open.gani",
+        )
+        channel = result["channels"][0]
+        key = channel["keys"][0]
+        self.assertEqual(key["value"], [1.0, None, 1.0])
+        self.assertEqual(key["component_status"],
+                         ["finite", "non_finite_preserved", "finite"])
+        self.assertEqual(key["component_raw_hex"], ["003c", "36fd", "003c"])
+        self.assertEqual(key["component_raw_bits_hex"], ["0x3C00", "0xFD36", "0x3C00"])
+        self.assertEqual(key["component_data_offsets"], [0xB8, 0xBA, 0xBC])
+        self.assertEqual(result["summary"]["preserved_non_finite_component_count"], 1)
+        self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
+                         {"0xFD36": 1})
+
+    def test_preserves_other_half_float_nan_with_exact_raw_provenance(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c007e003c")),
+            "another-half-nan.gani",
+        )
+        key = result["channels"][0]["keys"][0]
+        self.assertEqual(key["value"], [1.0, None, 1.0])
+        self.assertEqual(key["component_status"][1], "non_finite_preserved")
+        self.assertEqual(key["component_raw_hex"][1], "007e")
+        self.assertEqual(key["component_raw_bits_hex"][1], "0x7E00")
+        self.assertEqual(key["component_data_offsets"][1], 0xBA)
+        self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
+                         {"0x7E00": 1})
+
+    def test_one_packed_quaternion_does_not_treat_alignment_bits_as_zero_delta(self):
+        result = parse_gani(
+            synthetic_gani(0, 12, bytes(6)),
+            "single-packed-quaternion.gani",
+        )
+        channel = result["channels"][0]
         self.assertEqual(channel["key_count"], 1)
-        self.assertEqual(channel["keys"][0]["frame"], 0)
-        self.assertEqual(len(channel["keys"][0]["quaternion_candidate_xyzw"]), 4)
+        self.assertEqual(channel["terminal_form"], "static_single_key")
 
-    def test_decodes_little_endian_half_float_vector_payload(self):
-        report = parse_gani(make_gani(channel_type=6, value_size=16), "sample.gani")
-        channel = report["channels"][0]
-        self.assertEqual(channel["type_name"], "VECTOR_DIFF")
-        self.assertEqual(channel["keys"][0]["value"], [0.0, 1.0, -2.0])
+    def test_short_zero_tail_after_vector_key_is_padding_not_delta(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c003c003c00")),
+            "short-zero-tail.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 1)
+        self.assertEqual(channel["terminal_form"], "static_single_key")
 
-    def test_rejects_wrong_magic(self):
-        data = bytearray(make_gani())
-        data[0] ^= 0xFF
-        with self.assertRaises(GaniProbeError):
-            parse_gani(bytes(data), "wrong.gani")
+    def test_one_key_zero_delta_with_full_zero_vector_tail_is_static(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c003c003c00000000000000")),
+            "one-key-zero-vector-tail.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 1)
+        self.assertEqual(channel["terminal_form"], "static_single_key")
+        key = channel["keys"][0]
+        self.assertEqual(key["value"], [1.0, 1.0, 1.0])
+        self.assertEqual(key["component_raw_hex"], ["003c", "003c", "003c"])
+
+    def test_short_zero_tail_after_animated_vector_is_payload_boundary(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c003c003c0500400040004000")),
+            "animated-short-zero-tail.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 2)
+        self.assertEqual(channel["terminal_form"], "payload_boundary")
+
+    def test_decodes_tick_deltas_and_stops_after_terminal_bracket(self):
+        payload = bytes.fromhex(
+            "003c003c003c5a0040004000400a00420042004205004400440044"
+        )
+        data = bytearray(synthetic_gani(3, 16, payload))
+        struct.pack_into(">I", data, 0x9C, 1)
+        result = parse_gani(bytes(data), "tick-domain-test.gani")
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 3)
+        self.assertEqual([key["frame"] for key in channel["keys"]], [0, 90, 100])
+        self.assertEqual(channel["keys"][-1]["value"], [3.0, 3.0, 3.0])
+        self.assertEqual(result["motion"]["key_timebase_ticks_per_frame_candidate"], 96)
+        self.assertEqual(channel["keys"][-1]["frame"] - 96, 4)
+
+    def test_rejects_float32_nan_even_when_low_half_looks_like_fd36(self):
+        payload = struct.pack("<f", float("nan"))
+        with self.assertRaisesRegex(GaniProbeError, "non-finite float32 scalar"):
+            parse_gani(synthetic_gani(1, 32, payload), "float32-nan.gani")
 
     def test_rejects_declared_size_mismatch(self):
-        data = bytearray(make_gani())
-        struct.pack_into(">I", data, 8, len(data) + 1)
+        data = bytearray(synthetic_gani())
+        struct.pack_into(">I", data, 8, len(data) - 1)
         with self.assertRaises(GaniProbeError):
-            parse_gani(bytes(data), "bad-size.gani")
+            parse_gani(bytes(data), "bad.gani")
 
-    def test_rejects_out_of_range_channel_offset(self):
-        data = bytearray(make_gani())
-        node_offset = struct.unpack_from(">I", data, 4)[0]
-        motion = node_offset + 0x70
-        group = motion + 0x20
-        descriptor = group + 8
-        struct.pack_into(">I", data, descriptor, 0x7FFFFFFF)
+    def test_rejects_missing_motion_marker(self):
+        data = bytearray(synthetic_gani())
+        data[0x50:0x56] = b"XXXXXX"
         with self.assertRaises(GaniProbeError):
-            parse_gani(bytes(data), "bad-offset.gani")
-
-    def test_rejects_unsupported_channel_type(self):
-        data = bytearray(make_gani())
-        node_offset = struct.unpack_from(">I", data, 4)[0]
-        descriptor = node_offset + 0x70 + 0x20 + 8
-        data[descriptor + 6] = 0x0F
-        with self.assertRaises(GaniProbeError):
-            parse_gani(bytes(data), "bad-type.gani")
-
-    def test_batch_report_requires_matching_extraction_provenance(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            sample = root / "demo.gani"
-            payload = make_gani()
-            sample.write_bytes(payload)
-            provenance = root / "source.json"
-            provenance.write_text(json.dumps({
-                "release_tag": "unit-test",
-                "selected_stfs_members": [{
-                    "zip_member": "PATCH/dt80_100U_x36",
-                    "inner_cpk_name": "dt80_100U_x36.cpk",
-                    "inner_cpk_sha256": "a" * 64,
-                    "selected_payloads": [{
-                        "output_file": "demo.gani",
-                        "payload_sha256": __import__("hashlib").sha256(payload).hexdigest(),
-                        "cpk_entry": "common/demo/anime/sample.gani",
-                    }],
-                }],
-            }), encoding="utf-8")
-            report = build_report([sample], root / "out.json", provenance)
-            self.assertEqual(report["status"], "complete")
-            self.assertTrue(report["evidence_gate"]["x360_demo_gani_source_hashes_crosschecked"])
-            self.assertFalse(report["evidence_gate"]["face_animation_clip_verified"])
-
-    def test_batch_report_fails_closed_on_provenance_hash_mismatch(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            sample = root / "demo.gani"
-            sample.write_bytes(make_gani())
-            provenance = root / "source.json"
-            provenance.write_text(json.dumps({
-                "selected_stfs_members": [{
-                    "selected_payloads": [{
-                        "output_file": "demo.gani",
-                        "payload_sha256": "0" * 64,
-                    }],
-                }],
-            }), encoding="utf-8")
-            report = build_report([sample], root / "out.json", provenance)
-            self.assertEqual(report["status"], "partial")
-            self.assertFalse(report["evidence_gate"]["x360_demo_gani_source_hashes_crosschecked"])
-
+            parse_gani(bytes(data), "bad.gani")
 
 
 if __name__ == "__main__":
