@@ -110,7 +110,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         options = ui.vbox();
         addGroup(ui, "SERAGAM", 0);
         addGroup(ui, "MODEL LENGAN JERSEY", 1);
-        addGroup(ui, "SEPATU", 2);
+        addGroup(ui, "WARNA SEPATU (PREVIEW)", 2);
         addGroup(ui, "KAUS KAKI", 3);
         addGroup(ui, "RAMBUT", 4);
         addGroup(ui, "TATO", 5);
