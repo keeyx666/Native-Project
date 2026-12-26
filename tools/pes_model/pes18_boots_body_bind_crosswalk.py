@@ -301,14 +301,18 @@ def main() -> None:
         "status": result["status"],
         "summary": result["summary"],
         "matrix_relations": {
-            "boot_times_inverse_body": {
-                "max_cross_bone_matrix_deviation": result["matrix_relations"]["boot_times_inverse_body"]["max_cross_bone_matrix_deviation"],
-                "consistent": result["matrix_relations"]["boot_times_inverse_body"]["consistent_with_one_shared_transform"],
-            },
-            "inverse_body_times_boot": {
-                "max_cross_bone_matrix_deviation": result["matrix_relations"]["inverse_body_times_boot"]["max_cross_bone_matrix_deviation"],
-                "consistent": result["matrix_relations"]["inverse_body_times_boot"]["consistent_with_one_shared_transform"],
-            },
+            label: {
+                "compared_bone_count": relation["compared_bone_count"],
+                "boot_times_inverse_body": {
+                    "max_cross_bone_matrix_deviation": relation["boot_times_inverse_body"]["max_cross_bone_matrix_deviation"],
+                    "consistent": relation["boot_times_inverse_body"]["consistent_with_one_shared_transform"],
+                },
+                "inverse_body_times_boot": {
+                    "max_cross_bone_matrix_deviation": relation["inverse_body_times_boot"]["max_cross_bone_matrix_deviation"],
+                    "consistent": relation["inverse_body_times_boot"]["consistent_with_one_shared_transform"],
+                },
+            }
+            for label, relation in result["matrix_relations"].items()
         },
         "gates": result["gates"],
         "output": str(args.output),
