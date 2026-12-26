@@ -7,7 +7,7 @@ import java.util.Set;
 
 public class ReleaseAssetManagerTest {
  @Test public void releaseCatalogHasAllAssetsAndUniqueIds() {
-  assertEquals(34, ReleaseAssetManager.assets().size());
+  assertEquals(40, ReleaseAssetManager.assets().size());
   Set<Integer> ids=new HashSet<>();
   Set<String> names=new HashSet<>();
   long total=0;
@@ -25,6 +25,12 @@ public class ReleaseAssetManagerTest {
   assertNotNull(ReleaseAssetManager.findByName("dt10_x36.cpk"));
   assertNotNull(ReleaseAssetManager.findByName("dt13_x36.cpk"));
   assertNotNull(ReleaseAssetManager.findByName("dt36_x36.cpk"));
+  assertNotNull(ReleaseAssetManager.findByName("GRAFICOS.cpk"));
+  assertNotNull(ReleaseAssetManager.findByName("GRAMADOS.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("pes18_elitevippatch_upd2627_callname.1.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("pes18-x360-face-animation-source-v1.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("KeeyX-NonVIP-Soundtrack-Pack.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("bahasa_indo.zip"));
   assertNotNull(ReleaseAssetManager.find(16));
   assertNull(ReleaseAssetManager.find(999));
   assertNull(ReleaseAssetManager.findByName("not-a-release-file"));
