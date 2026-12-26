@@ -8,6 +8,8 @@ on:
       - .github/workflows/pes18-uniform-stack-static-assembly.yml
       - tools/pes_model/pes18_uniform_stack_static_preview.py
       - tools/pes_model/tests/test_pes18_uniform_stack_static_preview.py
+      - tools/pes_model/pes18_uniform_sleeve_candidate_probe.py
+      - tools/pes_model/tests/test_pes18_uniform_sleeve_candidate_probe.py
 
 permissions:
   contents: write
