@@ -2,6 +2,7 @@ import pg from 'pg';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import os from 'node:os';
+import { evaluateCapacityGates } from '../src/capacity-gates.mjs';
 
 const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const databaseUrl = process.env.DATABASE_URL || '';
@@ -301,6 +302,14 @@ async function runStage(pool, seed, profile, vus, seconds) {
       latencyMs: summarizeLatency(metric.latencies)
     }
   ]));
+  const capacityGate = evaluateCapacityGates({
+    overallP95Ms: latency.p95,
+    routeP95Ms: Object.fromEntries(Object.entries(perRoute).map(([name, value]) => [name, value.latencyMs.p95])),
+    errorRatePercent,
+    routeErrorRatePercent: Object.fromEntries(Object.entries(perRoute).map(([name, value]) => [name, value.errorRatePercent])),
+    maxP95Ms: p95LimitMs,
+    maxErrorRatePercent: errorLimitPercent
+  });
   const after = await databaseSnapshot(pool);
   const result = {
     profile,
@@ -316,7 +325,8 @@ async function runStage(pool, seed, profile, vus, seconds) {
     perRoute,
     databaseBefore: before,
     databaseAfter: after,
-    pass: errorRatePercent <= errorLimitPercent && latency.p95 !== null && latency.p95 <= p95LimitMs
+    capacityGate,
+    pass: capacityGate.pass
   };
   if (errorSamples.length) result.errorSamples = errorSamples;
   return result;
