@@ -388,7 +388,13 @@
           "skf_lip_s_r",
           "NMdriverB"
         ],
-        "semantics": "32-wide binary unit-membership masks decoded; engine-side effect is not proven"
+        "semantics": "32-wide binary unit-membership masks decoded; engine-side effect is not proven",
+        "subblock_names": [
+          "Eyelid",
+          "Mouth",
+          "MirrorL",
+          "MirrorR"
+        ]
       },
       "bone_table": {
         "offset": 1948,
