@@ -145,6 +145,25 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(details["dds"]["fourcc"], "DXT5")
         self.assertEqual(details["dds"]["payload_bytes"], 16)
 
+    def test_decodes_valid_dds_with_complete_mip_chain(self):
+        width = height = 4
+        mip_payload = 16 + 16 + 16  # 4x4, 2x2, and 1x1 DXT5 block levels.
+        dds = bytearray(128 + mip_payload)
+        dds[:4] = b"DDS "
+        struct.pack_into("<I", dds, 4, 124)
+        struct.pack_into("<6I", dds, 8, 0x000A1007, height, width, 16, 0, 3)
+        struct.pack_into("<8I", dds, 76, 32, 0x4, int.from_bytes(b"DXT5", "little"), 0, 0, 0, 0, 0)
+        struct.pack_into("<5I", dds, 108, 0x1000, 0, 0, 0, 0)
+        compressed = zlib.compress(bytes(dds))
+        wrapper = b"\\x01\\x10\\x81WESYS" + struct.pack(">II", len(compressed), len(dds)) + compressed
+
+        decoded, details = decode_uniform_texture_payload(wrapper)
+        self.assertEqual(decoded, bytes(dds))
+        self.assertEqual(details["dds"]["mip_count"], 3)
+        self.assertEqual(details["dds"]["base_level_payload_bytes"], 16)
+        self.assertEqual(details["dds"]["expected_mip_chain_payload_bytes"], mip_payload)
+        self.assertEqual(details["dds"]["payload_bytes"], mip_payload)
+
     def test_accepts_raw_valid_dds_without_wesys_wrapper(self):
         dds = bytearray(144)
         dds[:4] = b"DDS "
