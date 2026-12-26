@@ -1,15 +1,18 @@
 ## 2026-12-26 — Selective OTP Staging integration into keeyx-gptx
 
-- Integrated the post-baseline backend delta from `KeeyX-Resend-OTP-Staging` into `keeyx-gptx` at file level; no whole-branch merge was performed.
-- Preserved the Gptx website, both language variants, original navy/cyan theme, the `YOUR FOOTBALL SAVE, YOUR CONTROL.` slogan, and the added `Three Worlds, One Universe.` line.
-- Updated the backend's Midtrans notification signature validation to use the dedicated server-side `MIDTRANS_SIGNATURE_SECRET_KEY`; notifications are checked against Midtrans Core API status before settlement.
-- Enforced the approved annual VIP catalog cap of IDR 1,200,000 in the clean-install seed and migration 054.
-- Added All Rank index migrations 049–050 and cloud-save revision-head/backfill/synchronization migrations 051–053, together with corresponding server, migration-runner, and regression-test changes.
-- Updated the Admin console with email OTP request/verification, memory-only session handling, and TOTP MFA setup/confirmation controls. Admin access still requires server-side allowlisting and owner role for MFA enrollment.
-- Imported the isolated PostgreSQL 16 capacity harness, loopback-only SMTP capture sink, OTP/cloud-save extended workload, route-aware capacity gates, and comparison workflow. The Gptx workflow is re-fenced to `keeyx-gptx` and uses disposable test infrastructure only.
-- Android OTP API client and test files were already identical across the two branches and were intentionally not recopied. Gptx Native/PES and website deployment workflows were preserved.
-- Verification on Gptx: backend test suite **SUCCESS**; PostgreSQL 16 clean install through migrations 001–054 **SUCCESS**; Native unit tests, PESDB tooling tests, Debug APK compile, cloud `.Xsave` validation, backend syntax, and All Rank contracts **SUCCESS**. The isolated 10/20 pool capacity comparison is tracked separately in the active checkpoint until the workflow finishes.
-- No Railway production deployment, Midtrans Production activation, or live-money checkout was performed by this source integration.
+- Selectively integrated the post-baseline backend delta from `KeeyX-Resend-OTP-Staging` into `keeyx-gptx` at file level; no whole-branch merge was performed.
+- Preserved the Gptx website, ID/EN variants, original navy/cyan theme, navigation, Telegram support, VIP preview, `YOUR FOOTBALL SAVE, YOUR CONTROL.`, and the added `Three Worlds, One Universe.` tagline.
+- Midtrans notification validation uses the distinct server-side `MIDTRANS_SIGNATURE_SECRET_KEY` for SHA-512 and re-fetches transaction status from the Midtrans Core API before settlement.
+- Enforced the annual `vip-365d` ceiling of **IDR 1,200,000** in the clean-install seed, migration 054 data correction, Admin catalog update API, public catalog response, shared checkout/Wallet plan lookup, and migration 055 PostgreSQL CHECK constraint.
+- Added/registered migrations 049–055: All Rank covering/lexicographic indexes; cloud-save revision heads, backfill, legacy-writer synchronization and no-op guard; annual VIP price correction and database constraint.
+- Admin console now supports email OTP request/verification, memory-only access-token handling, and owner-only TOTP setup/confirmation. Server-side allowlisting and role checks remain required.
+- Imported the isolated PostgreSQL 16 capacity harness, loopback-only SMTP sink, extended OTP/cloud-save workload, route-aware capacity gates and 10/20 pool comparison workflow; re-fenced to `keeyx-gptx` and disposable test infrastructure only.
+- Android OTP API client and test were already identical between Gptx and Staging and were not recopied. Gptx Native/PES, website and manual Release workflows were preserved.
+- **Backend + PostgreSQL 16:** [run 51950526931](https://github.com/keeyx666/Native-Project/actions/runs/51950526931) **SUCCESS** on Gptx HEAD `6bea67b95e822c9594a01dac19b47ad58298eaec`; complete migration chain through 055 installed and annual-price constraint rejection tested.
+- **Native unit tests:** [run 51950527004](https://github.com/keeyx666/Native-Project/actions/runs/51950527004) **SUCCESS** on the same HEAD, including repository audit, JVM tests, PESDB tooling, Debug APK compile, cloud `.Xsave`, backend syntax and All Rank contracts.
+- **Capacity:** [run 51950368888](https://github.com/keeyx666/Native-Project/actions/runs/51950368888) **SUCCESS** at 1,000 synthetic VUs. With `PG_POOL_MAX=20`: live-sync p95 381.1 ms, mixed-backend p95 653 ms, cloud-save round-trip p95 2,451 ms, OTP full-flow p95 2,929.6 ms; 0 request failures and all capacity/integrity gates passed. With pool 10, OTP full-flow p95 was 3,449.4 ms, above the 3,000 ms threshold, so only pool 20 passed the full comparison. This is an isolated PostgreSQL 16 + localhost SMTP sink benchmark, not proof of live Railway/production capacity or real inbox delivery.
+- `PG_POOL_MAX=20` is a benchmark recommendation only when PostgreSQL connection headroom supports it; the application default remains 10 and no production pool setting was changed.
+- No Railway production deployment, Midtrans Production activation, real-money checkout, or physical-device verification was performed by this source integration.
 
 ## 2026-12-24 — X Universe portal, world separation, and player portrait binding
 - Main KeeyX shell now has one visible **X Universe** button; opening it shows exactly X Legacy, X League and X Majesty.
