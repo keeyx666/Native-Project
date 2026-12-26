@@ -176,11 +176,16 @@ public final class NativeOnlineApiClient {
         return request("POST", "/v1/online/matches/" + matchId + "/result", token, new JSONObject().put("goals", goals)).optString("status", "waiting");
     }
 
-    /** Finalisasi Live Match: server menghitung skor dari roster, seed, dan event log miliknya sendiri. */
-    public JSONObject reportLive(String token, String matchId) throws Exception {
+    /** Finalisasi server-authoritative untuk matchmaking non-Live maupun Live. */
+    public JSONObject reportServerResult(String token, String matchId) throws Exception {
         checkId(matchId);
         return request("POST", "/v1/online/matches/" + matchId + "/result", token,
                 new JSONObject().put("protocol_version", 1));
+    }
+
+    /** Alias yang mempertahankan nama API yang sudah dipakai layar Live Match. */
+    public JSONObject reportLive(String token, String matchId) throws Exception {
+        return reportServerResult(token, matchId);
     }
 
 
