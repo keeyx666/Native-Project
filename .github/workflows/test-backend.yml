@@ -98,6 +98,25 @@ jobs:
                 AND pg_get_constraintdef(oid) LIKE '%account_id, idempotency_key%'
             `);
             assert.equal(unique.rowCount, 1, 'GM ledger must enforce per-account idempotency');
+            const annualCap = await pool.query(`
+              SELECT 1 FROM pg_constraint
+              WHERE conrelid='public.vip_catalog'::regclass
+                AND conname='vip_catalog_annual_price_cap'
+                AND contype='c'
+            `);
+            assert.equal(annualCap.rowCount, 1, 'annual VIP price cap must exist in PostgreSQL');
+            await pool.query(`
+              DO $
+              BEGIN
+                UPDATE vip_catalog SET amount=1200001 WHERE plan_id='vip-365d';
+                RAISE EXCEPTION 'annual price cap accepted an amount above IDR 1.2 million';
+              EXCEPTION WHEN check_violation THEN
+                NULL;
+              END
+              $;
+            `);
+            const annualPlan = await pool.query("SELECT amount FROM vip_catalog WHERE plan_id='vip-365d'");
+            assert.equal(Number(annualPlan.rows[0]?.amount), 1200000, 'annual VIP plan stays at or below IDR 1.2 million');
             console.log('PostgreSQL 16 clean-install schema contracts passed.');
           } finally {
             await pool.end();
