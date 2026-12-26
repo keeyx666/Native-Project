@@ -31,11 +31,7 @@
     "hair": "source 100117 HAIR high; rest-pose diagnostic only",
     "assembly": "eight meshes; separate BODY/FACE/HAIR skins; source rest transforms preserved",
     "face_frig_parent_candidate": "diagnostic-only face hierarchy candidate built from audited FRIG parentUnit table; world rest transforms preserved",
-    "boots": "two static meshes; source skinning retained in audit, not applied to preview",
-    "uniform_stack_static_preview": "BODY/FACE/HAIR diagnostic skins plus DT32 shirt/arm/pants-underlayer/socks, DT35 pants_014 base candidate and k2011 BOOTS; new clothing/boots static",
-    "uniform_stack_shirtout_static_preview": "BODY/FACE/HAIR diagnostic skins plus DT32 shirt_out (uniform id 1), pants_out_sub, arm and socks, DT35 pants_014 base candidate and k2011 BOOTS; overlays static",
-    "shirtout_bodyparts_static_preview": "BODY/FACE/HAIR diagnostic skins with generic playersuit shell removed; DT32 shirt_out (uniform id 1), arm_cap, thigh_short, pants_out_sub and socks, DT35 pants_014 candidate and k2011 BOOTS; overlays static",
-    "shirtout_sleevecap_bodyparts_static_preview": "BODY/FACE/HAIR diagnostic skins with generic playersuit shell removed; DT32 shirt_out (uniform id 1), arm_cap, thigh_short, pants_out_sub and socks; DT35 sleeve_short_cap_001 (short_sleeve id 1), collar_001 candidate, pants_014 and k2011 BOOTS; overlays static"
+    "boots": "two static meshes; source skinning retained in audit, not applied to preview"
   },
   "production_gates": {
     "identity_specific_body_verified": false,
@@ -2291,6 +2287,21 @@
       "sha256": "782969bb193f6811e31a05cde1f5fd12cb173910f15b87c93e5b4a8a26644dc1"
     },
     {
+      "path": "source/boots/decoded/boots_edit.model",
+      "bytes": 171600,
+      "sha256": "f79c88c4d45f6ee6fbcb97fe7dfd2d76fefbde95654771f092dcba2eb0882e39"
+    },
+    {
+      "path": "source/boots/decoded/boots_edit.model.wesys",
+      "bytes": 171600,
+      "sha256": "f79c88c4d45f6ee6fbcb97fe7dfd2d76fefbde95654771f092dcba2eb0882e39"
+    },
+    {
+      "path": "source/boots/decoded/boots_edit.mtl.wesys",
+      "bytes": 2812,
+      "sha256": "180bc927a2ee74fee0824b47d2211f220ee338f545bbbef3b0c733c66523a8a8"
+    },
+    {
       "path": "source/boots/decoded/boots_stain_g.DDS.wesys",
       "bytes": 43856,
       "sha256": "6f9da92a6021e508f7b4aee412973ca66e9fa4bbfe7cb1a2e6b55ac50503539c"
@@ -2312,8 +2323,8 @@
     },
     {
       "path": "source/boots/player-boots-audit.json",
-      "bytes": 30175,
-      "sha256": "351a73ea9a0fb2b5a36f83289f6c73f182e3b1dda58f625b41202d7e867ce1bd"
+      "bytes": 35045,
+      "sha256": "5f33732a0a8e00d466d493135414178401c12b1471bd24685347b95c36577d2b"
     },
     {
       "path": "source/boots/source-wesys/BootsList.bin.wesys",
@@ -2334,6 +2345,16 @@
       "path": "source/boots/source-wesys/boots.mtl.wesys",
       "bytes": 339,
       "sha256": "56588514095da8cebdf15eb3d762d5da2c161416ee4fb792598ef46a971c195b"
+    },
+    {
+      "path": "source/boots/source-wesys/boots_edit.model.wesys",
+      "bytes": 122769,
+      "sha256": "73036296eace48581924ab4edfee997a6eceb3a5aa83a1429174c8cf0063e3eb"
+    },
+    {
+      "path": "source/boots/source-wesys/boots_edit.mtl.wesys",
+      "bytes": 323,
+      "sha256": "69e21decaaa5bc85f3a301649f71add387ef4be4eb10a87469b161ce04bc389a"
     },
     {
       "path": "source/boots/source-wesys/boots_stain_g.DDS.wesys",
@@ -2410,41 +2431,5 @@
       "bytes": 30173,
       "sha256": "f0f44bfbf8dbd798951aaacfa36346c249e641e0678a53f0c0b6eec3df2cddef"
     }
-  ],
-  "diagnostic_reports": {
-    "uniform_stack_static_preview": "reports/player100117-uniform-stack-static-preview.json",
-    "uniform_stack_shirtout_static_preview": "reports/player100117-uniform-stack-shirtout-static-preview.json",
-    "shirtout_bodyparts_static_preview": "reports/player100117-shirtout-bodyparts-static-preview.json",
-    "shirtout_sleevecap_bodyparts_static_preview": "reports/player100117-shirtout-sleevecap-bodyparts-static-preview.json"
-  },
-  "uniform_stack_preview": {
-    "format": "pes18-static-uniform-stack-preview-v1",
-    "asset_path": "models/player100117-uniform-stack-static-preview.glb",
-    "file_name": "player100117-uniform-stack-static-preview.glb",
-    "bytes": 1163996,
-    "sha256": "eb5395a34053314ede3e75da204b516d34a281a4f01fdc20dbb7ef2031ace858",
-    "mesh_count": 15,
-    "node_count": 107,
-    "skin_count": 3,
-    "vertex_count": 19907,
-    "triangle_count": 27478,
-    "static_overlay_meshes": 5,
-    "diagnostic_only": true,
-    "production_ready": false,
-    "editor_integration": {
-      "activity": "com.keey.x.KxGlbViewerActivity",
-      "editor_entry": "MainActivity.showPlayerEditor",
-      "player_match": "gameplayer_id.id == 100117",
-      "default_renderer": "Filament 1.56.0"
-    },
-    "production_gates": {
-      "identity_specific_body": false,
-      "club_kit_mapping": false,
-      "uniform_runtime_skinning": false,
-      "boots_runtime_skinning": false,
-      "face_hair_gani_playback": false,
-      "android_filament_validation": false,
-      "production_player_assignment": false
-    }
-  }
+  ]
 }
