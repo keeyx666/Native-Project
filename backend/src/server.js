@@ -19,7 +19,7 @@ import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
-import { createOnlineMatchAttestation, simulateOnlineLiveMatch } from './online-live-engine.mjs';
+import { createOnlineMatchAttestation, simulateOnlineLiveMatch, verifyOnlineMatchAttestation } from './online-live-engine.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -2516,7 +2516,36 @@ async function onlineMatchResult(req, res, id) {
     const q = await c.query(`SELECT * FROM online_matches WHERE id=$1 FOR UPDATE`, [id]);
     const m = q.rows[0];
     if (!m || (m.home_account !== account.id && m.away_account !== account.id)) { await c.query('ROLLBACK'); return send(res, 404, { error: 'match_not_found' }); }
-    if (m.status !== 'pending') { await c.query('COMMIT'); return send(res, 200, { status: m.status }); }
+    if (m.status !== 'pending') {
+      if (m.status === 'done' && m.live && onlineMatchSigningKey) {
+        const saved = await c.query(`SELECT engine_version,home_score,away_score,result_sha256,
+          payload_canonical,signature_algorithm,signature_key_id,signature_base64
+          FROM online_match_results WHERE match_id=$1`, [id]);
+        const row = saved.rows[0];
+        if (row && row.signature_algorithm === 'HMAC-SHA256' &&
+            verifyOnlineMatchAttestation({
+              payloadCanonical: row.payload_canonical,
+              signatureBase64: row.signature_base64,
+              resultSha256: row.result_sha256
+            }, onlineMatchSigningKey)) {
+          await c.query('COMMIT');
+          return send(res, 200, {
+            status: 'done',
+            live_result: {
+              verified: true,
+              engine_version: row.engine_version,
+              home_score: Number(row.home_score),
+              away_score: Number(row.away_score),
+              result_sha256: row.result_sha256,
+              signature_algorithm: row.signature_algorithm,
+              signature_key_id: row.signature_key_id
+            }
+          });
+        }
+      }
+      await c.query('COMMIT');
+      return send(res, 200, { status: m.status });
+    }
     if (m.live && liveMinute(new Date(m.started_at).getTime(), Date.now(), liveSecPerMin) < 90) { await c.query('ROLLBACK'); return send(res, 409, { error: 'match_not_finished' }); }
     let report, liveSimulation = null, liveEventRows = null, resultAttestation = null;
     if (m.live) {
