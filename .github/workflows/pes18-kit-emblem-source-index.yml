@@ -16,7 +16,7 @@ on:
       - tools/pes_model/tests/test_pes18_mini_patch_team_flag_pack.py
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   index-patch-visual-sources:
@@ -395,6 +395,27 @@ jobs:
           python tools/pes_model/pes18_mini_patch_team_flag_pack.py \
             --output-zip reports/pes18-team-flag-pack.zip \
             --output-manifest reports/pes18-team-flag-pack-manifest.json
+
+      - name: Commit verified offline team flags to app assets
+        if: github.ref == 'refs/heads/KeeyX-Final'
+        run: |
+          set -euo pipefail
+          target="app/src/main/assets/club-logos/pes18-team-flags-v1.zip"
+          mkdir -p "$(dirname "$target")"
+          install -m 0644 reports/pes18-team-flag-pack.zip "$target"
+          if git diff --quiet -- "$target" && git ls-files --error-unmatch "$target" >/dev/null 2>&1; then
+            echo "Verified team flag pack is already unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$target"
+          if git diff --cached --quiet; then
+            echo "No team flag pack changes to commit."
+            exit 0
+          fi
+          git commit -m "assets(pes18): add verified offline Team-ID flags"
+          git push origin HEAD:KeeyX-Final
 
       - name: Upload logo and kit source index
         uses: actions/upload-artifact@v4
