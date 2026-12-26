@@ -42,11 +42,11 @@ class Pes18BodyUniformCandidateExtractTests(unittest.TestCase):
         rows = [{"path": path} for path in REQUIRED_PATHS]
         rows.extend([
             {"path": "common/character1/model/character/uniform/edit/sh_001.dds"},
-            {"path": "common/character1/model/character/uniform/common/uniform.mtl"},
+            {"path": "common/character1/model/character/uniform/common/uni_pattern_mtm00.DDS"},
         ])
         chosen = select_paths(rows)
         self.assertIn("common/character1/model/character/uniform/edit/sh_001.dds", chosen)
-        self.assertIn("common/character1/model/character/uniform/common/uniform.mtl", chosen)
+        self.assertIn("common/character1/model/character/uniform/common/uni_pattern_mtm00.DDS", chosen)
         self.assertEqual(len(chosen), len(set(chosen)))
 
     def test_rejects_missing_required_source(self):
