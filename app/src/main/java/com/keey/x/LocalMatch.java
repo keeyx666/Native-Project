@@ -224,7 +224,7 @@ public final class LocalMatch {
     static List<MatchEngine.Player> benchPlayers(JSONObject team, String prefix, Map<String, String> names) {
         List<MatchEngine.Player> out = new ArrayList<>();
         JSONArray bench = team.optJSONArray("bench");
-        for (int i = 0; bench != null && i < bench.length() && out.size() < 12; i++) {
+        for (int i = 0; bench != null && i < bench.length() && out.size() < 13; i++) {
             JSONObject p = bench.optJSONObject(i);
             if (p == null) continue;
             String key = prefix + p.optString("k", "b" + i);
