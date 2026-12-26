@@ -51,7 +51,12 @@ forbidden = re.findall(
 check("native source boundary", not forbidden, f"{len(forbidden)} web-container/bridge API use(s)")
 
 # Android resource/manifest XML must remain well-formed.
-xml_files = [p for p in source_files if p.suffix == ".xml"]
+# XML-named files under app/src/main/assets may be packed game payloads
+# (for example WESYS + zlib containers), not plain-text Android XML.
+xml_files = [
+    p for p in source_files
+    if p.suffix == ".xml" and "assets" not in p.relative_to(ROOT / "app/src/main").parts
+]
 xml_errors = []
 for path in xml_files:
     try:
