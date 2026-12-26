@@ -20,6 +20,7 @@ import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 import { createOnlineMatchAttestation, simulateOnlineLiveMatch, verifyOnlineMatchAttestation } from './online-live-engine.mjs';
+import { loadOnlineResultHmacKeyring } from './online-result-keyring.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -29,26 +30,14 @@ const required = ['DATABASE_URL'];
 const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
 const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
-const onlineResultHmacKeyring = new Map();
-if (env.ONLINE_RESULT_HMAC_KEYRING) {
-  let configuredKeys;
-  try { configuredKeys = JSON.parse(env.ONLINE_RESULT_HMAC_KEYRING); }
-  catch { throw new Error('ONLINE_RESULT_HMAC_KEYRING must be a JSON object of key IDs to 64-character hex keys'); }
-  if (!configuredKeys || typeof configuredKeys !== 'object' || Array.isArray(configuredKeys)) {
-    throw new Error('ONLINE_RESULT_HMAC_KEYRING must be a JSON object');
-  }
-  for (const [keyId, hex] of Object.entries(configuredKeys)) {
-    if (!/^[a-zA-Z0-9._-]{1,64}$/.test(keyId) || typeof hex !== 'string' || !/^[0-9a-fA-F]{64}$/.test(hex)) {
-      throw new Error('ONLINE_RESULT_HMAC_KEYRING entries require safe key IDs and 64-character hex keys');
-    }
-    onlineResultHmacKeyring.set(keyId, Buffer.from(hex, 'hex'));
-  }
-}
-const onlineMatchSigningKeyId = String(env.ONLINE_RESULT_HMAC_ACTIVE_KEY_ID || '');
-if (onlineResultHmacKeyring.size && !onlineResultHmacKeyring.has(onlineMatchSigningKeyId)) {
-  throw new Error('ONLINE_RESULT_HMAC_ACTIVE_KEY_ID must reference a key in ONLINE_RESULT_HMAC_KEYRING');
-}
-const onlineMatchSigningKey = onlineResultHmacKeyring.get(onlineMatchSigningKeyId) || null;
+const {
+  keys: onlineResultHmacKeyring,
+  activeKeyId: onlineMatchSigningKeyId,
+  activeKey: onlineMatchSigningKey
+} = loadOnlineResultHmacKeyring({
+  keyringJson: env.ONLINE_RESULT_HMAC_KEYRING,
+  activeKeyId: env.ONLINE_RESULT_HMAC_ACTIVE_KEY_ID
+});
 if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
 const pool = new Pool({
