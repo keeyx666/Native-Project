@@ -22,6 +22,8 @@ on:
       - tools/pes_model/cpk_model_asset_census.py
       - tools/pes18_cpk_mapper.py
       - tools/pes_model/pes18_dt13_animation_extract.py
+      - tools/pes_model/pes18_face100117_restpose_glb_export.py
+      - tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
 
 permissions:
   contents: read
@@ -53,10 +55,13 @@ jobs:
             tools/pes_model/pes2018_wesys_skl_parser.py \
             tools/pes_model/cpk_model_asset_census.py \
             tools/pes_model/pes18_dt13_animation_extract.py
+            tools/pes_model/pes18_face100117_restpose_glb_export.py \
+            tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
-            tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof
+            tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof \
+            tools.pes_model.tests.test_pes18_face100117_restpose_glb_export
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -174,6 +179,15 @@ jobs:
             --face-render-ask work/face-rig-source/face_render_skel.ask \
             --body-skl-audit reports/body-skl-source-audit.json \
             --output reports/dt36-cpk-map/player-100117-face-bind-skinning-proof.json
+
+      - name: Export source-pinned 100117 FACE weighted rest-pose GLB
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_face100117_restpose_glb_export.py \\
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \\
+            --output-glb reports/dt36-cpk-map/playersuit-100117-face-restpose-diagnostic.glb \\
+            --output-report reports/dt36-cpk-map/player-100117-face-restpose-glb-report.json
+          test -s reports/dt36-cpk-map/playersuit-100117-face-restpose-diagnostic.glb
 
       - name: Upload face-hair rig correspondence and Phase402 proof
         uses: actions/upload-artifact@v4
