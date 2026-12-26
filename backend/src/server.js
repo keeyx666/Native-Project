@@ -1078,6 +1078,7 @@ async function otpRequest(req, res) {
   send(res, 200, { challenge_id: id, expires_at: expires });
 }
 async function otpVerify(req, res) {
+  if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });
   const b = await body(req); if (!isString(b.challenge_id, 256) || !/^\d{6,8}$/.test(b.code || '')) return send(res, 400, { error: 'invalid_request' });
   const c = await pool.connect(); try { await c.query('BEGIN');
     const q = await c.query('SELECT * FROM otp_challenges WHERE id=$1 FOR UPDATE', [b.challenge_id]); const ch = q.rows[0];
