@@ -1115,11 +1115,16 @@ public final class GameShell {
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.END);
+        // Orientation control must remain directly accessible in both portrait and landscape.
+        View rotation = rotateButton();
         View appearance = roundIcon("drop", "Mode tampilan",
                 v -> KxPanels.showGlass(a, ui, v, panelNav()));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
+        controlIcons.addView(rotation, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
+        LinearLayout.LayoutParams appearanceLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
+        appearanceLp.leftMargin = ui.dp(8);
+        controlIcons.addView(appearance, appearanceLp);
         LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
         settingsLp.leftMargin = ui.dp(8);
         controlIcons.addView(settings, settingsLp);
@@ -1136,7 +1141,7 @@ public final class GameShell {
         controls.addView(version, versionLp);
 
         // Legacy hdr-act uses two 32dp controls with an 8dp gap; exit spans the same 72dp width.
-        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
+        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(106), -2);
         controlsLp.leftMargin = ui.dp(8);
         identity.addView(controls, controlsLp);
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
