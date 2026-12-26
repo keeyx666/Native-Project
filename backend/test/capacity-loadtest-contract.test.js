@@ -78,6 +78,27 @@ test('extended capacity test performs signed cloud-save upload/download roundtri
   assert.doesNotMatch(extendedLoadTest, /https:\/\/api\.resend\.com/i);
 });
 
+test('extended capacity test proves same-slot compare-and-swap under concurrent writers', () => {
+  assert.match(extendedLoadTest, /runCloudSaveConcurrency/);
+  assert.match(extendedLoadTest, /capacity-conflict-check/);
+  assert.match(extendedLoadTest, /attempts = 24/);
+  assert.match(extendedLoadTest, /cloud_save_revision_conflict/);
+  assert.match(extendedLoadTest, /winners\.length === 1/);
+  assert.match(extendedLoadTest, /conflicts\.length === attempts - 1/);
+  assert.match(extendedLoadTest, /cloud_save_concurrency/);
+  assert.match(extendedLoadTest, /downloadDigestMatches/);
+});
+
+test('extended capacity test proves legacy save inserts synchronize the revision head', () => {
+  assert.match(extendedLoadTest, /runLegacyCloudSaveHeadSync/);
+  assert.match(extendedLoadTest, /INSERT INTO cloud_career_saves/);
+  assert.match(extendedLoadTest, /cloud_career_save_heads/);
+  assert.match(extendedLoadTest, /seededLegacyRevision: 7/);
+  assert.match(extendedLoadTest, /Number\(body\.revision\) === 8/);
+  assert.match(extendedLoadTest, /historyRevisions/);
+  assert.match(extendedLoadTest, /cloud_save_legacy_sync/);
+});
+
 test('extended capacity test executes the complete OTP email-to-session flow through localhost only', () => {
   assert.match(extendedLoadTest, /otp_email_verify/);
   assert.match(extendedLoadTest, /\/v1\/auth\/email\/otp\/request/);
