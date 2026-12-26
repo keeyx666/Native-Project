@@ -360,26 +360,37 @@ jobs:
                   pixel_format_size, pixel_format_flags, fourcc = struct.unpack_from("<3I", data, 76)
                   fourcc_text = fourcc.to_bytes(4, "little").decode("ascii", "replace")
                   block_bytes = {"DXT1": 8, "DXT3": 16, "DXT5": 16}.get(fourcc_text)
-                  expected_payload_bytes = ((width + 3) // 4) * ((height + 3) // 4) * block_bytes if block_bytes else -1
+                  mip_count = max(1, struct.unpack_from("<I", data, 28)[0])
+                  maximum_mip_count = max(width, height).bit_length() if width > 0 and height > 0 else 0
+                  expected_base_payload = ((width + 3) // 4) * ((height + 3) // 4) * block_bytes if block_bytes else -1
+                  expected_mip_payload = 0
+                  mip_width, mip_height = width, height
+                  if block_bytes and width > 0 and height > 0:
+                      for _ in range(mip_count):
+                          expected_mip_payload += ((mip_width + 3) // 4) * ((mip_height + 3) // 4) * block_bytes
+                          mip_width = max(1, mip_width // 2)
+                          mip_height = max(1, mip_height // 2)
                   texture_decode = row.get("texture_decode") or {}
                   if (
                       dds_header_size != 124
                       or pixel_format_size != 32
                       or not (pixel_format_flags & 0x4)
                       or width <= 0 or height <= 0
-                      or len(data) != 128 + expected_payload_bytes
-                      or linear_size not in (0, expected_payload_bytes)
+                      or mip_count > maximum_mip_count
+                      or len(data) != 128 + expected_mip_payload
+                      or linear_size not in (0, expected_base_payload, expected_mip_payload)
                       or texture_decode.get("status") != "decoded_and_validated"
                       or texture_decode.get("dds", {}).get("sha256") != hashlib.sha256(data).hexdigest()
                   ):
-                      raise SystemExit(f"Selected uniform DDS header/payload validation failed: {row['cpk_entry']} size={len(data)} dimensions={width}x{height} fourcc={fourcc_text} payload={expected_payload_bytes} texture_decode={texture_decode}")
+                      raise SystemExit(f"Selected uniform DDS header/mip-chain validation failed: {row['cpk_entry']} size={len(data)} dimensions={width}x{height} mips={mip_count} fourcc={fourcc_text} payload={expected_mip_payload} texture_decode={texture_decode}")
                   sample["dds"] = {
                       "height": height,
                       "width": width,
-                      "mip_count": struct.unpack_from("<I", data, 28)[0],
+                      "mip_count": mip_count,
                       "fourcc": fourcc_text,
                       "pixel_format_flags": pixel_format_flags,
                       "linear_size": linear_size,
+                      "base_level_payload_bytes": expected_base_payload,
                       "payload_bytes": len(data) - 128,
                       "source_wrapper": texture_decode.get("wrapper"),
                       "source_wrapper_sha256": texture_decode.get("wrapper_sha256"),
