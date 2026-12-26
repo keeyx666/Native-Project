@@ -1,0 +1,111 @@
+name: Backend isolated capacity staging
+
+on:
+  push:
+    branches:
+      - KeeyX-Resend-OTP
+    paths:
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/test/**"
+      - "backend/ops/capacity-loadtest.mjs"
+      - "backend/test/capacity-loadtest-contract.test.js"
+      - ".github/workflows/backend-capacity-staging.yml"
+  workflow_dispatch:
+    inputs:
+      max_vus:
+        description: Maximum simulated active users
+        required: true
+        type: choice
+        options:
+          - "100"
+          - "300"
+          - "500"
+          - "1000"
+        default: "1000"
+      stage_seconds:
+        description: Duration for each load stage (10–60 seconds)
+        required: true
+        type: choice
+        options:
+          - "10"
+          - "20"
+          - "30"
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-capacity:
+    name: Isolated PostgreSQL 16 + KeeyX API load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: keeyx_capacity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d keeyx_capacity_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/keeyx_capacity_test
+      PGSSLMODE: disable
+      PG_POOL_MAX: "10"
+      PG_IDLE_TIMEOUT_MS: "30000"
+      PG_CONNECTION_TIMEOUT_MS: "5000"
+      OTP_HMAC_SECRET: isolated-capacity-test-secret-0123456789abcdef
+      BASE_URL: http://127.0.0.1:8080
+      CAPACITY_REPORT_PATH: capacity-loadtest-results.json
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: KeeyX-Resend-OTP
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+      - name: Apply complete migrations to disposable database
+        working-directory: backend
+        run: npm run migrate
+      - name: Start isolated API process
+        working-directory: backend
+        run: |
+          nohup node src/server.js > /tmp/keeyx-capacity-api.log 2>&1 &
+          echo $! > /tmp/keeyx-capacity-api.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              echo "Isolated API is healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/keeyx-capacity-api.log
+          exit 1
+      - name: Run staged live-sync and mixed backend load
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+          STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
+        run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
+      - name: Upload capacity results and API log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-backend-capacity-staging
+          path: |
+            backend/capacity-loadtest-results.json
+            /tmp/keeyx-capacity-api.log
+          if-no-files-found: warn
+          retention-days: 14

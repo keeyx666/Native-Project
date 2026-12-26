@@ -1,5 +1,21 @@
 export const LEAGUE_KICKOFF_HOURS_WIB = Object.freeze([9, 16, 19]);
 
+const LEAGUE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function makeLeagueCode(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 8) {
+    throw new TypeError('league code requires at least 8 random bytes');
+  }
+  let value = 0n;
+  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+  let code = '';
+  for (let i = 0; i < 12; i++) {
+    code = LEAGUE_CODE_ALPHABET[Number(value & 31n)] + code;
+    value >>= 5n;
+  }
+  return code;
+}
+
 export function initialDivisionForNewEntrant() {
   // Every first-time club starts at the bottom; only season results move divisions.
   return 10;
