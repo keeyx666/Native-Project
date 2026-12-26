@@ -5,7 +5,7 @@ import android.view.Choreographer;
 import android.view.SurfaceView;
 
 import com.google.android.filament.Camera;
-import com.google.android.filament.Filament;
+import com.google.android.filament.utils.Utils;
 import com.google.android.filament.MaterialInstance;
 import com.google.android.filament.RenderableManager;
 import com.google.android.filament.TransformManager;
@@ -33,7 +33,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
     private static synchronized void ensureFilamentInitialized() {
         if (filamentInitialized) return;
-        Filament.init();
+        Utils.init();
         filamentInitialized = true;
     }
 
@@ -101,7 +101,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         }
         loadCameraSettings();
         try {
-            // Filament.init() loads filament-jni before Engine.create() invokes native builders.
+            // Utils.init() loads Filament, gltfio, and utility JNI libraries before Engine.create().
             ensureFilamentInitialized();
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
