@@ -129,6 +129,11 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         return previewBlock;
     }
 
+    /** Use the career club ID to resolve its source-verified PES18 kit atlas. */
+    public void setEditorClubId(long clubId) {
+        if (figure != null) figure.setEditorClubId(clubId);
+    }
+
     /** Keep the preview compact in short landscape layouts while using more room in portrait. */
     public void setPreviewHeightDp(int heightDp) {
         android.view.ViewGroup.LayoutParams params = playerPreview.getLayoutParams();
