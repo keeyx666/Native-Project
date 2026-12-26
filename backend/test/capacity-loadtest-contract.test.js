@@ -6,15 +6,25 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../', import.meta.url);
 const loadTestUrl = new URL('backend/ops/capacity-loadtest.mjs', root);
+const extendedLoadTestUrl = new URL('backend/ops/capacity-extended-loadtest.mjs', root);
+const smtpSinkUrl = new URL('backend/ops/capacity-smtp-sink.mjs', root);
 const loadTest = await readFile(loadTestUrl, 'utf8');
+const extendedLoadTest = await readFile(extendedLoadTestUrl, 'utf8');
+const smtpSink = await readFile(smtpSinkUrl, 'utf8');
 const workflow = await readFile(new URL('.github/workflows/backend-capacity-staging.yml', root), 'utf8');
 
-test('capacity load test passes Node syntax validation', () => {
-  const result = spawnSync(process.execPath, ['--check', fileURLToPath(loadTestUrl)], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr || 'capacity load test has a syntax error');
+function assertNodeSyntax(url, label) {
+  const result = spawnSync(process.execPath, ['--check', fileURLToPath(url)], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || label + ' has a syntax error');
+}
+
+test('capacity workload scripts and local SMTP sink pass Node syntax validation', () => {
+  assertNodeSyntax(loadTestUrl, 'base capacity load test');
+  assertNodeSyntax(extendedLoadTestUrl, 'extended capacity load test');
+  assertNodeSyntax(smtpSinkUrl, 'SMTP sink');
 });
 
-test('capacity load test is fenced to a local disposable database and local API', () => {
+test('base capacity load test is fenced to a local disposable database and local API', () => {
   assert.match(loadTest, /allowedHosts = new Set\(\['localhost', '127\.0\.0\.1', '::1'\]\)/);
   assert.match(loadTest, /keeyx_capacity_test/);
   assert.match(loadTest, /remote databases are blocked/);
@@ -27,7 +37,7 @@ test('capacity workload seeds 10,000 accounts separately from active virtual use
   assert.match(loadTest, /const activeIds = ids\.slice\(0, activeCount\)/);
 });
 
-test('capacity workload covers online live sync and mixed backend routes', () => {
+test('base capacity workload covers online live sync and mixed backend routes', () => {
   assert.match(loadTest, /\/v1\/online\/live\//);
   assert.match(loadTest, /\/v1\/chat\/messages/);
   assert.match(loadTest, /\/v1\/cloud\/saves/);
@@ -40,16 +50,52 @@ test('capacity workload covers online live sync and mixed backend routes', () =>
   assert.match(loadTest, /leaderboard/);
 });
 
+test('extended capacity test performs signed cloud-save upload/download roundtrips', () => {
+  assert.match(extendedLoadTest, /signXsaveEnvelope/);
+  assert.match(extendedLoadTest, /cloud_save_roundtrip/);
+  assert.match(extendedLoadTest, /x-keeyx-expected-revision/);
+  assert.match(extendedLoadTest, /cloud_upload/);
+  assert.match(extendedLoadTest, /cloud_download/);
+  assert.match(extendedLoadTest, /sha\(downloaded\)/);
+  assert.match(extendedLoadTest, /XSAVE_ED25519_PRIVATE_KEY_PATH/);
+  assert.match(extendedLoadTest, /keeyx_capacity_test/);
+  assert.match(extendedLoadTest, /remote databases are blocked/);
+  assert.doesNotMatch(extendedLoadTest, /https:\/\/api\.resend\.com/i);
+});
+
+test('extended capacity test executes the complete OTP email-to-session flow through localhost only', () => {
+  assert.match(extendedLoadTest, /otp_email_verify/);
+  assert.match(extendedLoadTest, /\/v1\/auth\/email\/otp\/request/);
+  assert.match(extendedLoadTest, /\/v1\/auth\/email\/otp\/verify/);
+  assert.match(extendedLoadTest, /CAPACITY_SMTP_SINK_URL/);
+  assert.match(extendedLoadTest, /readDeliveredCode/);
+  assert.match(extendedLoadTest, /fullOtpFlowLatencyMs/);
+  assert.doesNotMatch(extendedLoadTest, /https:\/\/api\.resend\.com/i);
+});
+
+test('SMTP capture service binds only to loopback and stores OTP codes in ephemeral memory', () => {
+  assert.match(smtpSink, /const smtpHost = '127\.0\.0\.1'/);
+  assert.match(smtpSink, /inbox = new Map\(\)/);
+  assert.match(smtpSink, /httpServer\.listen\(httpPort, smtpHost/);
+  assert.match(smtpSink, /smtp\.listen\(smtpPort, smtpHost/);
+  assert.doesNotMatch(smtpSink, /0\.0\.0\.0/);
+});
+
 test('capacity workflow is scoped to the active branch and isolated PostgreSQL 16', () => {
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /push:/);
   assert.match(workflow, /- KeeyX-Resend-OTP/);
   assert.match(workflow, /backend\/src\/\*\*/);
   assert.match(workflow, /backend\/migrations\/\*\*/);
+  assert.match(workflow, /backend\/ops\/capacity-\*\.mjs/);
   assert.match(workflow, /postgres:16/);
   assert.match(workflow, /keeyx_capacity_test/);
   assert.match(workflow, /PG_POOL_MAX: "10"/);
   assert.match(workflow, /inputs\.max_vus \|\| '1000'/);
+  assert.match(workflow, /SMTP_HOST: 127\.0\.0\.1/);
+  assert.match(workflow, /XSAVE_ED25519_KEY_ID: keeyx-capacity-stage/);
+  assert.match(workflow, /capacity-smtp-sink\.mjs/);
+  assert.match(workflow, /capacity-extended-loadtest\.mjs/);
   assert.doesNotMatch(workflow, /secrets\./);
   assert.doesNotMatch(workflow, /^\s*- main\s*$/m);
 });
