@@ -80,7 +80,6 @@ public final class KxMusicOverlay {
     private boolean open;
     private boolean standalone;
     private boolean compactPanel;
-    private boolean immersivePlayer;
     private Runnable onClose; // panel dibuka dari luar aplikasi
     private KxUi ui;
 
@@ -777,9 +776,8 @@ public final class KxMusicOverlay {
 
     public void toggle() { if (open) close(); else show(); }
 
-    /** Open the premium full-screen Audio Studio from the compact dock. */
+    /** Open the Audio Studio from the compact dock, keeping index.html #muPanel sizing. */
     public void showFullPlayer() {
-        immersivePlayer = true;
         show();
     }
 
@@ -1155,7 +1153,9 @@ public final class KxMusicOverlay {
         ViewGroup d = decor();
         int w = d.getWidth(), hgt = d.getHeight();
         boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(w, hgt, den);
-        boolean fullScreenPlayer = standalone || immersivePlayer || a instanceof KxMusicPanelActivity;
+        // Match index.html #muPanel: 320dp max width, viewport height minus 160dp,
+        // 12dp side offset and 136dp bottom offset. Never expand this panel to full screen.
+        boolean fullScreenPlayer = false;
         int[] in = insets();
 
         scrim = new FrameLayout(a);
@@ -2541,7 +2541,7 @@ public final class KxMusicOverlay {
         playlistScroll = new ScrollView(a);
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
-        int portraitQueueHeight = immersivePlayer ? 252 : (standalone ? 220 : 200);
+        int portraitQueueHeight = standalone ? 220 : 200;
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(portraitQueueHeight)));
         // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
