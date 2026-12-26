@@ -13,9 +13,10 @@ except ImportError:
 PINS={"dt32_x36.cpk":(267567962,"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"),
       "dt35_x36.cpk":(101075947,"39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51")}
 PARTS={
- "arm":("dt32_x36.cpk","common/character1/model/character/body/arm.model","cf39acedbcdb2cb55182dd30c467c740ea0d5fb971bd9ebb602e476af80e578b",[.64,.47,.37,1]),
+ "arm_cap":("dt32_x36.cpk","common/character1/model/character/body/arm_cap.model","a1c5b9c8fb79053f662e29435c3919a5f56cf417772ee06e3bb793c4b4458670",[.64,.47,.37,1]),
  "shirt_out":("dt32_x36.cpk","common/character1/model/character/uniform/nocloth/shirt_out.model","978f19f39111b60bf0e816cabe5c4e275de60bdefc30c7438318e31e2c101579",[.16,.20,.32,1]),
- "pants_014_base":("dt35_x36.cpk","common/character0/model/character/uniform/nocloth/pants_014.model","620fad7071a1fc5268ef1ed37a2e02bfcc5a5f774b6e93584fa4e03acd8b24fc",[.12,.13,.15,1]),
+ "thigh_short":("dt32_x36.cpk","common/character1/model/character/body/thigh_short.model","aaf53fe5b477c1fd36ed7015904fc20e0518ba9b1eac54076fed8c52c161eead",[.64,.47,.37,1]),
+"pants_014_base":("dt35_x36.cpk","common/character0/model/character/uniform/nocloth/pants_014.model","620fad7071a1fc5268ef1ed37a2e02bfcc5a5f774b6e93584fa4e03acd8b24fc",[.12,.13,.15,1]),
  "pants_out_sub":("dt32_x36.cpk","common/character1/model/character/uniform/nocloth/pants_out_sub.model","4d3e1d2b64d301b85a50873f800a66500e23e1712921e1c3490ff89320010382",[.21,.22,.24,1]),
  "socks_long":("dt32_x36.cpk","common/character1/model/character/uniform/nocloth/socks_long.model","59f62394114b57ab7f3ec3d08f09e9c4e29c5f299602c820f079fc9a174cf23a",[.72,.73,.75,1])}
 class AssemblyError(ValueError): pass
@@ -140,6 +141,33 @@ def validate(path):
   if any(not isinstance(c,int) or not 0<=c<len(nodes) for c in n.get("children",[])):raise AssemblyError("bad child")
  return {"valid":True,"bytes":path.stat().st_size,"sha256":digest(path),"nodes":len(nodes),"meshes":len(meshes),"skins":len(skins),"accessors":len(acc),"buffer_views":len(views),
          "static_overlay_mesh_count":sum(n.get("extras",{}).get("source_coordinates_preserved") is True for n in nodes)}
+def remove_generic_playersuit_mesh(doc):
+ """Remove the generic formal playersuit shell while preserving BODY skeleton transforms."""
+ nodes = doc.get("nodes", [])
+ matches = [(index, node) for index, node in enumerate(nodes)
+            if node.get("name") == "playersuit_mesh_rest_pose_diagnostic"]
+ if len(matches) != 1:
+  raise AssemblyError("expected exactly one generic playersuit diagnostic node")
+ node_index, node = matches[0]
+ mesh_index = node.get("mesh")
+ if mesh_index != 0 or not doc.get("meshes"):
+  raise AssemblyError("generic playersuit mesh must be the first base mesh")
+ node.pop("mesh", None)
+ node.pop("skin", None)
+ for other in nodes:
+  if "mesh" not in other:
+   continue
+  current = int(other["mesh"])
+  if current == mesh_index:
+   raise AssemblyError("unexpected second node references generic playersuit mesh")
+  if current > mesh_index:
+   other["mesh"] = current - 1
+ doc["meshes"].pop(mesh_index)
+ return {"node_index": node_index, "removed_mesh_index": mesh_index,
+         "removed_mesh_name": "PES18 playersuit (neutral diagnostic material)",
+         "body_skin_palette_preserved": True}
+
+
 def run(a):
  for name,(size,want) in PINS.items():
   path=a.dt32_cpk if name=="dt32_x36.cpk" else a.dt35_cpk
@@ -169,14 +197,16 @@ def run(a):
                 "wrapper_bytes":len(wrapper)})
  doc,binbuf=read_glb(a.base_glb)
  if len(doc.get("skins",[]))!=3 or len(doc.get("meshes",[]))!=8:raise AssemblyError("base BODY/FACE/HAIR assembly mismatch")
- base_sha=digest(a.base_glb);by={r["name"]:r for r in rows}
+ base_sha=digest(a.base_glb)
+ removed_playersuit = remove_generic_playersuit_mesh(doc) if getattr(a,"without_generic_playersuit",False) else None
+ by={r["name"]:r for r in rows}
  for name,(cpkname,source_path,source_sha,color) in PARTS.items():
   by[name]["nodes"]=append_model(doc,binbuf,models[name],"PES18_100117_"+name.upper(),source_path,source_sha,color)
  boots=append_static_glb(doc,binbuf,a.boots_glb);write_glb(doc,binbuf,a.output_glb);glb_check=validate(a.output_glb)
  report={"schema":"keeyx.pes18.player100117.uniform-stack-static-preview.v1","status":"static_uniform_stack_preview_exported",
   "game":"PES 2018","platform":"Xbox 360","player_appearance_id":"100117",
-  "base_assembly":{"file":a.base_glb.name,"sha256":base_sha,"body_identity":"generic playersuit; not identity-specific 100117 geometry","face_hair":"exact 100117 sources; three diagnostic skins preserved","face_hierarchy":"FRIG-parent candidate; renderer equivalence unverified"},
-  "uniform_configuration":{"source":"DT32 uniform_config.xml","shirt_id":1,"shirt":"shirt_out.model","pants_underlayer":"pants_out_sub.model","socks_id":1,"socks":"socks_long.model","pants_base_candidate":"DT35 character0 pants_014.model","pants_bind_reason":"PHASE411: 9 shared inverse-bind matrices; max delta 1.043081283569336e-7 under 5e-5","short_sleeve_included":False,"club_kit_mapping":False},
+  "base_assembly":{"file":a.base_glb.name,"sha256":base_sha,"body_identity":"generic playersuit mesh omitted; static DT32 arm_cap and thigh_short meshes used; identity-specific 100117 geometry not proven","generic_playersuit_shell_removed":removed_playersuit is not None,"face_hair":"exact 100117 sources; three diagnostic skins preserved","face_hierarchy":"FRIG-parent candidate; renderer equivalence unverified"},
+  "uniform_configuration":{"source":"DT32 uniform_config.xml","shirt_id":1,"shirt":"shirt_out.model","pants_underlayer":"pants_out_sub.model","socks_id":1,"socks":"socks_long.model","pants_base_candidate":"DT35 character0 pants_014.model","body_parts":{"arm":"arm_cap.model","leg_skin":"thigh_short.model","playersuit_shell_removed":removed_playersuit is not None},"pants_bind_reason":"PHASE411: 9 shared inverse-bind matrices; max delta 1.043081283569336e-7 under 5e-5","short_sleeve_included":False,"club_kit_mapping":False},
   "components":rows,"boots":{"file":a.boots_glb.name,"sha256":digest(a.boots_glb),"mesh_nodes":boots,"skinning":"static only; boots/body renderer parity unresolved"},
   "assembly":{"file":a.output_glb.name,"bytes":a.output_glb.stat().st_size,"sha256":digest(a.output_glb),"validation":glb_check,
       "source_coordinates_translated_or_scaled":False,"uniform_weights_applied":False,"uniform_bind_matrices_rewritten":False,"boots_weights_applied":False,"body_face_hair_skins_preserved":True,"neutral_placeholder_materials":True},
@@ -187,6 +217,7 @@ def run(a):
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  for key in ("dt32-cpk","dt32-inventory","dt35-cpk","dt35-inventory","base-glb","boots-glb","output-glb","output-report"):p.add_argument("--"+key,type=Path,required=True)
+ p.add_argument("--without-generic-playersuit",action="store_true")
  a=p.parse_args();r=run(a)
  print(json.dumps({"status":r["status"],"components":[{"name":x["name"],"vertices":x["model"]["vertices"],"triangles":x["model"]["triangles"]} for x in r["components"]],"boots_mesh_nodes":len(r["boots"]["mesh_nodes"]),"assembly":r["assembly"]},indent=2))
  return 0

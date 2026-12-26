@@ -61,7 +61,7 @@ jobs:
           python tools/pes_model/cpk_utf_inventory.py work/cpk/dt32_x36.cpk --output work/inventory/dt32_x36.cpk.inventory.json --scan-mb 64
           python tools/pes_model/cpk_utf_inventory.py work/cpk/dt35_x36.cpk --output work/inventory/dt35_x36.cpk.inventory.json --scan-mb 64
 
-      - name: Assemble BODY FACE HAIR shirt-out candidate and k2011 BOOTS
+      - name: Assemble BODY FACE HAIR shirt-out plus body-part candidate and k2011 BOOTS
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_uniform_stack_static_preview.py \
@@ -71,15 +71,16 @@ jobs:
             --dt35-inventory work/inventory/dt35_x36.cpk.inventory.json \
             --base-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-face-frig-parent-diagnostic.glb \
             --boots-glb app/src/main/assets/asset-packs/pes18-player100117/models/boots100117-static-preview.glb \
-            --output-glb reports/uniform-stack/player100117-uniform-stack-shirtout-static-preview.glb \
-            --output-report reports/uniform-stack/player100117-uniform-stack-shirtout-static-preview.json
+            --without-generic-playersuit \
+            --output-glb reports/uniform-stack/player100117-shirtout-bodyparts-static-preview.glb \
+            --output-report reports/uniform-stack/player100117-shirtout-bodyparts-static-preview.json
 
       - name: Add preview and refresh asset manifest
         run: |
           set -euo pipefail
           dest="app/src/main/assets/asset-packs/pes18-player100117"
-          cp reports/uniform-stack/player100117-uniform-stack-shirtout-static-preview.glb "$dest/models/"
-          cp reports/uniform-stack/player100117-uniform-stack-shirtout-static-preview.json "$dest/reports/"
+          cp reports/uniform-stack/player100117-shirtout-bodyparts-static-preview.glb "$dest/models/"
+          cp reports/uniform-stack/player100117-shirtout-bodyparts-static-preview.json "$dest/reports/"
           python - <<'PY'
           import hashlib,json,pathlib
           root=pathlib.Path("app/src/main/assets/asset-packs/pes18-player100117");mp=root/"asset-manifest.json"
@@ -87,8 +88,8 @@ jobs:
           for p in sorted(root.rglob("*")):
               if p.is_file() and p!=mp:
                   raw=p.read_bytes();rows.append({"path":p.relative_to(root).as_posix(),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()})
-          m.setdefault("diagnostic_models",{})["uniform_stack_shirtout_static_preview"]="BODY/FACE/HAIR diagnostic skins plus DT32 shirt_out (uniform id 1), pants_out_sub, arm and socks, DT35 pants_014 base candidate and k2011 BOOTS; overlays static"
-          m.setdefault("diagnostic_reports",{})["uniform_stack_shirtout_static_preview"]="reports/player100117-uniform-stack-shirtout-static-preview.json"
+          m.setdefault("diagnostic_models",{})["shirtout_bodyparts_static_preview"]="BODY/FACE/HAIR diagnostic skins with generic playersuit shell removed; DT32 shirt_out (uniform id 1), arm_cap, thigh_short, pants_out_sub and socks, DT35 pants_014 candidate and k2011 BOOTS; overlays static"
+          m.setdefault("diagnostic_reports",{})["shirtout_bodyparts_static_preview"]="reports/player100117-shirtout-bodyparts-static-preview.json"
           for key in m.setdefault("production_gates",{}):m["production_gates"][key]=False
           m["ui_modified"]=False;m["apk_built"]=False;m["files"]=rows
           mp.write_text(json.dumps(m,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
@@ -105,9 +106,9 @@ jobs:
               if row["path"] in seen:raise SystemExit("duplicate manifest path")
               seen.add(row["path"]);raw=(root/row["path"]).read_bytes()
               if len(raw)!=row["bytes"] or hashlib.sha256(raw).hexdigest()!=row["sha256"]:raise SystemExit("hash mismatch: "+row["path"])
-          needed={"models/player100117-uniform-stack-shirtout-static-preview.glb","reports/player100117-uniform-stack-shirtout-static-preview.json"}
+          needed={"models/player100117-shirtout-bodyparts-static-preview.glb","reports/player100117-shirtout-bodyparts-static-preview.json"}
           if not needed<=seen:raise SystemExit("preview not in manifest")
-          r=json.loads((root/"reports/player100117-uniform-stack-shirtout-static-preview.json").read_text())
+          r=json.loads((root/"reports/player100117-shirtout-bodyparts-static-preview.json").read_text())
           if any(r["production_gates"].values()):raise SystemExit("production gate unexpectedly opened")
           print("MANIFEST_VALID",len(seen),"ASSEMBLY",r["assembly"]["bytes"],r["assembly"]["sha256"])
           PY
@@ -117,7 +118,7 @@ jobs:
           python - <<'PY'
           import pathlib,zipfile
           src=pathlib.Path("app/src/main/assets/asset-packs/pes18-player100117")
-          out=pathlib.Path("reports/KeeyX-PES18-Player100117-ShirtOutCandidate.zip");out.parent.mkdir(parents=True,exist_ok=True)
+          out=pathlib.Path("reports/KeeyX-PES18-Player100117-ShirtOut-BodyPartsCandidate.zip");out.parent.mkdir(parents=True,exist_ok=True)
           with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
               for p in sorted(src.rglob("*")):
                   if p.is_file():z.write(p,p.relative_to(src.parent))
@@ -127,22 +128,22 @@ jobs:
       - name: Upload static assembled player
         uses: actions/upload-artifact@v4
         with:
-          name: KeeyX-PES18-Player100117-ShirtOutCandidate
+          name: KeeyX-PES18-Player100117-ShirtOut-BodyPartsCandidate
           path: |
-            reports/KeeyX-PES18-Player100117-ShirtOutCandidate.zip
-            reports/uniform-stack/player100117-uniform-stack-shirtout-static-preview.glb
-            reports/uniform-stack/player100117-uniform-stack-shirtout-static-preview.json
+            reports/KeeyX-PES18-Player100117-ShirtOut-BodyPartsCandidate.zip
+            reports/uniform-stack/player100117-shirtout-bodyparts-static-preview.glb
+            reports/uniform-stack/player100117-shirtout-bodyparts-static-preview.json
           if-no-files-found: error
           retention-days: 30
 
-      - name: Commit verified assembly to KeeyX-Final
+      - name: Commit verified shirt-out body-parts candidate to KeeyX-Final
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/assets/asset-packs/pes18-player100117/models/player100117-uniform-stack-shirtout-static-preview.glb
-          git add app/src/main/assets/asset-packs/pes18-player100117/reports/player100117-uniform-stack-shirtout-static-preview.json
+          git add app/src/main/assets/asset-packs/pes18-player100117/models/player100117-shirtout-bodyparts-static-preview.glb
+          git add app/src/main/assets/asset-packs/pes18-player100117/reports/player100117-shirtout-bodyparts-static-preview.json
           git add app/src/main/assets/asset-packs/pes18-player100117/asset-manifest.json
           if git diff --cached --quiet; then echo "No asset update required."; else
             git commit -m "assets(pes18): assemble 100117 static uniform player preview"
