@@ -1,14 +1,9 @@
 package com.keey.x;
 
 import android.animation.ValueAnimator;
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.content.SharedPreferences;
@@ -173,9 +168,11 @@ public class VolumeService extends Service {
 
     /** Aman dipanggil berkali-kali; dipakai tiap aplikasi dibuka supaya tombol muncul lagi. */
     static void start(Context c) {
+        // MainActivity calls this while foreground. MusicPlaybackService owns the
+        // media foreground lifecycle; this window-only service needs no second FGS row.
         try {
-            if (instance == null && wanted(c)) c.startForegroundService(new Intent(c, VolumeService.class));
-        } catch (Throwable t) {}
+            if (instance == null && wanted(c)) c.startService(new Intent(c, VolumeService.class));
+        } catch (Throwable ignored) { }
     }
 
     /** Sinkronkan logo tombol volume ke klub karier yang sedang aktif. Aman dipanggil saat layar dibangun. */
@@ -209,22 +206,20 @@ public class VolumeService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
-            goForeground();
             if (!wanted(this)) {
-                stopForeground(true);
-                ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74);
                 stopSelf();
                 return START_NOT_STICKY;
             }
             if (!ready) attach();
             instance = this;
-        } catch (Throwable t) {
-            try { stopForeground(true); } catch (Throwable ignored) {}
-            try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
+        } catch (Throwable failure) {
             stopSelf();
             return START_NOT_STICKY;
         }
-        return START_STICKY; // aplikasi ditutup / proses dimatikan sistem: layanan dihidupkan lagi, tombol tetap ada
+        // The playback media foreground service keeps the process alive while music is active.
+        // When no playback service exists, Android may reclaim this lightweight overlay service;
+        // MainActivity restores it the next time KeeyX comes to the foreground.
+        return START_STICKY;
     }
 
     /** Segarkan gambar pada tombol setelah logo klub aktif selesai dimuat. */
@@ -238,40 +233,6 @@ public class VolumeService extends Service {
     /** Sinkronkan visibilitas tombol tanpa menghentikan layanan atau musik. */
     void applyVisibility() {
         if (ready) applyStyle();
-    }
-
-    private void goForeground() {
-        Lang.refresh(this);
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        // Layanan HARUS berstatus foreground supaya tombol volume tetap hidup saat aplikasi ditutup, dan Android mewajibkan
-        // notifikasi untuk itu. Dibuat sesenyap mungkin: kanal IMPORTANCE_MIN = tanpa ikon di bilah status, tanpa suara,
-        // tanpa pop-up, ditaruh paling bawah. (IMPORTANCE_NONE sebelumnya diabaikan sebagian ROM sehingga tetap muncul.)
-        final String channelId = "volume_min_v3";
-        NotificationChannel ch = new NotificationChannel(channelId,
-                !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume",
-                NotificationManager.IMPORTANCE_MIN);
-        ch.setShowBadge(false);
-        ch.setSound(null, null);
-        ch.enableVibration(false);
-        ch.enableLights(false);
-        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
-        nm.createNotificationChannel(ch);
-        Notification.Builder b = new Notification.Builder(this, channelId)
-                .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
-                // Keep the mandatory foreground-service notification minimal; do not expose
-                // the "Tombol volume aktif" status text in the notification shade.
-                .setContentTitle("")
-                .setContentText("")
-                .setOngoing(true)
-                .setShowWhen(false)
-                .setOnlyAlertOnce(true)
-                .setCategory(Notification.CATEGORY_SERVICE)
-                .setVisibility(Notification.VISIBILITY_SECRET);
-        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED);
-        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE));
-        if (Build.VERSION.SDK_INT >= 34) startForeground(74, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        else startForeground(74, b.build());
     }
 
     private void attach() {
@@ -977,10 +938,6 @@ public class VolumeService extends Service {
 
     @Override
     public void onDestroy() {
-        // Remove only this service's mandatory foreground notification.
-        // The music media notification belongs to a different service/channel and stays intact.
-        try { stopForeground(true); } catch (Throwable ignored) {}
-        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
         instance = null;
         h.removeCallbacksAndMessages(null);
         if (ready) {
