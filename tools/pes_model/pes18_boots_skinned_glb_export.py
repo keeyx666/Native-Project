@@ -125,6 +125,174 @@ def _bounds(positions: list[list[float]]) -> dict[str, list[float]]:
     }
 
 
+def _matrix4_multiply(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+    return [
+        [sum(float(a[row][k]) * float(b[k][column]) for k in range(4)) for column in range(4)]
+        for row in range(4)
+    ]
+
+
+def _node_local_matrix(node: dict[str, Any]) -> list[list[float]]:
+    if "matrix" in node:
+        values = node["matrix"]
+        if not isinstance(values, list) or len(values) != 16:
+            raise BootsSkinExportError("body diagnostic GLB node has an invalid MAT4")
+        return [[float(values[column * 4 + row]) for column in range(4)] for row in range(4)]
+
+    translation = [float(value) for value in node.get("translation", [0.0, 0.0, 0.0])]
+    rotation = [float(value) for value in node.get("rotation", [0.0, 0.0, 0.0, 1.0])]
+    scale = [float(value) for value in node.get("scale", [1.0, 1.0, 1.0])]
+    if len(translation) != 3 or len(rotation) != 4 or len(scale) != 3:
+        raise BootsSkinExportError("body diagnostic GLB node has malformed TRS")
+    x, y, z, w = rotation
+    rotation_matrix = [
+        [1.0 - 2.0 * (y*y + z*z), 2.0 * (x*y - z*w), 2.0 * (x*z + y*w), 0.0],
+        [2.0 * (x*y + z*w), 1.0 - 2.0 * (x*x + z*z), 2.0 * (y*z - x*w), 0.0],
+        [2.0 * (x*z - y*w), 2.0 * (y*z + x*w), 1.0 - 2.0 * (x*x + y*y), 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+    scale_matrix = [
+        [scale[0], 0.0, 0.0, 0.0],
+        [0.0, scale[1], 0.0, 0.0],
+        [0.0, 0.0, scale[2], 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+    translation_matrix = [
+        [1.0, 0.0, 0.0, translation[0]],
+        [0.0, 1.0, 0.0, translation[1]],
+        [0.0, 0.0, 1.0, translation[2]],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+    return _matrix4_multiply(
+        _matrix4_multiply(translation_matrix, rotation_matrix), scale_matrix
+    )
+
+
+def _body_glb_world_matrices(body_glb_path: Path) -> tuple[dict[str, list[list[float]]], list[str]]:
+    raw = body_glb_path.read_bytes()
+    if len(raw) < 28:
+        raise BootsSkinExportError("body diagnostic GLB is shorter than its header")
+    magic, version, declared_length = struct.unpack_from("<4sII", raw, 0)
+    if magic != b"glTF" or version != 2 or declared_length != len(raw):
+        raise BootsSkinExportError("body diagnostic GLB header/version/length mismatch")
+    json_length, json_type = struct.unpack_from("<I4s", raw, 12)
+    if json_type != b"JSON" or 20 + json_length > len(raw):
+        raise BootsSkinExportError("body diagnostic GLB JSON chunk is invalid")
+    try:
+        document = json.loads(raw[20:20 + json_length].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise BootsSkinExportError(f"body diagnostic GLB JSON is invalid: {exc}") from exc
+    nodes = document.get("nodes")
+    if not isinstance(nodes, list) or not nodes:
+        raise BootsSkinExportError("body diagnostic GLB contains no nodes")
+
+    parents: dict[int, int] = {}
+    for parent_index, node in enumerate(nodes):
+        for child in node.get("children", []):
+            child_index = int(child)
+            if child_index < 0 or child_index >= len(nodes) or child_index in parents:
+                raise BootsSkinExportError("body diagnostic GLB has an invalid or multiply-parented node")
+            parents[child_index] = parent_index
+
+    memo: dict[int, list[list[float]]] = {}
+    visiting: set[int] = set()
+
+    def world(index: int) -> list[list[float]]:
+        if index in memo:
+            return memo[index]
+        if index in visiting:
+            raise BootsSkinExportError("cycle in body diagnostic GLB node hierarchy")
+        visiting.add(index)
+        local = _node_local_matrix(nodes[index])
+        if index in parents:
+            value = _matrix4_multiply(world(parents[index]), local)
+        else:
+            value = local
+        visiting.remove(index)
+        memo[index] = value
+        return value
+
+    by_name: dict[str, list[list[float]]] = {}
+    duplicate_names: list[str] = []
+    for index, node in enumerate(nodes):
+        name = node.get("name")
+        if not isinstance(name, str) or not name:
+            continue
+        if name in by_name:
+            duplicate_names.append(name)
+        else:
+            by_name[name] = world(index)
+    return by_name, duplicate_names
+
+
+def compare_side_bind_corrections(
+    boot_joint_bind_matrices: dict[str, list[list[float]]],
+    body_world_matrices: dict[str, list[list[float]]],
+    *,
+    tolerance: float = 5e-5,
+) -> dict[str, Any]:
+    """Compare boot-to-body rest-frame corrections independently for left and right joints."""
+    groups: dict[str, list[tuple[str, list[list[float]]]]] = {"left": [], "right": []}
+    missing: list[str] = []
+    for name, boot_bind in boot_joint_bind_matrices.items():
+        side = "left" if name.endswith("_l") else "right" if name.endswith("_r") else None
+        if side is None:
+            continue
+        if name not in body_world_matrices:
+            missing.append(name)
+            continue
+        correction = _matrix4_multiply(
+            body_world_matrices[name],
+            mat4_inverse_affine(boot_bind),
+        )
+        groups[side].append((name, correction))
+
+    side_reports: dict[str, Any] = {}
+    for side, rows in groups.items():
+        if not rows:
+            side_reports[side] = {
+                "match_count": 0,
+                "bone_names": [],
+                "max_correction_spread": None,
+                "correction_matrix_row_major": None,
+                "correction_is_consistent": False,
+            }
+            continue
+        reference = rows[0][1]
+        spread = max(
+            abs(rows[index][1][r][c] - reference[r][c])
+            for index in range(len(rows))
+            for r in range(4)
+            for c in range(4)
+        )
+        side_reports[side] = {
+            "match_count": len(rows),
+            "bone_names": [name for name, _ in rows],
+            "max_correction_spread": spread,
+            "correction_matrix_row_major": reference,
+            "correction_is_consistent": len(rows) >= 3 and spread <= tolerance,
+        }
+    both_consistent = (
+        side_reports["left"]["correction_is_consistent"]
+        and side_reports["right"]["correction_is_consistent"]
+    )
+    return {
+        "body_reference": "player100117-body-face-hair-diagnostic.glb",
+        "method": "body joint global rest matrix multiplied by inverse of boots MODEL candidate bind-global matrix",
+        "left": side_reports["left"],
+        "right": side_reports["right"],
+        "body_glb_missing_boot_bones": sorted(missing),
+        "duplicate_body_glb_node_names": [],
+        "tolerance": tolerance,
+        "both_sides_have_stable_rest_correction": both_consistent,
+        "interpretation": (
+            "Stable left and right corrections are a candidate rest-frame retarget map. "
+            "They do not prove animation timing, all body-skeleton channels, missing joint drivers, "
+            "Filament runtime binding or in-match deformation."
+        ),
+    }
+
+
 def build_diagnostic_glb(model: dict[str, Any], output_glb: Path) -> dict[str, Any]:
     """Build a rest-pose GLB with the retail mesh weights and source matrix candidates."""
     if model.get("validated") is not True or model.get("model_version") != 19:
@@ -426,6 +594,10 @@ def build_diagnostic_glb(model: dict[str, Any], output_glb: Path) -> dict[str, A
             "geometry_count": len(geometries),
             "mesh_count": len(meshes),
         },
+        "boot_joint_bind_matrices": {
+            name: bind_global[index]
+            for index, name in enumerate(bone_names)
+        },
         "geometry": {
             "vertex_count": total_vertices,
             "triangle_count": total_triangles,
@@ -462,6 +634,7 @@ def export_from_cpk(
     dt33_inventory_path: Path,
     player_id: int,
     output_glb: Path,
+    body_glb_path: Path,
 ) -> dict[str, Any]:
     dt32_inventory = json.loads(dt32_inventory_path.read_text(encoding="utf-8"))
     dt33_inventory = json.loads(dt33_inventory_path.read_text(encoding="utf-8"))
@@ -481,6 +654,8 @@ def export_from_cpk(
     body_skl, body_skl_source, body_skl_wrapper = read_entry_payload(
         dt32_cpk, dt32_inventory["header_values"], dt32_inventory["directory_entries"], BODY_SKL
     )
+    if not body_glb_path.is_file():
+        raise BootsSkinExportError(f"body diagnostic GLB not found: {body_glb_path}")
 
     with tempfile.TemporaryDirectory(prefix="keeyx-pes18-boots-skin-") as tmp:
         root = Path(tmp)
@@ -517,6 +692,17 @@ def export_from_cpk(
             "error": str(exc)[:1000],
         }
 
+    body_world, duplicate_names = _body_glb_world_matrices(body_glb_path)
+    side_correction = compare_side_bind_corrections(
+        report["boot_joint_bind_matrices"], body_world
+    )
+    side_correction["body_reference"] = str(body_glb_path)
+    side_correction["duplicate_body_glb_node_names"] = duplicate_names
+    report["body_glb_side_correction"] = side_correction
+    report["gates"]["per_side_rest_bind_correction_consistent"] = (
+        side_correction["both_sides_have_stable_rest_correction"]
+    )
+
     report.update({
         "player_id": player_id,
         "boots_list_mapping": mapping,
@@ -551,13 +737,14 @@ def main() -> int:
     parser.add_argument("--dt33-cpk", type=Path, required=True)
     parser.add_argument("--dt33-inventory", type=Path, required=True)
     parser.add_argument("--player-id", type=int, required=True)
+    parser.add_argument("--body-glb", type=Path, required=True)
     parser.add_argument("--output-glb", type=Path, required=True)
     parser.add_argument("--output-report", type=Path, required=True)
     args = parser.parse_args()
     try:
         report = export_from_cpk(
             args.dt32_cpk, args.dt32_inventory, args.dt33_cpk,
-            args.dt33_inventory, args.player_id, args.output_glb
+            args.dt33_inventory, args.player_id, args.output_glb, args.body_glb
         )
         report["output_report"] = str(args.output_report)
         args.output_report.parent.mkdir(parents=True, exist_ok=True)
@@ -575,6 +762,9 @@ def main() -> int:
             "rest_pose_error": report["geometry"]["max_cpu_candidate_rest_pose_error"],
             "body_ancestors_complete": report["body_skeleton"]["all_palette_ancestors_present"],
             "body_matrix_match": report["body_skl_matrix_comparison"].get("all_compared_bones_within_tolerance", False),
+            "per_side_rest_correction_consistent": report["body_glb_side_correction"]["both_sides_have_stable_rest_correction"],
+            "left_correction_spread": report["body_glb_side_correction"]["left"]["max_correction_spread"],
+            "right_correction_spread": report["body_glb_side_correction"]["right"]["max_correction_spread"],
             "production_asset_approved": report["gates"]["production_asset_approved"],
         }, ensure_ascii=False))
         return 0

@@ -160,6 +160,7 @@ jobs:
             --dt33-cpk work/cpk/dt33_x36.cpk \
             --dt33-inventory reports/dt33_x36.cpk.inventory.json \
             --player-id 100117 \
+            --body-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-body-face-hair-diagnostic.glb \
             --output-glb reports/player-100117-boots/boots-skinned-rest-pose-diagnostic.glb \
             --output-report reports/player-100117-boots/boots-skinned-rest-pose-diagnostic.json
 
