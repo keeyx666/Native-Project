@@ -967,9 +967,45 @@ public final class GameScreens implements GameShell.Renderer {
     /** Identitas klub pada dashboard mengikuti palet aktif dari index.html:
      * warna dasar, aksen, teks, dan garis berubah bersama tema VIP/klub. */
     
-    private View home() throws JSONException {
-        LinearLayout p = newPage();
-        p.addView(worldHub(false), ui.margins(0, 0, 0, 14));
+    /** Manager-style navigation inspired by the reference video, using native KeeyX routes. */
+    private View managerNavigationCard() {
+        LinearLayout card = idxCard("MANAJEMEN KLUB");
+        card.addView(ui.text("Akses cepat untuk mengelola skuad, negosiasi, latihan, dan musim.",
+                11.5f, ui.MUTED, false), ui.margins(0, 0, 0, 9));
+        LinearLayout row = ui.hbox();
+        String[][] entries = {
+                {"Skuad", "ml", "Skuad"},
+                {"Transfer", "ml", "Transfer"},
+                {"Scouting", "transfer", "Pasar"},
+                {"Latihan", "dev", "Latihan"},
+                {"Taktik", "club", "Taktik"},
+                {"Jadwal", "ml", "Jadwal"},
+                {"Keuangan", "ml", "Keuangan"},
+                {"Editor", "editor", "Pemain"}
+        };
+        for (String[] entry : entries) {
+            TextView item = ui.text(entry[0], 12, ui.TEXT, true);
+            item.setGravity(Gravity.CENTER);
+            item.setMinHeight(ui.dp(42));
+            item.setPadding(ui.dp(13), ui.dp(8), ui.dp(13), ui.dp(8));
+            item.setBackground(ui.ripple(ui.rect(
+                    KxUi.alpha(ui.ACCENT, 0.075f), 11, KxUi.alpha(ui.ACCENT, 0.20f)), 11));
+            item.setFocusable(true);
+            item.setClickable(true);
+            item.setOnClickListener(v -> shell.open(entry[1], entry[2]));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = ui.dp(7);
+            row.addView(item, lp);
+        }
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(a);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(row, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+        card.addView(scroll);
+        return card;
+    }
+
+    private View home() throws JSONException {\n        LinearLayout p = newPage();
         JSONObject summary = repo.summary();
         long me = sd.myTeam();
         if (repo.readOnlyReason() != null) {
@@ -1050,7 +1086,7 @@ public final class GameScreens implements GameShell.Renderer {
             attachCornerLogo(logoLayer, me, sd.clubName(me), 0.66f, 0.09f, 0.06f, 0.30f, ui.dp(16));
         }
         summaryCard.addView(summaryContent, new FrameLayout.LayoutParams(-1, -2));
-        View quick = quickCard();
+        View managerNav = managerNavigationCard();\n        View quick = quickCard();
 
         // ---- Match: kartu laga berikutnya seperti Master League (logo, kekuatan, performa, peluang)
         LinearLayout match = idxCard("Match");
