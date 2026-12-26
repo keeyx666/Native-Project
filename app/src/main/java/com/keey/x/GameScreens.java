@@ -172,6 +172,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "players/Pemain": return playersTable();
                 case "database/Data Pack": return dataPack();
                 case "mods/Mod PES": return modPes();
+                case "mods/Aset PES18": return pes18Assets();
                 case "tactics/Taktik": return tacticsScreen();
                 case "hist/Riwayat": return honors();
                 case "hist/Penghargaan": host.career().showHistory(); return null;
@@ -8856,6 +8857,129 @@ public final class GameScreens implements GameShell.Renderer {
         }
         p.addView(ui.columns(wide, new float[]{1f, 1f}, box, list));
         return p;
+    }
+
+
+    /**
+     * Source asset library for the pinned PES18 Release. Downloads are stored privately
+     * and SHA-256 checked; they are not activated as runtime assets until their formats
+     * have passed extraction, conversion, mapping and match-scene validation.
+     */
+    private View pes18Assets() {
+        LinearLayout page = newPage();
+        int present = 0;
+        for (Pes18ReleaseAssetCatalog.Item item : Pes18ReleaseAssetCatalog.all()) {
+            ReleaseAssetManager.Asset asset = Pes18ReleaseAssetCatalog.releaseAsset(item);
+            if (asset == null) continue;
+            java.io.File file = ReleaseAssetManager.installedFile(a, asset);
+            if (file.isFile() && file.length() == asset.size) present++;
+        }
+        addPageIntro(page, "MOD & ASET / PES 2018", "Pustaka Aset PES18",
+                "Unduh aset pendukung dari Release KeeyX, lalu simpan secara privat dengan pemeriksaan SHA-256.",
+                present + " / " + Pes18ReleaseAssetCatalog.all().size() + " file tersedia lokal");
+        LinearLayout note = ui.section("STATUS PEMASANGAN", "Sumber terverifikasi · aktivasi runtime terpisah");
+        note.addView(ui.text(
+                "Paket ZIP/CPK akan disimpan ke penyimpanan privat KeeyX. Unduhan memeriksa ukuran dan SHA-256. "
+                + "Berkas sumber belum otomatis dipakai di pertandingan: CPK, WESYS, model, tekstur, audio, dan data roster "
+                + "harus melewati ekstraksi/konversi serta pengujian kompatibilitas terlebih dahulu.",
+                12, ui.MUTED, false));
+        note.addView(ui.text("Total katalog sekitar " + PesMods.human(ReleaseAssetManager.TOTAL_BYTES)
+                + ". Unduh satu per satu agar ruang penyimpanan tetap terkendali.",
+                11, KxUi.GOLD, false), ui.margins(0, 7, 0, 0));
+        page.addView(note, ui.margins(0, 0, 0, 12));
+
+        for (Pes18ReleaseAssetCatalog.Category category : Pes18ReleaseAssetCatalog.Category.values()) {
+            List<Pes18ReleaseAssetCatalog.Item> items = Pes18ReleaseAssetCatalog.inCategory(category);
+            if (items.isEmpty()) continue;
+            LinearLayout group = ui.section(pes18AssetCategoryTitle(category),
+                    items.size() + " aset sumber");
+            for (Pes18ReleaseAssetCatalog.Item item : items) {
+                final ReleaseAssetManager.Asset asset = Pes18ReleaseAssetCatalog.releaseAsset(item);
+                if (asset == null) continue;
+                final TextView status = ui.text("", 10.5f, ui.MUTED, false);
+                final android.widget.ProgressBar progress = new android.widget.ProgressBar(
+                        a, null, android.R.attr.progressBarStyleHorizontal);
+                progress.setMax(1000);
+                progress.setVisibility(View.GONE);
+                final android.widget.Button action = ui.button("Unduh & simpan", false);
+                java.io.File local = ReleaseAssetManager.installedFile(a, asset);
+                if (local.isFile() && local.length() == asset.size) {
+                    status.setText("File lokal tersedia · tekan untuk verifikasi SHA-256");
+                    action.setText("Verifikasi");
+                } else if (local.exists()) {
+                    status.setText("File lokal tidak lengkap · unduh ulang diperlukan");
+                    action.setText("Unduh ulang");
+                } else {
+                    status.setText("Belum tersimpan · " + PesMods.human(asset.size));
+                }
+
+                LinearLayout details = ui.vbox();
+                details.addView(ui.text(asset.name, 12.5f, ui.TEXT, true));
+                details.addView(status, ui.margins(0, 3, 0, 0));
+                details.addView(progress, ui.margins(0, 5, 0, 0));
+                LinearLayout row = ui.hbox();
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.addView(details, ui.weight(1, 0));
+                row.addView(action, ui.margins(8, 0, 0, 0));
+                group.addView(row, ui.margins(0, 6, 0, 8));
+                View divider = new View(a);
+                divider.setBackgroundColor(ui.LINE);
+                group.addView(divider, new LinearLayout.LayoutParams(-1, ui.dp(1)));
+
+                action.setOnClickListener(v -> {
+                    action.setEnabled(false);
+                    action.setText("Memproses…");
+                    status.setText("Memeriksa berkas dan menyiapkan unduhan…");
+                    progress.setProgress(0);
+                    progress.setVisibility(View.VISIBLE);
+                    Pes18ReleaseAssetCatalog.download(a, item, new ReleaseAssetManager.Listener() {
+                        private int lastPercent = -1;
+                        @Override public void onProgress(ReleaseAssetManager.Asset ignored,
+                                long done, long total) {
+                            int percent = total <= 0 ? 0 : (int) Math.min(100L, done * 100L / total);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                progress.setProgress(percent * 10);
+                                status.setText(percent + "% · " + PesMods.human(done)
+                                        + " / " + PesMods.human(total));
+                            }
+                        }
+                        @Override public void onComplete(ReleaseAssetManager.Asset ignored,
+                                java.io.File file) {
+                            progress.setVisibility(View.GONE);
+                            progress.setProgress(1000);
+                            status.setText("Tersimpan · SHA-256 valid · " + PesMods.human(file.length()));
+                            action.setText("Terverifikasi");
+                            action.setEnabled(true);
+                        }
+                        @Override public void onError(ReleaseAssetManager.Asset ignored, String message) {
+                            progress.setVisibility(View.GONE);
+                            status.setText("Gagal: " + (message == null ? "kesalahan unduhan" : message));
+                            action.setText("Coba lagi");
+                            action.setEnabled(true);
+                        }
+                    });
+                });
+            }
+            page.addView(group, ui.margins(0, 0, 0, 12));
+        }
+        return page;
+    }
+
+    private static String pes18AssetCategoryTitle(Pes18ReleaseAssetCatalog.Category category) {
+        switch (category) {
+            case STADIUM_AND_PITCH: return "Stadion & Lapangan";
+            case SCOREBOARD: return "Papan Skor";
+            case MASTER_LEAGUE_PRESENTATION: return "Presentasi Master League";
+            case GAMEPLAY_PATCH_SOURCE: return "Patch Gameplay & Roster";
+            case PLAYERS_BODY_FACE_AND_KIT: return "Pemain · Body · Face · Kit";
+            case FACE_ANIMATION: return "Animasi Wajah";
+            case AUDIO_AND_COMMENTARY: return "Audio & Musik";
+            case LANGUAGE: return "Bahasa";
+            case CORE_GAME_DATA: return "Data Inti PES18";
+            case SUPPORT: return "Aset Pendukung";
+            default: return "Aset PES18";
+        }
     }
 
     public void onModTree(android.net.Uri uri) {
