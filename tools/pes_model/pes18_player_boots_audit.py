@@ -206,6 +206,8 @@ def build_audit(
     folder = f"k{code:04d}"
     model_path = f"{BOOT_ROOT}/{folder}/boots.model"
     mtl_path = f"{BOOT_ROOT}/{folder}/boots.mtl"
+    edit_model_path = f"{BOOT_ROOT}/{folder}/boots_edit.model"
+    edit_mtl_path = f"{BOOT_ROOT}/{folder}/boots_edit.mtl"
 
     boots_model_decoded, boots_model_source, boots_model_raw = _extract(dt33_cpk, dt33_inv, model_path)
     if decode_wesys(boots_model_raw, model_path) != boots_model_decoded:
@@ -217,6 +219,24 @@ def build_audit(
         raise BootsAuditError("boots.mtl WESYS wrapper and extracted payload disagree")
     _save_source(output_dir, "boots.mtl.wesys", boots_mtl_raw, boots_mtl_decoded)
     parsed_mtl = parse_boots_mtl(boots_mtl_decoded, code)
+
+    boots_edit_decoded, boots_edit_source, boots_edit_raw = _extract(
+        dt33_cpk, dt33_inv, edit_model_path
+    )
+    if decode_wesys(boots_edit_raw, edit_model_path) != boots_edit_decoded:
+        raise BootsAuditError("boots_edit.model WESYS wrapper and extracted payload disagree")
+    edit_model_info = _save_source(
+        output_dir, "boots_edit.model.wesys", boots_edit_raw, boots_edit_decoded
+    )
+
+    boots_edit_mtl_decoded, boots_edit_mtl_source, boots_edit_mtl_raw = _extract(
+        dt33_cpk, dt33_inv, edit_mtl_path
+    )
+    if decode_wesys(boots_edit_mtl_raw, edit_mtl_path) != boots_edit_mtl_decoded:
+        raise BootsAuditError("boots_edit.mtl WESYS wrapper and extracted payload disagree")
+    edit_mtl_info = _save_source(
+        output_dir, "boots_edit.mtl.wesys", boots_edit_mtl_raw, boots_edit_mtl_decoded
+    )
 
     texture_files = {
         f"k{code:04d}_c.dds": f"{BOOT_ROOT}/{folder}/k{code:04d}_c.dds",
@@ -262,6 +282,11 @@ def build_audit(
     model_data = inspect_model(temp_model)
     hierarchy = analyze_hierarchy(model_data, body_skl_report)
 
+    temp_edit_model = output_dir / "decoded" / "boots_edit.model"
+    temp_edit_model.write_bytes(boots_edit_decoded)
+    edit_model_data = inspect_model(temp_edit_model, allow_incomplete_skinning=True)
+    edit_hierarchy = analyze_hierarchy(edit_model_data, body_skl_report)
+
     report = {
         "format": "keeyx-pes18-player-boots-audit-v1",
         "status": "player_boot_model_mapped_and_source_assets_audited",
@@ -286,6 +311,18 @@ def build_audit(
             "source_path": mtl_path, "source": boots_mtl_source,
             **parsed_mtl,
         },
+        "boots_edit_model": {
+            "source_path": edit_model_path,
+            "source": edit_model_info,
+            **edit_hierarchy,
+        },
+        "boots_edit_material": {
+            "source_path": edit_mtl_path,
+            "source": edit_mtl_source,
+            **edit_mtl_info,
+            "decoded_sha256": sha256(boots_edit_mtl_decoded),
+            "decoded_bytes": len(boots_edit_mtl_decoded),
+        },
         "boots_textures": textures,
         "shared_stain_texture": shared_stain,
         "body_skeleton": {
@@ -306,6 +343,17 @@ def build_audit(
             ),
             "boots_model_local_palette_contains_all_ancestors": hierarchy["all_model_palette_parent_ancestors_present"],
             "boots_weight_descriptors_resolved": hierarchy["all_skinning_descriptors_resolved"],
+            "boots_edit_model_structurally_validated": bool(edit_model_data.get("validated")),
+            "boots_edit_active_weights_map_to_body_skl": edit_hierarchy["all_active_weight_bones_present_in_body_skl"],
+            "boots_edit_parent_chain_resolves_in_full_body_skl": (
+                edit_hierarchy["all_model_palette_bones_present_in_body_skl"]
+                and body_skl_report["validation"]["parent_chains_acyclic"]
+            ),
+            "boots_edit_palette_contains_all_ancestors": edit_hierarchy["all_model_palette_parent_ancestors_present"],
+            "boots_edit_weight_descriptors_resolved": edit_hierarchy["all_skinning_descriptors_resolved"],
+            "boots_edit_inverse_body_reference_candidate": (
+                edit_hierarchy["model_vs_inverse_body_skl_matrix_crosswalk"]["all_compared_bones_within_tolerance"]
+            ),
             "boots_shader_equivalent_filament_material_verified": False,
             "original_animation_deformation_verified": False,
             "complete_player_glb_approved": False,
@@ -314,6 +362,7 @@ def build_audit(
             "The EDIT boots_id is reported but is not equated with the BootsList model code. The authoritative runtime mapping is player ID -> BootsList model code.",
             "The source Boots shader semantics are preserved as MTL evidence; Filament shader equivalence is not claimed.",
             "The original PES18 animation tracks and posed boots deformation are not validated in this report.",
+            "boots_edit.model is separately audited against body.skl but is not approved for renderer use unless its ancestor, bind-transform, shader and animated deformation gates pass.",
             "This report does not create or approve a production player GLB, registry entry, or roster entry.",
         ],
     }
