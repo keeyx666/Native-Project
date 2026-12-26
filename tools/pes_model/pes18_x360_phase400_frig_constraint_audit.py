@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evidence-only decoder for PES18 X360 Face FRIG group masks."""
+"""Evidence-only decoder for the five-child PES18 X360 Face FRIG group node."""
 from __future__ import annotations
 import argparse, hashlib, json, math, struct
 from pathlib import Path
@@ -7,17 +7,15 @@ from typing import Any
 
 EXPECTED_FRIG_SHA256 = "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a"
 EXPECTED_BLOCK_SHA256 = "62e1562c1c761251a139bfb9df55915e47a3d970aa755d5b6274bae577b42be9"
-EXPECTED_MASKS = {
-    "Eyelid": [9, 10, 15, 16, 17, 18],
-    "Mouth": [2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
-    "MirrorL": [3, 5, 7, 10, 11, 16, 18, 20, 22, 24, 26, 29],
-    "MirrorR": [4, 6, 8, 9, 12, 15, 17, 21, 23, 25, 28, 30],
+EXPECTED_CHILD_OFFSETS = [0x1C, 0xAC, 0x13C, 0x1CC, 0x25C]
+EXPECTED_GROUP_HASH = 0x1E7CBE3D
+EXPECTED_GROUPS = {
+    "Eye": {"hash": 0x1E7CBE3D, "members": [3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18]},
+    "Eyelid": {"hash": 0x7A65BBF6, "members": [9, 10, 15, 16, 17, 18]},
+    "Mouth": {"hash": 0x3D9DD8F0, "members": [2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]},
+    "MirrorL": {"hash": 0x5AA84833, "members": [3, 5, 7, 10, 11, 16, 18, 20, 22, 24, 26, 29]},
+    "MirrorR": {"hash": 0x793450A1, "members": [4, 6, 8, 9, 12, 15, 17, 21, 23, 25, 28, 30]},
 }
-EXPECTED_MASK_HASHES = {
-    "Eyelid": 0x7A65BBF6, "Mouth": 0x3D9DD8F0,
-    "MirrorL": 0x5AA84833, "MirrorR": 0x793450A1,
-}
-EXPECTED_RELATIVE_OFFSETS = [172, 316, 460, 604]
 UNIT_NAMES = [
     "RIG_ROOT", "skf_head", "skf_jaw", "skf_brow_o_l", "skf_brow_o_r",
     "skf_brow_i_l", "skf_brow_i_r", "skf_nasolabialfold_t_l",
@@ -40,9 +38,11 @@ def _bounds(data: bytes, start: int, size: int, label: str) -> None:
         raise FrigConstraintError(f"{label} outside FRIG bounds: {start}+{size}")
 
 
-def parse_face_constraint_block(data: bytes, *, offset: int = 1200,
-                                end_offset: int = 1948,
-                                expected_sha256: str | None = EXPECTED_BLOCK_SHA256) -> dict[str, Any]:
+def parse_face_constraint_block(
+    data: bytes, *, offset: int = 1200, end_offset: int = 1948,
+    expected_sha256: str | None = EXPECTED_BLOCK_SHA256,
+) -> dict[str, Any]:
+    """Parse group header {headerBytes, childCount, childOffsets[5], nameHash}."""
     if end_offset <= offset:
         raise FrigConstraintError("invalid Face constraint block bounds")
     _bounds(data, offset, end_offset - offset, "Face constraint block")
@@ -54,83 +54,70 @@ def parse_face_constraint_block(data: bytes, *, offset: int = 1200,
         raise FrigConstraintError(f"expected 748-byte Face constraint block, got {len(block)}")
 
     header = struct.unpack_from(">8I", block, 0)
-    header_size, record_count, record_width = header[:3]
-    offsets, root_group_hash = list(header[3:7]), header[7]
-    if (header_size, record_count, record_width) != (32, 5, 28):
-        raise FrigConstraintError(
-            f"unexpected Face block header {header_size}/{record_count}/{record_width}"
-        )
-    if offsets != EXPECTED_RELATIVE_OFFSETS:
-        raise FrigConstraintError(f"unexpected Face mask offsets: {offsets}")
-    records_start = header_size
-    records_end = records_start + record_count * record_width
-    if records_end != offsets[0]:
-        raise FrigConstraintError("Face record table does not end at first mask block")
+    header_size, child_count = header[:2]
+    child_offsets = list(header[2:7])
+    group_name_hash = header[7]
+    if header_size != 0x20 or child_count != 5:
+        raise FrigConstraintError(f"unexpected Face group header size/count {header_size}/{child_count}")
+    if child_offsets != EXPECTED_CHILD_OFFSETS:
+        raise FrigConstraintError(f"unexpected Face child offsets: {child_offsets}")
+    if group_name_hash != EXPECTED_GROUP_HASH:
+        raise FrigConstraintError(f"Face group hash mismatch: 0x{group_name_hash:08x}")
+    if child_offsets[0] < header_size:
+        raise FrigConstraintError("Face child data overlaps group header")
 
-    table_records = []
-    for index in range(record_count):
-        start = records_start + index * record_width
-        raw = block[start:start + record_width]
-        text_prefix = raw[:12].split(b"\0", 1)[0].rstrip(b"\xfe")
-        try:
-            label = text_prefix.decode("ascii") if text_prefix else None
-        except UnicodeDecodeError:
-            label = None
-        words = struct.unpack_from(">4f", raw, 12)
-        if not all(math.isfinite(value) for value in words):
-            raise FrigConstraintError(f"non-finite transform fields in table record {index}")
-        table_records.append({
-            "index": index, "label": label, "raw_hex": raw.hex(),
-            "trailing_f32_be": list(words),
-        })
-    if table_records[0]["label"] != "Eye":
-        raise FrigConstraintError("first Face table record is not the Eye entry")
-
-    masks = []
-    for index, relative in enumerate(offsets):
-        finish = offsets[index + 1] if index + 1 < len(offsets) else len(block)
+    children = []
+    for index, relative in enumerate(child_offsets):
+        finish = child_offsets[index + 1] if index + 1 < len(child_offsets) else len(block)
         if finish - relative != 144:
-            raise FrigConstraintError(f"mask block {index} is not 144 bytes")
+            raise FrigConstraintError(f"Face child {index} has size {finish-relative}, expected 144")
+        _bounds(block, relative, 144, f"Face child {index}")
         raw = block[relative:finish]
         name_hash = struct.unpack_from(">I", raw, 0)[0]
         name_bytes = raw[4:16].split(b"\0", 1)[0].rstrip(b"\xfe")
         try:
             name = name_bytes.decode("ascii")
         except UnicodeDecodeError as exc:
-            raise FrigConstraintError(f"mask block {index} has a non-ASCII name") from exc
+            raise FrigConstraintError(f"Face child {index} has non-ASCII name") from exc
         weights = struct.unpack_from(">32f", raw, 16)
         if not all(math.isfinite(value) for value in weights):
-            raise FrigConstraintError(f"mask {name} contains non-finite weights")
+            raise FrigConstraintError(f"Face group {name} contains non-finite weights")
         if any(value not in (0.0, 1.0) for value in weights):
-            raise FrigConstraintError(f"mask {name} contains a non-binary weight")
+            raise FrigConstraintError(f"Face group {name} contains non-binary weights")
         members = [unit for unit, value in enumerate(weights) if value == 1.0]
-        if name not in EXPECTED_MASKS:
-            raise FrigConstraintError(f"unexpected Face mask name: {name}")
-        if name_hash != EXPECTED_MASK_HASHES[name]:
-            raise FrigConstraintError(f"mask hash mismatch for {name}: 0x{name_hash:08x}")
-        if members != EXPECTED_MASKS[name]:
+        expected = EXPECTED_GROUPS.get(name)
+        if expected is None:
+            raise FrigConstraintError(f"unexpected Face child name: {name}")
+        if name_hash != expected["hash"]:
+            raise FrigConstraintError(f"Face group hash mismatch for {name}: 0x{name_hash:08x}")
+        if members != expected["members"]:
             raise FrigConstraintError(f"unit membership mismatch for {name}: {members}")
-        masks.append({
-            "name": name, "name_hash_u32_be": f"0x{name_hash:08x}",
-            "offset": offset + relative, "size_bytes": 144, "unit_count": 32,
-            "active_unit_indices": members,
+        children.append({
+            "child_index": index, "name": name, "name_hash_u32_be": f"0x{name_hash:08x}",
+            "relative_offset": relative, "offset": offset + relative, "size_bytes": 144,
+            "unit_count": 32, "active_unit_indices": members,
             "active_unit_names": [UNIT_NAMES[unit] for unit in members],
             "active_unit_count": len(members), "weights_f32_be": list(weights),
+            "raw_hex": raw.hex(),
         })
 
+    if [child["name"] for child in children] != list(EXPECTED_GROUPS):
+        raise FrigConstraintError("Face child order differs from Eye/Eyelid/Mouth/MirrorL/MirrorR")
+    union = sorted(set().union(*(set(child["active_unit_indices"]) for child in children)))
     return {
         "offset": offset, "size_bytes": len(block), "end_offset_exclusive": end_offset,
         "sha256": digest,
-        "header": {
-            "header_size_bytes": header_size, "table_record_count": record_count,
-            "table_record_width_bytes": record_width,
-            "mask_subblock_offsets_relative": offsets,
-            "root_group_hash_u32_be": f"0x{root_group_hash:08x}",
+        "group_header": {
+            "header_size_bytes": header_size, "child_count": child_count,
+            "child_offsets_relative": child_offsets,
+            "group_name_hash_u32_be": f"0x{group_name_hash:08x}",
         },
-        "table_records": table_records, "masks": masks, "unit_name_order": UNIT_NAMES,
+        "children": children, "masks": children, "mask_union_unit_indices": union,
+        "unit_name_order": UNIT_NAMES,
         "interpretation_boundary": (
-            "32-wide binary unit-membership masks are decoded and joined to the verified FRIG/ASK unit order. "
-            "Their engine-side effect (constraint, blend selection, or mirror dispatch) is not assigned by this audit."
+            "Five 144-byte children (Eye, Eyelid, Mouth, MirrorL, MirrorR) each contain a "
+            "32-wide binary unit-membership vector. The byte layout and membership are verified; "
+            "the runtime constraint, blending, or mirror operation is not assigned by this audit."
         ),
     }
 
@@ -147,15 +134,15 @@ def audit_frig(path: Path) -> dict[str, Any]:
         raise FrigConstraintError(f"unexpected FRIG region header: {header}")
     block = parse_face_constraint_block(data, offset=header[7], end_offset=header[6])
     return {
-        "format": "keeyx-pes18-x360-face-frig-constraint-mask-audit-v1",
-        "status": "bounded_face_constraint_masks_decoded",
+        "format": "keeyx-pes18-x360-face-frig-group-node-audit-v2",
+        "status": "bounded_five_child_face_group_node_decoded",
         "source": {"filename": path.name, "size_bytes": len(data), "sha256": digest},
         "frig_header": {
             "unit_count": header[3], "channel_count": header[4],
             "bone_table_offset": header[6], "face_constraint_offset": header[7],
         },
         "face_constraint_block": block,
-        "semantics_proven": False,
+        "group_membership_proven": True, "runtime_operation_proven": False,
         "production_playback_approved": False,
     }
 
@@ -169,11 +156,11 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
-        "status": report["status"],
-        "unit_count": report["frig_header"]["unit_count"],
+        "status": report["status"], "unit_count": report["frig_header"]["unit_count"],
         "channel_count": report["frig_header"]["channel_count"],
-        "masks": {mask["name"]: mask["active_unit_indices"] for mask in report["face_constraint_block"]["masks"]},
-        "semantics_proven": report["semantics_proven"],
+        "groups": {row["name"]: row["active_unit_indices"] for row in report["face_constraint_block"]["children"]},
+        "mask_union_unit_indices": report["face_constraint_block"]["mask_union_unit_indices"],
+        "runtime_operation_proven": report["runtime_operation_proven"],
     }, indent=2))
     return 0
 
