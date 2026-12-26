@@ -533,7 +533,7 @@ public final class CareerScreens {
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setPadding(dp(12), 0, dp(8), 0);
-        TextView nm = text(x.name + (x.injured ? "  ✚" : ""), 15, x.injured ? KxUi.RED : TEXT, true);
+        TextView nm = text(PlayerNames.formatDisplayName(x.name) + (x.injured ? "  ✚" : ""), 15, x.injured ? KxUi.RED : TEXT, true);
         nm.setSingleLine(true);
         nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
         mid.addView(nm);
@@ -1628,7 +1628,7 @@ public final class CareerScreens {
                 Integer i = c == null ? null : idxOf.get(c);
                 if (i == null) { t.empty = true; }
                 else {
-                    String nm = r.displayName(i);
+                    String nm = PlayerNames.formatDisplayName(r.displayName(i));
                     String[] parts = nm.trim().split("\\s+");
                     t.name = parts[parts.length - 1];
                     t.rating = r.player(i).optInt("_overall", 0);
