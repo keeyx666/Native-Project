@@ -10,6 +10,8 @@ on:
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
       - tools/pes_model/pes18_mini_patch_payload_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
+      - tools/pes_model/pes18_patch_edit_team_emblem_crosswalk.py
+      - tools/pes_model/tests/test_pes18_patch_edit_team_emblem_crosswalk.py
 
 permissions:
   contents: read
@@ -27,11 +29,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test bounded nested CPK and selected payload probes
+      - name: Test bounded CPK, selected payload, and Team Emblem crosswalk probes
         run: |
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
-            tools.pes_model.tests.test_pes18_mini_patch_payload_probe
+            tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
+            tools.pes_model.tests.test_pes18_patch_edit_team_emblem_crosswalk
 
       - name: Inventory only the MINI patch emblem and kit CPKs
         env:
@@ -301,6 +304,15 @@ jobs:
               "sample_payloads": samples,
           }, indent=2, ensure_ascii=False))
           PY
+
+      - name: Crosswalk EDIT Team Emblem IDs to MINI patch emblem assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_patch_edit_team_emblem_crosswalk.py \
+            --source-index reports/mini-patch-logo-kit-source-index.json \
+            --output reports/mini-patch-edit-team-emblem-crosswalk.json
 
       - name: Upload logo and kit source index
         uses: actions/upload-artifact@v4
