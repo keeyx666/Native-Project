@@ -1043,7 +1043,7 @@ async function otpRequest(req, res) {
     'Kembali ke aplikasi KeeyX dan tekan tombol Tempel OTP.',
     '',
     'Jangan bagikan kode ini kepada siapa pun. Tim KeeyX tidak akan meminta kode OTP Anda.'
-  ].join('\\n');
+  ].join('\n');
   const html = `<!doctype html>
 <html lang="id">
   <body style="margin:0;padding:24px 12px;background:#120d0f;color:#f8eeee;font-family:Arial,Helvetica,sans-serif;">
