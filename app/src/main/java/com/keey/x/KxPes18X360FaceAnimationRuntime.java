@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,10 +43,37 @@ public final class KxPes18X360FaceAnimationRuntime {
         return -1;
     }
 
+    private static final String BASE_CLIPS = "common/anime/FoxAnim/Face/Animations/Base/";
+    private static final String ADD_CLIPS = "common/anime/FoxAnim/Face/Animations/Add/";
+
+    private static boolean isFaceClipPath(String path) {
+        return path != null && !path.startsWith("/") && !path.contains("..")
+                && path.endsWith(".gani")
+                && (path.startsWith(BASE_CLIPS) || path.startsWith(ADD_CLIPS));
+    }
+
+    /** Returns all Face GANI paths in the compact ZIP without extracting the archive. */
+    public static List<String> listClipPaths(File sourcePackZip) throws IOException {
+        if (sourcePackZip == null || !sourcePackZip.isFile()) {
+            throw new IOException("Paket animasi wajah belum tersedia.");
+        }
+        List<String> paths = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(sourcePackZip)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (!entry.isDirectory() && isFaceClipPath(entry.getName())) {
+                    paths.add(entry.getName());
+                }
+            }
+        }
+        Collections.sort(paths);
+        return Collections.unmodifiableList(paths);
+    }
+
     public static Clip loadClip(File sourcePackZip, String sourcePath) throws IOException {
         if (sourcePackZip == null || !sourcePackZip.isFile()) throw new IOException("Paket animasi wajah belum tersedia.");
-        if (sourcePath == null || sourcePath.startsWith("/") || sourcePath.contains("..")
-                || !sourcePath.endsWith(".gani")) throw new IOException("Path klip GANI tidak valid.");
+        if (!isFaceClipPath(sourcePath)) throw new IOException("Path klip GANI tidak valid.");
         try (ZipFile zip = new ZipFile(sourcePackZip)) {
             ZipEntry entry = zip.getEntry(sourcePath);
             if (entry == null || entry.isDirectory()) throw new IOException("Klip tidak ditemukan: " + sourcePath);

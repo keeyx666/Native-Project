@@ -2,8 +2,11 @@ package com.keey.x;
 
 import org.junit.Test;
 import java.io.IOException;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import static org.junit.Assert.*;
 
 public class KxPes18X360FaceAnimationRuntimeTest {
@@ -64,7 +67,7 @@ public class KxPes18X360FaceAnimationRuntimeTest {
         data[offset+2]=(byte)(value>>>8); data[offset+3]=(byte)value;
     }
 
-    @Test public void parsesFullGaniHeaderGroupDescriptorAndPayload() throws Exception {
+    private static byte[] fixtureGani() {
         int[][] k0=key(151),k1=key(23);
         int[][] fields=new int[k0.length+k1.length*2+2][];
         int p=0; for(int[] f:k0)fields[p++]=f; fields[p++]=new int[]{3,8};
@@ -75,15 +78,19 @@ public class KxPes18X360FaceAnimationRuntimeTest {
         putInt(gani,0,0x0bfca2d2); putInt(gani,4,0x10); putInt(gani,8,gani.length);
         int motion=0x80;
         putInt(gani,motion,1); putInt(gani,motion+4,1); putInt(gani,motion+12,6);
-        putInt(gani,motion+20,0x18); // one group begins exactly after its offset table
+        putInt(gani,motion+20,0x18);
         int group=motion+0x18;
         putInt(gani,group,0x12345678); gani[group+4]=1; gani[group+5]=0;
         int descriptor=group+8;
         putInt(gani,descriptor,16); gani[descriptor+4]=0; gani[descriptor+5]=2;
         gani[descriptor+6]=0; gani[descriptor+7]=12;
         System.arraycopy(payload,0,gani,dataStart,payload.length);
-        KxPes18X360FaceAnimationRuntime.Clip clip=
-            KxPes18X360FaceAnimationRuntime.parseClip(gani,"fixture.gani");
+        return gani;
+    }
+
+    @Test public void parsesFullGaniHeaderGroupDescriptorAndPayload() throws Exception {
+        KxPes18X360FaceAnimationRuntime.Clip clip =
+            KxPes18X360FaceAnimationRuntime.parseClip(fixtureGani(), "fixture.gani");
         assertEquals(6,clip.frameCount);
         assertEquals("fixture.gani",clip.sourcePath);
         KxPes18X360FaceAnimationRuntime.Track track=clip.trackForUnit(0);
@@ -91,6 +98,34 @@ public class KxPes18X360FaceAnimationRuntimeTest {
         assertEquals(3,track.keyCount());
         assertEquals(6,track.keyTick(2));
         assertEquals(1f,track.sample(4.5f).norm(),1e-5f);
+    }
+
+    @Test public void indexesAndLoadsClipsDirectlyFromZipWithoutExtraction() throws Exception {
+        File zipFile = File.createTempFile("keeyx-face-runtime-", ".zip");
+        zipFile.deleteOnExit();
+        String clipPath = "common/anime/FoxAnim/Face/Animations/Base/fixture.gani";
+        try (ZipOutputStream zip = new ZipOutputStream(new java.io.FileOutputStream(zipFile))) {
+            zip.putNextEntry(new ZipEntry(clipPath));
+            zip.write(fixtureGani());
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("pes18-x360-face-animation-source-v1.json"));
+            zip.write("{}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        List<String> paths = KxPes18X360FaceAnimationRuntime.listClipPaths(zipFile);
+        assertEquals(1, paths.size());
+        assertEquals(clipPath, paths.get(0));
+        KxPes18X360FaceAnimationRuntime.Clip clip =
+            KxPes18X360FaceAnimationRuntime.loadClip(zipFile, clipPath);
+        assertEquals(6, clip.frameCount);
+        assertEquals(3, clip.trackForUnit(0).keyCount());
+        try {
+            KxPes18X360FaceAnimationRuntime.loadClip(zipFile,
+                "common/anime/FoxAnim/Face/Animations/Base/../../outside.gani");
+            fail("path traversal must be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Path klip"));
+        }
     }
 
     @Test public void mapsBoneNamesThroughFrigUnitNotChannelIndex() {
