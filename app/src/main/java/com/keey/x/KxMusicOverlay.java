@@ -1514,18 +1514,21 @@ public final class KxMusicOverlay {
     }
 
     private View navigationTabs() {
+        android.widget.HorizontalScrollView viewport = new android.widget.HorizontalScrollView(a);
+        viewport.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs = row();
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        String[] ids = {"playlist", "online", "lyrics", "timer", "settings"};
-        String[] labels = {"♫ Playlist", "⌕ Cari Online", "Aa Lirik", "◷ Timer", "⚙ Pengaturan"};
+        String[] ids = {"playlist", "favorites", "online", "lyrics", "timer", "settings"};
+        String[] labels = {"♫ Koleksi", "♡ Favorit", "⌕ Online", "Aa Lirik", "◷ Timer", "⚙ Studio"};
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
             LinearLayout tile = col();
             tile.setGravity(Gravity.CENTER);
-            tile.setPadding(dp(3), dp(4), dp(3), dp(4));
-            tile.setBackground(ui.rect(id.equals(activeTab) ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
-                    9, id.equals(activeTab) ? artworkAccent : ui.LINE));
-            TextView tab = ui.single(labels[i], 10, id.equals(activeTab) ? artworkAccent : ui.TEXT, true);
+            tile.setPadding(dp(7), dp(5), dp(7), dp(5));
+            boolean active = id.equals(activeTab);
+            tile.setBackground(ui.rect(active ? KxUi.alpha(artworkAccent, .18f) : ui.PANEL2,
+                    10, active ? artworkAccent : ui.LINE));
+            TextView tab = ui.single(labels[i], 10, active ? artworkAccent : ui.TEXT, true);
             tab.setGravity(Gravity.CENTER);
             tab.setMaxLines(1);
             tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1534,14 +1537,17 @@ public final class KxMusicOverlay {
                 activeTab = id;
                 for (int k = 0; k < tabs.getChildCount(); k++) {
                     LinearLayout child = (LinearLayout) tabs.getChildAt(k);
-                    TextView label = (TextView) child.getChildAt(0);
+                    TextView text = (TextView) child.getChildAt(0);
                     boolean selected = ids[k].equals(activeTab);
-                    label.setTextColor(selected ? artworkAccent : ui.TEXT);
-                    child.setBackground(ui.rect(selected ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
-                            9, selected ? artworkAccent : ui.LINE));
+                    text.setTextColor(selected ? artworkAccent : ui.TEXT);
+                    child.setBackground(ui.rect(selected ? KxUi.alpha(artworkAccent, .18f) : ui.PANEL2,
+                            10, selected ? artworkAccent : ui.LINE));
                 }
-                if ("playlist".equals(id)) {
-                    if (playlistScroll != null) playlistScroll.post(() -> playlistScroll.fullScroll(View.FOCUS_DOWN));
+                if ("playlist".equals(id) || "favorites".equals(id)) {
+                    listKey = "";
+                    update();
+                    if ("playlist".equals(id) && playlistScroll != null)
+                        playlistScroll.post(() -> playlistScroll.fullScroll(View.FOCUS_DOWN));
                 } else if ("online".equals(id)) {
                     showOnlineMusic();
                 } else if ("lyrics".equals(id)) {
@@ -1556,14 +1562,12 @@ public final class KxMusicOverlay {
                     showMusicSettings();
                 }
             });
-            tabs.addView(tile, new LinearLayout.LayoutParams(0, -1, 1f));
-            if (i > 0) {
-                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) tile.getLayoutParams();
-                p.leftMargin = dp(5);
-                tile.setLayoutParams(p);
-            }
+            LinearLayout.LayoutParams tileLp = new LinearLayout.LayoutParams(dp(88), -1);
+            if (i > 0) tileLp.leftMargin = dp(6);
+            tabs.addView(tile, tileLp);
         }
-        return tabs;
+        viewport.addView(tabs, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
+        return viewport;
     }
 
     /** Pengaturan native mengikuti kelompok opsi Musik pada index.html. */
@@ -1775,14 +1779,18 @@ public final class KxMusicOverlay {
     private View headerRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout brand = col();
+        brand.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout logo = row();
         logo.setGravity(Gravity.CENTER_VERTICAL);
-        logo.setPadding(dp(10), dp(3), dp(10), dp(4));
-        logo.setBackground(ui.rect(0x00000000, 9, ui.ACCENT));
-        logo.addView(ui.single("Keey", 19, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 19, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
-        logo.addView(ui.single(" Musik", 19, ui.TEXT, true));
-        r.addView(logo);
+        logo.addView(ui.single("Keey", 21, ui.TEXT, true));
+        { KxBoltX bx = new KxBoltX(a, 21, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
+        logo.addView(ui.single(" Musik", 21, ui.TEXT, true));
+        brand.addView(logo);
+        TextView subtitle = ui.single("AUDIO STUDIO  ·  PREMIUM PLAYER", 8.5f, artworkAccent, true);
+        subtitle.setLetterSpacing(0.12f);
+        brand.addView(subtitle);
+        r.addView(brand);
         // Output route lives in a full-width status card below the playback controls.
         View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
         settings.setContentDescription("Pengaturan musik");
@@ -2212,6 +2220,7 @@ public final class KxMusicOverlay {
 
     private View controls() {
         LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
         String[] ic = {"prev", "play", "next", "stop"};
         String[] act = {MusicPlaybackService.ACTION_PREV, null, MusicPlaybackService.ACTION_NEXT, MusicPlaybackService.ACTION_STOP};
         for (int i = 0; i < ic.length; i++) {
@@ -2229,7 +2238,9 @@ public final class KxMusicOverlay {
                     MusicPlaybackService.command(a, playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
                 });
             } else b.setOnClickListener(v -> MusicPlaybackService.command(a, ac));
-            r.addView(b, weight(i == 0 ? 0 : 6));
+            LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(0, dp(i == 1 ? 52 : 42), i == 1 ? 1.18f : 1f);
+            if (i > 0) buttonLp.leftMargin = dp(7);
+            r.addView(b, buttonLp);
         }
         modeBtn = ctl("shuffle", false);
         modeBtn.setOnClickListener(v -> {
@@ -2237,17 +2248,31 @@ public final class KxMusicOverlay {
             MusicPlaybackService.setPlayMode(a, n);
             KxToast.make(a, MusicPlaybackService.playModeLabel(n), android.widget.Toast.LENGTH_SHORT).show();
         });
-        r.addView(modeBtn, weight(6));
+        LinearLayout.LayoutParams modeLp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        modeLp.leftMargin = dp(7);
+        r.addView(modeBtn, modeLp);
         return r;
     }
 
-    /** Tombol kontrol dengan ikon vektor putih (tidak jadi emoji berwarna / kotak kosong di HP tertentu). */
+    /** Tactile glass controls with a dedicated glowing play/pause action. */
     private View ctl(String icon, boolean primary) {
         FrameLayout b = new FrameLayout(a);
-        b.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
+        GradientDrawable skin = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                primary
+                        ? new int[]{KxUi.mix(artworkAccent, 0xFFFFFFFF, 0.16f), artworkAccent,
+                                KxUi.mix(artworkAccent, 0xFF081220, 0.36f)}
+                        : new int[]{0xFF202D41, 0xFF0C1422});
+        skin.setCornerRadius(dp(primary ? 17 : 13));
+        skin.setStroke(Math.max(1, dp(primary ? 1.5f : 1)), primary
+                ? KxUi.alpha(artworkAccent, 0.92f) : ui.LINE);
+        b.setBackground(skin);
+        b.setElevation(dp(primary ? 8 : 3));
         KxIconView v = new KxIconView(a, icon, 0xFFFFFFFF);
-        b.addView(v, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        b.addView(v, new FrameLayout.LayoutParams(dp(primary ? 25 : 20),
+                dp(primary ? 25 : 20), Gravity.CENTER));
         b.setTag(v);
+        b.setContentDescription(primary ? "Putar atau jeda" : icon);
         return b;
     }
 
