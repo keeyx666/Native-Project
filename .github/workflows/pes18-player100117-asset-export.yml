@@ -52,7 +52,8 @@ jobs:
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
             tools/pes_model/pes18_hair100117_restpose_glb_export.py \
             tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \
-            tools/pes_model/pes18_boots100117_static_glb_export.py
+            tools/pes_model/pes18_boots100117_static_glb_export.py \
+            tools/pes_model/pes18_dt33_boots_catalog_extract.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_playersuit_skin_glb_export \
             tools.pes_model.tests.test_pes18_basic_cnsr_material_convert \
@@ -61,6 +62,11 @@ jobs:
             tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
             tools.pes_model.tests.test_pes18_boots100117_static_glb_export
+
+      - name: Run complete DT33 boots catalog extractor regressions
+        run: |
+          python -m py_compile tools/pes_model/pes18_dt33_boots_catalog_extract.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_dt33_boots_catalog_extract
 
       - name: Download pinned PES18 source CPKs
         shell: bash
@@ -151,6 +157,10 @@ jobs:
       - name: Extract exact player 100117 FACE and HAIR source assets from DT36
         run: |
           set -euo pipefail
+          python tools/pes18_dt33_boots_catalog_extract.py \
+            --cpk work/cpk/dt33_x36.cpk \
+            --inventory reports/dt33_x36.cpk.inventory.json \
+            --output-dir reports/dt33-boots-source
           python tools/pes18_cpk_mapper.py work/cpk/dt36_x36.cpk --out reports/dt36-cpk-map
           root="reports/dt36-cpk-map/sample-face-assets/100117"
           for file in face_high_x360.model hair_high_x360.model hair_d_x360.model face.xml face.mtl hair.mtl; do
@@ -197,6 +207,8 @@ jobs:
           cp -a reports/playersuit-source/. "$dest/source/body/"
           cp -a reports/dt36-cpk-map/sample-face-assets/100117/. "$dest/source/dt36/100117/"
           cp -a reports/player-100117-boots/. "$dest/source/boots/"
+          mkdir -p "$dest/source/boots/catalog"
+          cp -a reports/dt33-boots-source/. "$dest/source/boots/catalog/"
           cp -a reports/playersuit-basic-cnsr-material/. "$dest/materials/playersuit-basic-cnsr/"
           cp reports/dt32_x36.cpk.inventory.json "$dest/reports/"
           cp reports/dt33_x36.cpk.inventory.json "$dest/reports/"
