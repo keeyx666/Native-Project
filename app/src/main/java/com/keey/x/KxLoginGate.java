@@ -15,7 +15,7 @@ import android.widget.TextView;
  *
  * Aturan: gerbang hanya WAJIB bila server KeeyX sudah dikonfigurasi (KEEYX_API_BASE_URL terisi) dan
  * belum ada sesi akun tersimpan. Tanpa server, aplikasi dibuka seperti biasa supaya tidak ada orang
- * yang terkunci di luar. Masuk memakai Google atau Email/OTP; akun baru dibuat otomatis oleh server
+ * yang terkunci di luar. Masuk memakai Email/OTP; akun baru dibuat otomatis oleh server
  * saat pertama masuk, jadi "daftar" dan "login" adalah satu langkah yang sama.
  */
 public final class KxLoginGate {
@@ -60,7 +60,7 @@ public final class KxLoginGate {
 
         col.addView(label(a, "KeeyX", 34, text, true), lp(-2, -2, 0, 0, 0, 6, d));
         col.addView(label(a, "Masuk dulu", 20, text, true), lp(-2, -2, 0, 0, 0, 8, d));
-        TextView info = label(a, "Daftar atau login memakai akun Google atau email. "
+        TextView info = label(a, "Daftar atau login memakai email. "
                 + "Akun baru dibuat otomatis saat pertama masuk.", 13, muted, false);
         info.setSingleLine(false);
         info.setGravity(Gravity.CENTER);
@@ -73,12 +73,7 @@ public final class KxLoginGate {
             if (onDone != null) onDone.run();
         };
 
-        String gid = BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID == null ? "" : BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID.trim();
-        if (!gid.isEmpty()) {
-            TextView g = button(a, "Login dengan Google", text, acc, acc2, d);
-            g.setOnClickListener(v -> KxAccount.googleLogin(a, finish));
-            col.addView(g, lp(-1, (int) (50 * d), 0, 0, 0, 12, d, true));
-        }
+        // Google sign-in is temporarily hidden; use Email / OTP only.
         TextView em = button(a, "Login dengan Email / OTP", text, acc, acc2, d);
         em.setOnClickListener(v -> KxAccount.emailLogin(a, finish));
         col.addView(em, lp(-1, (int) (50 * d), 0, 0, 0, 12, d, true));
