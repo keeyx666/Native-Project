@@ -1,4 +1,5 @@
 import test from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -257,6 +258,7 @@ test('admin dashboard is served from same-origin static assets with restrictive 
   const root = new URL('../admin/', import.meta.url);
   const html = await readFile(new URL('index.html', root), 'utf8');
   const js = await readFile(new URL('admin.js', root), 'utf8');
+  assert.doesNotThrow(() => new vm.Script(js), 'admin.js must parse before deployment');
   const css = await readFile(new URL('admin.css', root), 'utf8');
   const server = await readFile(new URL('../src/server.js', import.meta.url), 'utf8');
   assert.match(server, /includes\(req\.url\)/);
