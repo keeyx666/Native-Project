@@ -1,7 +1,7 @@
 {
   "release": "leeyx-body-v11",
-  "totalAssets": 23,
-  "totalBytes": 7768318692,
+  "totalAssets": 24,
+  "totalBytes": 7770277572,
   "assets": [
     {
       "name": "COACH-MANAGER.MASTERLEAGUE.zip",
@@ -9,6 +9,13 @@
       "sha256": "ac97cc961bef71db2f12835555c2e25b482d53a815e26ff9d82a2d3ae9e49398",
       "githubAssetId": 898474431,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/COACH-MANAGER.MASTERLEAGUE.zip"
+    },
+    {
+      "name": "dt13_x36.cpk",
+      "size": 25397832,
+      "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
+      "githubAssetId": 939769838,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk"
     },
     {
       "name": "dt32_x36.cpk",
@@ -137,6 +144,13 @@
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/PATCH.TURF_PITCH_RUMPUT.zip"
     },
     {
+      "name": "pes18-x360-face-animation-source-v1.zip",
+      "size": 1958880,
+      "sha256": "77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303",
+      "githubAssetId": 943491499,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/pes18-x360-face-animation-source-v1.zip"
+    },
+    {
       "name": "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip",
       "size": 62552154,
       "sha256": "e0c3d27f6583246f2209e8bde257263d751b7a2fb05fa82d3df63c2852268ed7",
@@ -156,13 +170,6 @@
       "sha256": "bf678be98ecddee752748927c59d0d86f72d920ff48efc88b2e5eaf8d9d7c8dd",
       "githubAssetId": 897191341,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/su2008d200_00000000"
-    },
-    {
-      "name": "dt13_x36.cpk",
-      "size": 25397832,
-      "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
-      "githubAssetId": 939769838,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk"
     }
   ]
 }
