@@ -28,4 +28,11 @@ public class MusicAudioFocusPolicyTest {
         assertFalse(MusicAudioFocusPolicy.shouldPauseForInterruption(AudioManager.AUDIOFOCUS_GAIN));
         assertFalse(MusicAudioFocusPolicy.shouldResumeAfterTransientLoss(AudioManager.AUDIOFOCUS_GAIN));
     }
+
+    @Test public void externalResumeRequiresPreviouslyObservedSessionToBeIdle() {
+        assertFalse(MusicAudioFocusPolicy.shouldResumeAfterExternalSessionStops(false, false));
+        assertFalse(MusicAudioFocusPolicy.shouldResumeAfterExternalSessionStops(false, true));
+        assertFalse(MusicAudioFocusPolicy.shouldResumeAfterExternalSessionStops(true, true));
+        assertTrue(MusicAudioFocusPolicy.shouldResumeAfterExternalSessionStops(true, false));
+    }
 }
