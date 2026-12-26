@@ -269,7 +269,6 @@ public final class ClubCrests {
     }
 
     /** Muat logo (cache memori → cache disk → unduh) di latar, lalu kirim ke semua pemanggil. */
-    /** Muat logo (cache memori → cache disk → unduh) di latar, lalu kirim ke semua pemanggil. */
     public void fetch(final long clubId, final String name, final java.util.function.Consumer<Bitmap> done) {
         if (clubId <= 0) {
             main.post(() -> done.accept(null));
@@ -328,7 +327,7 @@ public final class ClubCrests {
         });
     }
 
-    private void retryWaiting(long clubId)    private void retryWaiting(long clubId) {
+    private void retryWaiting(long clubId) {
         List<CrestView> retry=new ArrayList<>();
         synchronized(waiting){for(Map.Entry<CrestView,CrestRequest> entry:waiting.entrySet()){
             CrestRequest request=entry.getValue();
