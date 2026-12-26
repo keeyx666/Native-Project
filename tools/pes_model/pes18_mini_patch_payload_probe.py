@@ -214,6 +214,24 @@ TARGETS = [
         "role": "uniform-kit-texture-sample",
     },
     {
+        "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/texture/u0101p1.dds",
+        "output_name": "kit-texture-u0101p1.dds",
+        "role": "uniform-kit-texture-sample",
+    },
+    {
+        "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/texture/u0101p2.dds",
+        "output_name": "kit-texture-u0101p2.dds",
+        "role": "uniform-kit-texture-sample",
+    },
+    {
+        "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/texture/u0101g1.dds",
+        "output_name": "kit-texture-u0101g1.dds",
+        "role": "uniform-kit-texture-sample",
+    },
+    {
         "zip_member": "PATCH/emblema",
         "cpk_entry": "common/render/symbol/flag/emblem_0100_f.png",
         "output_name": "team-100-emblem-f.png",
