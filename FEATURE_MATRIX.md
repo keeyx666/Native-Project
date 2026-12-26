@@ -155,7 +155,7 @@ Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak 
 - BLOCKED T13. Belum ada bukti izin per berkas untuk keseluruhan payload. Validator paket bukan bukti izin atau penilaian legal.
 
 
-## UI redesign addendum • 26 Dec 2026 • current HEAD `5598b66009974b416f72eaa5d6f48fef644bfb97`
+## UI redesign addendum • 26 Dec 2026 • code/test HEAD validated `5598b66009974b416f72eaa5d6f48fef644bfb97` • docs-only checkpoint HEAD `61d7e37b1d745058ceae23b06220f2f03a0ecd42`
 
 | Area | Current implementation evidence | Status / remaining work |
 |---|---|---|

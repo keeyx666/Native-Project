@@ -177,12 +177,13 @@ P95 unggah pool 20 berjarak 15,1 ms dari batas 3.000 ms. Ukur kembali di staging
 
 ### KeeyX UI redesign batch • 26 Dec 2026
 
-**Current branch HEAD:** `5598b66009974b416f72eaa5d6f48fef644bfb97`  
+**Current repository HEAD:** `61d7e37b1d745058ceae23b06220f2f03a0ecd42`  
+**Code/test HEAD validated by Native CI:** `5598b66009974b416f72eaa5d6f48fef644bfb97`  
 **Product version:** 1.0.0  
 **Release decision:** NOT READY
 
-- Native CI [51980208994](https://github.com/keeyx666/Native-Project/actions/runs/51980208994), head `5598b66009974b416f72eaa5d6f48fef644bfb97): **SUCCESS**. Job 160714726210 passed native JVM tests, PESDB Release Data Pack tooling tests, `assembleDebug`, debug APK identity (no signing), cloud .Xsave backend validation, server syntax and All Rank leaderboard contracts.
-- Backend CI [51980141018](https://github.com/keeyx666/Native-Project/actions/runs/51980141018), head `e0e1aafae9ff6e1023b034db9d3cd9d1ada9d189): **SUCCESS**. Job 160714474373 passed Node tests. Job 160714473980 passed PostgreSQL 16 clean install, complete migration chain, concurrent chat-appeal schema checks and critical schema contracts. Backend files are unchanged between `e0e1aaf` and current `5598b66`.
+- Native CI [51980208994](https://github.com/keeyx666/Native-Project/actions/runs/51980208994), head `5598b66009974b416f72eaa5d6f48fef644bfb97`: **SUCCESS**. Job 160714726210 passed native JVM tests, PESDB Release Data Pack tooling tests, `assembleDebug`, debug APK identity (no signing), cloud .Xsave backend validation, server syntax and All Rank leaderboard contracts.
+- Backend CI [51980141018](https://github.com/keeyx666/Native-Project/actions/runs/51980141018), head `e0e1aafae9ff6e1023b034db9d3cd9d1ada9d189`: **SUCCESS**. Job 160714474373 passed Node tests. Job 160714473980 passed PostgreSQL 16 clean install, complete migration chain, concurrent chat-appeal schema checks and critical schema contracts. Backend files are unchanged between `e0e1aaf` and current `5598b66`.
 - Earlier failed runs on intermediate commits reflected stale assertions: the capacity contract test had assumed the old push trigger/path/default VU, and the splash asset test still required old tagline/slogan strings. Both assertions have been aligned to the intended workflow and current approved KeeyX copy; the later Native and Backend runs above passed.
 - The capacity workflow remains opt-in/manual and GPTX-only. The 1,000-VU capacity evidence [51974114840](https://github.com/keeyx666/Native-Project/actions/runs/51974114840) belongs to earlier SHA `e1ab9fa`; no capacity run was performed on this redesign batch.
 - The current Native result is a debug build and CI validation only. No signed APK, release APK publication, production deploy or staging deployment was performed by this batch. No asset-rights approval, real-device visual QA, Android 12 runtime/audio/overlay test, 3D deformation test or physical performance/accessibility test is established.
