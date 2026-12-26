@@ -20,3 +20,6 @@ Tanggal, branch, SHA source, SHA commit perubahan, task ID, file berubah, tes da
 - HEAD sebelum doc update: GPTX d1cd6485f6f564dc436144c6de6afa8544a5c26b; Final 64cf3af219f9db497e763fad73eeaf0b9ba0dce7; main 84d3deae6e61b11175dd5f69ff459522d2acbf3c (read-only).
 - Directive v1.1 §25 kini menetapkan batch F01–F06, dengan inventaris tree aktual dan keputusan awal di matrix. Source P0 tidak berubah; T12 masih FAIL kedua branch. Tidak ada merge/port source, CI baru atau APK.
 - Next: F01 klasifikasi semantik kandidat sah, kemudian F02 P0; F04 locale dapat dikerjakan setelah dependencies dipastikan tanpa mengulang yang identik. T01 PARTIAL; release NOT READY.
+
+### F01 • T01 PARTIAL
+Perbandingan 8de5e4c9 / 64cf3af2 di FEATURE_MATRIX.md. Delta sejak d1cd6485 dokumentasi saja. Review semantik selektif berlanjut, tanpa merge.

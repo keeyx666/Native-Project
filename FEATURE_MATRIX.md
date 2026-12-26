@@ -126,3 +126,9 @@ Source Final `64cf3af219f9db497e763fad73eeaf0b9ba0dce7`; target `d1cd6485f6f564d
 | 7 Java Final-only terkait material/asset UI/catalog | BLOCKED/REVIEW | Perlu pemisahan renderer independen dari materi pihak ketiga dan bukti hak. Tidak memindahkan aset atau mengaktifkan alur pengambilan aset yang dilindungi. |
 
 Lihat §25 directive untuk gate F01–F06. Tidak ada port source atau perubahan runtime pada addendum ini.
+
+### F01 • 8de5e4c9 vs Final 64cf3af2
+git diff d1cd6485..8de5e4c9 hanya lima dokumen. Inventaris sebelumnya tetap berlaku.
+- KEEP GPTX MusicPlaybackService (observer external media, penanganan kehilangan focus), ThemeManager (delta palet visual bukan perbaikan bug terverifikasi). Pertahankan policy viewport/audio target.
+- FIX KeeyXLocale dan konsumen. Indeks biner picker tidak sesuai tiga pilihan. Pisahkan preferensi dari bahasa efektif.
+- BLOCKED BodyMaterialAsset/Catalog, KxBodyAssetsScreen, KxBodyV11AssetDownloader, Pes18BootCatalogRepository/KitMaterialSelector/TeamFlagPack. Integrasi katalog/material membutuhkan izin, bukan renderer mandiri.

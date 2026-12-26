@@ -34,3 +34,6 @@ Audit ini inventory seluruh 70 root tree, perbandingan blob pada 10 branch utama
 
 ## Addendum integrasi Final → GPTX (26 Desember 2026)
 F01 / T01 tetap PARTIAL. Baseline: Final 64cf3af219f9db497e763fad73eeaf0b9ba0dce7, GPTX d1cd6485f6f564dc436144c6de6afa8544a5c26b. Inventaris tree Java/res/test/backend terverifikasi; §25 directive menetapkan F01–F06. Jangan menganggap 971/507 commit sebagai jumlah tugas. Next: klasifikasi delta semantik yang sah, lindungi target-only dan jalankan P0; T12 masih FAIL pada kedua branch. Gate release tetap NOT READY.
+
+### F01 • T01 PARTIAL
+Perbandingan 8de5e4c9 / 64cf3af2 di FEATURE_MATRIX.md. Delta sejak d1cd6485 dokumentasi saja. Review semantik selektif berlanjut, tanpa merge.
