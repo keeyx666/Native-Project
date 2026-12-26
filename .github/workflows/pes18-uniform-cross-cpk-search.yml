@@ -1,0 +1,135 @@
+name: PES18 Cross-CPK Uniform Asset Search
+run-name: PES18 uniform cross-CPK search on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes18-uniform-cross-cpk-search.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pes18-uniform-cross-cpk-search-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  search-uniform-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download pinned PES18 source CPKs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/cpk work/inventory reports/cross-cpk
+          curl --fail --location --retry 3 \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
+            -o work/release.json
+          python - <<'PY'
+          import json, pathlib
+          release=json.loads(pathlib.Path("work/release.json").read_text())
+          pins={
+            "dt13_x36.cpk": (25397832, "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766"),
+            "dt30_x36.cpk": (292232034, "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46"),
+            "dt33_x36.cpk": (43335503, "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032"),
+            "dt34_x36.cpk": (210993034, "bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4"),
+            "dt35_x36.cpk": (101075947, "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51"),
+          }
+          assets={a["name"]:a for a in release.get("assets",[])}
+          for name,(size,digest) in pins.items():
+              a=assets.get(name)
+              if not a or a.get("size")!=size or a.get("digest")!="sha256:"+digest:
+                  raise SystemExit(f"{name}: release metadata differs from pinned source")
+              pathlib.Path("work/cpk/"+name+".url").write_text(a["url"])
+              print("PIN",name,size,digest)
+          PY
+          while IFS= read -r name; do
+            curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+              --retry-max-time 1800 --connect-timeout 60 \
+              --header "Accept: application/octet-stream" \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              "$(cat "work/cpk/$name.url")" -o "work/cpk/$name"
+          done <<'EOF'
+          dt13_x36.cpk
+          dt30_x36.cpk
+          dt33_x36.cpk
+          dt34_x36.cpk
+          dt35_x36.cpk
+          EOF
+          python - <<'PY'
+          import hashlib,pathlib
+          pins={
+            "dt13_x36.cpk": (25397832, "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766"),
+            "dt30_x36.cpk": (292232034, "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46"),
+            "dt33_x36.cpk": (43335503, "9d84d3424795a5326be1c34e275a1befec3800d3f6ae155a1c58e18032"),
+            "dt34_x36.cpk": (210993034, "bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4"),
+            "dt35_x36.cpk": (101075947, "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51"),
+          }
+          for name,(size,expected) in pins.items():
+              p=pathlib.Path("work/cpk/"+name)
+              h=hashlib.sha256(p.read_bytes()).hexdigest()
+              if p.stat().st_size!=size or h!=expected:
+                  raise SystemExit(f"{name}: downloaded CPK failed pinned size/SHA check: {p.stat().st_size} {h}")
+              print("VERIFIED",name,size,h)
+          PY
+
+      - name: Inventory and search model basenames
+        run: |
+          set -euo pipefail
+          for name in dt13_x36.cpk dt30_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk; do
+            python tools/pes_model/cpk_utf_inventory.py \
+              "work/cpk/$name" \
+              --output "work/inventory/$name.inventory.json" \
+              --scan-mb 64
+          done
+          python - <<'PY'
+          import json, pathlib
+          missing = [
+            "pants.model", "collar.model", "sleeve.model",
+            "sleeve_short_001.model", "sleeve_short_cap_001.model",
+            "sleeve_short_tight_001.model", "sleeve_short_cap_tight_001.model",
+            "sleeve_glove.model", "referee_collar.model",
+          ]
+          result={"schema":"keeyx.pes18.uniform.cross-cpk-basename-search.v1",
+                  "source_release":"leeyx-body-v11","candidate_basenames":missing,"cpks":[]}
+          for p in sorted(pathlib.Path("work/inventory").glob("*.inventory.json")):
+              inv=json.loads(p.read_text())
+              rows=inv.get("directory_entries",[])
+              matches={base:sorted({r.get("path","") for r in rows
+                                    if pathlib.PurePosixPath(r.get("path","")).name.casefold()==base.casefold()})
+                       for base in missing}
+              result["cpks"].append({"inventory":p.name,"entry_count":len(rows),"matches":matches,
+                                     "match_count":sum(bool(v) for v in matches.values())})
+          out=pathlib.Path("reports/cross-cpk/PES18_UNIFORM_CROSS_CPK_SEARCH.json")
+          out.write_text(json.dumps(result,indent=2)+"\\n")
+          print(json.dumps(result,indent=2))
+          PY
+
+      - name: Upload cross-CPK inventory and search report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-uniform-cross-cpk-search
+          path: |
+            reports/cross-cpk/PES18_UNIFORM_CROSS_CPK_SEARCH.json
+            work/inventory/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded CPKs
+        if: always()
+        run: rm -rf work/cpk
