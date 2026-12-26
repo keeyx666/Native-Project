@@ -55,6 +55,7 @@ public final class PlayMatchView extends View {
     private final GoalFx fx = new GoalFx();
     private final MatchCommentary commentary;
     private FilamentMatchSceneView spectatorScene;
+    private long homeClubId = -1L, awayClubId = -1L;
     private int seenGoal;
     private long fxStart;
     private boolean fullTimeCommentarySent;
@@ -98,9 +99,14 @@ public final class PlayMatchView extends View {
         camY = game.by;
     }
 
-    void setSpectatorScene(FilamentMatchSceneView scene) { this.spectatorScene = scene; }
+    void setSpectatorScene(FilamentMatchSceneView scene) {
+        this.spectatorScene = scene;
+        if (scene != null) scene.setMatchTeams(homeClubId, awayClubId, mineIsHome);
+    }
 
     void setClubIds(long homeClubId, long awayClubId) {
+        this.homeClubId = homeClubId;
+        this.awayClubId = awayClubId;
         if (homeClubId > 0) ClubCrests.get(getContext()).fetch(homeClubId, homeName, bitmap -> {
             if (bitmap == null || bitmap.isRecycled()) return;
             homeCrest = bitmap;
