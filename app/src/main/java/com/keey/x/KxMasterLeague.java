@@ -233,12 +233,12 @@ public final class KxMasterLeague {
             c.drawRect(b, p);
             p.setShader(new RadialGradient(b.left + w * 0.14f, b.top + h * 0.08f,
                     Math.max(w, h) * 0.62f,
-                    new int[]{KxUi.alpha(BLUE_HI, 0.25f), KxUi.alpha(BLUE, 0.08f), 0x00000000},
+                    new int[]{KxUi.alpha(BLUE_HI, 0.08f), KxUi.alpha(BLUE, 0.025f), 0x00000000},
                     new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(b, p);
             p.setShader(new RadialGradient(b.left + w * 0.88f, b.top + h * 0.08f,
                     Math.max(w, h) * 0.54f,
-                    new int[]{KxUi.alpha(BLUE_HI, 0.16f), 0x00000000},
+                    new int[]{KxUi.alpha(BLUE_HI, 0.045f), 0x00000000},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(b, p);
             p.setShader(null);
@@ -246,7 +246,7 @@ public final class KxMasterLeague {
             // Original abstract stadium bowl: roof arch, upper tier and low-contrast crowd bands.
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(px, Math.min(w, h) * 0.0018f));
-            p.setColor(KxUi.alpha(BLUE_HI, 0.16f));
+            p.setColor(KxUi.alpha(BLUE_HI, 0.08f));
             path.reset();
             path.moveTo(b.left + w * 0.025f, b.top + h * 0.29f);
             path.cubicTo(b.left + w * 0.20f, b.top - h * 0.02f,
