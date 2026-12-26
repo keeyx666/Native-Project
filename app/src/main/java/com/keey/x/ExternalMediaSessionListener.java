@@ -26,7 +26,7 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
     private ComponentName listenerComponent;
     private static final long EXTERNAL_IDLE_DEBOUNCE_MS = 2200L;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean reportedExternalActive;
+    private static volatile boolean reportedExternalActive;
     private final Map<MediaController, MediaController.Callback> callbacks = new HashMap<>();
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsChanged = this::replaceControllers;
     private final Runnable confirmExternalIdle = () -> {
