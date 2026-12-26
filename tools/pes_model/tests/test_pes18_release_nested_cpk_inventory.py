@@ -4,6 +4,7 @@ import zipfile
 from unittest.mock import patch
 
 from tools.pes_model.pes18_release_nested_cpk_inventory import (
+    _summary_from_cpk_report,
     build_inventory,
     inspect_zip_asset,
 )
@@ -36,6 +37,75 @@ def make_zip(member_name: str, payload: bytes) -> bytes:
 
 
 class NestedCpkReleaseInventoryTests(unittest.TestCase):
+    def test_preserves_complete_emblema_and_kit_visual_directory_indexes(self):
+        rows = [
+            {"path": "common/render/symbol/club/0001.png", "file_size": 128,
+             "extract_size": 128, "file_offset": 2048, "id": 1, "crc": 11},
+            {"path": "common/character0/model/character/uniform/shirt_001.model",
+             "file_size": 256, "extract_size": 256, "file_offset": 4096,
+             "id": 2, "crc": 22},
+            {"path": "common/character0/model/character/uniform/shirt_001.dds",
+             "file_size": 512, "extract_size": 512, "file_offset": 6144,
+             "id": 3, "crc": 33},
+        ]
+        report = {
+            "header_values": {"CpkMode": 1},
+            "directory_entry_count": len(rows),
+            "directory_table_validation": {"usable_table_count": 1},
+            "directory_entries": rows,
+        }
+        info = zipfile.ZipInfo("PATCH/emblema")
+        info.file_size = 1024
+
+        for group in ("emblema", "kit"):
+            with self.subTest(group=group):
+                summary = _summary_from_cpk_report(
+                    report,
+                    info,
+                    f"MINI.PATCH.PES18.V1.zip!/PATCH/{group}::{group}.cpk",
+                    wrapper_type="stfs_inner_cpk",
+                )
+                self.assertEqual(summary["visual_source_group"], group)
+                self.assertEqual(summary["visual_asset_directory_entry_count"], 3)
+                self.assertEqual(
+                    [row["path"] for row in summary["visual_asset_directory_entries"]],
+                    [row["path"] for row in rows],
+                )
+                self.assertEqual(
+                    summary["visual_asset_directory_entries"][0]["extension"],
+                    ".png",
+                )
+                self.assertEqual(
+                    summary["visual_asset_directory_entries"][1]["extension"],
+                    ".model",
+                )
+                self.assertEqual(
+                    summary["visual_asset_directory_entries"][2]["extension"],
+                    ".dds",
+                )
+
+    def test_does_not_label_unrelated_cpk_paths_as_visual_patch_index(self):
+        info = zipfile.ZipInfo("PATCH/face")
+        info.file_size = 128
+        report = {
+            "header_values": {"CpkMode": 1},
+            "directory_entry_count": 1,
+            "directory_table_validation": {"usable_table_count": 1},
+            "directory_entries": [
+                {"path": "common/face/face.model", "file_size": 64,
+                 "extract_size": 64, "file_offset": 2048, "id": 1}
+            ],
+        }
+        summary = _summary_from_cpk_report(
+            report,
+            info,
+            "MINI.PATCH.PES18.V1.zip!/PATCH/face::face.cpk",
+            wrapper_type="stfs_inner_cpk",
+        )
+        self.assertIsNone(summary["visual_source_group"])
+        self.assertEqual(summary["visual_asset_directory_entry_count"], 0)
+        self.assertEqual(summary["visual_asset_directory_entries"], [])
+
     def test_build_inventory_can_select_one_large_patch_asset(self):
         manifest = {
             "tag_name": "leeyx-body-v11",
