@@ -241,7 +241,7 @@ public final class GameScreens implements GameShell.Renderer {
         // clear title second, supporting copy last. No stacked/duplicate hero layers.
         LinearLayout intro = ui.vbox();
         intro.setPadding(ui.dp(wide ? 18 : 14), ui.dp(13), ui.dp(wide ? 18 : 14), ui.dp(13));
-        intro.setBackground(ui.design().surface(ui.PANEL, 15,
+        intro.setBackground(ui.design().surface(ui.PANEL, 17,
                 KxUi.alpha(ui.ACCENT, 0.72f)));
         if (!ui.lite) intro.setElevation(ui.dp(5));
         LinearLayout eyebrowRow = ui.hbox();
@@ -683,8 +683,9 @@ public final class GameScreens implements GameShell.Renderer {
         // and consistent internal spacing for the entire screen family.
         LinearLayout c = ui.vbox();
         c.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14));
-        c.setBackground(ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE));
-        if (!ui.lite) c.setElevation(ui.dp(1));
+        c.setBackground(ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS,
+                KxUi.alpha(ui.ACCENT, 0.42f)));
+        if (!ui.lite) c.setElevation(ui.dp(2));
         if (title != null) {
             c.addView(ui.header(title, null));
             c.addView(new View(a), new LinearLayout.LayoutParams(-1, ui.dp(8)));
@@ -697,7 +698,8 @@ public final class GameScreens implements GameShell.Renderer {
     /** .stat: kotak --bg2, label kecil abu, nilai tebal 17. */
     private View idxStat(String label, String value) {
         LinearLayout t = ui.vbox();
-        t.setBackground(ui.card(ui.BG2, 9));
+        t.setBackground(ui.design().surface(ui.PANEL2, 12,
+                KxUi.alpha(ui.ACCENT, 0.25f)));
         t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         t.addView(ui.single(label, 11, ui.MUTED, false));
         TextView v = ui.single(value, 17, ui.TEXT, true);
@@ -723,9 +725,10 @@ public final class GameScreens implements GameShell.Renderer {
     private View qaTile(String icon, String title, String desc, View.OnClickListener l) {
         LinearLayout tile = ui.hbox();
         tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setBackground(ui.card(ui.PANEL, 14));
+        tile.setBackground(ui.ripple(ui.design().surface(ui.PANEL, 16,
+                KxUi.alpha(ui.ACCENT, 0.46f)), 16));
         tile.setPadding(ui.dp(14), ui.dp(14), ui.dp(12), ui.dp(14));
-        tile.setMinimumHeight(ui.dp(76));
+        tile.setMinimumHeight(ui.dp(82));
         tile.setElevation(ui.lite ? 0 : ui.dp(2));
 
         FrameLayout iconPlate = new FrameLayout(a);
@@ -4312,9 +4315,9 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout combined = ui.section("KONTROL TERPADU", combinedStatus);
         combined.addView(ui.text("Satu tombol mengambang untuk volume dan pemutar musik. Tidak ada dua tombol yang saling menumpuk.", 12.5f, ui.MUTED, false));
         combined.addView(ui.divider(), ui.margins(0, 10, 0, 8));
-        combined.addView(kv("Ketuk singkat", "Kontrol volume sistem"));
-        combined.addView(kv("Tekan dan tahan", "Buka pemutar musik KeeyX"));
-        combined.addView(kv("Geser", "Pindahkan posisi tombol"));
+        combined.addView(kv("Ketuk singkat", "Tampilkan HUD volume 0–15"));
+        combined.addView(kv("Tekan dan tahan", "Buka panel musik KeeyX"));
+        combined.addView(kv("Geser", "Pindahkan tombol gabungan"));
         combined.addView(kv("Status player", musicEnabled ? "Terpasang" : "Belum diaktifkan"));
         combined.addView(kv("Status tombol global",
                 !vip ? "Khusus VIP" : !overlayPermission ? "Izin overlay belum diberikan"
@@ -6368,7 +6371,7 @@ public final class GameScreens implements GameShell.Renderer {
             return vipBenefitLocked("TOMBOL VOLUME VIP", "Tombol volume mengambang di atas aplikasi lain merupakan benefit VIP. Status VIP diverifikasi melalui entitlement KeeyX.");
         LinearLayout p = newPage();
         addPageIntro(p, "PENGATURAN / KONTROL TERPADU", "Tombol Volume & Musik",
-                "Atur tampilan kontrol mengambang. Ketuk membuka volume, tahan membuka player, geser untuk memindahkan.",
+                "Ketuk untuk menampilkan HUD volume 0–15. Tekan dan tahan untuk membuka panel musik. Geser untuk memindahkan satu tombol gabungan.",
                 "VIP · Overlay");
         final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
         if (!"custom".equals(vp.getString("cmode", "app")) && !"album".equals(vp.getString("cmode", "app")))
@@ -6378,8 +6381,7 @@ public final class GameScreens implements GameShell.Renderer {
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
 
         LinearLayout st = idxCard("Tombol volume melayang");
-        st.addView(ui.text("Satu tombol gabungan di tepi layar, tampil di atas semua aplikasi (termasuk saat main PES). "
-                + "Ketuk membuka panel volume Android, tahan membuka pemutar musik KeeyX, dan geser untuk memindahkan tombol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text("Satu tombol gabungan di tepi layar, tampil di atas aplikasi lain. Ketuk menampilkan HUD volume KeeyX dengan skala 0–15; tekan dan tahan untuk membuka pemutar musik; geser untuk memindahkan tombol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
         st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
                 15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
         android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);

@@ -27,7 +27,7 @@ public final class NativeModeSelector {
             "ONLINE  ·  SERVER-OWNED",
             "ALL RANK  ·  GLOBAL"
     };
-    private static final int[] TONES = {0xFFD7A84F, 0xFF579BE5, 0xFFA68AF0};
+    private static final int[] TONES = {0xFF149BFF, 0xFF2CCBFF, 0xFFD6B45C};
 
     private NativeModeSelector() { }
 

@@ -26,13 +26,13 @@ import android.widget.TextView;
  * remain owned by their existing feature controllers.
  */
 public final class KxDesignSystem {
-    public static final int PAGE_GUTTER = 14;
-    public static final int PAGE_GUTTER_WIDE = 20;
-    public static final int CARD_GAP = 10;
-    public static final int CONTROL_HEIGHT = 42;
-    public static final int INPUT_HEIGHT = 44;
-    public static final int CARD_RADIUS = 14;
-    public static final int CONTROL_RADIUS = 11;
+    public static final int PAGE_GUTTER = 16;
+    public static final int PAGE_GUTTER_WIDE = 24;
+    public static final int CARD_GAP = 12;
+    public static final int CONTROL_HEIGHT = 48;
+    public static final int INPUT_HEIGHT = 48;
+    public static final int CARD_RADIUS = 16;
+    public static final int CONTROL_RADIUS = 12;
 
     private final KxUi ui;
 

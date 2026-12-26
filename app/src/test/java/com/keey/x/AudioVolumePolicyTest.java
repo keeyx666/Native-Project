@@ -21,3 +21,18 @@ public class AudioVolumePolicyTest {
         assertEquals(1f, AudioVolumePolicy.right(150, false), 0.0001f);
     }
 }
+
+
+    @Test public void hudLevelUsesNormalizedZeroToFifteenScale() {
+        assertEquals(0, AudioVolumePolicy.hudLevel(0, 15));
+        assertEquals(1, AudioVolumePolicy.hudLevel(1, 15));
+        assertEquals(10, AudioVolumePolicy.hudLevel(10, 15));
+        assertEquals(15, AudioVolumePolicy.hudLevel(15, 15));
+        assertEquals(8, AudioVolumePolicy.hudLevel(15, 30));
+    }
+
+    @Test public void hudLevelClampsInvalidAndOutOfRangeInputs() {
+        assertEquals(0, AudioVolumePolicy.hudLevel(4, 0));
+        assertEquals(0, AudioVolumePolicy.hudLevel(-2, 15));
+        assertEquals(15, AudioVolumePolicy.hudLevel(99, 15));
+    }

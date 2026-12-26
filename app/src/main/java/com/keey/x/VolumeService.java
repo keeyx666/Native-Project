@@ -58,9 +58,9 @@ public class VolumeService extends Service {
     private WindowManager wm;
     private AudioManager audio;
     private SharedPreferences prefs;
-    private LinearLayout root, controlRow, actionRow;
+    private LinearLayout root, controlRow, actionRow, volumeMeter;
     private View ball;
-    private TextView up, down, musicButton, muteButton, closeButton;
+    private TextView up, down, musicButton, muteButton, closeButton, volumeValue;
     private SeekBar volumeSlider;
     private int lastAudibleVolume = -1;
     private WindowManager.LayoutParams lp;
@@ -259,7 +259,7 @@ public class VolumeService extends Service {
 
         ball = new View(this);
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk membuka kontrol volume, geser untuk memindahkan tombol");
+        ball.setContentDescription("Ketuk untuk melihat HUD volume 0 sampai 15, tahan untuk membuka panel musik, geser untuk memindahkan tombol");
         ball.setOnClickListener(v -> setOpen(!open));
         ball.setOnTouchListener(new CombinedTouch());
 
@@ -268,8 +268,17 @@ public class VolumeService extends Service {
         muteButton = label("◖))");
         muteButton.setContentDescription("Bisukan audio media");
         muteButton.setOnClickListener(v -> toggleMute());
+        volumeMeter = new LinearLayout(this);
+        volumeMeter.setOrientation(LinearLayout.VERTICAL);
+        volumeMeter.setGravity(Gravity.CENTER);
+        volumeValue = label("0/15");
+        volumeValue.setGravity(Gravity.CENTER);
+        volumeValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        volumeValue.setContentDescription("Level volume media, skala 0 sampai 15");
+        volumeMeter.addView(volumeValue, new LinearLayout.LayoutParams(-1, dp(15)));
+
         volumeSlider = new SeekBar(this);
-        volumeSlider.setContentDescription("Volume media");
+        volumeSlider.setContentDescription("Volume media, skala perangkat");
         volumeSlider.setMax(Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
         volumeSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
@@ -278,10 +287,19 @@ public class VolumeService extends Service {
                 if (progress > 0) lastAudibleVolume = progress;
                 updateMuteAppearance();
             }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
+            @Override public void onStartTrackingTouch(SeekBar bar) {
+                h.removeCallbacks(collapse);
+            }
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                armCollapse();
+            }
         });
-        musicButton = label("♫");
+        volumeMeter.addView(volumeSlider,
+                new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        musicButton = label("BUKA PANEL MUSIK");
+        musicButton.setSingleLine(true);
+        musicButton.setEllipsize(android.text.TextUtils.TruncateAt.END);
         musicButton.setContentDescription("Buka Panel Musik KeeyX");
         closeButton = label("×");
         closeButton.setContentDescription("Tutup kontrol volume");
@@ -301,7 +319,7 @@ public class VolumeService extends Service {
         controlRow.setOrientation(LinearLayout.HORIZONTAL);
         controlRow.setGravity(Gravity.CENTER_VERTICAL);
         controlRow.addView(down);
-        controlRow.addView(volumeSlider);
+        controlRow.addView(volumeMeter);
         controlRow.addView(up);
         controlRow.addView(muteButton);
         actionRow = new LinearLayout(this);
@@ -495,8 +513,14 @@ public class VolumeService extends Service {
         int max = audio == null ? 1 : Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
         int current = audio == null ? 0 : Math.max(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
         if (current > 0) lastAudibleVolume = current;
+        int safeCurrent = Math.min(max, current);
         volumeSlider.setMax(max);
-        volumeSlider.setProgress(Math.min(max, current));
+        volumeSlider.setProgress(safeCurrent);
+        int hudLevel = AudioVolumePolicy.hudLevel(safeCurrent, max);
+        if (volumeValue != null) {
+            volumeValue.setText(hudLevel + "/15");
+            volumeValue.setContentDescription("Level volume " + hudLevel + " dari 15");
+        }
         int accent = colorA();
         volumeSlider.setProgressTintList(ColorStateList.valueOf(accent));
         volumeSlider.setThumbTintList(ColorStateList.valueOf(accent));
@@ -642,7 +666,7 @@ public class VolumeService extends Service {
         LinearLayout.LayoutParams sliderLp = new LinearLayout.LayoutParams(0, s, 1f);
         sliderLp.leftMargin = gap;
         sliderLp.rightMargin = gap;
-        volumeSlider.setLayoutParams(sliderLp);
+        volumeMeter.setLayoutParams(sliderLp);
         LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
         upLp.rightMargin = gap;
         up.setLayoutParams(upLp);
@@ -651,7 +675,8 @@ public class VolumeService extends Service {
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
         actionRow.setGravity(Gravity.CENTER);
         actionRow.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), s));
-        musicButton.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        int musicActionWidth = Math.max(dp(96), expandedWidth() - s - gap);
+        musicButton.setLayoutParams(new LinearLayout.LayoutParams(musicActionWidth, s));
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(s, s);
         closeLp.leftMargin = gap;
         closeButton.setLayoutParams(closeLp);
@@ -666,8 +691,10 @@ public class VolumeService extends Service {
         down.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
         up.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
         muteButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.30f);
-        musicButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.42f);
+        musicButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        musicButton.setGravity(Gravity.CENTER);
         closeButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
+        volumeValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         volumeSlider.setPadding(dp(2), 0, dp(2), 0);
 
         ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
@@ -735,11 +762,18 @@ public class VolumeService extends Service {
         }, 1500L);
     }
 
-    /** Ketuk membuka kontrol volume; geser tetap memindahkan tombol. Panel musik punya tombol sendiri. */
+    /** Tap = volume HUD; long press = standalone music panel; drag = reposition the single orb. */
     private final class CombinedTouch implements View.OnTouchListener {
         private float sx, sy;
         private int px, py;
-        private boolean moved;
+        private boolean moved, longPressed;
+
+        private final Runnable openMusicOnHold = () -> {
+            if (moved || longPressed || !ready) return;
+            longPressed = true;
+            KxHaptics.tick(ball);
+            openMusicOverlay();
+        };
 
         @Override public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
@@ -749,15 +783,21 @@ public class VolumeService extends Service {
                     px = lp.x;
                     py = lp.y;
                     moved = false;
+                    longPressed = false;
                     v.animate().cancel();
                     v.animate().scaleX(0.86f).scaleY(0.86f).alpha(0.85f)
                             .setStartDelay(0).setDuration(animMs(90)).start();
                     h.removeCallbacks(collapse);
+                    h.removeCallbacks(openMusicOnHold);
+                    h.postDelayed(openMusicOnHold, 520L);
                     return true;
                 case MotionEvent.ACTION_MOVE: {
                     float dx = e.getRawX() - sx;
                     float dy = e.getRawY() - sy;
-                    if (!moved && Math.abs(dx) + Math.abs(dy) > dp(10)) moved = true;
+                    if (!moved && !longPressed && Math.abs(dx) + Math.abs(dy) > dp(10)) {
+                        moved = true;
+                        h.removeCallbacks(openMusicOnHold);
+                    }
                     if (moved) {
                         lp.x = px + (int) dx;
                         lp.y = Math.min(Math.max(0, py + (int) dy),
@@ -768,12 +808,13 @@ public class VolumeService extends Service {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(openMusicOnHold);
                     v.animate().cancel();
                     v.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(0)
                             .setDuration(animMs(180))
                             .setInterpolator(new OvershootInterpolator(2.5f)).start();
                     if (moved) snap();
-                    else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    else if (!longPressed && e.getActionMasked() == MotionEvent.ACTION_UP) {
                         KxHaptics.tick(v);
                         v.performClick();
                     }
