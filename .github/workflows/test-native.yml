@@ -69,7 +69,22 @@ jobs:
             tools.pes_model.tests.test_pes18_dt33_boots_catalog_extract \
             tools.pes_model.tests.test_pes18_dt32_body_candidate_pack \
             tools.pes_model.tests.test_pes18_player100117_asset_contract \
-            tools.pes_model.tests.test_pes18_player100117_frig_parent_candidate
+            tools.pes_model.tests.test_pes18_player100117_frig_parent_candidate \
+            tools.pes_model.tests.test_pes18_boots_body_bind_crosswalk
+      - name: Run PES18 player 100117 boots-to-BODY matrix crosswalk
+        run: |
+          python3 tools/pes_model/pes18_boots_body_bind_crosswalk.py \
+            --body-model app/src/main/assets/asset-packs/pes18-player100117/source/body/playersuit.model \
+            --boots-model app/src/main/assets/asset-packs/pes18-player100117/source/boots/decoded/boots.model \
+            --body-skl app/src/main/assets/asset-packs/pes18-player100117/source/boots/source-wesys/body.skl.wesys \
+            --output /tmp/boots100117-body-bind-crosswalk.json
+      - name: Upload boots-to-BODY matrix crosswalk report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Player100117-Boots-Body-Bind-Crosswalk
+          path: /tmp/boots100117-body-bind-crosswalk.json
+          if-no-files-found: ignore
       - name: Upload native unit test report
         if: always()
         uses: actions/upload-artifact@v4
