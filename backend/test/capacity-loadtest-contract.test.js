@@ -136,7 +136,7 @@ test('capacity workflow is scoped to the active branch and isolated PostgreSQL 1
   assert.doesNotMatch(workflow, /^\s*push:/m);
   assert.match(workflow, /if: github\.ref_name == 'keeyx-gptx'/);
   assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
-  assert.match(workflow, /backend\/ops\/capacity-\*\.mjs/);
+  assert.match(workflow, /ops\/capacity-loadtest\.mjs/);
   assert.match(workflow, /postgres:16/);
   assert.match(workflow, /keeyx_capacity_test/);
   assert.match(workflow, /PG_POOL_MAX: "10"/);
