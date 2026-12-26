@@ -46,3 +46,8 @@ The first visual/gameplay audit confirms that:
 - The MINI patch's non-`.cpk` STFS wrapper members are scanned individually, including `PATCH/nicho_stadium`, so stadium content is not overlooked just because the ZIP member suffix lacks `.cpk`.
 
 The follow-up extracts only size/hash-verified raw path candidates from dt30 within explicit per-file, total-byte and file-count limits; WESYS decoding is separate and bounded. No candidate geometry is activated in the match scene until FMDL decode, GLB export, material checks and Filament scene regression pass.
+
+
+## Audit reuse and targeted follow-up
+
+The completed broad nested-CPK census from the earlier stadium/gameplay audit is retained as the baseline report. This follow-up workflow reuses that evidence and spends its scan budget on the uninspected stadium CPK (`dt30_x36.cpk`), the stadium database (`dt10_x36.cpk`), the GRAMADOS wrapper signature, a single neutral turf CPK, the PES2018 baseline scoreboard package, and the explicitly selected MINI patch STFS members including `PATCH/nicho_stadium`.

@@ -49,22 +49,10 @@ jobs:
           set -e
           echo "zip_metadata_exit_code=$zip_exit" > reports/zip-metadata-command-status.txt
           test -s reports/pes18-visual-gameplay-zip-metadata.json
-      - name: Inventory bounded nested CPK directories
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
-            --asset "GRAMADOS.zip" \
-            --asset "PATCH.TURF_PITCH_RUMPUT.zip" \
-            --asset "SCOREBOARD.PES2018.PORT.zip" \
-            --asset "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip" \
-            --asset "COACH-MANAGER.MASTERLEAGUE.zip" \
-            --asset "MINI.PATCH.PES18.V1.zip" \
-            --asset "pes18_elitevippatch_upd2627_callname.1.zip" \
-            --max-single-cpk-mb 128 --max-total-cpk-mb 1024 \
-            --output reports/pes18-visual-gameplay-nested-cpk.json
+      # The broad nested-CPK census for these ZIP archives is retained in
+      # PES18-Stadium-Gameplay-Release-Audit from the previous successful run.
+      # This workflow focuses on raw dt30 stadium extraction and targeted
+      # gameplay/stadium subpackages instead of repeating multi-gigabyte scans.
       - name: Download and verify stadium model and database CPKs
         shell: bash
         run: |
