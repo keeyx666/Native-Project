@@ -1,0 +1,317 @@
+{
+  "format": "keeyx-pes18-player100117-asset-pack-v1",
+  "game": "PES 2018",
+  "platform": "Xbox 360",
+  "player_appearance_id": "100117",
+  "source_release": "leeyx-body-v11",
+  "source_cpks": {
+    "dt32_x36.cpk": {
+      "bytes": 267567962,
+      "sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"
+    },
+    "dt33_x36.cpk": {
+      "bytes": 43335503,
+      "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032"
+    },
+    "dt36_x36.cpk": {
+      "bytes": 1720875070,
+      "sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
+    }
+  },
+  "boots_mapping": {
+    "runtime_model_code": 2011,
+    "runtime_folder": "k2011",
+    "edit_save_boots_id": 4015,
+    "identifiers_are_distinct": true
+  },
+  "hair_mesh_policy": "all three source meshes preserved; two weighted meshes remain skinned; four-vertex mesh without weights remains static and unskinned",
+  "diagnostic_models": {
+    "body": "generic playersuit; not identity-specific 100117 geometry",
+    "face": "source 100117 FACE high; rest-pose diagnostic only",
+    "hair": "source 100117 HAIR high; rest-pose diagnostic only",
+    "assembly": "eight meshes; separate BODY/FACE/HAIR skins; no invented runtime parents"
+  },
+  "production_gates": {
+    "identity_specific_body_verified": false,
+    "face_hair_parent_binding_verified": false,
+    "face_hair_runtime_skinning_verified": false,
+    "boots_renderer_parity_verified": false,
+    "original_shader_parity_verified": false,
+    "gani_match_deformation_verified": false,
+    "production_player_assignment_approved": false
+  },
+  "ui_modified": false,
+  "apk_built": false,
+  "files": [
+    {
+      "path": "materials/playersuit-basic-cnsr/material-conversion-report.json",
+      "bytes": 8771,
+      "sha256": "3f469e5c0b45f4d1b7e16d2aeb569cd9ac1b5d0cc2e2fec551b2e0b03fb04a51"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/playersuit.mtl.xml",
+      "bytes": 530,
+      "sha256": "b2f238e8092476364bc6a4a64303d2f6d856d48aa52d583c44690608cc7a7342"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/preview-png/playersuit_bsm.png",
+      "bytes": 109632,
+      "sha256": "cfd9b777af3ddc11951d9fe81041197303bd2ba23e244018a64d04254be40e9e"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/preview-png/playersuit_nrm.png",
+      "bytes": 851251,
+      "sha256": "ba84ad7f468402ee6a3f3fd59082422316d2ad1c82ccab5578efb644bf9dfca9"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/preview-png/playersuit_rgm.png",
+      "bytes": 64199,
+      "sha256": "a1bdcb1837e8cae7dd8edc7c4d1be6b8cc757f4cd3f9499f1e123a323803232d"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/preview-png/playersuit_spe.png",
+      "bytes": 288745,
+      "sha256": "6e9efa585eb181d4974a3120bf15a18cf20a2dbdec389ac81712146cff4e9b19"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/source-dds/playersuit_bsm.dds",
+      "bytes": 699192,
+      "sha256": "33b579254f347c81f1688ecb6c28f24e2ca29e32d0e9cfa70119c345512ea2dd"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/source-dds/playersuit_nrm.dds",
+      "bytes": 1398256,
+      "sha256": "6a674879426a750d5cae8678eded70104013c99fbf10a4464077e58a4cfa9239"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/source-dds/playersuit_rgm.dds",
+      "bytes": 699192,
+      "sha256": "0d9efe1391aa0e3d011bf5196d0a5ad37ff51bfdbb9bd3beeac37acd2484908f"
+    },
+    {
+      "path": "materials/playersuit-basic-cnsr/source-dds/playersuit_spe.dds",
+      "bytes": 699192,
+      "sha256": "410eb4671a84767fc9a99c3f78efceeff56497210ccbbd040fb6cc429edb6522"
+    },
+    {
+      "path": "models/face100117-rest-pose-diagnostic.glb",
+      "bytes": 187476,
+      "sha256": "fa9074f5299fb9f777876fd11fba2d493282280cdab0d8379b388bc589d448c7"
+    },
+    {
+      "path": "models/hair100117-rest-pose-diagnostic.glb",
+      "bytes": 139640,
+      "sha256": "e9d497bc68ff252bbd9d61b0309e4956648061b0ce275d57a137a7c7f66be3a4"
+    },
+    {
+      "path": "models/player100117-body-face-hair-diagnostic.glb",
+      "bytes": 791352,
+      "sha256": "d07c7a9826de160c3c6ac2cf958c746d9ec3f19c3c6fb562f56d401af5fa7ced"
+    },
+    {
+      "path": "models/playersuit-rest-pose-diagnostic.glb",
+      "bytes": 464504,
+      "sha256": "ad25ea259e17a3fe9ded42cea6b96f5fbce3dfe938cad71cc08e187cd124c82b"
+    },
+    {
+      "path": "reports/dt32_x36.cpk.inventory.json",
+      "bytes": 1077239,
+      "sha256": "7bbf33adeaae8b70008a4c417abc1f257cfc819d6a4db7476f10999a1e1d21ef"
+    },
+    {
+      "path": "reports/dt33_x36.cpk.inventory.json",
+      "bytes": 122413,
+      "sha256": "e101506fbee97b8f425ca58a6c88be63a3d069ec28f583e679c8cf0d75dae5a4"
+    },
+    {
+      "path": "reports/face100117-rest-pose-diagnostic.json",
+      "bytes": 2883,
+      "sha256": "cbb2b25a4d2b7209fba079c99544136a7bc452540326dd5e737075d064ea9294"
+    },
+    {
+      "path": "reports/hair100117-rest-pose-diagnostic.json",
+      "bytes": 2383,
+      "sha256": "27f83677392de47b6097e8a6dfba53a723f71af83b719560999c38c6c2341482"
+    },
+    {
+      "path": "reports/player100117-body-face-hair-diagnostic.json",
+      "bytes": 2283,
+      "sha256": "28f6fd7caa80e58c0b6cf0a780e3dbcefc681544c80d8e6ae0f91fe6d750a57e"
+    },
+    {
+      "path": "reports/playersuit-rest-pose-diagnostic.json",
+      "bytes": 44080,
+      "sha256": "084bcff3e99d218922da7569c2059d08189c8bdf20d576ee92efce8ec2818772"
+    },
+    {
+      "path": "source/body/playersuit.model",
+      "bytes": 584064,
+      "sha256": "91c663058de8a7b1dd9816fdd3ae3944c6265684aa857bcd3098e8ff8110d39c"
+    },
+    {
+      "path": "source/body/playersuit.model.wesys",
+      "bytes": 354181,
+      "sha256": "780d865ae1f72e31854969ee118576dc7bcd43653ca73d8f10cf3c7bf9cf5430"
+    },
+    {
+      "path": "source/body/playersuit.mtl",
+      "bytes": 530,
+      "sha256": "b2f238e8092476364bc6a4a64303d2f6d856d48aa52d583c44690608cc7a7342"
+    },
+    {
+      "path": "source/body/playersuit.mtl.wesys",
+      "bytes": 202,
+      "sha256": "f4b2efa66a968a7c6ef9e19fbd6a172269e524b5d8593bc9fb4a92b4947c717f"
+    },
+    {
+      "path": "source/body/source-manifest.json",
+      "bytes": 1186,
+      "sha256": "406609a9c49d522cbdfcf3612ce3f974bec70d8874285b76c9e76d15d264eca4"
+    },
+    {
+      "path": "source/boots/decoded/BootsList.bin.wesys",
+      "bytes": 106152,
+      "sha256": "9d005e315fc9d0298df77bfd388a4809e7fbb0637e7997afad4254e19ade51a7"
+    },
+    {
+      "path": "source/boots/decoded/body.skl.wesys",
+      "bytes": 5240,
+      "sha256": "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a"
+    },
+    {
+      "path": "source/boots/decoded/boots.model",
+      "bytes": 86688,
+      "sha256": "5684f99271ec86e25464790e1de8f016ea7b04e23b729a666bf027761e059278"
+    },
+    {
+      "path": "source/boots/decoded/boots.model.wesys",
+      "bytes": 86688,
+      "sha256": "5684f99271ec86e25464790e1de8f016ea7b04e23b729a666bf027761e059278"
+    },
+    {
+      "path": "source/boots/decoded/boots.mtl.wesys",
+      "bytes": 2277,
+      "sha256": "782969bb193f6811e31a05cde1f5fd12cb173910f15b87c93e5b4a8a26644dc1"
+    },
+    {
+      "path": "source/boots/decoded/boots_stain_g.DDS.wesys",
+      "bytes": 43856,
+      "sha256": "6f9da92a6021e508f7b4aee412973ca66e9fa4bbfe7cb1a2e6b55ac50503539c"
+    },
+    {
+      "path": "source/boots/decoded/k2011_c.dds.wesys",
+      "bytes": 87536,
+      "sha256": "21a82ee99d7e750f076a2c936a4a4515b95a61c8edd4a9bfe16433581629474e"
+    },
+    {
+      "path": "source/boots/decoded/k2011_n.dds.wesys",
+      "bytes": 87536,
+      "sha256": "3e6eabf14b54a6ff610bc3ebbea1dc9123f20738e273f78bd0ede5a86a7e4fdb"
+    },
+    {
+      "path": "source/boots/decoded/k2011_sr.dds.wesys",
+      "bytes": 22000,
+      "sha256": "cf73144137383074e56834cab2241724441172db68213d774209da41f81c7049"
+    },
+    {
+      "path": "source/boots/player-boots-audit.json",
+      "bytes": 30175,
+      "sha256": "351a73ea9a0fb2b5a36f83289f6c73f182e3b1dda58f625b41202d7e867ce1bd"
+    },
+    {
+      "path": "source/boots/source-wesys/BootsList.bin.wesys",
+      "bytes": 40363,
+      "sha256": "48c396a30d26ae1724126da220b4ad12aa8f7c88e240adeab189e24b219eb7ea"
+    },
+    {
+      "path": "source/boots/source-wesys/body.skl.wesys",
+      "bytes": 3246,
+      "sha256": "114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e"
+    },
+    {
+      "path": "source/boots/source-wesys/boots.model.wesys",
+      "bytes": 43275,
+      "sha256": "7399d07397ead7978c06a8ec71440cc56b935ac60ab78e685f8d245680c95f03"
+    },
+    {
+      "path": "source/boots/source-wesys/boots.mtl.wesys",
+      "bytes": 339,
+      "sha256": "56588514095da8cebdf15eb3d762d5da2c161416ee4fb792598ef46a971c195b"
+    },
+    {
+      "path": "source/boots/source-wesys/boots_stain_g.DDS.wesys",
+      "bytes": 20407,
+      "sha256": "1a76231134f2a529d722aefc3406ef445398b555f8d431fd1361c4cc738be141"
+    },
+    {
+      "path": "source/boots/source-wesys/k2011_c.dds.wesys",
+      "bytes": 28890,
+      "sha256": "364fbe47754aee7e0dd37ecf907434edee834539e39fc17d35734f6c3e23aab6"
+    },
+    {
+      "path": "source/boots/source-wesys/k2011_n.dds.wesys",
+      "bytes": 64501,
+      "sha256": "a863c316a3dffab8258a5749b8b03196f125b1f9f6847af2f862bc2353a2c3a0"
+    },
+    {
+      "path": "source/boots/source-wesys/k2011_sr.dds.wesys",
+      "bytes": 9181,
+      "sha256": "f2c89621557f113d706c0676c78188ea875b8d656fafe4cb1ab617f98ae97b3a"
+    },
+    {
+      "path": "source/dt36/100117/face.dds",
+      "bytes": 121021,
+      "sha256": "fbe98132388aade831c580aac0e39d4367bf50c87bbb54074ac6ea3733cca053"
+    },
+    {
+      "path": "source/dt36/100117/face.mtl",
+      "bytes": 440,
+      "sha256": "6cb3ef5175e335219b657902b3607ffe975fab0debd434c361adada635dd91c6"
+    },
+    {
+      "path": "source/dt36/100117/face.xml",
+      "bytes": 843,
+      "sha256": "168d135b1fd05046c109d9614eabe10c7a70d63bb48ac50091335202a4b3cbf3"
+    },
+    {
+      "path": "source/dt36/100117/face_high_x360.model",
+      "bytes": 131446,
+      "sha256": "c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29"
+    },
+    {
+      "path": "source/dt36/100117/face_normal.dds",
+      "bytes": 282072,
+      "sha256": "3190e37338e00c5ca18ccd99d0199d2cc898d2d5f843c8ada7090037151493ec"
+    },
+    {
+      "path": "source/dt36/100117/face_specular_roughness.dds",
+      "bytes": 136062,
+      "sha256": "eec0f266db760799a74493a85ec876b649ab96491493c6489c6e0daad31f1006"
+    },
+    {
+      "path": "source/dt36/100117/hair.mtl",
+      "bytes": 377,
+      "sha256": "f6375a0140a60fce84b06c9cd3d021d63acea7ad85336fdae69fee3264015fb0"
+    },
+    {
+      "path": "source/dt36/100117/hair_d_x360.model",
+      "bytes": 36429,
+      "sha256": "f6e370d3975905e06c301edd9addb48616f1faab4b7fb7f968c48aaff34cebcf"
+    },
+    {
+      "path": "source/dt36/100117/hair_high_x360.model",
+      "bytes": 84431,
+      "sha256": "9e090d732712a67c59295e2959afc7df0ae926de9a241708a9669f680aa678c4"
+    },
+    {
+      "path": "source/dt36/100117/hair_parts_col.dds",
+      "bytes": 207123,
+      "sha256": "b50b643e5dc7c7f1c87db503ab00df7d78b2b53ef6c5e5de34a8d95955702559"
+    },
+    {
+      "path": "source/dt36/100117/hair_parts_spe.dds",
+      "bytes": 30173,
+      "sha256": "f0f44bfbf8dbd798951aaacfa36346c249e641e0678a53f0c0b6eec3df2cddef"
+    }
+  ]
+}

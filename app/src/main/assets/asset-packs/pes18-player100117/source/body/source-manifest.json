@@ -1,0 +1,36 @@
+{
+  "model": {
+    "path": "common/character1/model/character/parts/playersuit/playersuit.model",
+    "absolute_offset": 256976896,
+    "stored_size": 354181,
+    "decoded_size": 584064,
+    "stored_sha256": "780d865ae1f72e31854969ee118576dc7bcd43653ca73d8f10cf3c7bf9cf5430",
+    "decoded_sha256": "91c663058de8a7b1dd9816fdd3ae3944c6265684aa857bcd3098e8ff8110d39c",
+    "cpk_codec": "raw",
+    "wesys": {
+      "format": "wesys_zlib",
+      "is_wesys": true,
+      "flags_hex": "011001",
+      "compressed_size": 354165,
+      "uncompressed_size": 584064,
+      "zlib_header_hex": "78da"
+    }
+  },
+  "material": {
+    "path": "common/character1/model/character/parts/playersuit/playersuit.mtl",
+    "absolute_offset": 257331200,
+    "stored_size": 202,
+    "decoded_size": 530,
+    "stored_sha256": "f4b2efa66a968a7c6ef9e19fbd6a172269e524b5d8593bc9fb4a92b4947c717f",
+    "decoded_sha256": "b2f238e8092476364bc6a4a64303d2f6d856d48aa52d583c44690608cc7a7342",
+    "cpk_codec": "raw",
+    "wesys": {
+      "format": "wesys_zlib",
+      "is_wesys": true,
+      "flags_hex": "011001",
+      "compressed_size": 186,
+      "uncompressed_size": 530,
+      "zlib_header_hex": "78da"
+    }
+  }
+}

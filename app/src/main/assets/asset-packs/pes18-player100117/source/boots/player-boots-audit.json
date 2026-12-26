@@ -1,0 +1,859 @@
+{
+  "format": "keeyx-pes18-player-boots-audit-v1",
+  "status": "player_boot_model_mapped_and_source_assets_audited",
+  "player_id": 100117,
+  "edit_save_boots_id": 4015,
+  "identity_note": "BootsList is keyed by player ID and resolves the runtime boot model folder. The EDIT boots_id is a separate field/namespace and is not treated as the k#### folder code.",
+  "boots_list": {
+    "source_path": "common/character0/model/character/boots/BootsList.bin",
+    "source": {
+      "path": "common/character0/model/character/boots/BootsList.bin",
+      "absolute_offset": 26624,
+      "stored_size": 40363,
+      "decoded_size": 106152,
+      "stored_sha256": "48c396a30d26ae1724126da220b4ad12aa8f7c88e240adeab189e24b219eb7ea",
+      "decoded_sha256": "9d005e315fc9d0298df77bfd388a4809e7fbb0637e7997afad4254e19ade51a7",
+      "cpk_codec": "raw",
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 40347,
+        "uncompressed_size": 106152,
+        "zlib_header_hex": "78da"
+      }
+    },
+    "decoded_sha256": "9d005e315fc9d0298df77bfd388a4809e7fbb0637e7997afad4254e19ade51a7",
+    "record_size": 8,
+    "record_count": 13269,
+    "player_id_sorted_unique": true,
+    "matched_record": {
+      "player_id": 100117,
+      "boots_model_code": 2011,
+      "reserved": 0
+    },
+    "folder": "k2011",
+    "record_layout": [
+      "player_id:uint32be",
+      "boots_model_code:uint16be",
+      "reserved:uint16be"
+    ]
+  },
+  "boots_model": {
+    "source_path": "common/character0/model/character/boots/k2011/boots.model",
+    "source": {
+      "path": "common/character0/model/character/boots/k2011/boots.model",
+      "absolute_offset": 8470528,
+      "stored_size": 43275,
+      "decoded_size": 86688,
+      "stored_sha256": "7399d07397ead7978c06a8ec71440cc56b935ac60ab78e685f8d245680c95f03",
+      "decoded_sha256": "5684f99271ec86e25464790e1de8f016ea7b04e23b729a666bf027761e059278",
+      "cpk_codec": "raw",
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 43259,
+        "uncompressed_size": 86688,
+        "zlib_header_hex": "78da"
+      }
+    },
+    "raw_source_path": "source-wesys/boots.model.wesys",
+    "raw_bytes": 43275,
+    "raw_sha256": "7399d07397ead7978c06a8ec71440cc56b935ac60ab78e685f8d245680c95f03",
+    "decoded_path": "decoded/boots.model.wesys",
+    "decoded_bytes": 86688,
+    "decoded_sha256": "5684f99271ec86e25464790e1de8f016ea7b04e23b729a666bf027761e059278",
+    "structural_model_validated": true,
+    "body_skeleton_hierarchy_validated": true,
+    "model_version": 19,
+    "bone_name_count": 8,
+    "model_palette_bones_in_file_order": [
+      {
+        "model_palette_index": 0,
+        "name": "sk_leg_l"
+      },
+      {
+        "model_palette_index": 1,
+        "name": "sk_foot_l"
+      },
+      {
+        "model_palette_index": 2,
+        "name": "sk_leg_r"
+      },
+      {
+        "model_palette_index": 3,
+        "name": "sk_foot_r"
+      },
+      {
+        "model_palette_index": 4,
+        "name": "dsk_toe_l"
+      },
+      {
+        "model_palette_index": 5,
+        "name": "dsk_toe_r"
+      },
+      {
+        "model_palette_index": 6,
+        "name": "dsk_foot_r"
+      },
+      {
+        "model_palette_index": 7,
+        "name": "dsk_foot_l"
+      }
+    ],
+    "bone_matrix_count": 8,
+    "geometry_count": 2,
+    "mesh_count": 2,
+    "geometries": [
+      {
+        "geometry_index": 0,
+        "vertex_count": 996,
+        "triangle_count": 1368,
+        "skinning_present": true,
+        "skinning_descriptor_status": "complete",
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "active_weight_bones": [
+          "dsk_foot_l",
+          "dsk_foot_r",
+          "dsk_toe_l",
+          "dsk_toe_r",
+          "sk_foot_l",
+          "sk_foot_r",
+          "sk_leg_l",
+          "sk_leg_r"
+        ]
+      },
+      {
+        "geometry_index": 1,
+        "vertex_count": 68,
+        "triangle_count": 60,
+        "skinning_present": true,
+        "skinning_descriptor_status": "complete",
+        "weight_sum_min": 1.0,
+        "weight_sum_max": 1.0,
+        "active_weight_bones": [
+          "dsk_foot_l",
+          "dsk_foot_r",
+          "sk_foot_l",
+          "sk_foot_r"
+        ]
+      }
+    ],
+    "unresolved_skinning_geometries": [],
+    "all_skinning_descriptors_resolved": true,
+    "meshes": [
+      {
+        "mesh_index": 0,
+        "geometry_index": 0,
+        "bone_group_size": 8,
+        "bone_group_names": [
+          "sk_leg_l",
+          "sk_foot_l",
+          "sk_leg_r",
+          "sk_foot_r",
+          "dsk_toe_l",
+          "dsk_toe_r",
+          "dsk_foot_r",
+          "dsk_foot_l"
+        ],
+        "material_pointer_nonzero": true
+      },
+      {
+        "mesh_index": 1,
+        "geometry_index": 1,
+        "bone_group_size": 6,
+        "bone_group_names": [
+          "sk_foot_l",
+          "sk_foot_r",
+          "dsk_toe_l",
+          "dsk_toe_r",
+          "dsk_foot_r",
+          "dsk_foot_l"
+        ],
+        "material_pointer_nonzero": true
+      }
+    ],
+    "body_skl_bone_count": 76,
+    "model_palette_bones_matching_body_skl": 8,
+    "model_palette_bones_missing_from_body_skl": [],
+    "active_weight_bones": [
+      "dsk_foot_l",
+      "dsk_foot_r",
+      "dsk_toe_l",
+      "dsk_toe_r",
+      "sk_foot_l",
+      "sk_foot_r",
+      "sk_leg_l",
+      "sk_leg_r"
+    ],
+    "active_weight_bones_missing_from_body_skl": [],
+    "all_active_weight_bones_present_in_body_skl": true,
+    "all_model_palette_bones_present_in_body_skl": true,
+    "model_palette_parent_chain_ancestors_missing": [
+      {
+        "bone": "sk_foot_l",
+        "missing_palette_ancestors": [
+          "sk_thigh_l",
+          "dsk_hip"
+        ]
+      },
+      {
+        "bone": "sk_foot_r",
+        "missing_palette_ancestors": [
+          "sk_thigh_r",
+          "dsk_hip"
+        ]
+      },
+      {
+        "bone": "sk_leg_l",
+        "missing_palette_ancestors": [
+          "sk_thigh_l",
+          "dsk_hip"
+        ]
+      },
+      {
+        "bone": "sk_leg_r",
+        "missing_palette_ancestors": [
+          "sk_thigh_r",
+          "dsk_hip"
+        ]
+      }
+    ],
+    "all_model_palette_parent_ancestors_present": false,
+    "body_skl_parent_edges_for_model_palette": [
+      {
+        "bone": "dsk_foot_l",
+        "body_skl_parent": null,
+        "body_skl_parent_index": -1
+      },
+      {
+        "bone": "dsk_foot_r",
+        "body_skl_parent": null,
+        "body_skl_parent_index": -1
+      },
+      {
+        "bone": "dsk_toe_l",
+        "body_skl_parent": null,
+        "body_skl_parent_index": -1
+      },
+      {
+        "bone": "dsk_toe_r",
+        "body_skl_parent": null,
+        "body_skl_parent_index": -1
+      },
+      {
+        "bone": "sk_foot_l",
+        "body_skl_parent": "sk_leg_l",
+        "body_skl_parent_index": 4
+      },
+      {
+        "bone": "sk_foot_r",
+        "body_skl_parent": "sk_leg_r",
+        "body_skl_parent_index": 5
+      },
+      {
+        "bone": "sk_leg_l",
+        "body_skl_parent": "sk_thigh_l",
+        "body_skl_parent_index": 1
+      },
+      {
+        "bone": "sk_leg_r",
+        "body_skl_parent": "sk_thigh_r",
+        "body_skl_parent_index": 2
+      }
+    ],
+    "model_vs_body_skl_raw_matrix_crosswalk": {
+      "compared_bone_count": 8,
+      "exact_numeric_match_count": 0,
+      "within_tolerance_match_count": 0,
+      "max_absolute_difference": 1.956549229,
+      "tolerance": 1e-05,
+      "per_bone": [
+        {
+          "bone_name": "sk_leg_l",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.115653197
+        },
+        {
+          "bone_name": "sk_foot_l",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.858990908
+        },
+        {
+          "bone_name": "sk_leg_r",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 0.994488779
+        },
+        {
+          "bone_name": "sk_foot_r",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.858990788
+        },
+        {
+          "bone_name": "dsk_toe_l",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.956549229
+        },
+        {
+          "bone_name": "dsk_toe_r",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.956548394
+        },
+        {
+          "bone_name": "dsk_foot_r",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.858990788
+        },
+        {
+          "bone_name": "dsk_foot_l",
+          "exact_numeric_match": false,
+          "within_tolerance": false,
+          "max_absolute_difference": 1.858990788
+        }
+      ],
+      "interpretation": "Raw numeric correspondence only; does not identify matrix layout, transform space, or inverse-bind semantics."
+    },
+    "model_vs_inverse_body_skl_matrix_crosswalk": {
+      "compared_bone_count": 8,
+      "unsupported_bone_count": 0,
+      "inverse_candidate_match_count": 0,
+      "max_absolute_tolerance": 5e-05,
+      "max_absolute_difference": 0.12157559767770768,
+      "aggregate_element_rms_error": 0.060175472550770964,
+      "max_two_sided_identity_product_residual": 0.12144516579982638,
+      "all_compared_bones_within_tolerance": false,
+      "per_bone": [
+        {
+          "bone_name": "sk_leg_l",
+          "comparison_supported": true,
+          "body_skl_parent": "sk_thigh_l",
+          "body_skl_parent_index": 1,
+          "face_basis": {
+            "max_row_norm_deviation": 4.179876911258873e-08,
+            "max_abs_row_dot": 2.107172865e-05,
+            "determinant": 1.0000000835943768,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 5.457516971674181e-08,
+            "max_abs_row_dot": 5.454488527512069e-09,
+            "determinant": 1.0000000218848621,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12144639668416977,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.060174945856936266,
+          "face_times_body_identity_residual": 0.1196922459818296,
+          "body_times_face_identity_residual": 0.12144491400547139,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "sk_foot_l",
+          "comparison_supported": true,
+          "body_skl_parent": "sk_leg_l",
+          "body_skl_parent_index": 4,
+          "face_basis": {
+            "max_row_norm_deviation": 3.2875009381427844e-08,
+            "max_abs_row_dot": 5.925605000000342e-08,
+            "determinant": 1.0000000761460186,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 5.492709931331774e-08,
+            "max_abs_row_dot": 3.422463379365581e-08,
+            "determinant": 0.999999989903423,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12144639668416977,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.06017562287337486,
+          "face_times_body_identity_residual": 0.10421661022621394,
+          "body_times_face_identity_residual": 0.1214449646241963,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "sk_leg_r",
+          "comparison_supported": true,
+          "body_skl_parent": "sk_thigh_r",
+          "body_skl_parent_index": 2,
+          "face_basis": {
+            "max_row_norm_deviation": 4.179876911258873e-08,
+            "max_abs_row_dot": 2.107172865e-05,
+            "determinant": 1.0000000835943768,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 5.457516971674181e-08,
+            "max_abs_row_dot": 5.454488527512069e-09,
+            "determinant": 1.0000000218848621,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12144639668416977,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.060174945856936266,
+          "face_times_body_identity_residual": 0.1196922459818296,
+          "body_times_face_identity_residual": 0.12144491400547139,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "sk_foot_r",
+          "comparison_supported": true,
+          "body_skl_parent": "sk_leg_r",
+          "body_skl_parent_index": 5,
+          "face_basis": {
+            "max_row_norm_deviation": 6.256432205642426e-08,
+            "max_abs_row_dot": 6.844220006705547e-08,
+            "determinant": 0.9999999554140473,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 6.597855306544886e-08,
+            "max_abs_row_dot": 3.0980650489453865e-08,
+            "determinant": 0.999999968618311,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12144639668416977,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.06017562269770647,
+          "face_times_body_identity_residual": 0.10421661022621394,
+          "body_times_face_identity_residual": 0.12144496462199092,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "dsk_toe_l",
+          "comparison_supported": true,
+          "body_skl_parent": null,
+          "body_skl_parent_index": -1,
+          "face_basis": {
+            "max_row_norm_deviation": 2.342891525231039e-08,
+            "max_abs_row_dot": 4.56001399981934e-08,
+            "determinant": 0.9999999406039884,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 7.859580986036008e-08,
+            "max_abs_row_dot": 4.818293296514921e-08,
+            "determinant": 1.0000000963557554,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12157559767770768,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.06017568798037256,
+          "face_times_body_identity_residual": 0.11328677098057645,
+          "body_times_face_identity_residual": 0.12144514617233426,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "dsk_toe_r",
+          "comparison_supported": true,
+          "body_skl_parent": null,
+          "body_skl_parent_index": -1,
+          "face_basis": {
+            "max_row_norm_deviation": 3.8158295745382986e-08,
+            "max_abs_row_dot": 6.591157005868828e-08,
+            "determinant": 0.9999999506463533,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 2.8611593316796302e-08,
+            "max_abs_row_dot": 5.263011853876495e-08,
+            "determinant": 1.0000000326108027,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12157549803228379,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.06017565787288171,
+          "face_times_body_identity_residual": 0.11328657402833064,
+          "body_times_face_identity_residual": 0.1214450532156989,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "dsk_foot_r",
+          "comparison_supported": true,
+          "body_skl_parent": null,
+          "body_skl_parent_index": -1,
+          "face_basis": {
+            "max_row_norm_deviation": 6.256432205642426e-08,
+            "max_abs_row_dot": 6.844220006705547e-08,
+            "determinant": 0.9999999554140473,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 3.8041494176965784e-08,
+            "max_abs_row_dot": 4.305464774978507e-08,
+            "determinant": 1.0000000228696717,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12144639668416977,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.06017561856899227,
+          "face_times_body_identity_residual": 0.10421661026634649,
+          "body_times_face_identity_residual": 0.12144496463415026,
+          "within_max_abs_tolerance": false
+        },
+        {
+          "bone_name": "dsk_foot_l",
+          "comparison_supported": true,
+          "body_skl_parent": null,
+          "body_skl_parent_index": -1,
+          "face_basis": {
+            "max_row_norm_deviation": 3.2875009381427844e-08,
+            "max_abs_row_dot": 5.925605000000342e-08,
+            "determinant": 1.0000000761460186,
+            "proper_orthonormal_basis": true
+          },
+          "body_skl_basis": {
+            "max_row_norm_deviation": 6.321044654367114e-08,
+            "max_abs_row_dot": 4.5098800721676824e-08,
+            "determinant": 0.9999999460084652,
+            "proper_orthonormal_basis": true
+          },
+          "max_absolute_difference_face_vs_inverse_body_skl": 0.12144659784984589,
+          "rms_element_difference_face_vs_inverse_body_skl": 0.06017567869278106,
+          "face_times_body_identity_residual": 0.10421661026634649,
+          "body_times_face_identity_residual": 0.12144516579982638,
+          "within_max_abs_tolerance": false
+        }
+      ],
+      "interpretation": "Same-name FACE type-7 matrices are numerically compared with the mathematical inverse of the body.skl 3x4 payload after verifying a proper orthonormal body basis. Both multiplication orders are reported. This supports an inverse-reference-transform correspondence candidate; it does not by itself establish renderer parenting, runtime matrix evaluation, coordinate handedness, or production inverse-bind semantics."
+    },
+    "gates": {
+      "exact_model_to_body_skl_name_correspondence": true,
+      "active_weight_to_body_skl_correspondence": true,
+      "all_skinning_descriptors_resolved": true,
+      "complete_parent_ancestor_palette": false,
+      "render_parent_equivalence_verified": false,
+      "helper_bone_semantics_verified": false,
+      "animation_tracks_mapped": false,
+      "animated_deformation_verified": false,
+      "glb_inverse_bind_generation_approved": false,
+      "inverse_body_skl_reference_transform_correspondence_candidate_verified": false,
+      "production_asset_approved": false
+    },
+    "limits": "MODEL v19 geometry/skin data and body.skl hierarchy records are compared by exact bone names. Both direct raw-to-raw values and FACE-to-inverse-body.skl values are reported separately. The inverse comparison requires a proper orthonormal body basis and records two-sided product residuals. This numeric correspondence does not establish PES renderer parent semantics, helper-bone behavior, transform spaces, animation-track mapping, animated deformation, or production GLB compatibility."
+  },
+  "boots_material": {
+    "source_path": "common/character0/model/character/boots/k2011/boots.mtl",
+    "source": {
+      "path": "common/character0/model/character/boots/k2011/boots.mtl",
+      "absolute_offset": 8515584,
+      "stored_size": 339,
+      "decoded_size": 2277,
+      "stored_sha256": "56588514095da8cebdf15eb3d762d5da2c161416ee4fb792598ef46a971c195b",
+      "decoded_sha256": "782969bb193f6811e31a05cde1f5fd12cb173910f15b87c93e5b4a8a26644dc1",
+      "cpk_codec": "raw",
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 323,
+        "uncompressed_size": 2277,
+        "zlib_header_hex": "78da"
+      }
+    },
+    "material_count": 2,
+    "materials": [
+      {
+        "name": "Boots_Game_mat",
+        "shader": "Boots",
+        "samplers": {
+          "DiffuseMap": {
+            "name": "DiffuseMap",
+            "path": "./k2011_c.dds",
+            "srgb": "1",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "wrap",
+            "vaddr": "wrap",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          },
+          "NormalMap": {
+            "name": "NormalMap",
+            "path": "./k2011_n.dds",
+            "srgb": "0",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "wrap",
+            "vaddr": "wrap",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          },
+          "SpecularMap": {
+            "name": "SpecularMap",
+            "path": "./k2011_sr.dds",
+            "srgb": "1",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "wrap",
+            "vaddr": "wrap",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          },
+          "Stain": {
+            "name": "Stain",
+            "path": "model/character/boots/boots_stain_g.dds",
+            "srgb": "1",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "clamp",
+            "vaddr": "clamp",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          }
+        },
+        "states": {
+          "alpharef": "0",
+          "blendmode": "0",
+          "alphablend": "0",
+          "alphatest": "0",
+          "twosided": "0",
+          "ztest": "1",
+          "zwrite": "1"
+        }
+      },
+      {
+        "name": "Boots_Game_Alpha_mat",
+        "shader": "Boots",
+        "samplers": {
+          "DiffuseMap": {
+            "name": "DiffuseMap",
+            "path": "./k2011_c.dds",
+            "srgb": "1",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "wrap",
+            "vaddr": "wrap",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          },
+          "NormalMap": {
+            "name": "NormalMap",
+            "path": "./k2011_n.dds",
+            "srgb": "0",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "wrap",
+            "vaddr": "wrap",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          },
+          "SpecularMap": {
+            "name": "SpecularMap",
+            "path": "./k2011_sr.dds",
+            "srgb": "1",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "wrap",
+            "vaddr": "wrap",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          },
+          "Stain": {
+            "name": "Stain",
+            "path": "model/character/boots/boots_stain_g.dds",
+            "srgb": "1",
+            "minfilter": "linear",
+            "magfilter": "linear",
+            "mipfilter": "linear",
+            "uaddr": "clamp",
+            "vaddr": "clamp",
+            "waddr": "wrap",
+            "maxaniso": "2"
+          }
+        },
+        "states": {
+          "alpharef": "0",
+          "blendmode": "0",
+          "alphablend": "1",
+          "alphatest": "0",
+          "twosided": "1",
+          "ztest": "1",
+          "zwrite": "0"
+        }
+      }
+    ],
+    "shared_stain_paths": [
+      "model/character/boots/boots_stain_g.dds"
+    ],
+    "game_materials_present": true,
+    "expected_local_texture_paths": {
+      "DiffuseMap": "./k2011_c.dds",
+      "NormalMap": "./k2011_n.dds",
+      "SpecularMap": "./k2011_sr.dds"
+    }
+  },
+  "boots_textures": {
+    "k2011_c.dds": {
+      "source_path": "common/character0/model/character/boots/k2011/k2011_c.dds",
+      "source": {
+        "path": "common/character0/model/character/boots/k2011/k2011_c.dds",
+        "absolute_offset": 8941568,
+        "stored_size": 28890,
+        "decoded_size": 87536,
+        "stored_sha256": "364fbe47754aee7e0dd37ecf907434edee834539e39fc17d35734f6c3e23aab6",
+        "decoded_sha256": "21a82ee99d7e750f076a2c936a4a4515b95a61c8edd4a9bfe16433581629474e",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 28874,
+          "uncompressed_size": 87536,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "width": 256,
+      "height": 256,
+      "fourcc": "DXT5",
+      "mip_count": 9,
+      "bytes": 87536,
+      "top_mip_bytes": 65536,
+      "full_mip_payload_bytes": 87408,
+      "mip_payload_exact": true,
+      "sha256": "21a82ee99d7e750f076a2c936a4a4515b95a61c8edd4a9bfe16433581629474e",
+      "header_pixel_format_flags": 4
+    },
+    "k2011_n.dds": {
+      "source_path": "common/character0/model/character/boots/k2011/k2011_n.dds",
+      "source": {
+        "path": "common/character0/model/character/boots/k2011/k2011_n.dds",
+        "absolute_offset": 8972288,
+        "stored_size": 64501,
+        "decoded_size": 87536,
+        "stored_sha256": "a863c316a3dffab8258a5749b8b03196f125b1f9f6847af2f862bc2353a2c3a0",
+        "decoded_sha256": "3e6eabf14b54a6ff610bc3ebbea1dc9123f20738e273f78bd0ede5a86a7e4fdb",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 64485,
+          "uncompressed_size": 87536,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "width": 256,
+      "height": 256,
+      "fourcc": "DXT5",
+      "mip_count": 9,
+      "bytes": 87536,
+      "top_mip_bytes": 65536,
+      "full_mip_payload_bytes": 87408,
+      "mip_payload_exact": true,
+      "sha256": "3e6eabf14b54a6ff610bc3ebbea1dc9123f20738e273f78bd0ede5a86a7e4fdb",
+      "header_pixel_format_flags": 2147483652
+    },
+    "k2011_sr.dds": {
+      "source_path": "common/character0/model/character/boots/k2011/k2011_sr.dds",
+      "source": {
+        "path": "common/character0/model/character/boots/k2011/k2011_sr.dds",
+        "absolute_offset": 9037824,
+        "stored_size": 9181,
+        "decoded_size": 22000,
+        "stored_sha256": "f2c89621557f113d706c0676c78188ea875b8d656fafe4cb1ab617f98ae97b3a",
+        "decoded_sha256": "cf73144137383074e56834cab2241724441172db68213d774209da41f81c7049",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 9165,
+          "uncompressed_size": 22000,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "width": 128,
+      "height": 128,
+      "fourcc": "DXT5",
+      "mip_count": 8,
+      "bytes": 22000,
+      "top_mip_bytes": 16384,
+      "full_mip_payload_bytes": 21872,
+      "mip_payload_exact": true,
+      "sha256": "cf73144137383074e56834cab2241724441172db68213d774209da41f81c7049",
+      "header_pixel_format_flags": 4
+    }
+  },
+  "shared_stain_texture": {
+    "source_path": "common/character1/model/character/boots/boots_stain_g.DDS",
+    "source": {
+      "path": "common/character1/model/character/boots/boots_stain_g.DDS",
+      "absolute_offset": 3348480,
+      "stored_size": 20407,
+      "decoded_size": 43856,
+      "stored_sha256": "1a76231134f2a529d722aefc3406ef445398b555f8d431fd1361c4cc738be141",
+      "decoded_sha256": "6f9da92a6021e508f7b4aee412973ca66e9fa4bbfe7cb1a2e6b55ac50503539c",
+      "cpk_codec": "raw",
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 20391,
+        "uncompressed_size": 43856,
+        "zlib_header_hex": "78da"
+      }
+    },
+    "width": 256,
+    "height": 128,
+    "fourcc": "DXT5",
+    "mip_count": 9,
+    "bytes": 43856,
+    "top_mip_bytes": 32768,
+    "full_mip_payload_bytes": 43728,
+    "mip_payload_exact": true,
+    "sha256": "6f9da92a6021e508f7b4aee412973ca66e9fa4bbfe7cb1a2e6b55ac50503539c",
+    "header_pixel_format_flags": 4
+  },
+  "body_skeleton": {
+    "source_path": "common/character1/model/character/body/body.skl",
+    "source": {
+      "path": "common/character1/model/character/body/body.skl",
+      "absolute_offset": 1736704,
+      "stored_size": 3246,
+      "decoded_size": 5240,
+      "stored_sha256": "114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e",
+      "decoded_sha256": "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a",
+      "cpk_codec": "raw",
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 3230,
+        "uncompressed_size": 5240,
+        "zlib_header_hex": "78da"
+      }
+    },
+    "source_sha256": "114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e",
+    "decoded_sha256": "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a",
+    "bone_count": 76,
+    "root_count": 47,
+    "parent_chains_acyclic": true
+  },
+  "gates": {
+    "player_to_boots_model_mapping_verified": true,
+    "boots_model_structurally_validated": true,
+    "all_boots_active_weights_map_to_body_skl": true,
+    "boots_parent_chain_resolves_in_full_body_skl": true,
+    "boots_model_local_palette_contains_all_ancestors": false,
+    "boots_weight_descriptors_resolved": true,
+    "boots_shader_equivalent_filament_material_verified": false,
+    "original_animation_deformation_verified": false,
+    "complete_player_glb_approved": false
+  },
+  "limitations": [
+    "The EDIT boots_id is reported but is not equated with the BootsList model code. The authoritative runtime mapping is player ID -> BootsList model code.",
+    "The source Boots shader semantics are preserved as MTL evidence; Filament shader equivalence is not claimed.",
+    "The original PES18 animation tracks and posed boots deformation are not validated in this report.",
+    "This report does not create or approve a production player GLB, registry entry, or roster entry."
+  ]
+}
