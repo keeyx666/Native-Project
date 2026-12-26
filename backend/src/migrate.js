@@ -48,7 +48,8 @@ const migrationFiles = [
   "043_xsave_signing_rate_limits.sql",
   "044_online_league_matchday_squad.sql",
   "045_manual_wallet_topups.sql",
-  "046_global_chat_indonesia.sql"
+  "046_global_chat_indonesia.sql",
+  "047_vip_signing_keys.sql"
 ];
 
 try {
@@ -59,7 +60,7 @@ try {
     )
   `);
 
-  // The previous release applied all 46 migrations without a ledger.
+  // The previous release applied migrations 001-046 without a ledger.
   // Migration 046's named constraint is a reliable completion marker for that schema.
   const legacy = await pool.query(`
     SELECT EXISTS (
@@ -72,9 +73,9 @@ try {
     await pool.query(
       `INSERT INTO keeyx_schema_migrations(filename)
        SELECT unnest($1::text[]) ON CONFLICT(filename) DO NOTHING`,
-      [migrationFiles]
+      [migrationFiles.slice(0, 46)]
     );
-    console.log(`Recognized existing schema: ${migrationFiles.length} migrations already applied`);
+    console.log('Recognized existing schema: migrations 001-046 already applied');
   }
 
   for (const file of migrationFiles) {
