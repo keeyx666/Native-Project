@@ -67,6 +67,14 @@ jobs:
           grep -F "package: name='com.keey.x'" <<< "$metadata"
           grep -F "versionName='1.0.0'" <<< "$metadata"
           sha256sum "$APK" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload POCO X3 NFC debug APK
+        if: github.ref_name == 'keeyx-gptx'
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-gptx-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Run cloud .Xsave backend validation tests
         run: node --test backend/test/cloud-career-saves.test.js
       - name: Check backend server syntax
