@@ -283,7 +283,7 @@ const PAYMENT_PLANS = Object.freeze([
   { id: 'vip-90d', days: 90, amount: 500000 },
   { id: 'vip-120d', days: 120, amount: 650000 },
   { id: 'vip-180d', days: 180, amount: 900000 },
-  { id: 'vip-365d', days: 365, amount: 1500000 }
+  { id: 'vip-365d', days: 365, amount: 1200000 }
 ]);
 function paypalConfigured() {
   return !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_WEBHOOK_ID &&
