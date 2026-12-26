@@ -252,6 +252,7 @@ def decode_selected_entry(
             )
     return {
         **selected,
+        "offset_basis": selected["basis"],
         "decoded": decoded,
         "crc": crc_result,
         "offset_candidate_checks": candidate_checks,
