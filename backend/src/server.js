@@ -2518,53 +2518,74 @@ async function onlineMatchResult(req, res, id) {
 }
 
 async function allRankLeaderboard(req,res) {
-  const account = await authenticatedAccount(req); if (!account) return send(res,401,{error:'unauthorized'});
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res,401,{error:'unauthorized'});
   const params = new URL(req.url,'http://localhost').searchParams;
   const requested = params.get('month') || '';
-  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)) return send(res,400,{error:'invalid_month'});
-  const periodQ = requested
-    ? await pool.query(`SELECT to_date($1 || '-01','YYYY-MM-DD')::date AS period_start`,[requested])
-    : await pool.query(`SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
-  const periodStart = periodQ.rows[0].period_start;
-  // Limit the ordered index scan to 100 rows before calculating display ranks.
-  const rows = await pool.query(`SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
-      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,
-      ranked.account_id,ranked.club_name,ranked.played,ranked.won,ranked.drawn,ranked.lost,
-      ranked.goals_for,ranked.goals_against,(ranked.goals_for-ranked.goals_against)::int AS goal_difference,
-      ranked.points
-    FROM (
-      SELECT account_id,club_name,played,won,drawn,lost,goals_for,goals_against,points
-      FROM all_rank_monthly_standings
-      WHERE period_start=$1
-      ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,won DESC,club_name ASC,account_id ASC
-      LIMIT 100
-    ) ranked ORDER BY rank`,[periodStart]);
-  // Count only rows that sort before the current account; avoid ranking the entire month with ROW_NUMBER().
-  const mine = await pool.query(`SELECT (1 + (
-      SELECT COUNT(*) FROM all_rank_monthly_standings ahead
-      WHERE ahead.period_start=me.period_start AND (
-        ahead.points > me.points
-        OR (ahead.points=me.points AND (ahead.goals_for-ahead.goals_against) > (me.goals_for-me.goals_against))
-        OR (ahead.points=me.points AND (ahead.goals_for-ahead.goals_against)=(me.goals_for-me.goals_against)
-          AND ahead.goals_for > me.goals_for)
-        OR (ahead.points=me.points AND (ahead.goals_for-ahead.goals_against)=(me.goals_for-me.goals_against)
-          AND ahead.goals_for=me.goals_for AND ahead.won > me.won)
-        OR (ahead.points=me.points AND (ahead.goals_for-ahead.goals_against)=(me.goals_for-me.goals_against)
-          AND ahead.goals_for=me.goals_for AND ahead.won=me.won AND ahead.club_name < me.club_name)
-        OR (ahead.points=me.points AND (ahead.goals_for-ahead.goals_against)=(me.goals_for-me.goals_against)
-          AND ahead.goals_for=me.goals_for AND ahead.won=me.won
-          AND ahead.club_name=me.club_name AND ahead.account_id < me.account_id)
-      )
-    ))::int AS rank,
-    me.account_id,me.club_name,me.played,me.won,me.drawn,me.lost,
-    me.goals_for,me.goals_against,(me.goals_for-me.goals_against)::int AS goal_difference,me.points
-    FROM all_rank_monthly_standings me
-    WHERE me.period_start=$1 AND me.account_id=$2`,[periodStart,account.id]);
-  const resetQ = await pool.query(`SELECT ((date_trunc('month', $1::date::timestamp) + interval '1 month') AT TIME ZONE 'Asia/Jakarta') AS next_reset_at`,[periodStart]);
-  return send(res,200,{period: String(periodStart).slice(0,7),timezone:'Asia/Jakarta',
-    next_reset_at:resetQ.rows[0].next_reset_at,points_policy:{win:3,draw:1,loss:0},
-    leaderboard:rows.rows.map(row=>({...row,is_me:row.account_id===account.id})),
-    me:mine.rows[0]||null});
+  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested))
+    return send(res,400,{error:'invalid_month'});
+
+  // Resolve period, top 100, current account rank and reset date in one DB round-trip.
+  const query = [
+    "WITH period AS (",
+    "  SELECT CASE WHEN $1='' THEN date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date",
+    "    ELSE to_date($1 || '-01','YYYY-MM-DD') END AS period_start",
+    "), top_rows AS (",
+    "  SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,",
+    "      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,",
+    "    ranked.account_id,ranked.club_name,ranked.played,ranked.won,ranked.drawn,ranked.lost,",
+    "    ranked.goals_for,ranked.goals_against,(ranked.goals_for-ranked.goals_against)::int AS goal_difference,",
+    "    ranked.points",
+    "  FROM (",
+    "    SELECT s.account_id,s.club_name,s.played,s.won,s.drawn,s.lost,s.goals_for,s.goals_against,s.points",
+    "    FROM all_rank_monthly_standings s",
+    "    WHERE s.period_start=(SELECT period_start FROM period)",
+    "    ORDER BY s.points DESC,(s.goals_for-s.goals_against) DESC,",
+    "      s.goals_for DESC,s.won DESC,s.club_name ASC,s.account_id ASC",
+    "    LIMIT 100",
+    "  ) ranked",
+    "), mine AS (",
+    "  SELECT (1 + (",
+    "    SELECT COUNT(*) FROM all_rank_monthly_standings ahead",
+    "    WHERE ahead.period_start=me.period_start",
+    "      AND ROW(-ahead.points,ahead.goals_against-ahead.goals_for,-ahead.goals_for,-ahead.won,ahead.club_name,ahead.account_id)",
+    "        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)",
+    "  ))::int AS rank,",
+    "    me.account_id,me.club_name,me.played,me.won,me.drawn,me.lost,",
+    "    me.goals_for,me.goals_against,(me.goals_for-me.goals_against)::int AS goal_difference,me.points",
+    "  FROM all_rank_monthly_standings me",
+    "  JOIN period p ON p.period_start=me.period_start",
+    "  WHERE me.account_id=$2",
+    "), reset AS (",
+    "  SELECT ((date_trunc('month',p.period_start::timestamp) + interval '1 month')",
+    "    AT TIME ZONE 'Asia/Jakarta') AS next_reset_at",
+    "  FROM period p",
+    ")",
+    "SELECT p.period_start,reset.next_reset_at,",
+    "  COALESCE((SELECT json_agg(json_build_object(",
+    "    'rank',t.rank,'account_id',t.account_id,'club_name',t.club_name,",
+    "    'played',t.played,'won',t.won,'drawn',t.drawn,'lost',t.lost,",
+    "    'goals_for',t.goals_for,'goals_against',t.goals_against,",
+    "    'goal_difference',t.goal_difference,'points',t.points,'is_me',t.account_id=$2",
+    "  ) ORDER BY t.rank) FROM top_rows t),'[]'::json) AS leaderboard,",
+    "  (SELECT json_build_object(",
+    "    'rank',m.rank,'account_id',m.account_id,'club_name',m.club_name,",
+    "    'played',m.played,'won',m.won,'drawn',m.drawn,'lost',m.lost,",
+    "    'goals_for',m.goals_for,'goals_against',m.goals_against,",
+    "    'goal_difference',m.goal_difference,'points',m.points",
+    "  ) FROM mine m) AS me",
+    "FROM period p CROSS JOIN reset"
+  ].join('\n');
+  const result = await pool.query(query,[requested,account.id]);
+  const row = result.rows[0];
+  return send(res,200,{
+    period:String(row.period_start).slice(0,7),
+    timezone:'Asia/Jakarta',
+    next_reset_at:row.next_reset_at,
+    points_policy:{win:3,draw:1,loss:0},
+    leaderboard:row.leaderboard || [],
+    me:row.me || null
+  });
 }
 async function onlineRankSeasons(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
