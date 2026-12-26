@@ -119,3 +119,58 @@ function requireGzip(bytes) {
   // Kept local to the test so the inspected object is the exact signed envelope.
   return gunzipForTest(bytes);
 }
+
+const serverSource = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+
+const cloudSaveHeadsMigration = readFileSync(
+  new URL('../migrations/051_cloud_career_save_heads.sql', import.meta.url), 'utf8'
+);
+const cloudSaveHeadSyncMigration = readFileSync(
+  new URL('../migrations/052_cloud_career_save_head_sync.sql', import.meta.url), 'utf8'
+);
+const cloudSaveHeadNoopGuardMigration = readFileSync(
+  new URL('../migrations/053_cloud_career_save_head_noop_guard.sql', import.meta.url), 'utf8'
+);
+const migrationRunnerSource = readFileSync(new URL('../src/migrate.js', import.meta.url), 'utf8');
+
+test('cloud-save uploads use a locked atomic head compare-and-swap plus history insert', () => {
+  const start = serverSource.indexOf('async function putCloudCareerSave(');
+  const end = serverSource.indexOf('async function rawBodyLimit(', start);
+  assert.ok(start >= 0 && end > start, 'cloud-save upload handler must remain present');
+  const handler = serverSource.slice(start, end);
+
+  assert.ok(handler.includes('slot_lock AS MATERIALIZED'));
+  assert.ok(handler.includes('pg_advisory_xact_lock(hashtextextended($1,0))'));
+  assert.ok(handler.includes('FROM slot_lock'));
+  assert.ok(handler.includes('advanced AS ('));
+  assert.ok(handler.includes('INSERT INTO cloud_career_save_heads'));
+  assert.ok(handler.includes('WHERE $4=0 OR EXISTS'));
+  assert.ok(handler.includes('current_head.account_id=$2 AND current_head.slot_id=$3::varchar(48)'));
+  assert.ok(handler.includes('WHERE cloud_career_save_heads.revision=$4'));
+  assert.ok(handler.includes('INSERT INTO cloud_career_saves'));
+  assert.ok(handler.includes('FROM advanced'));
+  assert.ok(handler.includes('cloud_save_revision_conflict'));
+  assert.ok(!handler.includes('pg_advisory_unlock('));
+  assert.ok(!handler.includes('SELECT COALESCE(MAX(revision)'));
+});
+
+test('cloud-save revision head migration backfills the latest revision for every existing slot', () => {
+  assert.match(cloudSaveHeadsMigration, /CREATE TABLE IF NOT EXISTS cloud_career_save_heads/);
+  assert.match(cloudSaveHeadsMigration, /PRIMARY KEY \(account_id, slot_id\)/);
+  assert.match(cloudSaveHeadsMigration, /SELECT account_id, slot_id, MAX\(revision\)/);
+  assert.match(cloudSaveHeadsMigration, /ON CONFLICT \(account_id, slot_id\) DO UPDATE/);
+});
+
+test('cloud-save head trigger keeps legacy inserts synchronized with revision heads', () => {
+  assert.match(cloudSaveHeadSyncMigration, /CREATE OR REPLACE FUNCTION sync_cloud_career_save_head/);
+  assert.match(cloudSaveHeadSyncMigration, /AFTER INSERT ON cloud_career_saves/);
+  assert.match(cloudSaveHeadSyncMigration, /GREATEST\(cloud_career_save_heads.revision, EXCLUDED.revision\)/);
+  assert.match(cloudSaveHeadSyncMigration, /SELECT account_id, slot_id, MAX\(revision\)/);
+  assert.doesNotMatch(cloudSaveHeadSyncMigration, /WHERE cloud_career_save_heads\.revision < EXCLUDED\.revision/);
+});
+
+test('cloud-save head no-op guard is a forward-only migration after the already applied trigger migration', () => {
+  assert.match(migrationRunnerSource, /"052_cloud_career_save_head_sync\.sql",\s*"053_cloud_career_save_head_noop_guard\.sql"/);
+  assert.match(cloudSaveHeadNoopGuardMigration, /CREATE OR REPLACE FUNCTION sync_cloud_career_save_head/);
+  assert.match(cloudSaveHeadNoopGuardMigration, /WHERE cloud_career_save_heads\.revision < EXCLUDED\.revision/);
+});
