@@ -44,7 +44,8 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         decoded = b"x" * 384
         compressed = zlib.compress(decoded)
         wrapper = (
-            b"\\x01\\x10\\x81WESYS"
+            bytes.fromhex("011081")
+            + b"WESYS"
             + struct.pack(">II", len(compressed), len(decoded))
             + compressed
         )
