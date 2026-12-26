@@ -2,6 +2,7 @@ package com.keey.x;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Choreographer;
 import android.view.Gravity;
@@ -26,6 +27,8 @@ import java.nio.ByteBuffer;
  */
 public final class KxGlbViewerActivity extends Activity implements Choreographer.FrameCallback {
     public static final String EXTRA_ASSET = "kx_glb_asset";
+    public static final String EXTRA_DOCUMENT_URI = "kx_glb_document_uri";
+    public static final String EXTRA_LABEL = "kx_glb_label";
     private static final String DEFAULT_ASSET = "players/preflight_arm_reference.glb";
 
     private SurfaceView surfaceView;
@@ -67,12 +70,25 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
             surfaceView.setOnTouchListener(modelViewer);
 
+            String documentUri = getIntent().getStringExtra(EXTRA_DOCUMENT_URI);
             String asset = getIntent().getStringExtra(EXTRA_ASSET);
-            if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
-            byte[] bytes = readAsset(asset);
+            byte[] bytes;
+            if (documentUri != null && !documentUri.trim().isEmpty()) {
+                bytes = readDocument(Uri.parse(documentUri));
+            } else {
+                if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
+                bytes = readAsset(asset);
+            }
             modelViewer.loadModelGlb(ByteBuffer.wrap(bytes));
             modelViewer.transformToUnitCube(new Float3(0.0f, 0.0f, -4.0f));
-            status.setText("Model uji GLB lokal • bukan model pemain");
+            String label = getIntent().getStringExtra(EXTRA_LABEL);
+            if (label != null && !label.trim().isEmpty()) {
+                status.setText(label);
+            } else if (documentUri != null && !documentUri.trim().isEmpty()) {
+                status.setText("GLB lokal • pratinjau statis, tanpa animasi");
+            } else {
+                status.setText("Model uji GLB lokal • bukan model pemain");
+            }
         } catch (Exception error) {
             status.setText("Model GLB belum dapat dimuat");
             Toast.makeText(this, "Preview GLB gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
@@ -86,6 +102,33 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             int count;
             while ((count = in.read(chunk)) != -1) out.write(chunk, 0, count);
             return out.toByteArray();
+        }
+    }
+
+    /** Read a user-selected GLB through the Storage Access Framework with a hard size limit. */
+    private byte[] readDocument(Uri uri) throws IOException {
+        if (uri == null || !"content".equalsIgnoreCase(uri.getScheme())) {
+            throw new IOException("Sumber GLB harus berupa dokumen lokal yang dipilih pengguna.");
+        }
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            if (in == null) throw new IOException("Dokumen GLB tidak dapat dibuka.");
+            byte[] chunk = new byte[32 * 1024];
+            int count;
+            final int maxBytes = 128 * 1024 * 1024;
+            while ((count = in.read(chunk)) != -1) {
+                if (count == 0) continue;
+                if (out.size() > maxBytes - count) {
+                    throw new IOException("File GLB melebihi batas 128 MiB.");
+                }
+                out.write(chunk, 0, count);
+            }
+            byte[] bytes = out.toByteArray();
+            if (bytes.length < 20 || bytes[0] != 'g' || bytes[1] != 'l'
+                    || bytes[2] != 'T' || bytes[3] != 'F') {
+                throw new IOException("File yang dipilih bukan GLB biner yang valid.");
+            }
+            return bytes;
         }
     }
 
