@@ -103,3 +103,10 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - Product-visible identity is KeeyX only. Approved copy is “Your Football Career, Your Control.” and “Three Worlds. One Football Universe.”
 - Initial dashboard hero is three active-roster players with stable internal IDs and the existing portrait fallback. No 3D/Filament assertion is made.
 - No release signing, APK distribution, production deployment, main-branch write or merge. Release remains NOT READY. Physical-device QA, music/overlay consolidation, complete redesign, asset rights and release gates remain open.
+
+
+## UI redesign batch 2 • code SHA `0f52f936bcb56a2dfcd1c7920d40dd08ab9ebee2`
+- World-hub entry cards now have separate identity and color: X LEGACY blue, X LEAGUE cyan, X MAJESTY gold. Existing route callbacks are unchanged.
+- Native run [51980962182](https://github.com/keeyx666/Native-Project/actions/runs/51980962182): SUCCESS at this SHA, including compileDebug, testDebugUnitTest, PESDB tooling, .Xsave validation and All Rank contract checks.
+- Backend source has not changed since successful run 51980141018 at `e0e1aaf`; capacity remains manual and no new VU run was triggered.
+- Portrait/landscape device screenshots, touch/accessibility review, full-page visual polish and release gates remain open. No signing or production deploy.

@@ -188,3 +188,10 @@ P95 unggah pool 20 berjarak 15,1 ms dari batas 3.000 ms. Ukur kembali di staging
 - The capacity workflow remains opt-in/manual and GPTX-only. The 1,000-VU capacity evidence [51974114840](https://github.com/keeyx666/Native-Project/actions/runs/51974114840) belongs to earlier SHA `e1ab9fa`; no capacity run was performed on this redesign batch.
 - The current Native result is a debug build and CI validation only. No signed APK, release APK publication, production deploy or staging deployment was performed by this batch. No asset-rights approval, real-device visual QA, Android 12 runtime/audio/overlay test, 3D deformation test or physical performance/accessibility test is established.
 - No production release is approved. Keep release NOT READY until all remaining gates pass.
+
+
+### World entry cards • code SHA `0f52f936bcb56a2dfcd1c7920d40dd08ab9ebee2`
+- Native CI [51980962182](https://github.com/keeyx666/Native-Project/actions/runs/51980962182): **SUCCESS**, head `0f52f936bcb56a2dfcd1c7920d40dd08ab9ebee2`, job 160717077623.
+- Passed source hygiene and synthetic asset-rights/fixture checks, native JVM unit tests, PESDB tooling tests, debug APK compilation, debug package/version identity (no release signing), .Xsave validation, backend syntax and All Rank contract tests.
+- The three world cards now have distinct blue/cyan/gold visual identity. Existing routing and business logic were preserved.
+- This is CI evidence only. No real-device screenshot, signed APK, asset-rights approval, 3D runtime proof, capacity rerun, staging/production deployment or release approval is established.

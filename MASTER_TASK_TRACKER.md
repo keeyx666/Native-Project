@@ -117,3 +117,10 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 - Capacity remains manual `workflow_dispatch`, restricted to `keeyx-gptx`. The 1,000-VU result [51974114840](https://github.com/keeyx666/Native-Project/actions/runs/51974114840) belongs to earlier SHA `e1ab9fa`; it was not rerun on the current UI commits. Do not treat it as fresh capacity evidence.
 - The dashboard spotlight uses actual active-squad player IDs and the existing photo/PESDB mapping; absent images retain the current silhouette. It is a portrait/photo component, not a 3D player renderer and not an automatic carousel.
 - Full page-by-page redesign, distinct premium world-card treatments, complete floating volume/music action-contract consolidation, device screenshots, Android 12 audio/overlay runtime, physical-device accessibility/performance, 3D runtime, asset rights and signed release remain open. T10/T11/T13/T14/T15 remain PARTIAL or NOT TESTED as appropriate.
+
+
+## UI redesign batch 2 • three world entry cards
+- Code SHA: `0f52f936bcb56a2dfcd1c7920d40dd08ab9ebee2`.
+- Replaced generic quick-action tiles on the world hub with separate X LEGACY (blue), X LEAGUE (cyan), and X MAJESTY (gold) cards. Labels/routes remain tied to the existing world handlers; no mode logic or server rules changed.
+- Native CI [51980962182](https://github.com/keeyx666/Native-Project/actions/runs/51980962182): **SUCCESS** at `0f52f936bcb56a2dfcd1c7920d40dd08ab9ebee2`. JVM tests, PESDB tooling, debug APK compile/identity, .Xsave validation, backend syntax and All Rank contract tests passed.
+- This validates source compilation/contracts, not visual QA on physical portrait/landscape devices. Full redesign remains partial and release remains NOT READY.

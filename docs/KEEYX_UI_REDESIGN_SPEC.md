@@ -62,7 +62,7 @@ Use the KeeyX wordmark only, stadium-night lighting and restrained cyan/blue ill
 Use this hierarchy from the supplied reference:
 1. KeeyX identity and active-club header.
 2. **Three-player squad spotlight.** Source actual active-roster IDs and existing photo/PESDB mapping. Tapping one player changes the spotlight order. Missing portraits retain the safe silhouette fallback; never invent player imagery.
-3. Three independent world cards: X LEGACY (offline), X LEAGUE (official online), X MAJESTY (global rank).
+3. Three independent world cards: X LEGACY (offline career, electric blue), X LEAGUE (official online, cyan), X MAJESTY (global rank, gold). Keep the three routes independent and avoid purple.
 4. Career snapshot: crest, season, points, table position, W/D/L, goal difference and next fixture.
 5. Match centre: upcoming simulated match, recent results and archive.
 6. Quick management: squad, tactics, transfer, training, contracts and finance.
