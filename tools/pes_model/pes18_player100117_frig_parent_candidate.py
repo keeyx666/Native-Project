@@ -376,7 +376,7 @@ def build_candidate(input_glb: Path, frig_csv: Path, output_glb: Path, output_re
             "skin_joint_counts": [len(skin.get("joints", [])) for skin in check_doc.get("skins", [])],
         },
         "face_hierarchy": {
-            "fr ig_unit_count": len(frig_rows),
+            "frig_unit_count": len(frig_rows),
             "mapped_edge_count": len(moved_edges),
             "edges": moved_edges,
             "unresolved_bones": unresolved,
