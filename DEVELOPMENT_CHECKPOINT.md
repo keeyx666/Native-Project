@@ -131,3 +131,12 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - X LEGACY home uses a 760dp split-dashboard threshold; phone landscape remains stacked and stat tiles use two columns until the wider threshold is met.
 - Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148): **SUCCESS** at this code/test SHA. JVM tests, source/rights fixtures, PESDB tooling, debug APK compile/identity, .Xsave validation, backend syntax and All Rank tests passed.
 - No physical-device screenshot or Android 12 interaction validation is implied by CI. Filament 3D hero, rights, device performance/accessibility and other release gates remain open. No signed APK, deployment or release approval; **NOT READY**.
+
+
+## X LEGACY narrow-landscape follow-up • code/test SHA `7cd04268cd81b1b8d43ec58246bbd583b25f72cc`
+- Calendar and match summary use a side-by-side layout only at 640dp usable width.
+- Round-result list and scoreboard use a side-by-side layout only at 600dp usable width.
+- Starting pitch and substitutes table use a side-by-side layout only at 680dp usable width.
+- Below these thresholds, content stacks vertically, keeping names and fixed-width components legible on phone landscape.
+- Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517): **SUCCESS** at this code/test SHA. All JVM tests, source checks, PESDB tooling, debug compile/identity, .Xsave, backend syntax and All Rank contracts passed.
+- Device screenshots, Android 12 runtime, touch/accessibility/performance, Filament 3D and rights/release gates remain open. No signing or deployment. NOT READY.

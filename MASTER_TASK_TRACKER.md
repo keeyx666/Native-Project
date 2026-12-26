@@ -141,3 +141,12 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 - X LEGACY dashboard requires 760dp before a main/side split; standings requires 900dp before showing the fixed matchday side panel beside its table. Narrower screens stack those surfaces and preserve horizontal table scrolling.
 - Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148): **SUCCESS** at this code/test SHA. Full native unit/contract suite and debug compile/identity passed.
 - Screenshot-based portrait/landscape QA, Android 12 runtime, physical-device accessibility/performance, 3D runtime and asset-rights sign-off remain unverified. Release remains NOT READY.
+
+
+## Responsive Master League follow-up • code/test SHA `7cd04268cd81b1b8d43ec58246bbd583b25f72cc`
+- Calendar split: 640dp minimum usable viewport.
+- Results split: 600dp minimum usable viewport.
+- Squad pitch/substitutes split: 680dp minimum usable viewport.
+- Narrower landscape viewports use vertically stacked content rather than compressed side panels. Each threshold has dedicated unit and source-contract regression coverage.
+- Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517): **SUCCESS** at this code/test SHA.
+- Physical device QA, screenshot review, Android 12 runtime, 3D renderer, rights and signed-release gates remain open. **NOT READY**.

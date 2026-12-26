@@ -201,3 +201,18 @@ At code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`, viewport-driven lay
 Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148) passed on this code/test SHA, including source hygiene, fixture checks, JVM tests, PESDB tooling, debug APK compilation/identity, .Xsave validation, backend syntax and All Rank contract tests.
 
 Physical-device screenshots, real Android 12 visual/interaction/accessibility checks, 3D renderer validation and release gates remain open. This batch does not approve signing, deployment or release. Release remains **NOT READY**.
+
+
+## Follow-up — Narrow-landscape Master League panels
+
+At code/test SHA `7cd04268cd81b1b8d43ec58246bbd583b25f72cc`, X LEGACY's remaining landscape splits now use screen-specific usable-width thresholds instead of the generic landscape breakpoint:
+
+- Calendar + selected-match panel: 640dp.
+- Round list + match-result scoreboard: 600dp.
+- Pitch + substitutes table: 680dp.
+
+Below each threshold the screen uses its stacked composition, keeping fixed-width panels and team/player names from competing for phone-width content. Dedicated policy unit tests and source-layout regression checks were added.
+
+Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517) passed on this code/test SHA, including JVM tests, PESDB tooling, debug APK compilation/identity, cloud .Xsave validation, backend syntax and All Rank contracts.
+
+Physical-device screenshot, touch, accessibility and performance QA remain open. No Filament 3D runtime proof, signed release or deployment is claimed. Release remains **NOT READY**.

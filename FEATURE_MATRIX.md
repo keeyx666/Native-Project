@@ -198,3 +198,16 @@ Release remains NOT READY. No signed APK, rollout or production deployment.
 **Evidence:** code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`, Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148) — **SUCCESS**.
 
 This does not establish physical-device QA, Filament 3D runtime, asset-rights approval, signed release or deployment. Release remains **NOT READY**.
+
+
+## Responsive Master League panel follow-up • code/test SHA `7cd04268cd81b1b8d43ec58246bbd583b25f72cc`
+
+| Area | Layout threshold | Behavior below threshold |
+|---|---:|---|
+| Calendar + selected match | 640dp | Match summary below calendar |
+| Results list + scoreboard | 600dp | Results list and scoreboard stacked |
+| Squad pitch + substitutes | 680dp | Pitch, squad information and substitutes stacked |
+
+Dedicated policy/source regression tests pass in Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517) at code/test SHA `7cd04268cd81b1b8d43ec58246bbd583b25f72cc`.
+
+No physical-device QA, signed release or deployment is established by this evidence. Release remains **NOT READY**.
