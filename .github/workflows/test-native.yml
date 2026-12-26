@@ -1,4 +1,5 @@
 on:
+  workflow_dispatch:
   push:
     branches: [main, KeeyX-Update, KeeyX-PES-New, KeeyX-Final]
   pull_request:
