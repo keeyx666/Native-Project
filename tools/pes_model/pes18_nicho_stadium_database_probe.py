@@ -94,7 +94,7 @@ def _selected_entry_offset_candidates(
     row: dict[str, Any],
     cpk_size: int,
 ) -> list[tuple[str, int, int, int]]:
-    """Enumerate bounded CPK offset interpretations without assuming TOC/content order."""
+    """Enumerate bounded CRI CPK offsets using both aligned and legacy TOC bases."""
     content_offset = header_values.get("ContentOffset")
     toc_offset = header_values.get("TocOffset")
     relative_offset = row.get("file_offset")
@@ -106,19 +106,35 @@ def _selected_entry_offset_candidates(
         raise StadiumDatabaseProbeError(
             "CPK header/TOC offsets and entry sizes must be integers"
         )
-    if not (0 <= content_offset < cpk_size and 0 <= toc_offset < cpk_size):
+    if not (0 <= toc_offset < cpk_size):
         raise StadiumDatabaseProbeError(
-            "CPK ContentOffset/TocOffset outside CPK bounds: "
-            f"ContentOffset={content_offset}, TocOffset={toc_offset}, size={cpk_size}"
+            f"CPK TocOffset outside CPK bounds: TocOffset={toc_offset}, size={cpk_size}"
         )
     if relative_offset < 0 or stored_size <= 0 or extract_size <= 0:
         raise StadiumDatabaseProbeError("CPK entry has invalid offset or size")
 
-    raw_candidates = (
-        ("content_offset_plus_file_offset", content_offset + relative_offset),
+    content_valid = 0 <= content_offset < cpk_size
+    if content_valid:
+        aligned_base = min(content_offset, toc_offset, 0x800)
+        legacy_base = min(content_offset, toc_offset)
+    else:
+        # Some CPK headers leave ContentOffset as an all-ones sentinel. The
+        # validated TOC still bounds the CPK; try the documented TOC/0x800 base
+        # and the absolute offset, then require a unique WESYS-valid payload.
+        aligned_base = min(toc_offset, 0x800)
+        legacy_base = aligned_base
+
+    raw_candidates = [
+        ("cri_cpk_aligned_base_plus_file_offset", aligned_base + relative_offset),
+        ("cri_cpk_unaligned_base_plus_file_offset", legacy_base + relative_offset),
         ("file_offset_absolute", relative_offset),
-        ("file_offset_minus_content_offset", relative_offset - content_offset),
-    )
+    ]
+    if content_valid:
+        raw_candidates.extend([
+            ("content_offset_plus_file_offset", content_offset + relative_offset),
+            ("file_offset_minus_content_offset", relative_offset - content_offset),
+        ])
+
     output: list[tuple[str, int, int, int]] = []
     seen: set[int] = set()
     for basis, absolute in raw_candidates:
