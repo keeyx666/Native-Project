@@ -2052,7 +2052,21 @@ async function signCareerXsave(req, res) {
 }
 
 async function putCloudCareerSave(req, res, slot) {
+  const diagnosticsStarted = performance.now();
+  const timings = env.CLOUD_SAVE_DIAGNOSTICS === 'true' ? {} : null;
+  const recordTiming = (name, started) => {
+    if (timings) timings[name] = Number((performance.now() - started).toFixed(2));
+  };
+  const writeTimingHeader = () => {
+    if (!timings) return;
+    timings.total = Number((performance.now() - diagnosticsStarted).toFixed(2));
+    res.setHeader('Server-Timing', Object.entries(timings)
+      .map(([name, duration]) => `${name};dur=${duration}`).join(', '));
+  };
+
+  let phaseStarted = performance.now();
   const account = await authenticatedAccount(req);
+  recordTiming('auth', phaseStarted);
   if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
   const expectedRaw = req.headers['x-keeyx-expected-revision'];
@@ -2063,18 +2077,42 @@ async function putCloudCareerSave(req, res, slot) {
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
   if (!contentType.startsWith('application/gzip') && !contentType.startsWith('application/octet-stream'))
     return send(res, 415, { error: 'unsupported_media_type' });
+
   let payload;
+  phaseStarted = performance.now();
   try { payload = await rawBodyLimit(req, 70 * 1024 * 1024); }
-  catch { return send(res, 413, { error: 'cloud_save_too_large' }); }
+  catch {
+    writeTimingHeader();
+    return send(res, 413, { error: 'cloud_save_too_large' });
+  }
+  recordTiming('body_read', phaseStarted);
+
   let inspected;
-  try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
-  catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
+  phaseStarted = performance.now();
+  try {
+    inspected = inspectCloudSave(payload, {
+      requireSignature: true,
+      publicKeys: xsaveSigningPublicKeys,
+      ...(timings ? { onTiming: (name, duration) => {
+        timings[name] = Number(duration.toFixed(2));
+      } } : {})
+    });
+  } catch (error) {
+    recordTiming('inspect_total', phaseStarted);
+    writeTimingHeader();
+    return send(res, 400, { error: error?.message || 'cloud_save_invalid' });
+  }
+  recordTiming('inspect_total', phaseStarted);
+
   // Use the same transaction-level advisory lock key as older replicas, but acquire it
   // inside the write statement to avoid separate lock/unlock database round-trips.
   // Both versions therefore serialize on accountId:slot during a rolling deployment.
   const lockKey = account.id + ':' + slot;
+  phaseStarted = performance.now();
   const client = await pool.connect();
+  recordTiming('pool_wait', phaseStarted);
   try {
+    phaseStarted = performance.now();
     const saved = await client.query(`
       WITH slot_lock AS MATERIALIZED (
         SELECT pg_advisory_xact_lock(hashtextextended($1,0))
@@ -2097,18 +2135,23 @@ async function putCloudCareerSave(req, res, slot) {
       FROM advanced
       RETURNING revision
     `, [lockKey, account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
+    recordTiming('db_write', phaseStarted);
     if (!saved.rowCount) {
       // Conflict is an exceptional path; fetch the current revision only when needed.
+      phaseStarted = performance.now();
       const latest = await client.query(
         'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2 LIMIT 1',
         [account.id, slot]
       );
+      recordTiming('db_conflict_read', phaseStarted);
+      writeTimingHeader();
       return send(res, 409, {
         error: 'cloud_save_revision_conflict',
         current_revision: Number(latest.rows[0]?.revision || 0)
       });
     }
     const nextRevision = Number(saved.rows[0].revision);
+    writeTimingHeader();
     return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
   } finally {
     client.release();
