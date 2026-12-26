@@ -67,6 +67,36 @@ public class NativePlayerEditorRepositoryTest {
         assertFalse(repo.getAppearance("card-test").getBoolean("has_tattoos"));
     }
 
+    @Test public void sourceVerifiedBootSelectionPersistsWithoutReplacingLegacyBootPreset() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(doc);
+        Pes18BootCatalogRepository catalog = Pes18BootCatalogRepository.parse("{\n  \"format\":\"keeyx-pes18-boots-brand-model-catalog-v1\",\n  \"products\":[\n    {\"boot_id\":2011,\"brand\":\"Nike\",\"series\":\"Magista\",\"model_name\":\"Magista Obra II\",\"colorway\":\"Laser Orange\",\"material_description\":\"Flyknit\",\"runtime_model_code\":2011,\"runtime_model_folder\":\"k2011\",\"model_path\":\"common/character0/model/character/boots/k2011/boots.model\",\"material_path\":\"common/character0/model/character/boots/k2011/boots.mtl\",\"edit_model_path\":\"common/character0/model/character/boots/k2011/boots_edit.model\",\"edit_material_path\":\"common/character0/model/character/boots/k2011/boots_edit.mtl\",\"texture_paths\":[\"common/character0/model/character/boots/k2011/k2011_c.dds\",\"common/character0/model/character/boots/k2011/k2011_n.dds\",\"common/character0/model/character/boots/k2011/k2011_sr.dds\"],\"edit_texture_paths\":[\"common/character0/model/character/boots/k2011/ek2011_c.dds\",\"common/character0/model/character/boots/k2011/ek2011_n.dds\",\"common/character0/model/character/boots/k2011/ek2011_sr.dds\",\"common/character0/model/character/boots/k2011/ek2011i_c.dds\",\"common/character0/model/character/boots/k2011/ek2011i_n.dds\",\"common/character0/model/character/boots/k2011/ek2011i_sr.dds\"],\"thumbnail_left\":\"common/render/thumbnail/spike/k2011_l.dds\",\"thumbnail_top\":\"common/render/thumbnail/spike/k2011_t.dds\"},\n    {\"boot_id\":5011,\"brand\":\"Mizuno\",\"series\":\"Morelia\",\"model_name\":\"MORELIA NEO II\",\"colorway\":\"Blueprint / White / Safety Yellow\",\"material_description\":\"Kangaroo Leather\",\"runtime_model_code\":5011,\"runtime_model_folder\":\"k5011\",\"model_path\":\"common/character0/model/character/boots/k5011/boots.model\",\"material_path\":\"common/character0/model/character/boots/k5011/boots.mtl\",\"edit_model_path\":\"common/character0/model/character/boots/k5011/boots_edit.model\",\"edit_material_path\":\"common/character0/model/character/boots/k5011/boots_edit.mtl\",\"texture_paths\":[\"common/character0/model/character/boots/k5011/k5011_c.dds\",\"common/character0/model/character/boots/k5011/k5011_n.dds\",\"common/character0/model/character/boots/k5011/k5011_sr.dds\"],\"edit_texture_paths\":[\"common/character0/model/character/boots/k5011/ek5011_c.dds\",\"common/character0/model/character/boots/k5011/ek5011_n.dds\",\"common/character0/model/character/boots/k5011/ek5011_sr.dds\",\"common/character0/model/character/boots/k5011/ek5011i_c.dds\",\"common/character0/model/character/boots/k5011/ek5011i_n.dds\",\"common/character0/model/character/boots/k5011/ek5011i_sr.dds\"],\"thumbnail_left\":\"common/render/thumbnail/spike/k5011_l.dds\",\"thumbnail_top\":\"common/render/thumbnail/spike/k5011_t.dds\"}\n  ]\n}");
+        Pes18BootCatalogRepository.BootModel model = catalog.findById(2011);
+        assertNotNull(model);
+        editor.setAppearance("card-test", "kit_blue_home", "classic_black",
+                "hair_default", false, "none");
+        editor.setBootSelection("card-test", model);
+
+        JSONObject appearance = editor.getAppearance("card-test");
+        JSONObject selection = editor.getBootSelection("card-test");
+        assertEquals("classic_black", appearance.getString("boot_id"));
+        assertEquals(2011, selection.getInt("boot_model_id"));
+        assertEquals("Nike", selection.getString("brand"));
+        assertEquals("Magista", selection.getString("series"));
+        assertEquals("Magista Obra II", selection.getString("model_name"));
+        assertEquals("Laser Orange", selection.getString("colorway"));
+        assertEquals("k2011", selection.getString("runtime_model_folder"));
+        assertEquals(4, appearance.getInt("schema"));
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        SaveFileCodec.write(doc, output);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
+                new ByteArrayInputStream(output.toByteArray()));
+        JSONObject restored = new NativePlayerEditorRepository(reopened).getBootSelection("card-test");
+        assertEquals(2011, restored.getInt("boot_model_id"));
+        assertEquals("Magista", restored.getString("series"));
+    }
+
     @Test public void invalidBatchAttributeDoesNotPartiallyModifyPlayer() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture();
         NativePlayerEditorRepository repo = new NativePlayerEditorRepository(doc);

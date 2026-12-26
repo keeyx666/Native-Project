@@ -359,6 +359,98 @@ public final class NativePlayerEditorRepository {
             throw new IllegalArgumentException(label + " tidak valid");
     }
 
+    /** Save the source-verified PES18 boot model selection without replacing legacy boot color IDs. */
+    public void setBootSelection(String card, Pes18BootCatalogRepository.BootModel selection)
+            throws JSONException {
+        if (selection == null) throw new IllegalArgumentException("Model sepatu belum dipilih");
+        if (selection.bootId <= 0 || selection.bootId > 9999
+                || selection.runtimeModelCode != selection.bootId
+                || !("k" + String.format(java.util.Locale.US, "%04d", selection.bootId))
+                        .equals(selection.runtimeModelFolder)) {
+            throw new IllegalArgumentException("Mapping ID model sepatu tidak valid");
+        }
+        validateAssetId(selection.brand, "Merek sepatu");
+        validateAssetId(selection.series, "Seri sepatu");
+        validateAssetId(selection.modelName, "Model sepatu");
+        validateAssetId(selection.colorway, "Colorway sepatu");
+
+        JSONObject player = readRequired(card);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        if (appearance == null) appearance = new JSONObject();
+        JSONObject saved = new JSONObject()
+                .put("boot_model_id", selection.bootId)
+                .put("runtime_model_code", selection.runtimeModelCode)
+                .put("runtime_model_folder", selection.runtimeModelFolder)
+                .put("brand", selection.brand)
+                .put("series", selection.series)
+                .put("model_name", selection.modelName)
+                .put("colorway", selection.colorway)
+                .put("material_description", selection.materialDescription)
+                .put("model_path", selection.modelPath)
+                .put("material_path", selection.materialPath)
+                .put("edit_model_path", selection.editModelPath)
+                .put("edit_material_path", selection.editMaterialPath)
+                .put("thumbnail_left", selection.thumbnailLeft)
+                .put("thumbnail_top", selection.thumbnailTop);
+        appearance.put("boot_selection", saved);
+        appearance.put("schema", Math.max(4, appearance.optInt("schema", 1)));
+        player.put("_kx_appearance", appearance);
+        write(card, player);
+    }
+
+    /** Read the saved source-verified boot selection; legacy saves return an empty object. */
+    public JSONObject getBootSelection(String card) throws JSONException {
+        JSONObject appearance = getAppearance(card);
+        JSONObject saved = appearance.optJSONObject("boot_selection");
+        return saved == null ? new JSONObject() : copy(saved);
+    }
+
+    /** Save the source-verified PES18 boot model selection without replacing legacy boot color IDs. */
+    public void setBootSelection(String card, Pes18BootCatalogRepository.BootModel selection)
+            throws JSONException {
+        if (selection == null) throw new IllegalArgumentException("Model sepatu belum dipilih");
+        if (selection.bootId <= 0 || selection.bootId > 9999
+                || selection.runtimeModelCode != selection.bootId
+                || !("k" + String.format(java.util.Locale.US, "%04d", selection.bootId))
+                        .equals(selection.runtimeModelFolder)) {
+            throw new IllegalArgumentException("Mapping ID model sepatu tidak valid");
+        }
+        validateAssetId(selection.brand, "Merek sepatu");
+        validateAssetId(selection.series, "Seri sepatu");
+        validateAssetId(selection.modelName, "Model sepatu");
+        validateAssetId(selection.colorway, "Colorway sepatu");
+
+        JSONObject player = readRequired(card);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        if (appearance == null) appearance = new JSONObject();
+        JSONObject saved = new JSONObject()
+                .put("boot_model_id", selection.bootId)
+                .put("runtime_model_code", selection.runtimeModelCode)
+                .put("runtime_model_folder", selection.runtimeModelFolder)
+                .put("brand", selection.brand)
+                .put("series", selection.series)
+                .put("model_name", selection.modelName)
+                .put("colorway", selection.colorway)
+                .put("material_description", selection.materialDescription)
+                .put("model_path", selection.modelPath)
+                .put("material_path", selection.materialPath)
+                .put("edit_model_path", selection.editModelPath)
+                .put("edit_material_path", selection.editMaterialPath)
+                .put("thumbnail_left", selection.thumbnailLeft)
+                .put("thumbnail_top", selection.thumbnailTop);
+        appearance.put("boot_selection", saved);
+        appearance.put("schema", Math.max(4, appearance.optInt("schema", 1)));
+        player.put("_kx_appearance", appearance);
+        write(card, player);
+    }
+
+    /** Read the saved source-verified boot selection; legacy saves return an empty object. */
+    public JSONObject getBootSelection(String card) throws JSONException {
+        JSONObject appearance = getAppearance(card);
+        JSONObject saved = appearance.optJSONObject("boot_selection");
+        return saved == null ? new JSONObject() : copy(saved);
+    }
+
     /** Restore the complete player JSON snapshot; caller must have captured it earlier. */
     public void restorePlayer(String card, JSONObject snapshot) throws JSONException {
         if (snapshot == null) throw new IllegalArgumentException("Snapshot kosong");

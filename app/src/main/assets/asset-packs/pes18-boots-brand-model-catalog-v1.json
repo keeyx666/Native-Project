@@ -1,0 +1,948 @@
+{
+  "format": "keeyx-pes18-boots-brand-model-catalog-v1",
+  "source": {
+    "database": "common/etc/pesdb/Boots.bin",
+    "dt10_cpk_sha256": "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c",
+    "thumbnail_cpk": "dt15_x36.cpk",
+    "dt15_cpk_sha256": "642aef76920722452ca1c8e139f5349c688b71ff4d614dc54bfb1983cf5faf54",
+    "mesh_cpk": "dt33_x36.cpk",
+    "dt33_cpk_sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032"
+  },
+  "validation": {
+    "boots_bin_records": 31,
+    "unique_model_ids": 31,
+    "thumbnail_images": 62,
+    "all_boot_ids_match_dt15_thumbnail_ids": true,
+    "all_boot_ids_match_dt33_model_folders": true,
+    "runtime_model_mtl_and_three_textures_present": true,
+    "edit_model_mtl_and_six_edit_textures_present": true,
+    "thumbnail_variants_per_model": 2
+  },
+  "requested_series": {
+    "Adidas": {
+      "X": true,
+      "Predator": false,
+      "Copa": false
+    },
+    "PUMA": {
+      "Future": false,
+      "Ultra": false,
+      "King": false
+    },
+    "Mizuno": {
+      "Morelia": true,
+      "Rebula": true
+    },
+    "New Balance": {
+      "Furon": true,
+      "Tekela": false
+    }
+  },
+  "limitations": [
+    "Boots.bin has no manufacturer column; brand/series labels are classifications from the exact retail model_name values.",
+    "The 31-entry catalog and source paths are verified, but the regular boots.model inverse-bind/ancestor mapping is not yet approved for runtime skinning.",
+    "boots_edit.model is an unskinned static mesh; foot-joint transform and in-match attachment are not yet validated.",
+    "This catalog does not claim the Player Editor brand/model UI or match renderer attachment is already implemented."
+  ],
+  "products": [
+    {
+      "boot_id": 51,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Classic",
+      "model_name": "WEPES Classic",
+      "colorway": "Black / White",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 51,
+      "runtime_model_folder": "k0051",
+      "model_path": "common/character0/model/character/boots/k0051/boots.model",
+      "material_path": "common/character0/model/character/boots/k0051/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0051/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0051/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0051/k0051_c.dds",
+        "common/character0/model/character/boots/k0051/k0051_n.dds",
+        "common/character0/model/character/boots/k0051/k0051_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0051/ek0051_c.dds",
+        "common/character0/model/character/boots/k0051/ek0051_n.dds",
+        "common/character0/model/character/boots/k0051/ek0051_sr.dds",
+        "common/character0/model/character/boots/k0051/ek0051i_c.dds",
+        "common/character0/model/character/boots/k0051/ek0051i_n.dds",
+        "common/character0/model/character/boots/k0051/ek0051i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0051_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0051_t.dds"
+    },
+    {
+      "boot_id": 52,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Classic",
+      "model_name": "WEPES Classic",
+      "colorway": "Black / Gray",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 52,
+      "runtime_model_folder": "k0052",
+      "model_path": "common/character0/model/character/boots/k0052/boots.model",
+      "material_path": "common/character0/model/character/boots/k0052/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0052/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0052/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0052/k0052_c.dds",
+        "common/character0/model/character/boots/k0052/k0052_n.dds",
+        "common/character0/model/character/boots/k0052/k0052_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0052/ek0052_c.dds",
+        "common/character0/model/character/boots/k0052/ek0052_n.dds",
+        "common/character0/model/character/boots/k0052/ek0052_sr.dds",
+        "common/character0/model/character/boots/k0052/ek0052i_c.dds",
+        "common/character0/model/character/boots/k0052/ek0052i_n.dds",
+        "common/character0/model/character/boots/k0052/ek0052i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0052_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0052_t.dds"
+    },
+    {
+      "boot_id": 61,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Heritage",
+      "model_name": "WEPES Heritage",
+      "colorway": "White",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 61,
+      "runtime_model_folder": "k0061",
+      "model_path": "common/character0/model/character/boots/k0061/boots.model",
+      "material_path": "common/character0/model/character/boots/k0061/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0061/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0061/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0061/k0061_c.dds",
+        "common/character0/model/character/boots/k0061/k0061_n.dds",
+        "common/character0/model/character/boots/k0061/k0061_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0061/ek0061_c.dds",
+        "common/character0/model/character/boots/k0061/ek0061_n.dds",
+        "common/character0/model/character/boots/k0061/ek0061_sr.dds",
+        "common/character0/model/character/boots/k0061/ek0061i_c.dds",
+        "common/character0/model/character/boots/k0061/ek0061i_n.dds",
+        "common/character0/model/character/boots/k0061/ek0061i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0061_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0061_t.dds"
+    },
+    {
+      "boot_id": 62,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Heritage",
+      "model_name": "WEPES Heritage",
+      "colorway": "Black",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 62,
+      "runtime_model_folder": "k0062",
+      "model_path": "common/character0/model/character/boots/k0062/boots.model",
+      "material_path": "common/character0/model/character/boots/k0062/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0062/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0062/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0062/k0062_c.dds",
+        "common/character0/model/character/boots/k0062/k0062_n.dds",
+        "common/character0/model/character/boots/k0062/k0062_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0062/ek0062_c.dds",
+        "common/character0/model/character/boots/k0062/ek0062_n.dds",
+        "common/character0/model/character/boots/k0062/ek0062_sr.dds",
+        "common/character0/model/character/boots/k0062/ek0062i_c.dds",
+        "common/character0/model/character/boots/k0062/ek0062i_n.dds",
+        "common/character0/model/character/boots/k0062/ek0062i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0062_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0062_t.dds"
+    },
+    {
+      "boot_id": 63,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Heritage",
+      "model_name": "WEPES Heritage",
+      "colorway": "Red",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 63,
+      "runtime_model_folder": "k0063",
+      "model_path": "common/character0/model/character/boots/k0063/boots.model",
+      "material_path": "common/character0/model/character/boots/k0063/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0063/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0063/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0063/k0063_c.dds",
+        "common/character0/model/character/boots/k0063/k0063_n.dds",
+        "common/character0/model/character/boots/k0063/k0063_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0063/ek0063_c.dds",
+        "common/character0/model/character/boots/k0063/ek0063_n.dds",
+        "common/character0/model/character/boots/k0063/ek0063_sr.dds",
+        "common/character0/model/character/boots/k0063/ek0063i_c.dds",
+        "common/character0/model/character/boots/k0063/ek0063i_n.dds",
+        "common/character0/model/character/boots/k0063/ek0063i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0063_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0063_t.dds"
+    },
+    {
+      "boot_id": 64,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Heritage",
+      "model_name": "WEPES Heritage",
+      "colorway": "Blue",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 64,
+      "runtime_model_folder": "k0064",
+      "model_path": "common/character0/model/character/boots/k0064/boots.model",
+      "material_path": "common/character0/model/character/boots/k0064/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0064/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0064/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0064/k0064_c.dds",
+        "common/character0/model/character/boots/k0064/k0064_n.dds",
+        "common/character0/model/character/boots/k0064/k0064_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0064/ek0064_c.dds",
+        "common/character0/model/character/boots/k0064/ek0064_n.dds",
+        "common/character0/model/character/boots/k0064/ek0064_sr.dds",
+        "common/character0/model/character/boots/k0064/ek0064i_c.dds",
+        "common/character0/model/character/boots/k0064/ek0064i_n.dds",
+        "common/character0/model/character/boots/k0064/ek0064i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0064_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0064_t.dds"
+    },
+    {
+      "boot_id": 65,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Heritage",
+      "model_name": "WEPES Heritage",
+      "colorway": "Yellow",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 65,
+      "runtime_model_folder": "k0065",
+      "model_path": "common/character0/model/character/boots/k0065/boots.model",
+      "material_path": "common/character0/model/character/boots/k0065/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0065/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0065/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0065/k0065_c.dds",
+        "common/character0/model/character/boots/k0065/k0065_n.dds",
+        "common/character0/model/character/boots/k0065/k0065_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0065/ek0065_c.dds",
+        "common/character0/model/character/boots/k0065/ek0065_n.dds",
+        "common/character0/model/character/boots/k0065/ek0065_sr.dds",
+        "common/character0/model/character/boots/k0065/ek0065i_c.dds",
+        "common/character0/model/character/boots/k0065/ek0065i_n.dds",
+        "common/character0/model/character/boots/k0065/ek0065i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0065_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0065_t.dds"
+    },
+    {
+      "boot_id": 66,
+      "brand": "WEPES / Generic",
+      "series": "WEPES Heritage",
+      "model_name": "WEPES Heritage",
+      "colorway": "Green",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 66,
+      "runtime_model_folder": "k0066",
+      "model_path": "common/character0/model/character/boots/k0066/boots.model",
+      "material_path": "common/character0/model/character/boots/k0066/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0066/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0066/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0066/k0066_c.dds",
+        "common/character0/model/character/boots/k0066/k0066_n.dds",
+        "common/character0/model/character/boots/k0066/k0066_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0066/ek0066_c.dds",
+        "common/character0/model/character/boots/k0066/ek0066_n.dds",
+        "common/character0/model/character/boots/k0066/ek0066_sr.dds",
+        "common/character0/model/character/boots/k0066/ek0066i_c.dds",
+        "common/character0/model/character/boots/k0066/ek0066i_n.dds",
+        "common/character0/model/character/boots/k0066/ek0066i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0066_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0066_t.dds"
+    },
+    {
+      "boot_id": 71,
+      "brand": "WEPES / Generic",
+      "series": "WEPES EX",
+      "model_name": "WEPES EX",
+      "colorway": "Pink",
+      "material_description": "Kangaroo Leather / Synthetic Leather",
+      "runtime_model_code": 71,
+      "runtime_model_folder": "k0071",
+      "model_path": "common/character0/model/character/boots/k0071/boots.model",
+      "material_path": "common/character0/model/character/boots/k0071/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0071/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0071/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0071/k0071_c.dds",
+        "common/character0/model/character/boots/k0071/k0071_n.dds",
+        "common/character0/model/character/boots/k0071/k0071_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0071/ek0071_c.dds",
+        "common/character0/model/character/boots/k0071/ek0071_n.dds",
+        "common/character0/model/character/boots/k0071/ek0071_sr.dds",
+        "common/character0/model/character/boots/k0071/ek0071i_c.dds",
+        "common/character0/model/character/boots/k0071/ek0071i_n.dds",
+        "common/character0/model/character/boots/k0071/ek0071i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0071_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0071_t.dds"
+    },
+    {
+      "boot_id": 72,
+      "brand": "WEPES / Generic",
+      "series": "WEPES EX",
+      "model_name": "WEPES EX",
+      "colorway": "Light Blue",
+      "material_description": "Kangaroo Leather / Synthetic Leather",
+      "runtime_model_code": 72,
+      "runtime_model_folder": "k0072",
+      "model_path": "common/character0/model/character/boots/k0072/boots.model",
+      "material_path": "common/character0/model/character/boots/k0072/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0072/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0072/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0072/k0072_c.dds",
+        "common/character0/model/character/boots/k0072/k0072_n.dds",
+        "common/character0/model/character/boots/k0072/k0072_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0072/ek0072_c.dds",
+        "common/character0/model/character/boots/k0072/ek0072_n.dds",
+        "common/character0/model/character/boots/k0072/ek0072_sr.dds",
+        "common/character0/model/character/boots/k0072/ek0072i_c.dds",
+        "common/character0/model/character/boots/k0072/ek0072i_n.dds",
+        "common/character0/model/character/boots/k0072/ek0072i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0072_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0072_t.dds"
+    },
+    {
+      "boot_id": 73,
+      "brand": "WEPES / Generic",
+      "series": "WEPES EX",
+      "model_name": "WEPES EX",
+      "colorway": "Yellowish Green",
+      "material_description": "Kangaroo Leather / Synthetic Leather",
+      "runtime_model_code": 73,
+      "runtime_model_folder": "k0073",
+      "model_path": "common/character0/model/character/boots/k0073/boots.model",
+      "material_path": "common/character0/model/character/boots/k0073/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0073/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0073/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0073/k0073_c.dds",
+        "common/character0/model/character/boots/k0073/k0073_n.dds",
+        "common/character0/model/character/boots/k0073/k0073_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0073/ek0073_c.dds",
+        "common/character0/model/character/boots/k0073/ek0073_n.dds",
+        "common/character0/model/character/boots/k0073/ek0073_sr.dds",
+        "common/character0/model/character/boots/k0073/ek0073i_c.dds",
+        "common/character0/model/character/boots/k0073/ek0073i_n.dds",
+        "common/character0/model/character/boots/k0073/ek0073i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0073_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0073_t.dds"
+    },
+    {
+      "boot_id": 81,
+      "brand": "WEPES / Generic",
+      "series": "WEPES SP2000",
+      "model_name": "WEPES SP2000",
+      "colorway": "Orange",
+      "material_description": "Synthetic Leather",
+      "runtime_model_code": 81,
+      "runtime_model_folder": "k0081",
+      "model_path": "common/character0/model/character/boots/k0081/boots.model",
+      "material_path": "common/character0/model/character/boots/k0081/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0081/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0081/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0081/k0081_c.dds",
+        "common/character0/model/character/boots/k0081/k0081_n.dds",
+        "common/character0/model/character/boots/k0081/k0081_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0081/ek0081_c.dds",
+        "common/character0/model/character/boots/k0081/ek0081_n.dds",
+        "common/character0/model/character/boots/k0081/ek0081_sr.dds",
+        "common/character0/model/character/boots/k0081/ek0081i_c.dds",
+        "common/character0/model/character/boots/k0081/ek0081i_n.dds",
+        "common/character0/model/character/boots/k0081/ek0081i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0081_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0081_t.dds"
+    },
+    {
+      "boot_id": 82,
+      "brand": "WEPES / Generic",
+      "series": "WEPES SP2000",
+      "model_name": "WEPES SP2000",
+      "colorway": "Violet",
+      "material_description": "Synthetic Leather",
+      "runtime_model_code": 82,
+      "runtime_model_folder": "k0082",
+      "model_path": "common/character0/model/character/boots/k0082/boots.model",
+      "material_path": "common/character0/model/character/boots/k0082/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0082/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0082/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0082/k0082_c.dds",
+        "common/character0/model/character/boots/k0082/k0082_n.dds",
+        "common/character0/model/character/boots/k0082/k0082_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0082/ek0082_c.dds",
+        "common/character0/model/character/boots/k0082/ek0082_n.dds",
+        "common/character0/model/character/boots/k0082/ek0082_sr.dds",
+        "common/character0/model/character/boots/k0082/ek0082i_c.dds",
+        "common/character0/model/character/boots/k0082/ek0082i_n.dds",
+        "common/character0/model/character/boots/k0082/ek0082i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0082_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0082_t.dds"
+    },
+    {
+      "boot_id": 83,
+      "brand": "WEPES / Generic",
+      "series": "WEPES SP2000",
+      "model_name": "WEPES SP2000",
+      "colorway": "Silver",
+      "material_description": "Synthetic Leather",
+      "runtime_model_code": 83,
+      "runtime_model_folder": "k0083",
+      "model_path": "common/character0/model/character/boots/k0083/boots.model",
+      "material_path": "common/character0/model/character/boots/k0083/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0083/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0083/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0083/k0083_c.dds",
+        "common/character0/model/character/boots/k0083/k0083_n.dds",
+        "common/character0/model/character/boots/k0083/k0083_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0083/ek0083_c.dds",
+        "common/character0/model/character/boots/k0083/ek0083_n.dds",
+        "common/character0/model/character/boots/k0083/ek0083_sr.dds",
+        "common/character0/model/character/boots/k0083/ek0083i_c.dds",
+        "common/character0/model/character/boots/k0083/ek0083i_n.dds",
+        "common/character0/model/character/boots/k0083/ek0083i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0083_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0083_t.dds"
+    },
+    {
+      "boot_id": 84,
+      "brand": "WEPES / Generic",
+      "series": "WEPES SP2000",
+      "model_name": "WEPES SP2000",
+      "colorway": "Gold",
+      "material_description": "Synthetic Leather",
+      "runtime_model_code": 84,
+      "runtime_model_folder": "k0084",
+      "model_path": "common/character0/model/character/boots/k0084/boots.model",
+      "material_path": "common/character0/model/character/boots/k0084/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k0084/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k0084/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k0084/k0084_c.dds",
+        "common/character0/model/character/boots/k0084/k0084_n.dds",
+        "common/character0/model/character/boots/k0084/k0084_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k0084/ek0084_c.dds",
+        "common/character0/model/character/boots/k0084/ek0084_n.dds",
+        "common/character0/model/character/boots/k0084/ek0084_sr.dds",
+        "common/character0/model/character/boots/k0084/ek0084i_c.dds",
+        "common/character0/model/character/boots/k0084/ek0084i_n.dds",
+        "common/character0/model/character/boots/k0084/ek0084i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k0084_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k0084_t.dds"
+    },
+    {
+      "boot_id": 1051,
+      "brand": "Adidas",
+      "series": "X",
+      "model_name": "Ocean Storm X17+ 360 SPEED",
+      "colorway": "Solar Yellow / Legend Ink / Legend Ink",
+      "material_description": "Synthetic",
+      "runtime_model_code": 1051,
+      "runtime_model_folder": "k1051",
+      "model_path": "common/character0/model/character/boots/k1051/boots.model",
+      "material_path": "common/character0/model/character/boots/k1051/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k1051/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k1051/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k1051/k1051_c.dds",
+        "common/character0/model/character/boots/k1051/k1051_n.dds",
+        "common/character0/model/character/boots/k1051/k1051_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k1051/ek1051_c.dds",
+        "common/character0/model/character/boots/k1051/ek1051_n.dds",
+        "common/character0/model/character/boots/k1051/ek1051_sr.dds",
+        "common/character0/model/character/boots/k1051/ek1051i_c.dds",
+        "common/character0/model/character/boots/k1051/ek1051i_n.dds",
+        "common/character0/model/character/boots/k1051/ek1051i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k1051_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k1051_t.dds"
+    },
+    {
+      "boot_id": 1061,
+      "brand": "Adidas",
+      "series": "ACE",
+      "model_name": "Ocean Storm ACE 17+ PURECONTROL",
+      "colorway": "Energy Aqua / Light Effect White / Legend Ink",
+      "material_description": "Textile",
+      "runtime_model_code": 1061,
+      "runtime_model_folder": "k1061",
+      "model_path": "common/character0/model/character/boots/k1061/boots.model",
+      "material_path": "common/character0/model/character/boots/k1061/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k1061/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k1061/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k1061/k1061_c.dds",
+        "common/character0/model/character/boots/k1061/k1061_n.dds",
+        "common/character0/model/character/boots/k1061/k1061_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k1061/ek1061_c.dds",
+        "common/character0/model/character/boots/k1061/ek1061_n.dds",
+        "common/character0/model/character/boots/k1061/ek1061_sr.dds",
+        "common/character0/model/character/boots/k1061/ek1061i_c.dds",
+        "common/character0/model/character/boots/k1061/ek1061i_n.dds",
+        "common/character0/model/character/boots/k1061/ek1061i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k1061_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k1061_t.dds"
+    },
+    {
+      "boot_id": 1071,
+      "brand": "Adidas",
+      "series": "Nemeziz",
+      "model_name": "Ocean Storm NEMEZIZ FC 17.0",
+      "colorway": "Legend Ink / Solar Yellow / Energy Blues",
+      "material_description": "Synthetic",
+      "runtime_model_code": 1071,
+      "runtime_model_folder": "k1071",
+      "model_path": "common/character0/model/character/boots/k1071/boots.model",
+      "material_path": "common/character0/model/character/boots/k1071/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k1071/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k1071/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k1071/k1071_c.dds",
+        "common/character0/model/character/boots/k1071/k1071_n.dds",
+        "common/character0/model/character/boots/k1071/k1071_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k1071/ek1071_c.dds",
+        "common/character0/model/character/boots/k1071/ek1071_n.dds",
+        "common/character0/model/character/boots/k1071/ek1071_sr.dds",
+        "common/character0/model/character/boots/k1071/ek1071i_c.dds",
+        "common/character0/model/character/boots/k1071/ek1071i_n.dds",
+        "common/character0/model/character/boots/k1071/ek1071i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k1071_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k1071_t.dds"
+    },
+    {
+      "boot_id": 2011,
+      "brand": "Nike",
+      "series": "Magista",
+      "model_name": "Magista Obra II",
+      "colorway": "Laser Orange",
+      "material_description": "Flyknit",
+      "runtime_model_code": 2011,
+      "runtime_model_folder": "k2011",
+      "model_path": "common/character0/model/character/boots/k2011/boots.model",
+      "material_path": "common/character0/model/character/boots/k2011/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k2011/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k2011/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k2011/k2011_c.dds",
+        "common/character0/model/character/boots/k2011/k2011_n.dds",
+        "common/character0/model/character/boots/k2011/k2011_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k2011/ek2011_c.dds",
+        "common/character0/model/character/boots/k2011/ek2011_n.dds",
+        "common/character0/model/character/boots/k2011/ek2011_sr.dds",
+        "common/character0/model/character/boots/k2011/ek2011i_c.dds",
+        "common/character0/model/character/boots/k2011/ek2011i_n.dds",
+        "common/character0/model/character/boots/k2011/ek2011i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k2011_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k2011_t.dds"
+    },
+    {
+      "boot_id": 2021,
+      "brand": "Nike",
+      "series": "Mercurial",
+      "model_name": "Mercurial Superfly V",
+      "colorway": "Laser Orange",
+      "material_description": "Flyknit",
+      "runtime_model_code": 2021,
+      "runtime_model_folder": "k2021",
+      "model_path": "common/character0/model/character/boots/k2021/boots.model",
+      "material_path": "common/character0/model/character/boots/k2021/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k2021/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k2021/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k2021/k2021_c.dds",
+        "common/character0/model/character/boots/k2021/k2021_n.dds",
+        "common/character0/model/character/boots/k2021/k2021_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k2021/ek2021_c.dds",
+        "common/character0/model/character/boots/k2021/ek2021_n.dds",
+        "common/character0/model/character/boots/k2021/ek2021_sr.dds",
+        "common/character0/model/character/boots/k2021/ek2021i_c.dds",
+        "common/character0/model/character/boots/k2021/ek2021i_n.dds",
+        "common/character0/model/character/boots/k2021/ek2021i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k2021_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k2021_t.dds"
+    },
+    {
+      "boot_id": 2022,
+      "brand": "Nike",
+      "series": "Mercurial",
+      "model_name": "Mercurial Vapor XI NJR",
+      "colorway": "Blue Orbit / White / Armory Navy / Volt",
+      "material_description": "Tejien Microfiber",
+      "runtime_model_code": 2022,
+      "runtime_model_folder": "k2022",
+      "model_path": "common/character0/model/character/boots/k2022/boots.model",
+      "material_path": "common/character0/model/character/boots/k2022/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k2022/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k2022/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k2022/k2022_c.dds",
+        "common/character0/model/character/boots/k2022/k2022_n.dds",
+        "common/character0/model/character/boots/k2022/k2022_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k2022/ek2022_c.dds",
+        "common/character0/model/character/boots/k2022/ek2022_n.dds",
+        "common/character0/model/character/boots/k2022/ek2022_sr.dds",
+        "common/character0/model/character/boots/k2022/ek2022i_c.dds",
+        "common/character0/model/character/boots/k2022/ek2022i_n.dds",
+        "common/character0/model/character/boots/k2022/ek2022i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k2022_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k2022_t.dds"
+    },
+    {
+      "boot_id": 2051,
+      "brand": "Nike",
+      "series": "Tiempo",
+      "model_name": "Tiempo VII Legend",
+      "colorway": "Laser Orange",
+      "material_description": "Leather and Flyknit",
+      "runtime_model_code": 2051,
+      "runtime_model_folder": "k2051",
+      "model_path": "common/character0/model/character/boots/k2051/boots.model",
+      "material_path": "common/character0/model/character/boots/k2051/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k2051/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k2051/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k2051/k2051_c.dds",
+        "common/character0/model/character/boots/k2051/k2051_n.dds",
+        "common/character0/model/character/boots/k2051/k2051_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k2051/ek2051_c.dds",
+        "common/character0/model/character/boots/k2051/ek2051_n.dds",
+        "common/character0/model/character/boots/k2051/ek2051_sr.dds",
+        "common/character0/model/character/boots/k2051/ek2051i_c.dds",
+        "common/character0/model/character/boots/k2051/ek2051i_n.dds",
+        "common/character0/model/character/boots/k2051/ek2051i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k2051_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k2051_t.dds"
+    },
+    {
+      "boot_id": 2061,
+      "brand": "Nike",
+      "series": "Hypervenom",
+      "model_name": "Hypervenom Phantom 3",
+      "colorway": "Laser Orange",
+      "material_description": "Flyknit",
+      "runtime_model_code": 2061,
+      "runtime_model_folder": "k2061",
+      "model_path": "common/character0/model/character/boots/k2061/boots.model",
+      "material_path": "common/character0/model/character/boots/k2061/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k2061/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k2061/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k2061/k2061_c.dds",
+        "common/character0/model/character/boots/k2061/k2061_n.dds",
+        "common/character0/model/character/boots/k2061/k2061_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k2061/ek2061_c.dds",
+        "common/character0/model/character/boots/k2061/ek2061_n.dds",
+        "common/character0/model/character/boots/k2061/ek2061_sr.dds",
+        "common/character0/model/character/boots/k2061/ek2061i_c.dds",
+        "common/character0/model/character/boots/k2061/ek2061i_n.dds",
+        "common/character0/model/character/boots/k2061/ek2061i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k2061_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k2061_t.dds"
+    },
+    {
+      "boot_id": 3041,
+      "brand": "PUMA",
+      "series": "ONE",
+      "model_name": "PUMA ONE 17.1",
+      "colorway": "Puma White / Puma Black / Fiery Coral / Silver",
+      "material_description": "For the ultimate in fit on foot, fast on pitch and feel on the ball",
+      "runtime_model_code": 3041,
+      "runtime_model_folder": "k3041",
+      "model_path": "common/character0/model/character/boots/k3041/boots.model",
+      "material_path": "common/character0/model/character/boots/k3041/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k3041/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k3041/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k3041/k3041_c.dds",
+        "common/character0/model/character/boots/k3041/k3041_n.dds",
+        "common/character0/model/character/boots/k3041/k3041_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k3041/ek3041_c.dds",
+        "common/character0/model/character/boots/k3041/ek3041_n.dds",
+        "common/character0/model/character/boots/k3041/ek3041_sr.dds",
+        "common/character0/model/character/boots/k3041/ek3041i_c.dds",
+        "common/character0/model/character/boots/k3041/ek3041i_n.dds",
+        "common/character0/model/character/boots/k3041/ek3041i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k3041_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k3041_t.dds"
+    },
+    {
+      "boot_id": 3051,
+      "brand": "PUMA",
+      "series": "evoPOWER",
+      "model_name": "evoPOWER Vigor 1 Graphic",
+      "colorway": "Fiery Coral / Puma Silver / Puma Black / High Risk Red",
+      "material_description": "AdapLite upper, AccuFoam 3D dots and GripTex for precision and power",
+      "runtime_model_code": 3051,
+      "runtime_model_folder": "k3051",
+      "model_path": "common/character0/model/character/boots/k3051/boots.model",
+      "material_path": "common/character0/model/character/boots/k3051/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k3051/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k3051/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k3051/k3051_c.dds",
+        "common/character0/model/character/boots/k3051/k3051_n.dds",
+        "common/character0/model/character/boots/k3051/k3051_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k3051/ek3051_c.dds",
+        "common/character0/model/character/boots/k3051/ek3051_n.dds",
+        "common/character0/model/character/boots/k3051/ek3051_sr.dds",
+        "common/character0/model/character/boots/k3051/ek3051i_c.dds",
+        "common/character0/model/character/boots/k3051/ek3051i_n.dds",
+        "common/character0/model/character/boots/k3051/ek3051i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k3051_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k3051_t.dds"
+    },
+    {
+      "boot_id": 4011,
+      "brand": "PUMA",
+      "series": "Medusae",
+      "model_name": "Medusae 2 Elite",
+      "colorway": "Electric Blue / White / Blazing Yellow",
+      "material_description": "Leather / Microfibre",
+      "runtime_model_code": 4011,
+      "runtime_model_folder": "k4011",
+      "model_path": "common/character0/model/character/boots/k4011/boots.model",
+      "material_path": "common/character0/model/character/boots/k4011/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k4011/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k4011/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k4011/k4011_c.dds",
+        "common/character0/model/character/boots/k4011/k4011_n.dds",
+        "common/character0/model/character/boots/k4011/k4011_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k4011/ek4011_c.dds",
+        "common/character0/model/character/boots/k4011/ek4011_n.dds",
+        "common/character0/model/character/boots/k4011/ek4011_sr.dds",
+        "common/character0/model/character/boots/k4011/ek4011i_c.dds",
+        "common/character0/model/character/boots/k4011/ek4011i_n.dds",
+        "common/character0/model/character/boots/k4011/ek4011i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k4011_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k4011_t.dds"
+    },
+    {
+      "boot_id": 4031,
+      "brand": "PUMA",
+      "series": "Velocita",
+      "model_name": "Velocita 3 Pro",
+      "colorway": "Blazing Yellow / Electric Blue",
+      "material_description": "Microfibre",
+      "runtime_model_code": 4031,
+      "runtime_model_folder": "k4031",
+      "model_path": "common/character0/model/character/boots/k4031/boots.model",
+      "material_path": "common/character0/model/character/boots/k4031/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k4031/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k4031/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k4031/k4031_c.dds",
+        "common/character0/model/character/boots/k4031/k4031_n.dds",
+        "common/character0/model/character/boots/k4031/k4031_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k4031/ek4031_c.dds",
+        "common/character0/model/character/boots/k4031/ek4031_n.dds",
+        "common/character0/model/character/boots/k4031/ek4031_sr.dds",
+        "common/character0/model/character/boots/k4031/ek4031i_c.dds",
+        "common/character0/model/character/boots/k4031/ek4031i_n.dds",
+        "common/character0/model/character/boots/k4031/ek4031i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k4031_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k4031_t.dds"
+    },
+    {
+      "boot_id": 5011,
+      "brand": "Mizuno",
+      "series": "Morelia",
+      "model_name": "MORELIA NEO II",
+      "colorway": "Blueprint / White / Safety Yellow",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 5011,
+      "runtime_model_folder": "k5011",
+      "model_path": "common/character0/model/character/boots/k5011/boots.model",
+      "material_path": "common/character0/model/character/boots/k5011/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k5011/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k5011/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k5011/k5011_c.dds",
+        "common/character0/model/character/boots/k5011/k5011_n.dds",
+        "common/character0/model/character/boots/k5011/k5011_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k5011/ek5011_c.dds",
+        "common/character0/model/character/boots/k5011/ek5011_n.dds",
+        "common/character0/model/character/boots/k5011/ek5011_sr.dds",
+        "common/character0/model/character/boots/k5011/ek5011i_c.dds",
+        "common/character0/model/character/boots/k5011/ek5011i_n.dds",
+        "common/character0/model/character/boots/k5011/ek5011i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k5011_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k5011_t.dds"
+    },
+    {
+      "boot_id": 5031,
+      "brand": "Mizuno",
+      "series": "Rebula",
+      "model_name": "REBULA V1 JAPAN",
+      "colorway": "Black / Silver / Diva Blue",
+      "material_description": "Kangaroo Leather",
+      "runtime_model_code": 5031,
+      "runtime_model_folder": "k5031",
+      "model_path": "common/character0/model/character/boots/k5031/boots.model",
+      "material_path": "common/character0/model/character/boots/k5031/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k5031/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k5031/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k5031/k5031_c.dds",
+        "common/character0/model/character/boots/k5031/k5031_n.dds",
+        "common/character0/model/character/boots/k5031/k5031_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k5031/ek5031_c.dds",
+        "common/character0/model/character/boots/k5031/ek5031_n.dds",
+        "common/character0/model/character/boots/k5031/ek5031_sr.dds",
+        "common/character0/model/character/boots/k5031/ek5031i_c.dds",
+        "common/character0/model/character/boots/k5031/ek5031i_n.dds",
+        "common/character0/model/character/boots/k5031/ek5031i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k5031_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k5031_t.dds"
+    },
+    {
+      "boot_id": 7011,
+      "brand": "New Balance",
+      "series": "Visaro",
+      "model_name": "VISARO 2.0",
+      "colorway": "Lime / Military",
+      "material_description": "Synthetic Leather / Fabric",
+      "runtime_model_code": 7011,
+      "runtime_model_folder": "k7011",
+      "model_path": "common/character0/model/character/boots/k7011/boots.model",
+      "material_path": "common/character0/model/character/boots/k7011/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k7011/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k7011/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k7011/k7011_c.dds",
+        "common/character0/model/character/boots/k7011/k7011_n.dds",
+        "common/character0/model/character/boots/k7011/k7011_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k7011/ek7011_c.dds",
+        "common/character0/model/character/boots/k7011/ek7011_n.dds",
+        "common/character0/model/character/boots/k7011/ek7011_sr.dds",
+        "common/character0/model/character/boots/k7011/ek7011i_c.dds",
+        "common/character0/model/character/boots/k7011/ek7011i_n.dds",
+        "common/character0/model/character/boots/k7011/ek7011i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k7011_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k7011_t.dds"
+    },
+    {
+      "boot_id": 7021,
+      "brand": "New Balance",
+      "series": "Furon",
+      "model_name": "FURON 3.0",
+      "colorway": "Military / Pink",
+      "material_description": "Synthetic Leather / Fabric",
+      "runtime_model_code": 7021,
+      "runtime_model_folder": "k7021",
+      "model_path": "common/character0/model/character/boots/k7021/boots.model",
+      "material_path": "common/character0/model/character/boots/k7021/boots.mtl",
+      "edit_model_path": "common/character0/model/character/boots/k7021/boots_edit.model",
+      "edit_material_path": "common/character0/model/character/boots/k7021/boots_edit.mtl",
+      "texture_paths": [
+        "common/character0/model/character/boots/k7021/k7021_c.dds",
+        "common/character0/model/character/boots/k7021/k7021_n.dds",
+        "common/character0/model/character/boots/k7021/k7021_sr.dds"
+      ],
+      "edit_texture_paths": [
+        "common/character0/model/character/boots/k7021/ek7021_c.dds",
+        "common/character0/model/character/boots/k7021/ek7021_n.dds",
+        "common/character0/model/character/boots/k7021/ek7021_sr.dds",
+        "common/character0/model/character/boots/k7021/ek7021i_c.dds",
+        "common/character0/model/character/boots/k7021/ek7021i_n.dds",
+        "common/character0/model/character/boots/k7021/ek7021i_sr.dds"
+      ],
+      "thumbnail_left": "common/render/thumbnail/spike/k7021_l.dds",
+      "thumbnail_top": "common/render/thumbnail/spike/k7021_t.dds"
+    }
+  ]
+}
