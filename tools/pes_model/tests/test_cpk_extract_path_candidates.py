@@ -95,5 +95,28 @@ class CpkPathCandidateExtractionTests(unittest.TestCase):
             self.assertIn("refusing extraction", result.stderr)
 
 
+
+    def test_creates_empty_candidate_directory_when_no_paths_match(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "sample.cpk"
+            cpk.write_bytes(b"CPK sample bytes")
+            report = {
+                "size_bytes": cpk.stat().st_size,
+                "sha256": hashlib.sha256(cpk.read_bytes()).hexdigest(),
+                "header_values": {"ContentOffset": 1, "TocOffset": 1},
+                "directory_entries": [],
+            }
+            report_path = root / "inventory.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            output = root / "out"
+            subprocess.run([
+                sys.executable, str(SCRIPT), str(cpk), str(report_path),
+                "--output", str(output), "--match-regex", "stadium"
+            ], check=True, capture_output=True, text=True)
+            self.assertTrue((output / "sample").is_dir())
+            manifest = json.loads((output / "sample-path-extraction-manifest.json").read_text())
+            self.assertEqual(manifest["candidate_count"], 0)
+
 if __name__ == "__main__":
     unittest.main()

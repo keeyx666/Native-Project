@@ -72,6 +72,8 @@ def run(args: argparse.Namespace) -> dict:
         raise SystemExit("Extraction limits must be positive")
 
     args.output.mkdir(parents=True, exist_ok=True)
+    candidate_root = args.output / args.cpk.stem
+    candidate_root.mkdir(parents=True, exist_ok=True)
     rows = []
     extracted_total = 0
     extracted_count = 0
