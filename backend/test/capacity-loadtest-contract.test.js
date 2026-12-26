@@ -8,9 +8,11 @@ const root = new URL('../../', import.meta.url);
 const loadTestUrl = new URL('backend/ops/capacity-loadtest.mjs', root);
 const extendedLoadTestUrl = new URL('backend/ops/capacity-extended-loadtest.mjs', root);
 const smtpSinkUrl = new URL('backend/ops/capacity-smtp-sink.mjs', root);
+const capacityGatesUrl = new URL('backend/src/capacity-gates.mjs', root);
 const loadTest = await readFile(loadTestUrl, 'utf8');
 const extendedLoadTest = await readFile(extendedLoadTestUrl, 'utf8');
 const smtpSink = await readFile(smtpSinkUrl, 'utf8');
+const capacityGates = await readFile(capacityGatesUrl, 'utf8');
 const workflow = await readFile(new URL('.github/workflows/backend-capacity-staging.yml', root), 'utf8');
 
 function assertNodeSyntax(url, label) {
@@ -22,6 +24,7 @@ test('capacity workload scripts and local SMTP sink pass Node syntax validation'
   assertNodeSyntax(loadTestUrl, 'base capacity load test');
   assertNodeSyntax(extendedLoadTestUrl, 'extended capacity load test');
   assertNodeSyntax(smtpSinkUrl, 'SMTP sink');
+  assertNodeSyntax(capacityGatesUrl, 'capacity gate evaluator');
 });
 
 test('base capacity load test is fenced to a local disposable database and local API', () => {
@@ -60,6 +63,17 @@ test('capacity report captures the All Rank index access plan', () => {
   assert.match(loadTest, /usesRankKeyIndex/);
   assert.match(loadTest, /club_name DESC,account_id DESC/);
   assert.match(loadTest, /activeAccountsSpread/);
+});
+
+test('all capacity workloads use the shared per-route gate evaluator', () => {
+  assert.match(loadTest, /evaluateCapacityGates/);
+  assert.match(extendedLoadTest, /evaluateCapacityGates/);
+  assert.match(extendedLoadTest, /routeP95Ms/);
+  assert.match(extendedLoadTest, /routeErrorRatePercent/);
+  assert.match(extendedLoadTest, /additionalP95Ms: \{ full_otp_flow:/);
+  assert.match(capacityGates, /route:/);
+  assert.match(capacityGates, /failedLatencyChecks/);
+  assert.match(capacityGates, /failedErrorRateChecks/);
 });
 
 test('extended capacity test performs signed cloud-save upload/download roundtrips', () => {
