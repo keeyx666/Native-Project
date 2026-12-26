@@ -182,7 +182,9 @@ public final class LiveMatchSim {
     }
 
     static String shortName(String n) {
-        String[] p = n.trim().split("\\s+");
+        String formatted = PlayerNames.formatDisplayName(n);
+        if (formatted.isEmpty()) return "";
+        String[] p = formatted.split("\\s+");
         if (p.length == 0) return "";
         String last = p[p.length - 1];
         String l = last.toLowerCase(java.util.Locale.ROOT).replace(".", "");
@@ -204,7 +206,7 @@ public final class LiveMatchSim {
     public String nameOf(int i) {
         String k = i < 0 ? null : key[i];
         String n = k == null || names == null ? null : names.get(k);
-        return n == null ? (i < 0 ? "" : label[i]) : n;
+        return n == null ? (i < 0 ? "" : label[i]) : PlayerNames.formatDisplayName(n);
     }
 
     private static boolean home(int i) { return i < 11; }
