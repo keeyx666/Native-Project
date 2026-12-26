@@ -489,15 +489,36 @@ jobs:
           install -m 0644 reports/pes18-team-flag-pack.zip "$target"
           git fetch origin KeeyX-Final
           if git cat-file -e "origin/KeeyX-Final:$target" 2>/dev/null; then
-            remote_blob="$(git rev-parse "origin/KeeyX-Final:$target")"
-            generated_blob="$(git hash-object "$target")"
-            if [ "$remote_blob" = "$generated_blob" ]; then
-              echo "Verified flag pack bytes are already committed on KeeyX-Final."
+            remote_pack="$RUNNER_TEMP/remote-team-flag-pack.zip"
+            git show "origin/KeeyX-Final:$target" > "$remote_pack"
+            if python - "$remote_pack" "$target" <<'PY'
+          import sys
+          import zipfile
+
+          remote_path, generated_path = sys.argv[1:3]
+          with zipfile.ZipFile(remote_path) as remote, zipfile.ZipFile(generated_path) as generated:
+              if remote.testzip() is not None or generated.testzip() is not None:
+                  raise SystemExit("flag pack ZIP integrity check failed")
+              remote_names = remote.namelist()
+              generated_names = generated.namelist()
+              if len(remote_names) != len(set(remote_names)) or len(generated_names) != len(set(generated_names)):
+                  raise SystemExit("flag pack contains duplicate ZIP member names")
+              if set(remote_names) != set(generated_names):
+                  raise SystemExit("flag pack member sets differ")
+              different = [
+                  name for name in sorted(remote_names)
+                  if remote.read(name) != generated.read(name)
+              ]
+              if different:
+                  print("Different flag pack members:", different[:20])
+                  raise SystemExit(1)
+          print("Verified all flag pack member bytes and manifest are already committed.")
+          PY
+            then
               git reset --hard origin/KeeyX-Final
               exit 0
             fi
             echo "::error::Refusing to overwrite a different flag pack already present on KeeyX-Final."
-            echo "remote_blob=$remote_blob generated_blob=$generated_blob"
             exit 1
           fi
           git config user.name "github-actions[bot]"
