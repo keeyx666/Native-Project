@@ -78,7 +78,7 @@ The live-action endpoint currently records validated tactical/formation and subs
 8. voids the match if reports differ; or
 9. derives player statistics, score, rewards and All Rank standings from the agreed report.
 
-This stops a single participant from settling a different report when the opponent submits a conflicting report. It is a useful consistency check, but it is not proof that the report matches the simulation.
+This stops a single participant from settling a different report when the opponent submits a conflicting report. It is a useful consistency check, but it is not proof that the report matches the simulation. The Android `NativeOnlineApiClient.report()` currently sends only a `goals` array to this result endpoint; it does not submit a signed replay or server-verifiable input/event trace. A server-side `simulateScheduledFixture()` exists for automatic scheduled fixtures, but that separate worker path is not invoked by `onlineMatchResult()` and does not independently verify human-played match reports.
 
 ### Attack/failure case not blocked by the current contract
 
