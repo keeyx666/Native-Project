@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from tools.pes_model.pes18_mini_patch_payload_probe import (
     ProbeError,
     decode_cpk_entry,
+    probe_candidate_record_stride,
     inspect_nested_cpks,
     _inner_cpk_entry_reader,
     probe_payload_signature,
@@ -38,6 +39,19 @@ def make_crilayla_literal_payload(body: bytes) -> bytes:
 
 
 class MiniPatchPayloadProbeTests(unittest.TestCase):
+    def test_candidate_record_stride_reports_remainder_without_schema_claim(self):
+        exact = probe_candidate_record_stride(b"x" * 384, 192)
+        self.assertEqual(exact["status"], "exact_stride_multiple")
+        self.assertEqual(exact["whole_records_if_unprefixed"], 2)
+        self.assertFalse(exact["schema_validated"])
+        partial = probe_candidate_record_stride(b"x" * 389, 192)
+        self.assertEqual(partial["status"], "not_evenly_divisible_raw_payload")
+        self.assertEqual(partial["trailing_bytes_if_unprefixed"], 5)
+        self.assertEqual(
+            probe_candidate_record_stride(b"x", None)["status"],
+            "not_checked_no_confirmed_stride",
+        )
+
     def test_raw_payload_is_returned_without_codec_change(self):
         payload = b"body-skeleton"
         decoded, codec = decode_cpk_entry(
