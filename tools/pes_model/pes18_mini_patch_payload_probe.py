@@ -105,6 +105,136 @@ TARGETS = [
         "output_name": "demo-dml_mobH_audi_yell_southAmerica_09.gani",
         "role": "demo-animation-clip",
     },
+    {
+        "zip_member": "PATCH/etc",
+        "cpk_entry": "common/etc/pesdb/Player.Bin",
+        "output_name": "etc-Player.Bin",
+        "role": "pesdb-player-candidate",
+        "database_logical_key": "Player.bin",
+        "record_stride_candidate": 192
+    },
+    {
+        "zip_member": "PATCH/etc",
+        "cpk_entry": "common/etc/pesdb/PlayerAssignment.bin",
+        "output_name": "etc-PlayerAssignment.bin",
+        "role": "pesdb-player-assignment-candidate",
+        "database_logical_key": "PlayerAssignment.bin",
+        "record_stride_candidate": 16
+    },
+    {
+        "zip_member": "PATCH/etc",
+        "cpk_entry": "common/etc/pesdb/SpecialPlayerAssignment.bin",
+        "output_name": "etc-SpecialPlayerAssignment.bin",
+        "role": "pesdb-special-player-assignment-candidate",
+        "database_logical_key": "SpecialPlayerAssignment.bin",
+        "record_stride_candidate": 16
+    },
+    {
+        "zip_member": "PATCH/etc",
+        "cpk_entry": "common/etc/pesdb/Stadium.bin",
+        "output_name": "etc-Stadium.bin",
+        "role": "pesdb-stadium-candidate",
+        "database_logical_key": "Stadium.bin"
+    },
+    {
+        "zip_member": "PATCH/etc",
+        "cpk_entry": "common/etc/pesdb/StadiumOrder.bin",
+        "output_name": "etc-StadiumOrder.bin",
+        "role": "pesdb-stadium-order-candidate",
+        "database_logical_key": "StadiumOrder.bin"
+    },
+    {
+        "zip_member": "PATCH/etc",
+        "cpk_entry": "common/etc/pesdb/Team.bin",
+        "output_name": "etc-Team.bin",
+        "role": "pesdb-team-candidate",
+        "database_logical_key": "Team.bin",
+        "record_stride_candidate": 1400
+    },
+    {
+        "zip_member": "PATCH/dt80_100U_x36",
+        "cpk_entry": "common/etc/pesdb/Player.bin",
+        "output_name": "dt80-Player.bin",
+        "role": "pesdb-player-candidate",
+        "database_logical_key": "Player.bin",
+        "record_stride_candidate": 192
+    },
+    {
+        "zip_member": "PATCH/dt80_100U_x36",
+        "cpk_entry": "common/etc/pesdb/PlayerAssignment.bin",
+        "output_name": "dt80-PlayerAssignment.bin",
+        "role": "pesdb-player-assignment-candidate",
+        "database_logical_key": "PlayerAssignment.bin",
+        "record_stride_candidate": 16
+    },
+    {
+        "zip_member": "PATCH/dt80_100U_x36",
+        "cpk_entry": "common/etc/pesdb/SpecialPlayerAssignment.bin",
+        "output_name": "dt80-SpecialPlayerAssignment.bin",
+        "role": "pesdb-special-player-assignment-candidate",
+        "database_logical_key": "SpecialPlayerAssignment.bin",
+        "record_stride_candidate": 16
+    },
+    {
+        "zip_member": "PATCH/dt80_100U_x36",
+        "cpk_entry": "common/etc/pesdb/Stadium.bin",
+        "output_name": "dt80-Stadium.bin",
+        "role": "pesdb-stadium-candidate",
+        "database_logical_key": "Stadium.bin"
+    },
+    {
+        "zip_member": "PATCH/dt80_100U_x36",
+        "cpk_entry": "common/etc/pesdb/StadiumOrder.bin",
+        "output_name": "dt80-StadiumOrder.bin",
+        "role": "pesdb-stadium-order-candidate",
+        "database_logical_key": "StadiumOrder.bin"
+    },
+    {
+        "zip_member": "PATCH/dt80_100U_x36",
+        "cpk_entry": "common/etc/pesdb/Team.bin",
+        "output_name": "dt80-Team.bin",
+        "role": "pesdb-team-candidate",
+        "database_logical_key": "Team.bin",
+        "record_stride_candidate": 1400
+    },
+    {
+        "zip_member": "PATCH/nicho_fix",
+        "cpk_entry": "common/etc/pesdb/Player.bin",
+        "output_name": "nicho-fix-Player.bin",
+        "role": "pesdb-player-candidate",
+        "database_logical_key": "Player.bin",
+        "record_stride_candidate": 192
+    },
+    {
+        "zip_member": "PATCH/nicho_fix",
+        "cpk_entry": "common/etc/pesdb/Team.bin",
+        "output_name": "nicho-fix-Team.bin",
+        "role": "pesdb-team-candidate",
+        "database_logical_key": "Team.bin",
+        "record_stride_candidate": 1400
+    },
+    {
+        "zip_member": "PATCH/nicho_stadium",
+        "cpk_entry": "common/etc/pesdb/Stadium.bin",
+        "output_name": "nicho-stadium-Stadium.bin",
+        "role": "pesdb-stadium-candidate",
+        "database_logical_key": "Stadium.bin"
+    },
+    {
+        "zip_member": "PATCH/nicho_stadium",
+        "cpk_entry": "common/etc/pesdb/StadiumOrder.bin",
+        "output_name": "nicho-stadium-StadiumOrder.bin",
+        "role": "pesdb-stadium-order-candidate",
+        "database_logical_key": "StadiumOrder.bin"
+    },
+    {
+        "zip_member": "PATCH/nicho_stadium",
+        "cpk_entry": "common/etc/pesdb/Team.bin",
+        "output_name": "nicho-stadium-Team.bin",
+        "role": "pesdb-team-candidate",
+        "database_logical_key": "Team.bin",
+        "record_stride_candidate": 1400
+    }
 ]
 
 SKELETON_OR_CLIP_SUFFIXES = {".skl", ".ask", ".frig", ".gani", ".mtar", ".mot", ".anm", ".anim", ".motion"}
@@ -116,6 +246,23 @@ class ProbeError(ValueError):
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def probe_candidate_record_stride(payload: bytes, candidate_stride: int | None) -> dict:
+    """Report arithmetic fit against a candidate stride without claiming the DB schema is parsed."""
+    if candidate_stride is None:
+        return {"status": "not_checked_no_confirmed_stride", "payload_bytes": len(payload)}
+    if candidate_stride <= 0:
+        raise ProbeError("candidate record stride must be positive")
+    quotient, remainder = divmod(len(payload), candidate_stride)
+    return {
+        "status": "exact_stride_multiple" if remainder == 0 else "not_evenly_divisible_raw_payload",
+        "payload_bytes": len(payload),
+        "candidate_stride_bytes": candidate_stride,
+        "whole_records_if_unprefixed": quotient,
+        "trailing_bytes_if_unprefixed": remainder,
+        "schema_validated": False,
+    }
 
 
 def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int) -> tuple[bytes, str]:
@@ -748,6 +895,9 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                     "stored_sha256": sha256_bytes(stored),
                     "payload_sha256": sha256_bytes(payload),
                     "format_probe": probe_payload_signature(payload),
+                    "record_stride_probe": probe_candidate_record_stride(
+                        payload, target.get("record_stride_candidate")
+                    ) if str(target.get("role", "")).startswith("pesdb-") else None,
                     "output_file": output_name,
                 })
 
@@ -818,11 +968,45 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
                         "error": str(exc),
                     })
         evidence = summarize_evidence(results)
+        database_payloads = [
+            payload
+            for member in results
+            for payload in member.get("selected_payloads", [])
+            if str(payload.get("role", "")).startswith("pesdb-")
+        ]
+        database_groups: dict[str, list[dict]] = {}
+        for payload in database_payloads:
+            logical_key = str(payload.get("database_logical_key") or payload.get("cpk_entry"))
+            database_groups.setdefault(logical_key, []).append({
+                "zip_member": payload.get("zip_member"),
+                "cpk_entry": payload.get("cpk_entry"),
+                "status": payload.get("status"),
+                "payload_sha256": payload.get("payload_sha256"),
+                "payload_bytes": payload.get("extract_size"),
+                "record_stride_probe": payload.get("record_stride_probe"),
+                "output_file": payload.get("output_file"),
+            })
+        database_variant_comparison = {
+            key: {
+                "variants": rows,
+                "unique_payload_hash_count": len({
+                    row.get("payload_sha256") for row in rows if row.get("payload_sha256")
+                }),
+                "identical_across_all_extracted_variants": (
+                    len({row.get("payload_sha256") for row in rows if row.get("payload_sha256")}) == 1
+                    and all(row.get("status") == "extracted" for row in rows)
+                ),
+            }
+            for key, rows in sorted(database_groups.items())
+        }
         report = {
             "format": "keeyx-pes18-mini-patch-payload-probe-v1",
             "status": evidence["status"],
             "execution_status": "complete",
             "evidence_summary": evidence,
+            "database_payload_count": len(database_payloads),
+            "database_payloads": database_payloads,
+            "database_variant_comparison": database_variant_comparison,
             "source_asset": RELEASE_ASSET,
             "release_tag": manifest.get("tag_name"),
             "release_asset_size": asset_size,
