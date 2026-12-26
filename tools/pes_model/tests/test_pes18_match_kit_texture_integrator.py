@@ -149,6 +149,16 @@ class Pes18MatchKitTextureIntegratorTests(unittest.TestCase):
             self.assertEqual(metadata["torso_mesh_geometry_vertices"], 4)
             self.assertFalse(metadata["runtime_skinning"])
             self.assertTrue(report.is_file())
+            report_data = json.loads(report.read_text(encoding="utf-8"))
+            self.assertEqual(report_data["status"], "complete")
+            self.assertEqual(len(report_data["textures"]), 6)
+            self.assertEqual(
+                {row["material_name"] for row in report_data["textures"]},
+                {
+                    "KX_PES18_TEAM_100_P1", "KX_PES18_TEAM_100_P2", "KX_PES18_TEAM_100_G1",
+                    "KX_PES18_TEAM_101_P1", "KX_PES18_TEAM_101_P2", "KX_PES18_TEAM_101_G1",
+                },
+            )
 
     def test_requires_all_six_team_role_atlases(self):
         with tempfile.TemporaryDirectory() as temp:
