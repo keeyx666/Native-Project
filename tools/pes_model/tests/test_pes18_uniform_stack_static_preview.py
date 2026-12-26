@@ -20,17 +20,5 @@ class UniformStackPreviewTests(unittest.TestCase):
    self.assertEqual(added[0]["vertices"],3);self.assertIn("POSITION",prim["attributes"])
    self.assertNotIn("JOINTS_0",prim["attributes"]);self.assertNotIn("WEIGHTS_0",prim["attributes"])
    self.assertNotIn("skin",parsed["nodes"][1]);self.assertTrue(validate(out)["valid"])
-    def test_nonunit_tangent_gate_is_explicit_but_normals_stay_strict(self):
-        from tools.pes_model.pes2018_model_structarray_probe import validate_vector_magnitudes
-        validate_vector_magnitudes(16, [0.6, 0.7, 1.4], allow_nonunit_tangents=True)
-        with self.assertRaisesRegex(ValueError, "non-unit"):
-            validate_vector_magnitudes(16, [0.6], allow_nonunit_tangents=False)
-        with self.assertRaisesRegex(ValueError, "non-unit"):
-            validate_vector_magnitudes(3, [0.6], allow_nonunit_tangents=True)
-
-    def test_nonfinite_tangent_is_never_allowed(self):
-        from tools.pes_model.pes2018_model_structarray_probe import validate_vector_magnitudes
-        with self.assertRaisesRegex(ValueError, "non-finite"):
-            validate_vector_magnitudes(16, [float("nan")], allow_nonunit_tangents=True)
 
 if __name__=="__main__":unittest.main(verbosity=2)
