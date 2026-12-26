@@ -44,4 +44,22 @@ public class Pes18KitMaterialSelectorTest {
         assertEquals(-1L, Pes18KitMaterialSelector.clubIdForPlayer(22, 100, 101, true));
         assertNull(Pes18KitMaterialSelector.materialNameForPlayer(22, 100, 101, true, false));
     }
+
+    @Test public void editorChoiceSelectsTheCorrectClubAtlas() {
+        assertEquals("KX_PES18_TEAM_100_P1",
+                Pes18KitMaterialSelector.materialNameForEditor(100, "home_red"));
+        assertEquals("KX_PES18_TEAM_100_P2",
+                Pes18KitMaterialSelector.materialNameForEditor(100, "away_white"));
+        assertEquals("KX_PES18_TEAM_101_G1",
+                Pes18KitMaterialSelector.materialNameForEditor(101, "goalkeeper"));
+        assertEquals("KX_PES18_TEAM_101_P1",
+                Pes18KitMaterialSelector.materialNameForEditor(101, "HOME_RED"));
+    }
+
+    @Test public void editorKeepsFallbackForUnsupportedClubOrUnknownKit() {
+        assertNull(Pes18KitMaterialSelector.materialNameForEditor(102, "home_red"));
+        assertNull(Pes18KitMaterialSelector.materialNameForEditor(100, "home_blue"));
+        assertNull(Pes18KitMaterialSelector.materialNameForEditor(100, null));
+        assertNull(Pes18KitMaterialSelector.materialNameForEditor(-1, "goalkeeper"));
+    }
 }
