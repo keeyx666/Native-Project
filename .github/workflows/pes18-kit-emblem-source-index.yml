@@ -258,13 +258,41 @@ jobs:
               for row in member.get("selected_payloads", [])
               if row.get("role") in {
                   "uniform-kit-descriptor-sample",
+                  "uniform-kit-texture-sample",
                   "emblem-lc-payload-sample",
                   "club-team-flag-sample",
               }
           ]
           required_samples = {
               "uniform-kit-descriptor-sample": {
-                  "common/character0/model/character/uniform/team/100/100_DEF_1st_realUni.bin"
+                  "common/character0/model/character/uniform/team/100/100_DEF_1st_realUni.bin",
+                  "common/character0/model/character/uniform/team/100/100_DEF_2nd_realUni.bin",
+                  "common/character0/model/character/uniform/team/100/100_DEF_GK1st_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_DEF_1st_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_DEF_2nd_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_DEF_3rd_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_DEF_GK1st_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_CL_1st_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_CL_2nd_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_CL_3rd_realUni.bin",
+                  "common/character0/model/character/uniform/team/101/101_CL_GK1st_realUni.bin"
+              },
+              "uniform-kit-texture-sample": {
+                  "common/character0/model/character/uniform/texture/EPL_bla_back.dds,
+                  "common/character0/model/character/uniform/texture/EPL_bla_leg.dds,
+                  "common/character0/model/character/uniform/texture/EPL_bla_name.dds,
+                  "common/character0/model/character/uniform/texture/EPL_blu_back.dds,
+                  "common/character0/model/character/uniform/texture/EPL_blu_leg.dds,
+                  "common/character0/model/character/uniform/texture/EPL_blu_name.dds,
+                  "common/character0/model/character/uniform/texture/EPL_navy_back.dds,
+                  "common/character0/model/character/uniform/texture/EPL_navy_leg.dds,
+                  "common/character0/model/character/uniform/texture/EPL_navy_name.dds,
+                  "common/character0/model/character/uniform/texture/EPL_red_back.dds,
+                  "common/character0/model/character/uniform/texture/EPL_red_leg.dds,
+                  "common/character0/model/character/uniform/texture/EPL_red_name.dds,
+                  "common/character0/model/character/uniform/texture/EPL_whi_back.dds,
+                  "common/character0/model/character/uniform/texture/EPL_whi_leg.dds,
+                  "common/character0/model/character/uniform/texture/EPL_whi_name.dds
               },
               "emblem-lc-payload-sample": {
                   "common/render/symbol/emblemLc/emb_0001.png"
@@ -304,6 +332,14 @@ jobs:
                   sample["png"] = {
                       "width": struct.unpack_from(">I", data, 16)[0],
                       "height": struct.unpack_from(">I", data, 20)[0],
+                  }
+              if row["role"] == "uniform-kit-texture-sample":
+                  if not data.startswith(b"DDS ") or len(data) < 128:
+                      raise SystemExit(f"Selected uniform DDS is invalid: {row['cpk_entry']}")
+                  sample["dds"] = {
+                      "height": struct.unpack_from("<I", data, 12)[0],
+                      "width": struct.unpack_from("<I", data, 16)[0],
+                      "pixel_format_flags": struct.unpack_from("<I", data, 80)[0],
                   }
               samples.append(sample)
 
