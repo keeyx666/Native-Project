@@ -443,7 +443,7 @@ public final class MainActivity extends Activity {
         String accountInfo = signedIn
                 ? ("ID akun: " + accountId + (accessTokenReady ? "\nSesi akses siap digunakan." : "\nSesi akses akan diperbarui saat diperlukan."))
                 : (authConfig.isAuthConfigured()
-                    ? "Masuk dengan Google atau email OTP. Akun baru dibuat otomatis saat pertama masuk."
+                    ? "Masuk dengan email dan kode OTP. Akun baru dibuat otomatis saat pertama masuk."
                     : "Login belum aktif. Backend HTTPS KeeyX perlu dikonfigurasi terlebih dahulu.");
         accountPanel.addView(text(accountInfo, 12, MUTED, false));
         page.addView(accountPanel, margin(0, 0, 0, 12));
@@ -455,9 +455,7 @@ public final class MainActivity extends Activity {
         vipPanel.addView(text("Status VIP hanya diterima dari Kode VIP sah atau entitlement server yang tanda tangannya valid. Data save tidak dapat mengaktifkannya.", 12, MUTED, false));
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
-        Button google = actionButton("Login dengan Google");
-        google.setOnClickListener(v -> KxAccount.googleLogin(this, () -> { if (shell != null) shell.refresh(); }));
-        page.addView(google, margin(0, 0, 0, 8));
+        // Login Google dinonaktifkan sementara; autentikasi saat ini hanya melalui Email / OTP.
         Button email = actionButton("Login dengan Email / OTP");
         email.setOnClickListener(v -> KxAccount.emailLogin(this, () -> { if (shell != null) shell.refresh(); }));
         page.addView(email, margin(0, 0, 0, 8));
@@ -481,7 +479,7 @@ public final class MainActivity extends Activity {
         }
         page.addView(text(authConfig.isAuthConfigured()
                 ? "Login terhubung ke layanan akun KeeyX. Sesi akses diperbarui secara aman saat diperlukan."
-                : "Untuk mengaktifkan login, konfigurasi backend HTTPS KeeyX dan layanan email OTP. Login Google juga memerlukan OAuth Web Client ID.",
+                : "Untuk mengaktifkan login, konfigurasi backend HTTPS KeeyX dan layanan email OTP.",
                 11, MUTED, false), margin(2, 14, 2, 0));
         setContentView(scroll);
     }
@@ -775,7 +773,7 @@ public final class MainActivity extends Activity {
     private void showAuthNotConfigured() {
         new KxDialog(this)
                 .setTitle("Autentikasi belum dikonfigurasi")
-                .setMessage("Login belum dapat dijalankan. KeeyX masih memerlukan Google Identity SDK, endpoint backend HTTPS, serta layanan verifikasi email OTP. Tidak ada akun atau sesi yang dibuat oleh tombol ini.")
+                .setMessage("Login belum dapat dijalankan. KeeyX memerlukan endpoint backend HTTPS dan layanan verifikasi email OTP. Tidak ada akun atau sesi yang dibuat.")
                 .setPositiveButton("Mengerti", null)
                 .show();
     }
