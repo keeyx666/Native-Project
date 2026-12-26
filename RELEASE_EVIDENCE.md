@@ -195,3 +195,14 @@ P95 unggah pool 20 berjarak 15,1 ms dari batas 3.000 ms. Ukur kembali di staging
 - Passed source hygiene and synthetic asset-rights/fixture checks, native JVM unit tests, PESDB tooling tests, debug APK compilation, debug package/version identity (no release signing), .Xsave validation, backend syntax and All Rank contract tests.
 - The three world cards now have distinct blue/cyan/gold visual identity. Existing routing and business logic were preserved.
 - This is CI evidence only. No real-device screenshot, signed APK, asset-rights approval, 3D runtime proof, capacity rerun, staging/production deployment or release approval is established.
+
+
+### Unified volume HUD / shared UI batch • 26 Dec 2026
+**Code/test SHA:** `38d2754b4f4de266a48a97a0332d536b3299358e`  
+**Native CI:** [51982551225](https://github.com/keeyx666/Native-Project/actions/runs/51982551225) — **SUCCESS**
+
+- Job 160722151560 passed repository/source hygiene, synthetic asset-rights fixtures, native JVM tests, PESDB release-pack tests, `assembleDebug`, debug APK package/version identity (no release signing), cloud .Xsave validation, backend syntax and All Rank contract tests.
+- The single floating volume orb expands on short tap to a volume HUD showing a normalized level out of 15 plus the actual device media stream slider. Long press (520ms) opens the existing KxMusicPanelActivity. Drag still repositions the orb. Expanded action is **BUKA PANEL MUSIK**; +/- , mute and close remain available.
+- The stale regression assertion requiring the previous horizontal slider/icon UI was updated to test the current meter/gesture behavior. Final CI succeeded after correction.
+- Shared design tokens and native selector tone order were refined. Existing audio services, Free/VIP entitlement gates and manual capacity workflow were preserved.
+- No physical-device runtime, Android 12 overlay/audio/Bluetooth test, signed release, asset-rights approval, deployment or capacity rerun is established by this batch. Keep release **NOT READY**.

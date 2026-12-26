@@ -177,3 +177,12 @@ Use native 160–240ms state transitions; drive continuous mechanical movement f
 - [ ] Signed release remains blocked until every other release gate passes.
 
 **Status:** This specification and initial brand/hero/test-contract work do not mean the entire redesign, 3D renderer, device QA or release is complete.
+
+
+## Follow-up — Unified volume HUD and shared UI polish
+
+At code/test SHA `38d2754b4f4de266a48a97a0332d536b3299358e`, the single combined floating control contract is: tap opens a 0–15 volume HUD, 520ms hold opens the existing KeeyX music panel, and drag repositions/docks the orb. The expanded controls expose +/- , mute, the device media-stream slider, **BUKA PANEL MUSIK**, and close. The existing music service/player panel are reused; no second playback engine or floating orb is added.
+
+Common native page/control tokens were refined for consistent spacing and touch targets. The native selector accents are X LEGACY electric blue, X LEAGUE cyan, and X MAJESTY gold. Default UI avoids purple.
+
+Native CI [51982551225](https://github.com/keeyx666/Native-Project/actions/runs/51982551225) passed on this code/test SHA, including all JVM tests, PESDB tooling, debug APK compilation/identity, .Xsave checks and All Rank contracts. CI is not a substitute for Android 12 physical-device, audio-routing, accessibility, screenshot or 3D runtime verification. Release remains NOT READY.

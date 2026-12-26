@@ -110,3 +110,13 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - Native run [51980962182](https://github.com/keeyx666/Native-Project/actions/runs/51980962182): SUCCESS at this SHA, including compileDebug, testDebugUnitTest, PESDB tooling, .Xsave validation and All Rank contract checks.
 - Backend source has not changed since successful run 51980141018 at `e0e1aaf`; capacity remains manual and no new VU run was triggered.
 - Portrait/landscape device screenshots, touch/accessibility review, full-page visual polish and release gates remain open. No signing or production deploy.
+
+
+## Unified volume HUD / shared UI • code/test SHA `38d2754b4f4de266a48a97a0332d536b3299358e`
+- Active branch remains `keeyx-gptx`; validated code/test commit: `38d2754b4f4de266a48a97a0332d536b3299358e`.
+- Gesture contract: tap = volume HUD 0–15; hold 520ms = existing standalone KeeyX music panel; drag = move/dock the one combined orb. Expanded HUD includes +/- , actual media stream slider, mute, **BUKA PANEL MUSIK**, and close.
+- Existing VIP and overlay-permission ownership is retained. Existing audio player/service lifecycle remains intact.
+- Native CI [51982551225](https://github.com/keeyx666/Native-Project/actions/runs/51982551225): **SUCCESS** at this SHA. Audit, JVM tests, PESDB tooling, debug compile/identity, .Xsave validation, backend syntax and All Rank contracts passed.
+- A stale regression test that expected the old horizontal slider/icon layout was updated to assert the new meter/gesture contract; the final complete CI rerun passed.
+- Shared native tokens refined; selector accent order is blue/cyan/gold. Backend sources are unchanged since successful backend run 51980141018 at e0e1aafa; capacity remains manual and was not rerun.
+- Physical-device QA, Android 12 audio/overlay lifecycle, Bluetooth/TWS route tests, 3D runtime, asset rights and release gates remain open. No signing or deployment. NOT READY.

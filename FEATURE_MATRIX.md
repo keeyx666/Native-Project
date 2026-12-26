@@ -169,3 +169,17 @@ Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak 
 | CI evidence | Native 51980208994 SUCCESS at code/test SHA 5598b660; Backend 51980141018 SUCCESS at parent e0e1aafa with backend paths unchanged in current HEAD. | CI source checks pass; this is not device or signed-release evidence. |
 
 Capacity workflow remains intentionally manual and scoped to `keeyx-gptx`. Previous 1,000-VU success `51974114840` is tied to `e1ab9fa`, not this redesign HEAD.
+
+
+## Follow-up: common UI + combined audio/volume HUD • code/test SHA `38d2754b4f4de266a48a97a0332d536b3299358e`
+
+| Area | Implementation | Validation / remaining |
+|---|---|---|
+| Floating control ownership | One orb is owned by VolumeService when enabled; KxMusicBubble remains hidden during that ownership. | Existing owner gating retained. Physical lifecycle/permission-revocation QA remains. |
+| Volume HUD | Normalized numeric 0–15, device-specific stream slider, decrement/increment, mute, music-panel action and close. | Pure scale tests plus full JVM suite passed in Native CI 51982551225. Actual device hardware-volume steps need device verification. |
+| Gestures | Tap expands HUD; 520ms hold opens standalone music Activity; drag cancels pending long-press and moves/docks. | Static audit plus Native CI passed. Touch feel, TalkBack and Android 12 runtime need device QA. |
+| Music panel | Reuses existing KxMusicPanelActivity/KxMusicOverlay; no replacement playback engine. | Existing player/lifecycle contracts pass CI; Android 12 audio focus, Bluetooth/TWS and background lifecycle need real-device QA. |
+| Shared UI tokens | Page gutters 16/24dp, control/input min-height 48dp, radius 16/12dp, common surfaces and compact action cards. | Source tests/build pass; screen-by-screen screenshot review remains. |
+| Three worlds | X LEGACY blue, X LEAGUE cyan, X MAJESTY gold in native selector. | No default purple; device contrast/crop QA remains. |
+
+Release remains NOT READY. No signed APK, rollout or production deployment.

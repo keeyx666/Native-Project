@@ -124,3 +124,11 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 - Replaced generic quick-action tiles on the world hub with separate X LEGACY (blue), X LEAGUE (cyan), and X MAJESTY (gold) cards. Labels/routes remain tied to the existing world handlers; no mode logic or server rules changed.
 - Native CI [51980962182](https://github.com/keeyx666/Native-Project/actions/runs/51980962182): **SUCCESS** at `0f52f936bcb56a2dfcd1c7920d40dd08ab9ebee2`. JVM tests, PESDB tooling, debug APK compile/identity, .Xsave validation, backend syntax and All Rank contract tests passed.
 - This validates source compilation/contracts, not visual QA on physical portrait/landscape devices. Full redesign remains partial and release remains NOT READY.
+
+
+## Unified volume HUD and common UI polish • code/test SHA `38d2754b4f4de266a48a97a0332d536b3299358e`
+- One floating orb: short tap opens the KeeyX volume HUD with normalized live value `0–15`, a device-native stream slider, +/- and mute. A 520 ms long-press opens the existing `KxMusicPanelActivity`; drag still repositions/docks the orb. Expanded action is labelled **BUKA PANEL MUSIK** with close (×).
+- Existing VIP/overlay permission ownership and playback services are retained; no new music engine or second floating orb was introduced.
+- Native CI [51982551225](https://github.com/keeyx666/Native-Project/actions/runs/51982551225): **SUCCESS** at `38d2754b4f4de266a48a97a0332d536b3299358e`. Repository/source hygiene, synthetic asset checks, all JVM tests, PESDB tooling, debug APK build/identity, .Xsave, backend syntax and All Rank contracts passed.
+- Common native design tokens were refined; world selector accents are X LEGACY blue, X LEAGUE cyan, X MAJESTY gold. Default UI remains navy/blue/cyan without purple.
+- Device-specific Android 12 overlay/audio/Bluetooth/accessibility, screenshot QA, 3D deformation, asset-rights approval and signed release remain unverified. Release remains NOT READY.
