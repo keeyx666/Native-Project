@@ -31,7 +31,8 @@
     "hair": "source 100117 HAIR high; rest-pose diagnostic only",
     "assembly": "eight meshes; separate BODY/FACE/HAIR skins; source rest transforms preserved",
     "face_frig_parent_candidate": "diagnostic-only face hierarchy candidate built from audited FRIG parentUnit table; world rest transforms preserved",
-    "boots": "two static meshes; source skinning retained in audit, not applied to preview"
+    "boots": "two static meshes; source skinning retained in audit, not applied to preview",
+    "uniform_stack_static_preview": "BODY/FACE/HAIR diagnostic skins plus DT32 shirt/arm/pants-underlayer/socks, DT35 pants_014 base candidate and k2011 BOOTS; new clothing/boots static"
   },
   "production_gates": {
     "identity_specific_body_verified": false,
@@ -122,6 +123,11 @@
       "sha256": "0510aef8a93695964016827990ab3ff1c96cd48d44eebd0e235d1a7f0057cedd"
     },
     {
+      "path": "models/player100117-uniform-stack-static-preview.glb",
+      "bytes": 1163996,
+      "sha256": "eb5395a34053314ede3e75da204b516d34a281a4f01fdc20dbb7ef2031ace858"
+    },
+    {
       "path": "models/playersuit-rest-pose-diagnostic.glb",
       "bytes": 464504,
       "sha256": "ad25ea259e17a3fe9ded42cea6b96f5fbce3dfe938cad71cc08e187cd124c82b"
@@ -160,6 +166,11 @@
       "path": "reports/player100117-face-frig-parent-diagnostic.json",
       "bytes": 9222,
       "sha256": "044df92ef7d1920573364221ccc409448a963e98ab0a22255673abdb2f278bc7"
+    },
+    {
+      "path": "reports/player100117-uniform-stack-static-preview.json",
+      "bytes": 11388,
+      "sha256": "21cad9a063fc443e94c042a63843d841e2043f50c54d948fe271f97cb333866b"
     },
     {
       "path": "reports/playersuit-rest-pose-diagnostic.json",
@@ -2366,5 +2377,8 @@
       "bytes": 30173,
       "sha256": "f0f44bfbf8dbd798951aaacfa36346c249e641e0678a53f0c0b6eec3df2cddef"
     }
-  ]
+  ],
+  "diagnostic_reports": {
+    "uniform_stack_static_preview": "reports/player100117-uniform-stack-static-preview.json"
+  }
 }
