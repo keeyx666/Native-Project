@@ -191,18 +191,36 @@ def audit_crosswalk(
 
     missing_from_body_model = sorted(set(boots_matrices) - set(body_matrices))
     missing_from_body_skl = sorted(set(boots_matrices) - set(skeleton_by_name))
-    if missing_from_body_model or missing_from_body_skl:
-        raise CrosswalkError(
-            f"boot joints missing from body sources: MODEL={missing_from_body_model}, "
-            f"SKL={missing_from_body_skl}"
-        )
+    if missing_from_body_skl:
+        raise CrosswalkError(f"boot joints absent from body.skl: {missing_from_body_skl}")
 
-    relation = matrix_relation_rows(boots_matrices, body_matrices, tolerance)
-    per_bone = []
-    for row in relation["bones"]:
-        name = row["bone"]
+    shared_body_model_names = sorted(set(boots_matrices) & set(body_matrices))
+    if not shared_body_model_names:
+        raise CrosswalkError("no boot joints overlap the playersuit BODY model palette")
+    boots_shared = {name: boots_matrices[name] for name in shared_body_model_names}
+    body_shared = {name: body_matrices[name] for name in shared_body_model_names}
+    body_model_relation = matrix_relation_rows(boots_shared, body_shared, tolerance)
+
+    # The full SKL has all eight boot joints even where the generic playersuit
+    # MODEL palette omits one. Its raw 3x4 payload is the global-bind candidate;
+    # invert it to obtain the corresponding inverse-reference matrix map.
+    body_skl_inverse_bind: dict[str, list[list[float]]] = {}
+    for name in boots_matrices:
+        raw_skl_matrix = matrix4_from_3x4(skeleton_by_name[name]["raw_float_payload_12"])
+        body_skl_inverse_bind[name] = matrix_inverse(raw_skl_matrix)
+    body_skl_relation = matrix_relation_rows(boots_matrices, body_skl_inverse_bind, tolerance)
+
+    parent_crosswalk = []
+    ancestor_names: set[str] = set()
+    for name in sorted(boots_matrices):
         record = skeleton_by_name[name]
-        per_bone.append({
+        ancestors = _ancestor_indices(skeleton, int(record["parent_index"]))
+        ancestor_names.update(
+            skeleton["records"][parent_index]["name"]
+            for parent_index in ancestors
+            if skeleton["records"][parent_index]["name"] not in boots_matrices
+        )
+        parent_crosswalk.append({
             "bone": name,
             "body_skl_index": record["index"],
             "body_skl_parent_index": record["parent_index"],
@@ -210,14 +228,15 @@ def audit_crosswalk(
                 skeleton["records"][record["parent_index"]]["name"]
                 if record["parent_index"] >= 0 else None
             ),
-            "boot_vs_body_max_abs_difference": row["boot_vs_body_max_abs_difference"],
-            "boot_vs_body_rms_difference": row["boot_vs_body_rms_difference"],
+            "body_model_palette_present": name in body_matrices,
         })
 
-    left_consistent = relation["boot_times_inverse_body"]["consistent_with_one_shared_transform"]
-    right_consistent = relation["inverse_body_times_boot"]["consistent_with_one_shared_transform"]
+    body_skl_right_consistent = body_skl_relation["inverse_body_times_boot"]["consistent_with_one_shared_transform"]
+    body_skl_left_consistent = body_skl_relation["boot_times_inverse_body"]["consistent_with_one_shared_transform"]
+    body_model_right_consistent = body_model_relation["inverse_body_times_boot"]["consistent_with_one_shared_transform"]
+    body_model_left_consistent = body_model_relation["boot_times_inverse_body"]["consistent_with_one_shared_transform"]
     return {
-        "format": "keeyx-pes18-player100117-boots-body-bind-crosswalk-v1",
+        "format": "keeyx-pes18-player100117-boots-body-bind-crosswalk-v2",
         "status": "SOURCE_MATRIX_CROSSWALK_ONLY",
         "sources": {
             "body_model": body_info,
@@ -232,33 +251,36 @@ def audit_crosswalk(
         },
         "summary": {
             "boot_palette_bones": len(boots_matrices),
-            "all_boot_bones_present_in_body_model": True,
+            "boot_joints_shared_with_body_model": len(shared_body_model_names),
+            "boot_joints_missing_from_body_model_palette": missing_from_body_model,
             "all_boot_bones_present_in_body_skl": True,
-            "boot_palette_parent_ancestors_missing": sorted({
-                skeleton["records"][parent_index]["name"]
-                for name in boots_matrices
-                for parent_index in _ancestor_indices(skeleton, skeleton_by_name[name]["parent_index"])
-                if skeleton["records"][parent_index]["name"] not in boots_matrices
-            }),
-            "one_shared_transform_relation_found": left_consistent or right_consistent,
-            "boot_times_inverse_body_consistent": left_consistent,
-            "inverse_body_times_boot_consistent": right_consistent,
+            "boot_palette_parent_ancestors_missing": sorted(ancestor_names),
+            "body_model_shared_transform_relation_found": body_model_left_consistent or body_model_right_consistent,
+            "body_skl_inverse_bind_shared_transform_relation_found": body_skl_left_consistent or body_skl_right_consistent,
+            "body_skl_inverse_body_times_boot_consistent": body_skl_right_consistent,
+            "body_skl_boot_times_inverse_body_consistent": body_skl_left_consistent,
+            "body_model_inverse_body_times_boot_consistent": body_model_right_consistent,
+            "body_model_boot_times_inverse_body_consistent": body_model_left_consistent,
             "safe_to_export_skinned_boots": False,
         },
-        "body_skl_parent_crosswalk": per_bone,
-        "matrix_relations": relation,
+        "body_skl_parent_crosswalk": parent_crosswalk,
+        "matrix_relations": {
+            "shared_body_model_palette": body_model_relation,
+            "all_boot_joints_vs_inverse_body_skl": body_skl_relation,
+        },
         "gates": {
             "boot_source_matrix_semantics_verified": False,
-            "boot_to_body_object_space_transform_verified": left_consistent or right_consistent,
+            "boot_to_body_inverse_bind_mesh_transform_candidate": body_skl_right_consistent,
             "skinned_boots_rest_pose_cpu_verified": False,
             "renderer_parenting_verified": False,
             "gani_deformation_verified": False,
             "production_player_assignment_approved": False,
         },
         "limitations": [
-            "A constant relative matrix is only a coordinate-space correspondence candidate; it does not prove game renderer semantics.",
+            "The generic playersuit BODY MODEL palette does not contain every boot joint; the full body.skl record table is used for the eight-joint comparison.",
+            "A constant inverse(body inverse-bind) * boot inverse-bind relation is only a mesh-node transform candidate; it does not prove game renderer semantics.",
             "No transform is applied to the boots mesh, no SKL ancestors are synthesized, and no skinned GLB is exported by this audit.",
-            "The original BODY/BOOTS section-0 matrix values are compared numerically as 3x4 affine candidates; the game runtime's interpretation remains unproven.",
+            "The BODY/BOOTS section-0 matrix values are compared numerically as 3x4 affine candidates; game runtime matrix interpretation remains unproven.",
             "The BOOTS geometry and weights remain unchanged in the pinned MODEL source.",
         ],
     }
