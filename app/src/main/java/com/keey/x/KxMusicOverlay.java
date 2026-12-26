@@ -64,6 +64,8 @@ public final class KxMusicOverlay {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final float den;
     private Disc disc;
+    private LinearLayout dockRoot;
+    private FrameLayout dockVolumeButton, dockMusicButton, inlineDockPanel;
     private Disc panelDisc;
     private KxCassetteView panelCassette;
     private KxMusicModelView playerModelView;
@@ -199,18 +201,21 @@ public final class KxMusicOverlay {
 
     private ViewGroup decor() { return (ViewGroup) a.getWindow().getDecorView(); }
 
-    public View button() { return disc; }
+    public View button() { return dockRoot; }
 
     /** Keep the full player panel installed while the single system overlay owns the visible button. */
     public void installPanelOnly() {
         ViewGroup target = decor();
         if (installedDecor == target && disc == null) return;
         if (installedDecor != null) installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
-        if (disc != null && disc.getParent() instanceof ViewGroup) {
-            ((ViewGroup) disc.getParent()).removeView(disc);
+        if (dockRoot != null && dockRoot.getParent() instanceof ViewGroup) {
+            ((ViewGroup) dockRoot.getParent()).removeView(dockRoot);
         }
         installedDecor = target;
+        dockRoot = null;
         disc = null;
+        dockVolumeButton = null;
+        dockMusicButton = null;
         target.addOnLayoutChangeListener(decorLayoutListener);
         if (registeredPosPrefs == null) {
             registeredPosPrefs = a.getSharedPreferences(POS, 0);
@@ -263,21 +268,42 @@ public final class KxMusicOverlay {
 
     public void install() {
         ViewGroup target = decor();
-        if (disc != null && disc.getParent() == target) { place(); return; }
+        if (dockRoot != null && dockRoot.getParent() == target) { place(); return; }
         if (installedDecor != null) installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
-        if (disc != null && disc.getParent() instanceof ViewGroup) {
-            ((ViewGroup) disc.getParent()).removeView(disc);
+        if (dockRoot != null && dockRoot.getParent() instanceof ViewGroup) {
+            ((ViewGroup) dockRoot.getParent()).removeView(dockRoot);
         }
         installedDecor = target;
+
+        // The in-app compact dock matches the system floating dock: volume / vinyl / music.
+        dockRoot = new LinearLayout(a);
+        dockRoot.setOrientation(LinearLayout.HORIZONTAL);
+        dockRoot.setGravity(Gravity.CENTER_VERTICAL);
+        dockRoot.setClipChildren(false);
+        dockRoot.setClipToPadding(false);
+        dockRoot.setBackgroundColor(Color.TRANSPARENT);
+
+        dockVolumeButton = dockActionButton("vol", "Buka kontrol volume", this::toggleInlineDockPanel);
         disc = new Disc(a);
-        disc.setElevation(dp(10));
-        disc.setContentDescription("Ketuk untuk membuka pemutar musik KeeyX, tahan untuk membuka pemutar musik, geser untuk memindahkan");
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
-        target.addView(disc, lp);
-        disc.setOnClickListener(v -> show());
+        disc.setElevation(dp(8));
+        disc.setContentDescription("Vinyl KeeyX. Ketuk untuk putar atau jeda, tahan untuk membuka pemutar musik, geser untuk memindahkan dock.");
+        dockMusicButton = dockActionButton("music", "Buka panel musik KeeyX", () -> {
+            closeInlineDockPanel();
+            show();
+        });
+
+        dockRoot.addView(dockVolumeButton, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        vinylLp.leftMargin = dp(6);
+        vinylLp.rightMargin = dp(6);
+        dockRoot.addView(disc, vinylLp);
+        dockRoot.addView(dockMusicButton, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+        disc.setOnClickListener(v -> toggleDockPlayback());
         disc.setOnTouchListener(new DragTouch());
+        target.addView(dockRoot, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
         target.addOnLayoutChangeListener(decorLayoutListener);
-        disc.post(this::place);
+        dockRoot.post(this::place);
         if (registeredPosPrefs == null) {
             registeredPosPrefs = a.getSharedPreferences(POS, 0);
             registeredPosPrefs.registerOnSharedPreferenceChangeListener(posListener);
@@ -289,6 +315,24 @@ public final class KxMusicOverlay {
             MusicPlaybackService.addPlaybackStateListener(playbackStateListener);
             h.post(tick);
         }
+    }
+
+    private FrameLayout dockActionButton(String icon, String description, Runnable click) {
+        FrameLayout button = new FrameLayout(a);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(artworkAccent, 0xFF17243A, 0.42f), 0xFF07101E});
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.82f));
+        button.setBackground(bg);
+        button.setElevation(dp(5));
+        KxIconView glyph = new KxIconView(a, icon, 0xFFF2F7FF);
+        button.addView(glyph, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        button.setContentDescription(description);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setOnClickListener(v -> { KxHaptics.tick(v); click.run(); });
+        return button;
     }
 
     private int[] insets() {
@@ -310,10 +354,10 @@ public final class KxMusicOverlay {
 
     /** Taruh piringan sesuai posisi tersimpan (sisi + tinggi relatif), di luar bilah sistem dan menu KeeyX. */
     public void place() {
-        if (disc == null) return;
+        if (dockRoot == null || disc == null) return;
         ViewGroup d = decor();
         int w = d.getWidth(), hgt = d.getHeight();
-        if (w <= 0 || hgt <= 0) { disc.post(this::place); return; }
+        if (w <= 0 || hgt <= 0) { dockRoot.post(this::place); return; }
         boolean land = w > hgt;
         int[] in = insets();
         SharedPreferences p = a.getSharedPreferences(POS, 0);
@@ -321,41 +365,48 @@ public final class KxMusicOverlay {
         int sizePct = Math.max(60, Math.min(160, p.getInt("size", 100)));
         int showPct = Math.max(30, Math.min(100, p.getInt("show", 88)));
         int size = Math.round(dp(44) * sizePct / 100f);
-        int hide = MusicOverlayPositionPolicy.hiddenPixels(size, showPct);
-
-        // Sama dengan mdock() di index.html: dock ke sisi layar tanpa offset tambahan.
-        int x = MusicOverlayPositionPolicy.dockX(w, size, hide, right);
+        int side = Math.round(dp(34) * sizePct / 100f);
+        int gap = dp(6);
+        int dockWidth = side * 2 + size + gap * 2;
+        int hide = MusicOverlayPositionPolicy.hiddenPixels(dockWidth, showPct);
+        int x = MusicOverlayPositionPolicy.dockX(w, dockWidth, hide, right);
         int finalY;
         if (p.contains("y")) {
-            // Pertahankan posisi rasio yang tersimpan dari versi native sebelumnya.
             int top = in[1] + dp(land ? 60 : 70);
             int bottom = hgt - in[3] - size - dp(84);
             float frac = Math.max(0f, Math.min(1f, p.getFloat("y", 0.72f)));
             finalY = MusicOverlayPositionPolicy.clampTop(
                     Math.round(top + (bottom - top) * frac), hgt, size);
         } else {
-            // Posisi awal index.html: y = 79% tinggi viewport - setengah tombol.
             finalY = MusicOverlayPositionPolicy.clampTop(
                     MusicOverlayPositionPolicy.defaultTop(hgt, dp(22)), hgt, size);
         }
-
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) disc.getLayoutParams();
-        // Posisi hasil geseran pengguna tetap menggunakan koordinat relatif viewport.
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) dockRoot.getLayoutParams();
         if (p.contains("fx")) {
-            x = Math.max(-hide, Math.min(w - size + hide, Math.round(w * p.getFloat("fx", 0f))));
+            x = Math.max(-hide, Math.min(w - dockWidth + hide, Math.round(w * p.getFloat("fx", 0f))));
             finalY = MusicOverlayPositionPolicy.clampTop(
                     Math.round(hgt * p.getFloat("fy", 0.72f)), hgt, size);
         }
-        lp.width = size;
+        lp.width = dockWidth;
         lp.height = size;
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.leftMargin = x;
         lp.topMargin = finalY;
-        disc.setTranslationX(0);
-        disc.setTranslationY(0);
-        disc.setLayoutParams(lp);
-        disc.setVisibility(discWanted() ? View.VISIBLE : View.GONE);
-        disc.bringToFront();
+        dockRoot.setTranslationX(0);
+        dockRoot.setTranslationY(0);
+        dockRoot.setLayoutParams(lp);
+
+        LinearLayout.LayoutParams left = (LinearLayout.LayoutParams) dockVolumeButton.getLayoutParams();
+        left.width = side; left.height = side; dockVolumeButton.setLayoutParams(left);
+        LinearLayout.LayoutParams center = (LinearLayout.LayoutParams) disc.getLayoutParams();
+        center.width = size; center.height = size; center.leftMargin = gap; center.rightMargin = gap;
+        disc.setLayoutParams(center);
+        LinearLayout.LayoutParams rightLp = (LinearLayout.LayoutParams) dockMusicButton.getLayoutParams();
+        rightLp.width = side; rightLp.height = side; dockMusicButton.setLayoutParams(rightLp);
+
+        boolean visible = discWanted();
+        dockRoot.setVisibility(visible ? View.VISIBLE : View.GONE);
+        dockRoot.bringToFront();
     }
 
     private final class DragTouch implements View.OnTouchListener {
@@ -366,14 +417,16 @@ public final class KxMusicOverlay {
             if (dragging) return;
             held = true;
             KxHaptics.tick(disc);
+            closeInlineDockPanel();
             show();
         };
 
         @Override public boolean onTouch(View v, MotionEvent e) {
+            View target = dockRoot == null ? v : dockRoot;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     sx = e.getRawX(); sy = e.getRawY();
-                    dx = v.getX() - sx; dy = v.getY() - sy;
+                    dx = target.getX() - sx; dy = target.getY() - sy;
                     dragging = false;
                     held = false;
                     h.removeCallbacks(longPress);
@@ -386,9 +439,9 @@ public final class KxMusicOverlay {
                         h.removeCallbacks(longPress);
                     }
                     if (dragging) {
-                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
-                        v.setTranslationX(e.getRawX() + dx - lp.leftMargin);
-                        v.setTranslationY(e.getRawY() + dy - lp.topMargin);
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) target.getLayoutParams();
+                        target.setTranslationX(e.getRawX() + dx - lp.leftMargin);
+                        target.setTranslationY(e.getRawY() + dy - lp.topMargin);
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -398,10 +451,9 @@ public final class KxMusicOverlay {
                     if (dragging) {
                         ViewGroup d = decor();
                         a.getSharedPreferences(POS, 0).edit()
-                                // "right" menentukan sisi panel musik dibuka
-                                .putBoolean("right", v.getX() + v.getWidth() / 2f > d.getWidth() / 2f)
-                                .putFloat("fx", v.getX() / Math.max(1, d.getWidth()))
-                                .putFloat("fy", v.getY() / Math.max(1, d.getHeight())).apply();
+                                .putBoolean("right", target.getX() + target.getWidth() / 2f > d.getWidth() / 2f)
+                                .putFloat("fx", target.getX() / Math.max(1, d.getWidth()))
+                                .putFloat("fy", target.getY() / Math.max(1, d.getHeight())).apply();
                         place();
                     } else if (!held && e.getActionMasked() == MotionEvent.ACTION_UP) {
                         v.performClick();
@@ -766,11 +818,15 @@ public final class KxMusicOverlay {
             registeredVolumePrefs.unregisterOnSharedPreferenceChangeListener(volumeModeListener);
             registeredVolumePrefs = null;
         }
+        closeInlineDockPanel();
         if (installedDecor != null) {
             installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
-            if (disc != null && disc.getParent() == installedDecor) installedDecor.removeView(disc);
+            if (dockRoot != null && dockRoot.getParent() == installedDecor) installedDecor.removeView(dockRoot);
         }
         installedDecor = null;
+        dockRoot = null;
+        dockVolumeButton = null;
+        dockMusicButton = null;
         disc = null;
         installed = false;
     }
