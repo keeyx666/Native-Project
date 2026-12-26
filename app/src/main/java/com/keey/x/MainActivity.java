@@ -829,7 +829,9 @@ public final class MainActivity extends Activity {
                 ((android.view.ViewGroup) old.getParent()).removeView(old);
             floatingMusicButton = null;
             floatingMusicTitle = floatingMusicState = floatingMusicPlay = floatingMusicMode = null;
-            floatingMusicArtwork = floatingMusicLyric = floatingMusicVolume = null;
+            floatingMusicArtwork = null;
+            floatingMusicLyric = null;
+            floatingMusicVolume = null;
             floatingArtShown = null;
             return;
         }
