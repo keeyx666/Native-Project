@@ -1005,7 +1005,8 @@ public final class GameScreens implements GameShell.Renderer {
         return card;
     }
 
-    private View home() throws JSONException {\n        LinearLayout p = newPage();
+    private View home() throws JSONException {
+        LinearLayout p = newPage();
         JSONObject summary = repo.summary();
         long me = sd.myTeam();
         if (repo.readOnlyReason() != null) {
