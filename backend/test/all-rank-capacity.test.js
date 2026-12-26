@@ -21,7 +21,7 @@ test('All Rank top-100 window is applied only after ordered LIMIT 100', () => {
   assert.ok(window < limit);
   assert.match(handler, /ORDER BY s\.points DESC,\(s\.goals_for-s\.goals_against\) DESC/);
   assert.match(handler, /s\.club_name ASC,s\.account_id ASC/);
-  const monthValidation = handler.split('\n').find(line => line.includes('invalid_month'));
+  const monthValidation = handler.split('\n').find(line => line.includes('requested &&'));
   assert.ok(monthValidation.includes(String.raw`\d{4}`));
   assert.equal((monthValidation.match(/\\/g) || []).length, 1);
 });
