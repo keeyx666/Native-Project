@@ -196,9 +196,9 @@ def validate_glb(path: Path) -> dict[str,Any]:
     if doc.get("asset",{}).get("version") != "2.0":
         raise ExportError("GLB asset version is not 2.0")
     if len(doc.get("skins",[])) != 1 or len(doc["skins"][0].get("joints",[])) != 6:
-        raise ExportError("GLB skin does not retain the 38-entry source palette")
+        raise ExportError("GLB hair skin does not retain the 6-entry source palette")
     if len(doc.get("meshes",[])) != 2:
-        raise ExportError("GLB must contain four source FACE meshes")
+        raise ExportError("GLB must contain two source HAIR meshes with complete skin weights")
     if len(doc.get("accessors",[])) < 1:
         raise ExportError("GLB accessors missing")
     return {"valid":True,"bytes":len(data),"nodes":len(doc.get("nodes",[])),
@@ -218,7 +218,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
                 model.get("geometry_count"),model.get("mesh_count"),
                 sum(g.get("vertex_count",0) for g in model.get("geometries",[])))
     if expected != (19,6,3,3,1877):
-        raise ExportError(f"unexpected 100117 FACE census: {expected}")
+        raise ExportError(f"unexpected 100117 HAIR census: {expected}")
     palette = model["bone_names"]
     palette_index = {name:index for index,name in enumerate(palette)}
     matrix_rows = model["bone_matrices_in_file_order"]
@@ -293,7 +293,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         ja=add_accessor(accessors,jview,5123,count,"VEC4")
         wa=add_accessor(accessors,wview,5126,count,"VEC4")
         ia=add_accessor(accessors,iview,5125,len(indices),"SCALAR",[min(indices)],[max(indices)])
-        material_index = mesh_index
+        material_index = len(meshes_json)
         meshes_json.append({"name":f"PES18_HAIR_GEOMETRY_{gi}_MESH_{mesh_index}",
             "primitives":[{"attributes":{**attributes,"JOINTS_0":ja,"WEIGHTS_0":wa},
                           "indices":ia,"material":material_index,"mode":4}]})
