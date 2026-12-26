@@ -25,5 +25,23 @@ class SleeveCandidateCrosswalkTests(unittest.TestCase):
         self.assertEqual(result["common_bone_count"],0)
         self.assertIsNone(result["max_common_inverse_bind_abs_delta"])
 
+    def test_short_cap_sleeve_uses_shirt_bind_crosswalk_not_arm_palette(self):
+        from tools.pes_model.pes18_uniform_sleeve_candidate_probe import sleeve_bind_compatibility
+        arm = {"common_bone_count": 2, "max_common_inverse_bind_abs_delta": 0.0}
+        shirt = {"common_bone_count": 13, "max_common_inverse_bind_abs_delta": 0.0}
+        result = sleeve_bind_compatibility("sleeve_short_cap_001", True, arm, shirt)
+        self.assertFalse(result["arm_bind_compatible"])
+        self.assertTrue(result["shirt_bind_compatible"])
+        self.assertTrue(result["bind_compatible_candidate"])
+
+    def test_half_sleeve_with_large_shirt_delta_is_not_compatible(self):
+        from tools.pes_model.pes18_uniform_sleeve_candidate_probe import sleeve_bind_compatibility
+        arm = {"common_bone_count": 8, "max_common_inverse_bind_abs_delta": 2.2e-5}
+        shirt = {"common_bone_count": 13, "max_common_inverse_bind_abs_delta": 0.406}
+        result = sleeve_bind_compatibility("sleeve_half_cap_001", True, arm, shirt)
+        self.assertTrue(result["arm_bind_compatible"])
+        self.assertFalse(result["shirt_bind_compatible"])
+        self.assertFalse(result["bind_compatible_candidate"])
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

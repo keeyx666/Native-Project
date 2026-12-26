@@ -15,6 +15,8 @@ PINS={"dt32_x36.cpk":(267567962,"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5
 PARTS={
  "arm_cap":("dt32_x36.cpk","common/character1/model/character/body/arm_cap.model","a1c5b9c8fb79053f662e29435c3919a5f56cf417772ee06e3bb793c4b4458670",[.64,.47,.37,1]),
  "shirt_out":("dt32_x36.cpk","common/character1/model/character/uniform/nocloth/shirt_out.model","978f19f39111b60bf0e816cabe5c4e275de60bdefc30c7438318e31e2c101579",[.16,.20,.32,1]),
+ "sleeve_short_cap_001":("dt35_x36.cpk","common/character0/model/character/uniform/nocloth/sleeve_short_cap_001.model","ca9b7381f26cf73cbd1a257445c3255328e0f766b9f40da7709aacb2d24ed301",[.16,.20,.32,1]),
+ "collar_001":("dt35_x36.cpk","common/character0/model/character/uniform/nocloth/collar_001.model","8a650a73efeb249b51995df85dd49c0af79c44e675094bc6b293a83c7d491a94",[.16,.20,.32,1]),
  "thigh_short":("dt32_x36.cpk","common/character1/model/character/body/thigh_short.model","aaf53fe5b477c1fd36ed7015904fc20e0518ba9b1eac54076fed8c52c161eead",[.64,.47,.37,1]),
 "pants_014_base":("dt35_x36.cpk","common/character0/model/character/uniform/nocloth/pants_014.model","620fad7071a1fc5268ef1ed37a2e02bfcc5a5f774b6e93584fa4e03acd8b24fc",[.12,.13,.15,1]),
  "pants_out_sub":("dt32_x36.cpk","common/character1/model/character/uniform/nocloth/pants_out_sub.model","4d3e1d2b64d301b85a50873f800a66500e23e1712921e1c3490ff89320010382",[.21,.22,.24,1]),
@@ -184,7 +186,7 @@ def run(a):
    actual=hashlib.sha256(payload).hexdigest()
    if actual!=want:raise AssemblyError(name+" decoded source hash mismatch: "+actual)
    model_file=tmp/(name+".model");model_file.write_bytes(payload)
-   model=inspect_model(model_file,include_buffers=True,allow_incomplete_skinning=True,allow_nonunit_tangents=(name == "shirt_out"))
+   model=inspect_model(model_file,include_buffers=True,allow_incomplete_skinning=True,allow_nonunit_tangents=True)
    if not model.get("validated") or model.get("model_version")!=19:raise AssemblyError(name+" MODEL v19 check failed")
    models[name]=model;geoms=[];vertices=triangles=0
    for gi,g in enumerate(model["geometries"]):
@@ -206,12 +208,29 @@ def run(a):
  report={"schema":"keeyx.pes18.player100117.uniform-stack-static-preview.v1","status":"static_uniform_stack_preview_exported",
   "game":"PES 2018","platform":"Xbox 360","player_appearance_id":"100117",
   "base_assembly":{"file":a.base_glb.name,"sha256":base_sha,"body_identity":"generic playersuit mesh omitted; static DT32 arm_cap and thigh_short meshes used; identity-specific 100117 geometry not proven","generic_playersuit_shell_removed":removed_playersuit is not None,"face_hair":"exact 100117 sources; three diagnostic skins preserved","face_hierarchy":"FRIG-parent candidate; renderer equivalence unverified"},
-  "uniform_configuration":{"source":"DT32 uniform_config.xml","shirt_id":1,"shirt":"shirt_out.model","pants_underlayer":"pants_out_sub.model","socks_id":1,"socks":"socks_long.model","pants_base_candidate":"DT35 character0 pants_014.model","body_parts":{"arm":"arm_cap.model","leg_skin":"thigh_short.model","playersuit_shell_removed":removed_playersuit is not None},"pants_bind_reason":"PHASE411: 9 shared inverse-bind matrices; max delta 1.043081283569336e-7 under 5e-5","short_sleeve_included":False,"club_kit_mapping":False},
+  "uniform_configuration":{
+    "source":"DT32 uniform_config.xml",
+    "shirt_id":1,"shirt":"shirt_out.model",
+    "pants_underlayer":"pants_out_sub.model",
+    "socks_id":1,"socks":"socks_long.model",
+    "short_sleeve_id":1,"short_sleeve":"sleeve_short_cap_001.model",
+    "short_sleeve_source_cpk":"dt35_x36.cpk",
+    "short_sleeve_bind_crosswalk_to_shirt_out":{"shared_bones":13,"max_inverse_bind_delta":0.0,"threshold":5e-5},
+    "collar_candidate":"collar_001.model",
+    "collar_exact_config_path":"collar.model",
+    "collar_exact_source_found":False,
+    "collar_candidate_bind_crosswalk_to_shirt_out":{"shared_bones":11,"max_inverse_bind_delta":0.0},
+    "pants_base_candidate":"DT35 character0 pants_014.model",
+    "body_parts":{"arm":"arm_cap.model","leg_skin":"thigh_short.model","playersuit_shell_removed":removed_playersuit is not None},
+    "pants_bind_reason":"PHASE411: 9 shared inverse-bind matrices; max delta 1.043081283569336e-7 under 5e-5",
+    "club_kit_mapping":False
+},
   "components":rows,"boots":{"file":a.boots_glb.name,"sha256":digest(a.boots_glb),"mesh_nodes":boots,"skinning":"static only; boots/body renderer parity unresolved"},
   "assembly":{"file":a.output_glb.name,"bytes":a.output_glb.stat().st_size,"sha256":digest(a.output_glb),"validation":glb_check,
       "source_coordinates_translated_or_scaled":False,"uniform_weights_applied":False,"uniform_bind_matrices_rewritten":False,"boots_weights_applied":False,"body_face_hair_skins_preserved":True,"neutral_placeholder_materials":True},
-  "production_gates":{"identity_specific_body":False,"club_kit_mapping":False,"uniform_runtime_skinning":False,"short_sleeve_glove_rig":False,"boots_runtime_skinning":False,"face_hair_GANI_playback":False,"android_filament_validation":False,"production_player_assignment":False},
-  "limitations":["DT32 pants.model/collar.model/sleeve.model/referee_collar.model exact paths unresolved.","pants_014 is a bind-compatible diagnostic base candidate, not a confirmed retail pants.model or team kit.","shirt_out tangent field 16 was retained as source data but omitted from static preview normals; tangent semantics remain unverified.","All additional uniform/arm/boots meshes are static; source skin weights are not fabricated or applied.","Generic BODY, face/hair animation playback, renderer hierarchy parity and Android device validation remain unverified.","Neutral colors are placeholders; no crest, sponsor, shirt number, club color or atlas is inferred.","This is a static diagnostic preview, not a finished match-ready player."]}
+  "production_gates":{"identity_specific_body":False,"club_kit_mapping":False,"uniform_runtime_skinning":False,"short_sleeve_glove_rig":False,"collar_runtime_skinning":False,"shoulder_seam_visual_validation":False,"boots_runtime_skinning":False,"face_hair_GANI_playback":False,"android_filament_validation":False,"production_player_assignment":False},
+  "limitations":["DT32 pants.model/sleeve.model/referee_collar.model and exact collar.model remain unresolved; collar_001 is a diagnostic alternative only.","pants_014 is a bind-compatible diagnostic base candidate, not a confirmed retail pants.model or team kit.","shirt_out tangent field 16 was retained as source data but omitted from static preview normals; tangent semantics remain unverified.",
+  "sleeve_short_cap_001 is selected by the DT32 short_sleeve id=1 config and has 13 exact shared shirt_out bind matrices; it remains static and runtime seam deformation is unverified.","All additional uniform/arm/boots meshes are static; source skin weights are not fabricated or applied.","Generic BODY, face/hair animation playback, renderer hierarchy parity and Android device validation remain unverified.","Neutral colors are placeholders; no crest, sponsor, shirt number, club color or atlas is inferred.","This is a static diagnostic preview, not a finished match-ready player."]}
  a.output_report.parent.mkdir(parents=True,exist_ok=True);a.output_report.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
  return report
 def main():

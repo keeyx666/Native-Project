@@ -43,6 +43,24 @@ def matrix_crosswalk(reference: dict[str, Any], candidate: dict[str, Any]) -> di
         "rows": rows,
     }
 
+def sleeve_bind_compatibility(name: str, model_validated: bool,
+                              arm_crosswalk: dict[str, Any], shirt_crosswalk: dict[str, Any]) -> dict[str, Any]:
+    is_sleeve = name.startswith("sleeve_")
+    arm_ok = (
+        is_sleeve and model_validated
+        and arm_crosswalk["common_bone_count"] >= 4
+        and arm_crosswalk["max_common_inverse_bind_abs_delta"] is not None
+        and arm_crosswalk["max_common_inverse_bind_abs_delta"] <= 5e-5
+    )
+    shirt_ok = (
+        is_sleeve and model_validated
+        and shirt_crosswalk["common_bone_count"] >= 10
+        and shirt_crosswalk["max_common_inverse_bind_abs_delta"] is not None
+        and shirt_crosswalk["max_common_inverse_bind_abs_delta"] <= 5e-5
+    )
+    return {"arm_bind_compatible": arm_ok, "shirt_bind_compatible": shirt_ok,
+            "bind_compatible_candidate": shirt_ok}
+
 def summarize_model(model: dict[str, Any]) -> dict[str, Any]:
     geometries = []
     for i, g in enumerate(model.get("geometries", [])):
@@ -110,12 +128,8 @@ def audit(dt32_cpk: Path, dt32_inventory: Path, dt35_cpk: Path, dt35_inventory: 
             "source_bytes": item["source_bytes"], "source_sha256": item["source_sha256"],
             "model": summarize_model(model),
             "crosswalk_to_arm_cap": arm_x, "crosswalk_to_shirt_out": shirt_x,
-            "bind_compatible_candidate": bool(
-                is_sleeve and model.get("validated") is True
-                and arm_x["common_bone_count"] >= 4
-                and arm_x["max_common_inverse_bind_abs_delta"] is not None
-                and arm_x["max_common_inverse_bind_abs_delta"] <= 5e-5
-            ),
+            **sleeve_bind_compatibility(name, model.get("validated") is True, arm_x, shirt_x),
+            "uniform_config_short_sleeve_id1": name == "sleeve_short_cap_001",
         })
     return {
         "format": "keeyx-pes18-dt35-sleeve-collar-candidate-audit-v1",
@@ -130,7 +144,7 @@ def audit(dt32_cpk: Path, dt32_inventory: Path, dt35_cpk: Path, dt35_inventory: 
             "production_player_assignment_approved": False,
         },
         "limitations": [
-            "The exact retail sleeve selection for shirt_id 1 remains unresolved.",
+            "DT32 uniform_config.xml explicitly maps short_sleeve id=1 to sleeve_short_cap_001.model; the DT35 cross-CPK candidate is a bind-compatible source candidate, but player-specific sleeve selection and retail material mapping remain unverified.",
             "Inverse-bind similarity does not prove attachment, material mapping or runtime renderer semantics.",
             "Non-unit tangent field 16 is retained byte-for-byte for candidates; it is not used as a render normal. Normal field 3 remains strict.",
             "No source data is rewritten and no transforms or weights are synthesized.",

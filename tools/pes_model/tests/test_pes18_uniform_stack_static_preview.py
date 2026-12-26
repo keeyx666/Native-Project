@@ -1,6 +1,6 @@
 import tempfile, unittest
 from pathlib import Path
-from tools.pes_model.pes18_uniform_stack_static_preview import append_model,bounds,read_glb,validate,write_glb,remove_generic_playersuit_mesh
+from tools.pes_model.pes18_uniform_stack_static_preview import append_model,bounds,read_glb,validate,write_glb,remove_generic_playersuit_mesh,PARTS
 
 class UniformStackPreviewTests(unittest.TestCase):
  def base(self,root):
@@ -39,5 +39,14 @@ class UniformStackPreviewTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,"exactly one"):
    remove_generic_playersuit_mesh({"nodes":[],"meshes":[]})
 
+
+ def test_config_selected_short_sleeve_and_collar_candidate_sources_are_pinned(self):
+  self.assertEqual(PARTS["sleeve_short_cap_001"][0], "dt35_x36.cpk")
+  self.assertEqual(PARTS["sleeve_short_cap_001"][1],
+      "common/character0/model/character/uniform/nocloth/sleeve_short_cap_001.model")
+  self.assertEqual(PARTS["sleeve_short_cap_001"][2],
+      "ca9b7381f26cf73cbd1a257445c3255328e0f766b9f40da7709aacb2d24ed301")
+  self.assertEqual(PARTS["collar_001"][2],
+      "8a650a73efeb249b51995df85dd49c0af79c44e675094bc6b293a83c7d491a94")
 
 if __name__=="__main__":unittest.main(verbosity=2)
