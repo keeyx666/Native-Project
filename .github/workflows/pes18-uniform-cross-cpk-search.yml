@@ -241,6 +241,73 @@ jobs:
           pathlib.Path("reports/cross-cpk/character0-models/EXTRACTION_REPORT.json").write_text(json.dumps(report, indent=2) + "\n")
           PY
 
+      - name: Extract and validate DT35 numbered pants base candidates
+        run: |
+          set -euo pipefail
+          mkdir -p reports/cross-cpk/character0-pants
+          python - <<'PY'
+          import hashlib,json,pathlib
+          from tools.pes_model.pes18_body_uniform_candidate_extract import decode_asset_container
+          from tools.pes_model.pes18_x360_database_extract import cpk_entry_absolute_range
+          from tools.pes_model.crilayla import extract_cpk_payload
+          from tools.pes_model.pes2018_model_structarray_probe import inspect
+
+          cpk=pathlib.Path("work/cpk/dt35_x36.cpk")
+          inv=json.loads(pathlib.Path("work/inventory/dt35_x36.cpk.inventory.json").read_text())
+          output=pathlib.Path("reports/cross-cpk/character0-pants")
+          results=[]; total=0
+          for number in range(1,18):
+              base=f"pants_{number:03d}.model"
+              source=f"common/character0/model/character/uniform/nocloth/{base}"
+              matches=[r for r in inv.get("directory_entries",[]) if r.get("path","").casefold()==source.casefold()]
+              if len(matches)!=1:
+                  results.append({"source_path":source,"status":"not_found_unique","matches":len(matches)})
+                  continue
+              entry=matches[0]
+              stored_size=entry.get("file_size"); extract_size=entry.get("extract_size")
+              if not isinstance(stored_size,int) or not isinstance(extract_size,int) or min(stored_size,extract_size)<=0 or max(stored_size,extract_size)>16*1024*1024:
+                  raise SystemExit(f"{source}: invalid source size")
+              absolute,stored_n,extract_n=cpk_entry_absolute_range(inv["header_values"],entry,cpk.stat().st_size)
+              if (stored_n,extract_n)!=(stored_size,extract_size): raise SystemExit(f"{source}: CPK range mismatch")
+              with cpk.open("rb") as stream:
+                  stream.seek(absolute); stored=stream.read(stored_size)
+              if len(stored)!=stored_size: raise SystemExit(f"{source}: short read")
+              decoded,codec=extract_cpk_payload(stored,stored_size=stored_size,extract_size=extract_size,max_output_size=16*1024*1024)
+              payload,wesys=decode_asset_container(decoded)
+              if not payload.startswith(b"MODEL"): raise SystemExit(f"{source}: not a decoded MODEL payload")
+              dest=output/base;dest.write_bytes(payload)
+              row={"source_cpk":"dt35_x36.cpk","source_cpk_sha256":"39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+                   "source_path":source,"file_id":entry.get("id"),"file_size":stored_size,"extract_size":extract_size,
+                   "absolute_offset":absolute,"stored_sha256":hashlib.sha256(stored).hexdigest(),
+                   "cpk_decoded_sha256":hashlib.sha256(decoded).hexdigest(),"codec":codec,"wesys":wesys,
+                   "decoded_model_sha256":hashlib.sha256(payload).hexdigest(),"decoded_model_bytes":len(payload),"output_file":base}
+              try:
+                  model=inspect(dest)
+                  row["validation"]={"validated":True,"model_version":model["model_version"],
+                    "bone_name_count":model["bone_name_count"],"bone_names":model["bone_names"],
+                    "mesh_count":model["mesh_count"],"geometry_count":model["geometry_count"],
+                    "geometries":[{"vertices":g["vertex_count"],"triangles":g["triangle_count"],
+                      "skinning_status":g["skinning_descriptor_status"],
+                      "weight_sum_min":g["weight_sum_min"],"weight_sum_max":g["weight_sum_max"]}
+                      for g in model["geometries"]]}
+              except ValueError as exc:
+                  row["validation"]={"validated":False,"status":"strict_validator_rejected",
+                    "error":str(exc),"raw_source_preserved":True}
+              results.append(row);total+=len(payload)
+              if total>64*1024*1024: raise SystemExit("aggregate pants candidate output exceeds hard cap")
+          report={"schema":"keeyx.pes18.character0.numbered_pants.extract.v1","source_cpk":"dt35_x36.cpk",
+                  "source_cpk_sha256":"39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+                  "candidate_count":sum(1 for x in results if x.get("decoded_model_sha256")),
+                  "aggregate_decoded_bytes":total,"models":results,
+                  "limits":["Candidates are character0 numbered uniform meshes; they are not assumed to be the missing character1 pants.model.",
+                    "No uniform ID, team atlas, or player 100117 assignment is inferred.",
+                    "Structural validation is not bind-pose or renderer/runtime validation.",
+                    "Strict validator failures preserve raw decoded source without normalization."]}
+          (output/"EXTRACTION_REPORT.json").write_text(json.dumps(report,indent=2)+"\\n")
+          print(json.dumps({"candidate_count":report["candidate_count"],"aggregate_decoded_bytes":total,
+            "validated":sum(1 for x in results if x.get("validation",{}).get("validated"))},indent=2))
+          PY
+
       - name: Upload cross-CPK inventory and search report
         uses: actions/upload-artifact@v4
         with:
@@ -248,6 +315,7 @@ jobs:
           path: |
             reports/cross-cpk/PES18_UNIFORM_CROSS_CPK_SEARCH.json
             reports/cross-cpk/character0-models/
+            reports/cross-cpk/character0-pants/
             work/inventory/
           if-no-files-found: error
           retention-days: 14
