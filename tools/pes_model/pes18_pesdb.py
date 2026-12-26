@@ -213,8 +213,7 @@ def main() -> int:
     args = parser.parse_args()
     report = validate_database(args.player, args.assignment, args.team)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "
-", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
         "status": report["status"],
         "tables": {
