@@ -36,6 +36,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
 import android.widget.LinearLayout;
@@ -264,14 +265,13 @@ public class VolumeService extends Service {
         android.widget.FrameLayout orb = new android.widget.FrameLayout(this);
         ball = orb;
         ball.setClickable(true);
-        ball.setContentDescription("Kontrol musik KeeyX: ketuk untuk menampilkan volume, tahan untuk membuka panel musik, geser untuk memindahkan tombol");
+        ball.setContentDescription("Kontrol musik KeeyX: ketuk untuk menampilkan volume, ketuk dua kali untuk membuka panel musik, geser untuk memindahkan tombol");
         musicGlyph = label("♫");
         musicGlyph.setTextColor(Color.WHITE);
         musicGlyph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         musicGlyph.setGravity(Gravity.CENTER);
         musicGlyph.setContentDescription("Ikon musik KeeyX");
         orb.addView(musicGlyph, new android.widget.FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        ball.setOnClickListener(v -> setOpen(!open));
         ball.setOnTouchListener(new CombinedTouch());
 
         up = label("+");
@@ -564,11 +564,13 @@ public class VolumeService extends Service {
 
     private int stackHeight() {
         int s = controlSizePx(), gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
-        return controlsExpanded() ? s * 3 + gap * 2 : s;
+        return portraitLayout() && controlsExpanded() ? s * 3 + gap * 2 : s;
     }
 
-    // The approved control remains one column; it never grows into a horizontal volume bar.
-    private int expandedWidth() { return controlSizePx(); }
+    private int expandedWidth() {
+        int s = controlSizePx(), gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
+        return !portraitLayout() && controlsExpanded() ? s * 3 + gap * 2 : s;
+    }
 
     private int initialY() {
         float ratio = prefs.getFloat("y_ratio", -1f);
@@ -591,7 +593,7 @@ public class VolumeService extends Service {
         root.setVisibility(prefs.getBoolean("visible", true) ? View.VISIBLE : View.GONE);
         int width = screenWidth(), height = screenHeight();
         if (width != lastWidth || height != lastHeight) {
-            lp.x = targetX();
+            lp.x = rightSide() ? Math.max(0, width - expandedWidth()) : 0;
             lp.y = yFromRatio(prefs.getFloat("y_ratio", 0.5f));
             lastWidth = width;
             lastHeight = height;
@@ -601,6 +603,7 @@ public class VolumeService extends Service {
         int gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
         int hidden = Math.round(s * (1f - show()));
         boolean expanded = controlsExpanded();
+        boolean portrait = portraitLayout();
 
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
@@ -612,26 +615,33 @@ public class VolumeService extends Service {
         down.setGravity(Gravity.CENTER);
         up.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.48f);
         down.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.48f);
-        musicGlyph.setTextColor(Color.WHITE);
+        // Music glyph follows the active artwork/theme accent; the glyph is not forced white.
+        musicGlyph.setTextColor(colorA());
         musicGlyph.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
         musicGlyph.setGravity(Gravity.CENTER);
 
+        root.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        root.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
-        upLp.bottomMargin = gap;
-        up.setLayoutParams(upLp);
-        ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        LinearLayout.LayoutParams ballLp = new LinearLayout.LayoutParams(s, s);
         LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(s, s);
-        downLp.topMargin = gap;
+        if (portrait) {
+            upLp.bottomMargin = gap;
+            downLp.topMargin = gap;
+        } else {
+            upLp.rightMargin = gap;
+            downLp.leftMargin = gap;
+        }
+        up.setLayoutParams(upLp);
+        ball.setLayoutParams(ballLp);
         down.setLayoutParams(downLp);
-
         up.setVisibility(expanded ? View.VISIBLE : View.GONE);
         down.setVisibility(expanded ? View.VISIBLE : View.GONE);
         ball.setVisibility(View.VISIBLE);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setLayoutParams(new LinearLayout.LayoutParams(s, stackHeight()));
+        root.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), stackHeight()));
 
-        lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
+        lp.x = rightSide() ? Math.max(0, screenWidth() - expandedWidth() + (portrait ? hidden : 0))
+                : (portrait ? -hidden : 0);
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }
@@ -688,18 +698,18 @@ public class VolumeService extends Service {
         }, 1500L);
     }
 
-    /** Tap = volume HUD; long press = standalone music panel; drag = reposition the single orb. */
+    /** Single tap toggles volume controls; double tap opens the music panel; drag repositions. */
+    private long lastTapAt = 0L;
+    private final Runnable delayedSingleTap = () -> {
+        if (!ready) return;
+        KxHaptics.tick(ball);
+        setOpen(!open);
+    };
+
     private final class CombinedTouch implements View.OnTouchListener {
         private float sx, sy;
         private int px, py;
-        private boolean moved, longPressed;
-
-        private final Runnable openMusicOnHold = () -> {
-            if (moved || longPressed || !ready) return;
-            longPressed = true;
-            KxHaptics.tick(ball);
-            openMusicOverlay();
-        };
+        private boolean moved;
 
         @Override public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
@@ -709,22 +719,17 @@ public class VolumeService extends Service {
                     px = lp.x;
                     py = lp.y;
                     moved = false;
-                    longPressed = false;
                     v.animate().cancel();
-                    v.animate().scaleX(0.86f).scaleY(0.86f).alpha(0.85f)
-                            .setStartDelay(0).setDuration(animMs(90)).start();
+                    v.animate().scaleX(0.92f).scaleY(0.92f).alpha(0.88f)
+                            .setStartDelay(0).setDuration(animMs(80)).start();
                     h.removeCallbacks(collapse);
-                    h.removeCallbacks(openMusicOnHold);
-                    h.postDelayed(openMusicOnHold, 520L);
                     return true;
                 case MotionEvent.ACTION_MOVE: {
                     float dx = e.getRawX() - sx;
                     float dy = e.getRawY() - sy;
-                    if (!moved && !longPressed && Math.abs(dx) + Math.abs(dy) > dp(10)) {
-                        moved = true;
-                        h.removeCallbacks(openMusicOnHold);
-                    }
+                    if (!moved && Math.abs(dx) + Math.abs(dy) > dp(10)) moved = true;
                     if (moved) {
+                        h.removeCallbacks(delayedSingleTap);
                         lp.x = px + (int) dx;
                         lp.y = Math.min(Math.max(0, py + (int) dy),
                                 Math.max(0, screenHeight() - stackHeight()));
@@ -734,15 +739,24 @@ public class VolumeService extends Service {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    h.removeCallbacks(openMusicOnHold);
                     v.animate().cancel();
                     v.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(0)
-                            .setDuration(animMs(180))
-                            .setInterpolator(new OvershootInterpolator(2.5f)).start();
-                    if (moved) snap();
-                    else if (!longPressed && e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        KxHaptics.tick(v);
-                        v.performClick();
+                            .setDuration(animMs(160))
+                            .setInterpolator(new OvershootInterpolator(1.6f)).start();
+                    if (moved) {
+                        h.removeCallbacks(delayedSingleTap);
+                        snap();
+                    } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now - lastTapAt <= ViewConfiguration.getDoubleTapTimeout()) {
+                            h.removeCallbacks(delayedSingleTap);
+                            lastTapAt = 0L;
+                            KxHaptics.tick(v);
+                            openMusicOverlay();
+                        } else {
+                            lastTapAt = now;
+                            h.postDelayed(delayedSingleTap, ViewConfiguration.getDoubleTapTimeout());
+                        }
                     }
                     armCollapse();
                     return true;
