@@ -2069,37 +2069,51 @@ async function putCloudCareerSave(req, res, slot) {
   let inspected;
   try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
   catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
-  // The head row is the compare-and-swap point. PostgreSQL serializes concurrent
-  // updates to this account/slot key, and the save-history insert commits atomically
-  // with the revision advance in one successful database round-trip.
-  const saved = await pool.query(`
-    WITH advanced AS (
-      INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
-      SELECT $1,$2,1
-      WHERE $3=0
-      ON CONFLICT (account_id,slot_id) DO UPDATE
-        SET revision=cloud_career_save_heads.revision+1,updated_at=now()
-        WHERE cloud_career_save_heads.revision=$3
+  // Retain the advisory lock contract used by older replicas during rolling deploys.
+  // The head compare-and-swap plus history insert is one successful SQL statement;
+  // the history trigger also keeps heads synchronized with legacy insert paths.
+  const lockKey = account.id + ':' + slot;
+  const client = await pool.connect();
+  let lockAcquired = false;
+  let releaseError;
+  try {
+    await client.query('SELECT pg_advisory_lock(hashtextextended($1,0))', [lockKey]);
+    lockAcquired = true;
+    const saved = await client.query(`
+      WITH advanced AS (
+        INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
+        SELECT $1,$2,1
+        WHERE $3=0
+        ON CONFLICT (account_id,slot_id) DO UPDATE
+          SET revision=cloud_career_save_heads.revision+1,updated_at=now()
+          WHERE cloud_career_save_heads.revision=$3
+        RETURNING revision
+      )
+      INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+      SELECT $1,$2,advanced.revision,$4,$5,$6
+      FROM advanced
       RETURNING revision
-    )
-    INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
-    SELECT $1,$2,advanced.revision,$4,$5,$6
-    FROM advanced
-    RETURNING revision
-  `, [account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
-  if (!saved.rowCount) {
-    // Conflict is an exceptional path; fetch the current revision only when needed.
-    const latest = await pool.query(
-      'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2 LIMIT 1',
-      [account.id, slot]
-    );
-    return send(res, 409, {
-      error: 'cloud_save_revision_conflict',
-      current_revision: Number(latest.rows[0]?.revision || 0)
-    });
+    `, [account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
+    if (!saved.rowCount) {
+      // Conflict is an exceptional path; fetch the current revision only when needed.
+      const latest = await client.query(
+        'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2 LIMIT 1',
+        [account.id, slot]
+      );
+      return send(res, 409, {
+        error: 'cloud_save_revision_conflict',
+        current_revision: Number(latest.rows[0]?.revision || 0)
+      });
+    }
+    const nextRevision = Number(saved.rows[0].revision);
+    return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
+  } finally {
+    if (lockAcquired) {
+      await client.query('SELECT pg_advisory_unlock(hashtextextended($1,0))', [lockKey])
+        .catch(error => { releaseError = error; });
+    }
+    client.release(releaseError);
   }
-  const nextRevision = Number(saved.rows[0].revision);
-  return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
 }
 
 async function rawBodyLimit(req, maxBytes) {
