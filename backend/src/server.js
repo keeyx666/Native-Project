@@ -2069,34 +2069,35 @@ async function putCloudCareerSave(req, res, slot) {
   let inspected;
   try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
   catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
-  // Retain the advisory lock contract used by older replicas during rolling deploys.
-  // The head compare-and-swap plus history insert is one successful SQL statement;
-  // the history trigger also keeps heads synchronized with legacy insert paths.
+  // Use the same advisory key as older replicas, but acquire it transactionally
+  // inside the write statement to avoid separate lock/unlock database round-trips.
+  // PostgreSQL makes session-level locks held by old replicas conflict with this
+  // transaction-level lock, preserving serialization during rolling deploys.
   const lockKey = account.id + ':' + slot;
   const client = await pool.connect();
-  let lockAcquired = false;
-  let releaseError;
   try {
-    await client.query('SELECT pg_advisory_lock(hashtextextended($1,0))', [lockKey]);
-    lockAcquired = true;
     const saved = await client.query(`
-      WITH advanced AS (
+      WITH slot_lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(hashtextextended($1,0))
+      ),
+      advanced AS (
         INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
-        SELECT $1,$2::varchar(48),1
-        WHERE $3=0 OR EXISTS (
+        SELECT $2,$3::varchar(48),1
+        FROM slot_lock
+        WHERE $4=0 OR EXISTS (
           SELECT 1 FROM cloud_career_save_heads current_head
-          WHERE current_head.account_id=$1 AND current_head.slot_id=$2::varchar(48)
+          WHERE current_head.account_id=$2 AND current_head.slot_id=$3::varchar(48)
         )
         ON CONFLICT (account_id,slot_id) DO UPDATE
           SET revision=cloud_career_save_heads.revision+1,updated_at=now()
-          WHERE cloud_career_save_heads.revision=$3
+          WHERE cloud_career_save_heads.revision=$4
         RETURNING revision
       )
       INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
-      SELECT $1,$2::varchar(48),advanced.revision,$4,$5,$6
+      SELECT $2,$3::varchar(48),advanced.revision,$5,$6,$7
       FROM advanced
       RETURNING revision
-    `, [account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
+    `, [lockKey, account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
     if (!saved.rowCount) {
       // Conflict is an exceptional path; fetch the current revision only when needed.
       const latest = await client.query(
@@ -2111,11 +2112,7 @@ async function putCloudCareerSave(req, res, slot) {
     const nextRevision = Number(saved.rows[0].revision);
     return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
   } finally {
-    if (lockAcquired) {
-      await client.query('SELECT pg_advisory_unlock(hashtextextended($1,0))', [lockKey])
-        .catch(error => { releaseError = error; });
-    }
-    client.release(releaseError);
+    client.release();
   }
 }
 
