@@ -33,7 +33,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
     private static synchronized void ensureFilamentInitialized() {
         if (filamentInitialized) return;
-        Utils.init();
+        Utils.INSTANCE.init(); // Kotlin object; Filament utils 1.56.0 exposes an instance method.
         filamentInitialized = true;
     }
 
@@ -101,7 +101,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         }
         loadCameraSettings();
         try {
-            // Utils.init() loads Filament, gltfio, and utility JNI libraries before Engine.create().
+            // Initialize the Filament utils JNI layer before Engine.create().
             ensureFilamentInitialized();
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
