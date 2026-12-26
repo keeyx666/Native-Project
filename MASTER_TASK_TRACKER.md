@@ -1,6 +1,19 @@
 # MASTER TASK TRACKER — KeeyX 1.0.0
 
-## Checkpoint terbaru • NOT READY • KeeyX 1.0.0
+## Checkpoint aktif • 1.0.0 • NOT READY
+Sumber terakhir e1ab9fa9770ddc7cbf540c6a96548cf3aad2337e di keeyx-gptx. Semua status PENDING terdahulu untuk batch sampai SHA ini digantikan hasil berikut.
+
+| GitHub Actions | Hasil |
+|---|---|
+| [Native 51974114817](https://github.com/keeyx666/Native-Project/actions/runs/51974114817) | SUCCESS job 160695693802, JVM, fixture aset dan assembleDebug |
+| [Backend 51974114810](https://github.com/keeyx666/Native-Project/actions/runs/51974114810) | SUCCESS Node dan PostgreSQL 16, termasuk tes banding terisolasi |
+| [Capacity 51974114840](https://github.com/keeyx666/Native-Project/actions/runs/51974114840) | SUCCESS job 160695465314, kedua pool lulus hingga 1.000 VU sintetis |
+
+- F02/F03 • Tinjauan banding pembatasan chat, pemeriksaan MFA admin dan tes simulasi semusim tersedia. Lanjutkan kebijakan sanksi akun lintas layanan dan tes staging dengan dua operator. Saat migrasi 058, hentikan penulis versi lama sebelum menyalin pembatasan.
+- F04/F05/F06 • Periksa bahasa dinamis dan notifikasi pada perangkat, audio VIP/free, TalkBack, orientasi, stabilitas serta rendering. Perlu bukti hak distribusi untuk paket aktual. QA dan pemilik staging perlu uji dua perangkat, MFA nyata dan recovery. Belum ada signed APK, deploy atau perubahan main.
+- F01 • Pertahankan keputusan FEATURE_MATRIX. Baca delta sejak SHA ini dan hasil tes di RELEASE_EVIDENCE sebelum melanjutkan. Entri lama berikut merupakan riwayat.
+
+## Arsip checkpoint f38c861c • KeeyX 1.0.0
 - Android 53e3ae90da4125b429167b2ed0ddb2aaac5a91c1 [Native 51971889167](https://github.com/keeyx666/Native-Project/actions/runs/51971889167) job 160688489077 SUCCESS termasuk JVM dan assembleDebug. Pemeriksaan lokal 33 resource chat ID/EN sesuai referensi. Bukan signed release atau bukti perangkat.
 - Backend tidak berubah sejak c30c68710384121dfd278fa635d893a16640bd83. [Backend 51971243695](https://github.com/keeyx666/Native-Project/actions/runs/51971243695) Node dan PostgreSQL 16 SUCCESS, [capacity 51971243752](https://github.com/keeyx666/Native-Project/actions/runs/51971243752) SUCCESS. Lihat RELEASE_EVIDENCE untuk batas tes.
 - F01–F06 PARTIAL. T12 FAIL lama sudah digantikan PARTIAL. Lanjutkan sanksi/banding akun, terjemahan menyeluruh, regresi musim penuh dan evaluasi renderer independen. QA perlu perangkat fisik untuk dua akun, chat, sinkronisasi locale, reconnect, audio, orientasi, TalkBack dan performa. Operator staging perlu uji OTP/MFA, pemulihan dan VIP sandbox. Pemilik perlu bukti hak aset dan persetujuan penandatanganan setelah gate lulus.
@@ -15,16 +28,16 @@ Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HE
 | T01 | 10,16,24 | P0 | PARTIAL | 70 root tree branch dibandingkan, 10 branch difingerprint file Java/resources dan backend. FEATURE_MATRIX.md. Review per-file kandidat yang berbeda; jangan ulang file identik. |
 | T02 | 3,9,12 | P0 | PARTIAL | Live dan non-Live sudah server-authoritative di source; CI Native 51964192481, backend 51964016326. Jangan reimplementasi PHASE401 result path. Uji dua perangkat/staging, reconnect, replay dan idempotensi tanpa transaksi nyata. |
 | T03 | 5,12,15 | P0 | PARTIAL | Strict Xsave reader/signature, autosave, cloud CAS; tes Native/Backend lulus. Competitive save sengaja fail-closed. Pertahankan; bukti trusted server roster/lineage serta recovery drill masih diperlukan. |
-| T04 | 6,14 | P0 | PARTIAL | Report/block chat ada; PHASE401 mencatat sanctions/appeal akun belum selesai. Verifikasi lifecycle proporsional, audit/admin review, revocation, banding pada staging. |
-| T05 | 3,8 | P0 | PARTIAL | OTP/session/backend ada, clean-install PostgreSQL 16 PASS; real inbox/owner MFA enrollment, expired session, backup/restore drill NOT TESTED. |
+| T04 | 6,14 | P0 | PARTIAL | Riwayat dan banding pembatasan chat, keputusan independen, panel dan rollback audit diuji. Sanksi akun lintas layanan belum tersedia. Lanjut staging dengan dua operator. |
+| T05 | 3,8 | P0 | PARTIAL | Verifikasi MFA admin menunggu hasil eksplisit. PostgreSQL 16 dan tes MFA lulus. Recovery sintetis 057 saja. Perlu enrollment owner, inbox nyata dan pemulihan staging setelah 058. |
 | T06 | 7 | P0 | PARTIAL | NativeVipFeatureGate memakai verified entitlement; backend docs mencatat server VIP. Uji kedaluwarsa/revocation, offline boundary, sandbox receipt; jangan deploy atau menjalankan transaksi uang nyata. |
-| T07 | 3,17 | P0 | PARTIAL | Capacity 51971243752 c30c6871 kedua pool PASS hingga 1.000 VU. Metrik dan variasi run di RELEASE_EVIDENCE. Belum SLO produksi. |
+| T07 | 3,17 | P0 | PARTIAL | 51974114840 lulus hingga 1.000 VU pada dua pool. Ulangi pada staging karena variasi antar-run dan p95 unggah pool 20 mendekati 3 detik. |
 | T08 | 5,13 | P0 | PARTIAL | app/build.gradle memakai R8, signing eksternal; integritas APK/device belum diuji. Audit build config: obfuscation password data pack bukan encryption; jangan treat sebagai secret boundary. |
-| T09 | 9,14 | P1 | PARTIAL | GameScreens punya 3 mode dan MatchEngine/LocalMatch. Pastikan semua alur watch/skip, offline rollover/arsip/transfer, roster 30 dan 11+13, liga 14 hari/jadwal, All Rank points-only; regression device dan full-season E2E belum dibuktikan. |
+| T09 | 9,14 | P1 | PARTIAL | JVM NewCareerTest mencakup jadwal dua leg, 11+13 dari 30, simulasi otomatis satu musim, arsip dan pembukaan musim kedua. Verifikasi pertandingan di perangkat, transfer, liga online dan reconnect masih terbuka. |
 | T10 | 1,2,18 | P1 | PARTIAL | Native Java + layout/ThemeManager, GameScreens, MainActivity terdeteksi. Legacy dipertahankan read-only. Verifikasi dashboard, tiga dunia, dialogs, kontrol, responsive portrait/landscape; compare referensi visual yang dimiliki user, bukan interface game pihak ketiga. |
 | T11 | 1,2,7,17 | P1 | PARTIAL | MusicPlaybackService, KxMusicOverlay/Panel, audio focus/timer dan tes layout. Verifikasi device Android 12: VIP/free, foreground/background, lifecycle, volume/artwork, timer, focus Bluetooth; jangan port floating mini bar lama atau musik tanpa izin. |
-| T12 | 8.1 | P1 | PARTIAL | System/ID/EN, fallback EN, sync dan migrasi 057. CI c30c6871 lulus. Verifikasi dua perangkat, cakupan string dan notifikasi tersisa. |
-| T13 | 4,9 | P1 | PARTIAL | Native Filament/gltfio dan DataPackManager tersedia; tidak membuktikan model/runtime atau hak distribusi. Gate hanya aset asli/berlisensi, manifest/checksum, mapping/roster, runtime 3D dan performa; tidak memasukkan aset pihak ketiga tanpa izin. |
+| T12 | 8.1 | P1 | PARTIAL | Pilihan sistem, ID/EN, fallback EN, sinkronisasi akun, notifikasi musik, panel banding pemain dan 195 kunci XML. Lanjut string dinamis, email, dua perangkat, offline dan notifikasi aktual. |
+| T13 | 4,9 | P1 | PARTIAL | Validasi manifest dan kesesuaian assets/ APK teruji pada fixture sintetis. Belum ada persetujuan per aset, pengujian APK rilis, renderer 3D atau performa perangkat. |
 | T14 | 8,17,18 | P1 | NOT TESTED | Crash/ANR, fps/RAM/suhu/baterai, talkback, onboarding, perangkat fisik, monitoring/rollback; bukti runtime belum tersedia. |
 | T15 | 19,22 | P0 | NOT TESTED | Signed release 1.0.0 pada source terintegrasi belum terbukti; release notes, privacy/terms, dependency/asset license evidence, final APK/device smoke test dan rollback wajib terakhir. |
 

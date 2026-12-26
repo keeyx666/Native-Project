@@ -1,6 +1,19 @@
 # DEVELOPMENT CHECKPOINT — aktif
 
-## Checkpoint terbaru • NOT READY • KeeyX 1.0.0
+## Checkpoint aktif • 1.0.0 • NOT READY
+Sumber terakhir e1ab9fa9770ddc7cbf540c6a96548cf3aad2337e di keeyx-gptx. Semua status PENDING terdahulu untuk batch sampai SHA ini digantikan hasil berikut.
+
+| GitHub Actions | Hasil |
+|---|---|
+| [Native 51974114817](https://github.com/keeyx666/Native-Project/actions/runs/51974114817) | SUCCESS job 160695693802, JVM, fixture aset dan assembleDebug |
+| [Backend 51974114810](https://github.com/keeyx666/Native-Project/actions/runs/51974114810) | SUCCESS Node dan PostgreSQL 16, termasuk tes banding terisolasi |
+| [Capacity 51974114840](https://github.com/keeyx666/Native-Project/actions/runs/51974114840) | SUCCESS job 160695465314, kedua pool lulus hingga 1.000 VU sintetis |
+
+- F02/F03 • Tinjauan banding pembatasan chat, pemeriksaan MFA admin dan tes simulasi semusim tersedia. Lanjutkan kebijakan sanksi akun lintas layanan dan tes staging dengan dua operator. Saat migrasi 058, hentikan penulis versi lama sebelum menyalin pembatasan.
+- F04/F05/F06 • Periksa bahasa dinamis dan notifikasi pada perangkat, audio VIP/free, TalkBack, orientasi, stabilitas serta rendering. Perlu bukti hak distribusi untuk paket aktual. QA dan pemilik staging perlu uji dua perangkat, MFA nyata dan recovery. Belum ada signed APK, deploy atau perubahan main.
+- F01 • Pertahankan keputusan FEATURE_MATRIX. Baca delta sejak SHA ini dan hasil tes di RELEASE_EVIDENCE sebelum melanjutkan. Entri lama berikut merupakan riwayat.
+
+## Arsip checkpoint f38c861c • KeeyX 1.0.0
 - Android 53e3ae90da4125b429167b2ed0ddb2aaac5a91c1 [Native 51971889167](https://github.com/keeyx666/Native-Project/actions/runs/51971889167) job 160688489077 SUCCESS termasuk JVM dan assembleDebug. Pemeriksaan lokal 33 resource chat ID/EN sesuai referensi. Bukan signed release atau bukti perangkat.
 - Backend tidak berubah sejak c30c68710384121dfd278fa635d893a16640bd83. [Backend 51971243695](https://github.com/keeyx666/Native-Project/actions/runs/51971243695) Node dan PostgreSQL 16 SUCCESS, [capacity 51971243752](https://github.com/keeyx666/Native-Project/actions/runs/51971243752) SUCCESS. Lihat RELEASE_EVIDENCE untuk batas tes.
 - F01–F06 PARTIAL. T12 FAIL lama sudah digantikan PARTIAL. Lanjutkan sanksi/banding akun, terjemahan menyeluruh, regresi musim penuh dan evaluasi renderer independen. QA perlu perangkat fisik untuk dua akun, chat, sinkronisasi locale, reconnect, audio, orientasi, TalkBack dan performa. Operator staging perlu uji OTP/MFA, pemulihan dan VIP sandbox. Pemilik perlu bukti hak aset dan persetujuan penandatanganan setelah gate lulus.
