@@ -25,6 +25,8 @@ on:
       - tools/pes_model/pes18_face100117_restpose_glb_export.py
       - tools/pes_model/pes18_playersuit_skin_glb_export.py
       - tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/pes18_hair100117_restpose_glb_export.py
+      - tools/pes_model/tests/test_pes18_hair100117_restpose_glb_export.py
       - tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
 
 permissions:
@@ -60,13 +62,16 @@ jobs:
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
             tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py \
             tools/pes_model/pes18_playersuit_skin_glb_export.py \
-            tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
+            tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/pes18_hair100117_restpose_glb_export.py \
+            tools/pes_model/tests/test_pes18_hair100117_restpose_glb_export.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
             tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof \
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
+            tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -148,6 +153,15 @@ jobs:
           test -s reports/dt36-cpk-map/sample-face-assets/100117/face.xml
           test -s reports/dt36-cpk-map/sample-face-assets/100117/face.mtl
           test -s reports/dt36-cpk-map/sample-face-assets/100117/hair.mtl
+
+      - name: Export source-pinned PES18 X360 player 100117 high-detail hair rest-pose GLB
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_hair100117_restpose_glb_export.py \
+            --hair-model reports/dt36-cpk-map/sample-face-assets/100117/hair_high_x360.model \
+            --output-glb reports/dt36-cpk-map/hair-100117-restpose-diagnostic.glb \
+            --output-report reports/dt36-cpk-map/hair-100117-restpose-diagnostic.json
+          test -s reports/dt36-cpk-map/hair-100117-restpose-diagnostic.glb
 
       - name: Audit face and hair skin palettes against PES18 body.skl
         run: |
