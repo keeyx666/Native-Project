@@ -35,6 +35,9 @@ test('capacity workload covers online live sync and mixed backend routes', () =>
   assert.match(loadTest, /\/v1\/online\/all-rank/);
   assert.match(loadTest, /\/v1\/online\/queue/);
   assert.match(loadTest, /apiPoolMaxPerProcess/);
+  assert.match(loadTest, /perRoute/);
+  assert.match(loadTest, /chat_read/);
+  assert.match(loadTest, /leaderboard/);
 });
 
 test('capacity workflow is scoped to the active branch and isolated PostgreSQL 16', () => {

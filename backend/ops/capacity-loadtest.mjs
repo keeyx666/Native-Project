@@ -141,13 +141,13 @@ async function seedSyntheticData(pool, count, activeCount) {
 }
 
 const mixedRoutes = [
-  { method: 'GET', path: '/v1/chat/messages?room=global&limit=50', expected: 200 },
-  { method: 'POST', path: '/v1/chat/messages', expected: 201, body: (id, iteration) => ({ room: 'global', body: 'capacity-' + id.slice(0, 8) + '-' + iteration }) },
-  { method: 'GET', path: '/v1/cloud/saves', expected: 200 },
-  { method: 'GET', path: '/v1/cloud/usage', expected: 200 },
-  { method: 'GET', path: '/v1/online/all-rank', expected: 200 },
-  { method: 'GET', path: '/v1/online/queue', expected: 200 },
-  { method: 'GET', path: null, expected: 200, live: true }
+  { name: 'chat_read', method: 'GET', path: '/v1/chat/messages?room=global&limit=50', expected: 200 },
+  { name: 'chat_write', method: 'POST', path: '/v1/chat/messages', expected: 201, body: (id, iteration) => ({ room: 'global', body: 'capacity-' + id.slice(0, 8) + '-' + iteration }) },
+  { name: 'cloud_saves_list', method: 'GET', path: '/v1/cloud/saves', expected: 200 },
+  { name: 'cloud_usage', method: 'GET', path: '/v1/cloud/usage', expected: 200 },
+  { name: 'leaderboard', method: 'GET', path: '/v1/online/all-rank', expected: 200 },
+  { name: 'queue_poll', method: 'GET', path: '/v1/online/queue', expected: 200 },
+  { name: 'live_state', method: 'GET', path: null, expected: 200, live: true }
 ];
 
 async function runStage(pool, seed, profile, vus, seconds) {
@@ -155,6 +155,7 @@ async function runStage(pool, seed, profile, vus, seconds) {
   const deadline = Date.now() + seconds * 1000;
   const latencies = [];
   const statusCounts = {};
+  const routeStats = {};
   const errorSamples = [];
   let requests = 0;
   let failures = 0;
@@ -168,14 +169,21 @@ async function runStage(pool, seed, profile, vus, seconds) {
     while (Date.now() < deadline) {
       let route;
       if (profile === 'live_sync') {
-        route = { method: 'GET', path: '/v1/online/live/' + seed.matchByAccount.get(user.id) + '?since=0', expected: 200 };
+        route = { name: 'live_state', method: 'GET', path: '/v1/online/live/' + seed.matchByAccount.get(user.id) + '?since=0', expected: 200 };
       } else {
         route = mixedRoutes[(workerId + iteration) % mixedRoutes.length];
         if (route.live) {
-          route = { method: 'GET', path: '/v1/online/live/' + seed.matchByAccount.get(user.id) + '?since=0', expected: 200 };
+          route = { ...route, path: '/v1/online/live/' + seed.matchByAccount.get(user.id) + '?since=0' };
         }
       }
 
+      const routeName = route.name || 'live_state';
+      const routeMetric = routeStats[routeName] || (routeStats[routeName] = {
+        requests: 0,
+        failures: 0,
+        statusCounts: {},
+        latencies: []
+      });
       const started = performance.now();
       try {
         const headers = {
@@ -196,16 +204,25 @@ async function runStage(pool, seed, profile, vus, seconds) {
         await response.arrayBuffer();
         const elapsed = performance.now() - started;
         latencies.push(elapsed);
+        routeMetric.latencies.push(elapsed);
         statusCounts[response.status] = (statusCounts[response.status] || 0) + 1;
+        routeMetric.statusCounts[response.status] = (routeMetric.statusCounts[response.status] || 0) + 1;
         requests += 1;
+        routeMetric.requests += 1;
         if (!response.ok) {
           failures += 1;
-          if (errorSamples.length < 20) errorSamples.push({ status: response.status, path: route.path });
+          routeMetric.failures += 1;
+          if (errorSamples.length < 20) errorSamples.push({ route: routeName, status: response.status, path: route.path });
         }
       } catch (error) {
+        const elapsed = performance.now() - started;
+        latencies.push(elapsed);
+        routeMetric.latencies.push(elapsed);
         requests += 1;
         failures += 1;
-        if (errorSamples.length < 20) errorSamples.push({ path: route.path, error: error?.name || 'request_error' });
+        routeMetric.requests += 1;
+        routeMetric.failures += 1;
+        if (errorSamples.length < 20) errorSamples.push({ route: routeName, path: route.path, error: error?.name || 'request_error' });
       }
 
       iteration += 1;
@@ -218,6 +235,16 @@ async function runStage(pool, seed, profile, vus, seconds) {
   await Promise.all(workers);
   const latency = summarizeLatency(latencies);
   const errorRatePercent = requests ? Number((failures / requests * 100).toFixed(3)) : 100;
+  const perRoute = Object.fromEntries(Object.entries(routeStats).map(([name, metric]) => [
+    name,
+    {
+      requests: metric.requests,
+      failures: metric.failures,
+      errorRatePercent: metric.requests ? Number((metric.failures / metric.requests * 100).toFixed(3)) : 0,
+      statusCounts: metric.statusCounts,
+      latencyMs: summarizeLatency(metric.latencies)
+    }
+  ]));
   const after = await databaseSnapshot(pool);
   const result = {
     profile,
@@ -230,6 +257,7 @@ async function runStage(pool, seed, profile, vus, seconds) {
     errorRatePercent,
     statusCounts,
     latencyMs: latency,
+    perRoute,
     databaseBefore: before,
     databaseAfter: after,
     pass: errorRatePercent <= errorLimitPercent && latency.p95 !== null && latency.p95 <= p95LimitMs
