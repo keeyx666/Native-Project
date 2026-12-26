@@ -42,8 +42,8 @@ class BootsIdentityCatalogTests(unittest.TestCase):
         ]
         selected = select_spike_thumbnails(rows)
         self.assertEqual([name for name, _row in selected], ["ek0051_l.dds", "k0051_t.dds"])
-        self.assertEqual([row["boot_id"] for name, row in selected
-                          for row in [{"boot_id": int(name[1:5])}]], [51, 51])
+        self.assertEqual([int(name[2:6] if name.lower().startswith("ek") else name[1:5])
+                          for name, _row in selected], [51, 51])
 
     def test_rejects_case_insensitive_duplicate_thumbnail_names(self):
         rows = [
@@ -64,7 +64,8 @@ class BootsIdentityCatalogTests(unittest.TestCase):
             {"path": "common/render/thumbnail/spike/../k0051_t.dds", "file_size": 512, "extract_size": 512},
             {"path": "common/render/thumbnail/spike/k0051_t.dds/extra", "file_size": 512, "extract_size": 512},
         ]
-        self.assertEqual(select_spike_thumbnails(rows), [])
+        with self.assertRaisesRegex(BootsIdentityCatalogError, "no k####_\\*.dds"):
+            select_spike_thumbnails(rows)
 
 
 if __name__ == "__main__":
