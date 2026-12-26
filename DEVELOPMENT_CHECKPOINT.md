@@ -140,3 +140,11 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - Below these thresholds, content stacks vertically, keeping names and fixed-width components legible on phone landscape.
 - Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517): **SUCCESS** at this code/test SHA. All JVM tests, source checks, PESDB tooling, debug compile/identity, .Xsave, backend syntax and All Rank contracts passed.
 - Device screenshots, Android 12 runtime, touch/accessibility/performance, Filament 3D and rights/release gates remain open. No signing or deployment. NOT READY.
+
+
+## Audio follow-up • code SHA `fa7cc2b538c3902e1afabe5b332eaf89235a53d3`
+- Branch `keeyx-gptx`; app version unchanged at 1.0.0.
+- Music focus hand-off now avoids retrying `requestAudioFocus()` immediately after an external focus loss. It waits for a positively observed external media session to become idle after a 2.2 s debounce plus a 0.7 s grace period. A transient AUDIOFOCUS_GAIN is still respected; observer disconnect is fail-closed and cannot trigger automatic music restart.
+- MusicEqualizer continues using Android audio effects on the active MediaPlayer session, but now verifies band-level and enabled-state readback and reports application/control failures explicitly.
+- VolumeService no longer starts a special-use foreground service or posts its separate ID 74 notification. It is restored when MainActivity is foregrounded; MusicPlaybackService continues owning the music media notification and playback lifecycle. The volume overlay may be reclaimed by Android while no playback foreground service is active; reopening KeeyX restores it.
+- Native CI run `51992395625` was queued/in progress when this checkpoint was written. Physical Xiaomi Android 12, Bluetooth/TWS, external video playback and audible EQ validation are still required. Release remains NOT READY; no signed APK, deployment or main-branch write.
