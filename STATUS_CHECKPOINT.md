@@ -5,7 +5,7 @@
 - **Repository:** `keeyx666/Native-Project`
 - **Active working/integration branch:** `keeyx-gptx`
 - **Source implementation checkpoint:** `76a5a6b5e1b6d4feeb8249e1148dc83a20ffc613` (server-authoritative Live Match replay, Android receipt integration, migration 056 and regression contract test).
-- **Documentation commits after that source checkpoint:** PHASE401 addendum, backend README update and changelog update are being recorded in the current Gptx history.
+- **Active source checkpoint:** `76a5a6b5e1b6d4feeb8249e1148dc83a20ffc613`; PHASE401 addendum, backend README, changelog and this checkpoint are updated on Gptx.
 - **Staging source:** `KeeyX-Resend-OTP-Staging` was selectively reviewed/integrated; do not modify the source branch during Gptx work.
 - **Protected boundaries:** never modify `main`; do not modify or deploy production OTP branch `KeeyX-Resend-OTP` (owned by the OTP agent); do not move work to `KeeyX-Final`.
 - **Governing directive:** `docs/KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md` (24 sections). Keep app version `1.0.0`. Do not create a release APK or claim READY FOR RELEASE while critical gates remain open.
@@ -33,8 +33,12 @@
 ## Latest verification evidence
 
 - **Backend tests + PostgreSQL 16 clean install — SUCCESS:** run [51958187994](https://github.com/keeyx666/Native-Project/actions/runs/51958187994). Node backend tests passed and the complete migration chain through 056 applied successfully to an empty PostgreSQL 16 database.
-- **Native unit tests:** run [51958188012](https://github.com/keeyx666/Native-Project/actions/runs/51958188012) was still in progress at checkpoint update; JVM tests had advanced, but final Debug compile, cloud Xsave validation and All Rank checks were not yet confirmed.
-- **Isolated capacity staging:** run [51958188004](https://github.com/keeyx666/Native-Project/actions/runs/51958188004) was still in progress. It uses disposable PostgreSQL 16 and localhost SMTP sink, runs live-sync/mixed backend plus OTP/cloud-save workloads at PG_POOL_MAX 10 and 20. No new capacity pass is claimed until all gates complete.
+- **Native unit tests — SUCCESS:** run [51958662221](https://github.com/keeyx666/Native-Project/actions/runs/51958662221). Repository audit, JVM unit tests, PESDB tooling tests, Debug APK compile, cloud Xsave validation, backend syntax and All Rank contract checks all passed. An earlier attempt hit a transient Maven Central HTTP 429 while resolving Bouncy Castle; the subsequent full rerun passed.
+- **Isolated capacity staging — SUCCESS:** run [51958188004](https://github.com/keeyx666/Native-Project/actions/runs/51958188004), artifact `17916276170` (`keeyx-backend-capacity-staging`, SHA-256 `2b624fd7b2e988ae60c729f170a8e263e36d0eeafa6106459f1cce9985fd542d`). Disposable PostgreSQL 16 + localhost SMTP sink; 10,000 synthetic accounts and 1,000 VUs; all live-sync, mixed backend, cloud-save and OTP capacity/integrity gates passed at pool 10 and 20 with no request failures.
+  - Pool 10 at 1,000 VUs: live-sync p95 324.3 ms; mixed-backend p95 658.4 ms; cloud upload p95 2,528.4 ms; cloud download p95 1,437 ms; OTP full-flow p95 2,664.5 ms.
+  - Pool 20 at 1,000 VUs: live-sync p95 308.1 ms; mixed-backend p95 615.8 ms; cloud upload p95 2,535.9 ms; cloud download p95 1,363.2 ms; OTP full-flow p95 2,565.2 ms.
+  - Both profiles passed the preliminary gates (p95 ≤ 3,000 ms for extended cloud/OTP paths, error rate ≤ 0.5%). The comparison recommends **PG_POOL_MAX=10** because both configurations pass and pool 10 had the lower cloud-upload p95 while consuming fewer DB connections. Source/default remains 10; no Railway or Production pool variable was changed.
+  - Benchmark is synthetic/local with a localhost SMTP sink; it is not a production SLO or proof of 300–500 real users or real inbox delivery.
 - Earlier baseline benchmark `51950368888` had passed synthetic 100/300/500/1,000 VU capacity tests before the PHASE401 result-path work. It is not a substitute for the current rerun.
 
 ## Remaining release blockers / next work
