@@ -221,31 +221,43 @@ final class LiveOnlineMatch {
     private void finish() {
         reported = true;
         stopped = true; // hentikan polling; layar tetap tampil
-        final MatchEngine.Result r = compute(90);
-        final JSONArray goals = new JSONArray();
-        try {
-            for (MatchEngine.Goal g : r.goals) {
-                JSONObject j = new JSONObject().put("s", g.side).put("m", g.minute).put("p", strip(g.scorer));
-                j.put("a", g.assist == null ? JSONObject.NULL : strip(g.assist));
-                goals.put(j);
-            }
-        } catch (Exception ignored) { }
+        final MatchEngine.Result localResult = compute(90);
         tacPanel.setVisibility(android.view.View.GONE);
         android.widget.Button close = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
         if (close != null) close.setText("Tutup");
-        int mine = mySide == 0 ? r.home : r.away, theirs = mySide == 0 ? r.away : r.home;
-        String res = mine > theirs ? "Menang" : mine == theirs ? "Seri" : "Kalah";
-        clock.setText("Selesai · " + res);
+        int localMine = mySide == 0 ? localResult.home : localResult.away;
+        int localTheirs = mySide == 0 ? localResult.away : localResult.home;
+        String localOutcome = localMine > localTheirs ? "Menang" : localMine == localTheirs ? "Seri" : "Kalah";
+        clock.setText("Selesai · " + localOutcome);
         resultNote.setVisibility(android.view.View.VISIBLE);
-        resultNote.setText("Mencatat hasil ke rank…");
+        resultNote.setText("Memverifikasi hasil di server…");
         new Thread(() -> {
-            String st;
-            try { st = api.report(token, match.id, goals); } catch (Exception e) { st = "error"; }
-            final String s = st;
-            a.runOnUiThread(() -> resultNote.setText("done".equals(s) ? "✓ Hasil tercatat di rank online."
-                    : "waiting".equals(s) ? "Hasil terkirim. Menunggu laporan lawan untuk masuk rank."
-                    : "void".equals(s) ? "⚠ Hasil dua HP berbeda, laga tidak dihitung di rank." : "Gagal mengirim hasil ke server."));
-        }, "keeyx-live-report").start();
+            String message;
+            try {
+                JSONObject receipt = api.reportLive(token, match.id);
+                JSONObject verified = receipt.optJSONObject("live_result");
+                if (!"done".equals(receipt.optString("status")) || verified == null ||
+                        !verified.optBoolean("verified")) {
+                    message = "Hasil belum disahkan server. Jangan gunakan skor lokal sebagai hasil rank.";
+                } else {
+                    int serverHome = verified.optInt("home_score", -1);
+                    int serverAway = verified.optInt("away_score", -1);
+                    boolean localMatches = serverHome == localResult.home && serverAway == localResult.away;
+                    int serverMine = mySide == 0 ? serverHome : serverAway;
+                    int serverTheirs = mySide == 0 ? serverAway : serverHome;
+                    String serverOutcome = serverMine > serverTheirs ? "Menang" : serverMine == serverTheirs ? "Seri" : "Kalah";
+                    message = localMatches
+                            ? "✓ Hasil server terverifikasi: " + serverHome + "-" + serverAway + " · " + serverOutcome + "."
+                            : "✓ Skor server " + serverHome + "-" + serverAway + " · " + serverOutcome +
+                              ". Tampilan lokal berbeda; hasil server yang digunakan.";
+                    clock.setText("Server · " + serverHome + "-" + serverAway + " · " + serverOutcome);
+                }
+            } catch (Exception e) {
+                message = "Verifikasi hasil gagal. Hasil tidak boleh dianggap masuk rank.";
+            }
+            final String displayedMessage = message;
+            a.runOnUiThread(() -> resultNote.setText(displayedMessage));
+        }, "keeyx-live-result-verify").start();
     }
 
     private static String strip(String key) {
