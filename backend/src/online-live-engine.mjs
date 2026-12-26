@@ -308,7 +308,7 @@ export function createOnlineMatchAttestation({ matchId, match, eventRows, result
     payloadCanonical,
     resultSha256,
     signatureAlgorithm: 'HMAC-SHA256',
-    signatureKeyId,
+    signatureKeyId: signingKeyId,
     signatureBase64: signature
   };
 }
