@@ -239,9 +239,13 @@ test('admin promotion and manual VIP actions are time-bounded and audited', asyn
   assert.ok(source.includes('vip.approval_requested'));
   assert.ok(source.includes('admin_audit_log'));
 });
-test('annual VIP plan is capped at IDR 1.2 million', async () => {
+test('annual VIP plan is capped at IDR 1.2 million in seed, migration, public catalog and purchase lookup', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("{ id: 'vip-365d', days: 365, amount: 1200000 }"));
+  const publicCatalog = source.slice(source.indexOf('async function paymentPlans'), source.indexOf('async function createPaymentOrder'));
+  assert.match(publicCatalog, /r\.plan_id === 'vip-365d' \? Math\.min\(storedAmount, 1200000\)/);
+  const purchaseLookup = source.slice(source.indexOf('async function getVipPlan'), source.indexOf('async function createPaymentOrder'));
+  assert.match(purchaseLookup, /row\.id === 'vip-365d' \? Math\.min\(storedAmount, 1200000\)/);
   const migration = await readFile(new URL('migrations/054_vip_annual_price_cap.sql', root), 'utf8');
   assert.match(migration, /UPDATE vip_catalog\s+SET amount\s*=\s*1200000,\s*updated_at\s*=\s*now\(\)\s+WHERE plan_id\s*=\s*'vip-365d'/);
 });
