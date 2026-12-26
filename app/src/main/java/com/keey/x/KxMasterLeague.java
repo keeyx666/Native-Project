@@ -549,13 +549,13 @@ public final class KxMasterLeague {
         LinearLayout actions = new LinearLayout(a);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
-        TextView play = blueButton(a, ui, "▶  Mainkan Pertandingan", true);
+        TextView play = blueButton(a, ui, "▶  Mainkan", true);
         play.setMinHeight(ui.dp(44));
         play.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
         play.setOnClickListener(v -> act.playMatch());
         actions.addView(play, new LinearLayout.LayoutParams(0, ui.dp(44), 1.25f));
 
-        TextView next = whiteButton(a, ui, "Simulasi / Lanjut");
+        TextView next = whiteButton(a, ui, "Simulasi");
         next.setMinHeight(ui.dp(44));
         next.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
         next.setOnClickListener(v -> {
