@@ -29,7 +29,8 @@
     "body": "generic playersuit; not identity-specific 100117 geometry",
     "face": "source 100117 FACE high; rest-pose diagnostic only",
     "hair": "source 100117 HAIR high; rest-pose diagnostic only",
-    "assembly": "eight meshes; separate BODY/FACE/HAIR skins; no invented runtime parents"
+    "assembly": "eight meshes; separate BODY/FACE/HAIR skins; no invented runtime parents",
+    "boots": "two static meshes; source skinning retained in audit, not applied to preview"
   },
   "production_gates": {
     "identity_specific_body_verified": false,
@@ -94,6 +95,11 @@
       "sha256": "410eb4671a84767fc9a99c3f78efceeff56497210ccbbd040fb6cc429edb6522"
     },
     {
+      "path": "models/boots100117-static-preview.glb",
+      "bytes": 54528,
+      "sha256": "1b69df2ce3e650c309a07ef241449c9cb5eb066a1f055800dc3e42d7a4297341"
+    },
+    {
       "path": "models/face100117-rest-pose-diagnostic.glb",
       "bytes": 187476,
       "sha256": "fa9074f5299fb9f777876fd11fba2d493282280cdab0d8379b388bc589d448c7"
@@ -112,6 +118,11 @@
       "path": "models/playersuit-rest-pose-diagnostic.glb",
       "bytes": 464504,
       "sha256": "ad25ea259e17a3fe9ded42cea6b96f5fbce3dfe938cad71cc08e187cd124c82b"
+    },
+    {
+      "path": "reports/boots100117-static-preview.json",
+      "bytes": 1735,
+      "sha256": "428c1dacc28d50474380a4afcd5355f42d12e12628862e39d4e68d2002934beb"
     },
     {
       "path": "reports/dt32_x36.cpk.inventory.json",
