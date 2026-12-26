@@ -20,6 +20,7 @@ import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 import { createOnlineMatchAttestation, simulateOnlineLiveMatch, verifyOnlineMatchAttestation } from './online-live-engine.mjs';
+import { simulateOnlineMatch } from './online-match-engine.mjs';
 import { loadOnlineResultHmacKeyring } from './online-result-keyring.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
 const env = process.env;
@@ -2523,8 +2524,8 @@ async function onlineMatchResult(req, res, id) {
     const m = q.rows[0];
     if (!m || (m.home_account !== account.id && m.away_account !== account.id)) { await c.query('ROLLBACK'); return send(res, 404, { error: 'match_not_found' }); }
     if (m.status !== 'pending') {
-      if (m.status === 'done' && m.live && onlineMatchSigningKey) {
-        const saved = await c.query(`SELECT engine_version,home_score,away_score,result_sha256,
+      if (m.status === 'done' && onlineMatchSigningKey) {
+        const saved = await c.query(`SELECT engine_version,seed,home_score,away_score,goals,result_sha256,
           payload_canonical,signature_algorithm,signature_key_id,signature_base64
           FROM online_match_results WHERE match_id=$1`, [id]);
         const row = saved.rows[0];
@@ -2534,18 +2535,22 @@ async function onlineMatchResult(req, res, id) {
               signatureBase64: row.signature_base64,
               resultSha256: row.result_sha256
             }, onlineResultHmacKeyring.get(row.signature_key_id))) {
+          const receipt = {
+            verified: true,
+            engine_version: row.engine_version,
+            seed: row.seed,
+            home_score: Number(row.home_score),
+            away_score: Number(row.away_score),
+            goals: row.goals,
+            result_sha256: row.result_sha256,
+            signature_algorithm: row.signature_algorithm,
+            signature_key_id: row.signature_key_id
+          };
           await c.query('COMMIT');
           return send(res, 200, {
             status: 'done',
-            live_result: {
-              verified: true,
-              engine_version: row.engine_version,
-              home_score: Number(row.home_score),
-              away_score: Number(row.away_score),
-              result_sha256: row.result_sha256,
-              signature_algorithm: row.signature_algorithm,
-              signature_key_id: row.signature_key_id
-            }
+            server_result: receipt,
+            ...(m.live ? { live_result: receipt } : {})
           });
         }
       }
@@ -2582,16 +2587,29 @@ async function onlineMatchResult(req, res, id) {
         return send(res, 409, { error: 'live_result_verification_failed' });
       }
     } else {
-      report = normalizeMatchReport(m, input);
-      if (!report) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_report' }); }
-      const col = m.home_account === account.id ? 'home_report' : 'away_report';
-      const home = col === 'home_report' ? report : m.home_report, away = col === 'away_report' ? report : m.away_report;
-      await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(report)]);
-      if (!home || !away) { await c.query('COMMIT'); return send(res, 200, { status: 'waiting' }); }
-      if (!sameReport(home, away)) {
-        await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]);
-        await c.query('COMMIT');
-        return send(res, 200, { status: 'void' });
+      if (!onlineMatchSigningKey) {
+        await c.query('ROLLBACK');
+        return send(res, 503, { error: 'online_result_signing_not_configured' });
+      }
+      try {
+        // Non-Live matchmaking uses the exact neutral-profile LocalMatch/MatchEngine model.
+        // The server-owned team snapshots and nonce seed are the only simulation inputs;
+        // the submitted goals/cards/saves payload is deliberately ignored.
+        liveSimulation = simulateOnlineMatch(m);
+        report = normalizeMatchReport(m, { goals: liveSimulation.goals, cards: [], saves: [] });
+        if (!report) throw new Error('server_generated_report_invalid');
+        resultAttestation = createOnlineMatchAttestation({
+          matchId: id,
+          match: m,
+          eventRows: [],
+          result: liveSimulation,
+          signingKey: onlineMatchSigningKey,
+          signingKeyId: onlineMatchSigningKeyId
+        });
+      } catch (error) {
+        console.warn('online_match_result_rejected', { match_id: id, reason: error?.message || 'invalid_server_match_result' });
+        await c.query('ROLLBACK');
+        return send(res, 409, { error: 'server_match_result_verification_failed' });
       }
     }
     const fixtureQ=await c.query(`SELECT id,season_id,home_account,away_account FROM online_league_fixtures WHERE match_id=$1 AND status='pending' FOR UPDATE`,[id]);
@@ -2699,15 +2717,19 @@ async function onlineMatchResult(req, res, id) {
     if (fixtureQ.rowCount) { const scoreText = `${score[0]}-${score[1]}`; void sendPushToAccount(m.home_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); void sendPushToAccount(m.away_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); }
     const response = { status: 'done', league_fixture_updated: fixtureQ.rowCount>0 };
     if (resultAttestation) {
-      response.live_result = {
+      const receipt = {
         verified: true,
         engine_version: resultAttestation.engineVersion,
+        seed: resultAttestation.seed,
         home_score: resultAttestation.homeScore,
         away_score: resultAttestation.awayScore,
+        goals: resultAttestation.goals,
         result_sha256: resultAttestation.resultSha256,
         signature_algorithm: resultAttestation.signatureAlgorithm,
         signature_key_id: resultAttestation.signatureKeyId
       };
+      response.server_result = receipt;
+      if (m.live) response.live_result = receipt;
     }
     send(res, 200, response);
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
