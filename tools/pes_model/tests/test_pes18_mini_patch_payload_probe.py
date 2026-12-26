@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from tools.pes_model.pes18_mini_patch_payload_probe import (
     ProbeError,
+    TARGETS,
     decode_cpk_entry,
     decode_database_payload,
     validate_database_variant_tables,
@@ -43,6 +44,23 @@ def make_crilayla_literal_payload(body: bytes) -> bytes:
 
 
 class MiniPatchPayloadProbeTests(unittest.TestCase):
+    def test_release_visual_targets_include_one_team_kit_descriptor_and_emblem_sample(self):
+        expected = {
+            ("PATCH/kit",
+             "common/character0/model/character/uniform/team/100/100_DEF_1st_realUni.bin",
+             "uniform-kit-descriptor-sample"),
+            ("PATCH/emblema",
+             "common/render/symbol/emblemLc/emb_0001.png",
+             "club-emblem-payload-sample"),
+        }
+        observed = {
+            (row["zip_member"], row["cpk_entry"], row["role"])
+            for row in TARGETS
+        }
+        self.assertTrue(expected.issubset(observed))
+        self.assertIn("PATCH/kit", {row["zip_member"] for row in TARGETS})
+        self.assertIn("PATCH/emblema", {row["zip_member"] for row in TARGETS})
+
     def test_wesys_database_payload_is_decoded_before_record_stride_probe(self):
         decoded = b"x" * 384
         compressed = zlib.compress(decoded)
