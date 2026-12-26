@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 
 const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
-const stages = [10, 25, 50, 100, 200];
+const stages = [10, 25, 50, 100, 200, 300, 500, 750, 1000];
 const durationMs = 12_000;
 const thinkTimeMs = 1_000;
 const timeoutMs = 8_000;
