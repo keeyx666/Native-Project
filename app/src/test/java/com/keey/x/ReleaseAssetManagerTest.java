@@ -32,7 +32,7 @@ public class ReleaseAssetManagerTest {
   assertEquals(24, facePack.id);
   assertEquals(1958880L, facePack.size);
   assertEquals("77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303", facePack.sha256);
-  assertEquals(943459561L, facePack.githubAssetId);
+  assertEquals(943491499L, facePack.githubAssetId);
   assertNotNull(ReleaseAssetManager.find(16));
   assertNull(ReleaseAssetManager.find(999));
   assertNull(ReleaseAssetManager.findByName("not-a-release-file"));
