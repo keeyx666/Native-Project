@@ -75,7 +75,7 @@ function summarize(values) {
 function parseServerTiming(header) {
   const timings = {};
   for (const entry of String(header || '').split(',')) {
-    const match = entry.trim().match(/^([a-z][a-z0-9_-]*);dur=([0-9]+(?:\\.[0-9]+)?)$/i);
+    const match = entry.trim().match(/^([a-z][a-z0-9_-]*);dur=([0-9]+(?:\.[0-9]+)?)$/i);
     if (match) timings[match[1]] = Number(match[2]);
   }
   return timings;
