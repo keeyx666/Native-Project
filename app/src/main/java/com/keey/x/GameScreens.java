@@ -8920,7 +8920,9 @@ public final class GameScreens implements GameShell.Renderer {
                 LinearLayout row = ui.hbox();
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.addView(details, ui.weight(1, 0));
-                row.addView(action, ui.margins(8, 0, 0, 0));
+                LinearLayout.LayoutParams actionLayout = new LinearLayout.LayoutParams(-2, -2);
+                actionLayout.leftMargin = ui.dp(8);
+                row.addView(action, actionLayout);
                 group.addView(row, ui.margins(0, 6, 0, 8));
                 View divider = new View(a);
                 divider.setBackgroundColor(ui.LINE);
