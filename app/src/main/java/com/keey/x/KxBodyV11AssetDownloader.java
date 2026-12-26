@@ -20,6 +20,7 @@ public final class KxBodyV11AssetDownloader {
     public static final long EXPECTED_BYTES = 62480376L;
     public static final String EXPECTED_SHA256 =
             "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a";
+    public static final boolean RELEASE_ASSET_AVAILABLE = false;
     public static final String DOWNLOAD_URL =
             "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/New.Body.Global.Model.v11.zip";
 
@@ -53,6 +54,10 @@ public final class KxBodyV11AssetDownloader {
         final Handler main = new Handler(Looper.getMainLooper());
         if (isVerified(app)) {
             main.post(() -> listener.onComplete(getArchive(app)));
+            return;
+        }
+        if (!RELEASE_ASSET_AVAILABLE) {
+            main.post(() -> listener.onError("Source Body Global Model v11 tidak lagi terlampir pada Release aktif. Arsip lokal yang sudah terverifikasi tetap dapat digunakan."));
             return;
         }
         running = true;

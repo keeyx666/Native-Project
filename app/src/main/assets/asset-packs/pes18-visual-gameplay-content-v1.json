@@ -1,0 +1,129 @@
+{
+  "format": "keeyx-pes18-release-content-catalog-v1",
+  "releaseTag": "leeyx-body-v11",
+  "releaseUrl": "https://github.com/keeyx666/Native-Project/releases/tag/leeyx-body-v11",
+  "inventory": {
+    "releaseAssets": 50,
+    "releaseBytes": 10696015728,
+    "appManagedDownloadableAssets": 40,
+    "appManagedDownloadableBytes": 10039807224,
+    "policy": "Only app-managed source archives are exposed through the SHA-256 verified downloader; personal saves, executables, original game APK and reference files stay outside automatic installation."
+  },
+  "categories": {
+    "stadium_and_pitch": {
+      "assets": [
+        "GRAFICOS.cpk",
+        "GRAMADOS.zip",
+        "PATCH.TURF_PITCH_RUMPUT.zip"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    },
+    "scoreboard": {
+      "assets": [
+        "SCOREBOARD.PES2018.PORT.zip"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    },
+    "master_league_presentation": {
+      "assets": [
+        "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip",
+        "COACH-MANAGER.MASTERLEAGUE.zip"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    },
+    "gameplay_patch_source": {
+      "assets": [
+        "MINI.PATCH.PES18.V1.zip",
+        "pes18_elitevippatch_upd2627_callname.1.zip"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    },
+    "players_body_face_and_kit": {
+      "assets": [
+        "dt30_x36.cpk",
+        "dt32_x36.cpk",
+        "dt33_x36.cpk",
+        "dt34_x36.cpk",
+        "dt35_x36.cpk",
+        "dt36_x36.cpk"
+      ],
+      "runtimeReady": false,
+      "status": "partial_asset_candidates_available"
+    },
+    "face_animation": {
+      "assets": [
+        "dt13_x36.cpk",
+        "pes18-x360-face-animation-source-v1.zip"
+      ],
+      "runtimeReady": false,
+      "status": "source_verified_playback_blocked"
+    },
+    "audio_and_commentary": {
+      "assets": [
+        "KeeyX-NonVIP-Soundtrack-Pack.zip",
+        "dt40_all.cpk",
+        "dt41_bra_all.cpk",
+        "dt41_eng_all.cpk",
+        "dt42_x36.cpk",
+        "dt43_bra_x36.cpk",
+        "dt43_eng_x36.cpk"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    },
+    "language": {
+      "assets": [
+        "bahasa_indo.zip",
+        "dt20_bra_x36.cpk",
+        "dt20_use_x36.cpk"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    },
+    "core_game_data": {
+      "assets": [
+        "dt00_x36.cpk",
+        "dt10_x36.cpk",
+        "dt11_x36.cpk",
+        "dt12_x36.cpk",
+        "dt15_x36.cpk",
+        "dt16_x36.cpk",
+        "dt17_x36.cpk",
+        "dt18_x36.cpk",
+        "dt19_x36.cpk",
+        "dt44_all.cpk",
+        "dt70_x36.cpk",
+        "dt90_x36.cpk"
+      ],
+      "runtimeReady": false,
+      "status": "source_catalogued_audit_pending"
+    }
+  },
+  "existingMatchScene": {
+    "file": "app/src/main/assets/match/keeyx_native_match.glb",
+    "renderer": "app/src/main/java/com/keey/x/FilamentMatchSceneView.java",
+    "status": "synthetic_pitch_stadium_blockout_not_retail_pes18_scene"
+  },
+  "missingHistoricalAsset": {
+    "name": "New.Body.Global.Model.v11.zip",
+    "attachedToLiveRelease": false,
+    "lastKnownGithubAssetId": 893780623,
+    "lastKnownBytes": 62480376,
+    "lastKnownSha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a"
+  },
+  "activationPolicy": {
+    "verifySizeAndSha256": true,
+    "autoExtractOrActivate": false,
+    "requireFormatConversionAndSceneTests": true,
+    "facePlaybackRemainsBlockedUntilSkinningGatePasses": true
+  },
+  "limitations": [
+    "A downloadable release archive is a source input, not automatically runtime-ready.",
+    "PES2018 CPK, WESYS, FMDL and texture resources require format-specific extraction and conversion.",
+    "The current match scene remains a synthetic blockout pending validated retail stadium assets."
+  ]
+}

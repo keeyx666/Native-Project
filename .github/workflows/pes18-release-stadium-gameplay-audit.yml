@@ -1,0 +1,101 @@
+name: PES18 Stadium, Pitch and Gameplay Release Asset Audit
+on:
+  push:
+    branches: [KeeyX-Final]
+    paths:
+      - .github/workflows/pes18-release-stadium-gameplay-audit.yml
+      - app/src/main/assets/release-v11-manifest.json
+      - app/src/main/assets/asset-packs/pes18-visual-gameplay-content-v1.json
+      - tools/pes_model/pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/pes18_release_nested_cpk_inventory.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit-release-visual-gameplay-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test bounded release archive audit tools
+        run: |
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
+            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory
+      - name: Inventory turf, scoreboard, Master League and gameplay patch archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          set +e
+          python tools/pes_model/pes18_release_zip_metadata_inventory.py \
+            --asset "GRAMADOS.zip" \
+            --asset "PATCH.TURF_PITCH_RUMPUT.zip" \
+            --asset "SCOREBOARD.PES2018.PORT.zip" \
+            --asset "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip" \
+            --asset "COACH-MANAGER.MASTERLEAGUE.zip" \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --asset "pes18_elitevippatch_upd2627_callname.1.zip" \
+            --output reports/pes18-visual-gameplay-zip-metadata.json
+          zip_exit=$?
+          set -e
+          echo "zip_metadata_exit_code=$zip_exit" > reports/zip-metadata-command-status.txt
+          test -s reports/pes18-visual-gameplay-zip-metadata.json
+      - name: Inventory bounded nested CPK directories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            --asset "GRAMADOS.zip" \
+            --asset "PATCH.TURF_PITCH_RUMPUT.zip" \
+            --asset "SCOREBOARD.PES2018.PORT.zip" \
+            --asset "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip" \
+            --asset "COACH-MANAGER.MASTERLEAGUE.zip" \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --asset "pes18_elitevippatch_upd2627_callname.1.zip" \
+            --max-single-cpk-mb 128 --max-total-cpk-mb 1024 \
+            --output reports/pes18-visual-gameplay-nested-cpk.json
+      - name: Download and verify GRAFICOS.cpk
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 60 --max-time 7200 \
+            "$base/GRAFICOS.cpk" -o work/GRAFICOS.cpk
+          echo "86e97e77f387cefb3fb047a9648d93ca2954db3f94088f6e9a28732df495a133  work/GRAFICOS.cpk" | sha256sum --check -
+      - name: Inventory graphics CPK directory
+        run: |
+          python tools/pes_model/cpk_utf_inventory.py work/GRAFICOS.cpk \
+            --output reports/GRAFICOS.cpk.inventory.json --scan-mb 256
+      - name: Summarize stadium path candidates
+        run: |
+          python - <<'PY'
+          import json,pathlib,re
+          report=json.loads(pathlib.Path("reports/GRAFICOS.cpk.inventory.json").read_text())
+          terms=re.compile(r"stad|pitch|turf|grass|field|goal|score|adboard|advert|crowd|roof|tribune|stand",re.I)
+          candidates=[row for row in report.get("directory_entries",[]) if terms.search(str(row.get("path","")))]
+          result={"source_sha256":report.get("sha256"),"directory_entry_count":report.get("directory_entry_count"),
+                  "candidate_count":len(candidates),"candidate_paths":candidates[:5000],
+                  "limitations":"Directory path census only; no model/texture payload is claimed runtime-ready."}
+          pathlib.Path("reports/GRAFICOS-stadium-path-candidates.json").write_text(
+              json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print(json.dumps({"directory_entries":result["directory_entry_count"],"candidates":result["candidate_count"]}))
+          PY
+      - name: Upload audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Stadium-Gameplay-Release-Audit
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Cleanup
+        if: always()
+        run: rm -rf work

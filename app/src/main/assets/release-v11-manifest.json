@@ -1,175 +1,560 @@
 {
   "release": "leeyx-body-v11",
-  "totalAssets": 24,
-  "totalBytes": 7770277572,
+  "totalAssets": 50,
+  "totalBytes": 10696015728,
+  "appManagedAssetCount": 40,
+  "appManagedBytes": 10039807224,
+  "inventoryUpdatedAt": "2026-12-26",
   "assets": [
+    {
+      "name": "0.zip",
+      "size": 2798624,
+      "sha256": "04d642ba059d6912b5e0423793b9fcc8fb56e2b6f87938f4fab1c52bbd661699",
+      "githubAssetId": 927355906,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/0.zip",
+      "assetCategory": "reference_only_model",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "reference_only_not_loaded",
+      "notes": "Paket referensi model, bukan sumber produksi."
+    },
+    {
+      "name": "73efootball-V9-20261206-171710.efsave.zip",
+      "size": 7470682,
+      "sha256": "96e45fafba1ae6248a60840170cf922c245f431b5d618007aafbb30bbe195142",
+      "githubAssetId": 919840176,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/73efootball-V9-20261206-171710.efsave.zip",
+      "assetCategory": "save_data",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "personal_save_data_not_auto_imported",
+      "notes": "Data save pengguna; tidak masuk unduhan aset otomatis."
+    },
+    {
+      "name": "73ML-S7-20261205-0145-v4-cadangan-sebelum-kompres-120235-cadangan-sebelum-kompres-133120.imlsave",
+      "size": 2440461,
+      "sha256": "b7e80e15591cfc87b75535310098aa1d41d0164d8db4e4057f7de77b98d3c114",
+      "githubAssetId": 919842867,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/73ML-S7-20261205-0145-v4-cadangan-sebelum-kompres-120235-cadangan-sebelum-kompres-133120.imlsave",
+      "assetCategory": "save_data",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "personal_save_data_not_auto_imported",
+      "notes": "Data save pengguna; tidak masuk unduhan aset otomatis."
+    },
+    {
+      "name": "bahasa_indo.zip",
+      "size": 442197,
+      "sha256": "38823c4d46f95286823ba593c384045533b9e254fe149c54f64a98f9fff0c07a",
+      "githubAssetId": 926668361,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/bahasa_indo.zip",
+      "assetCategory": "language",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
     {
       "name": "COACH-MANAGER.MASTERLEAGUE.zip",
       "size": 237506420,
       "sha256": "ac97cc961bef71db2f12835555c2e25b482d53a815e26ff9d82a2d3ae9e49398",
       "githubAssetId": 898474431,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/COACH-MANAGER.MASTERLEAGUE.zip"
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/COACH-MANAGER.MASTERLEAGUE.zip",
+      "assetCategory": "master_league_presentation",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
     },
     {
-      "name": "dt32_x36.cpk",
-      "size": 267567962,
-      "sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
-      "githubAssetId": 897214392,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt32_x36.cpk"
+      "name": "default.xex",
+      "size": 31674368,
+      "sha256": "7e1bef7cf90fa2ff7a2d7639d1f0d69081f9f6c36ec719619cd9d7948b8b0c3c",
+      "githubAssetId": 939759622,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/default.xex",
+      "assetCategory": "game_executable_or_support",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "reference_only_not_loaded",
+      "notes": "Executable referensi; tidak dimuat otomatis oleh KeeyX."
     },
     {
-      "name": "dt33_x36.cpk",
-      "size": 43335503,
-      "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3803d6f3ae155a1c58e18032",
-      "githubAssetId": 897214041,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt33_x36.cpk"
+      "name": "default.xex.bak",
+      "size": 31674368,
+      "sha256": "e1d7409e8147e71dbc37edec796e509ed77dbd4955efcc6652cc1631d193e85d",
+      "githubAssetId": 939761086,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/default.xex.bak",
+      "assetCategory": "game_executable_or_support",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "reference_only_not_loaded",
+      "notes": "Executable referensi; tidak dimuat otomatis oleh KeeyX."
     },
     {
-      "name": "dt34_x36.cpk",
-      "size": 210993034,
-      "sha256": "bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4",
-      "githubAssetId": 897212015,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt34_x36.cpk"
+      "name": "dt00_x36.cpk",
+      "size": 11581824,
+      "sha256": "67bdef571a72bf8b958a494855b1475aa42d8ead6a5b213633388adba204aacd",
+      "githubAssetId": 939762377,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt00_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
     },
     {
-      "name": "dt35_x36.cpk",
-      "size": 101075947,
-      "sha256": "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
-      "githubAssetId": 897213449,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt35_x36.cpk"
+      "name": "dt10_x36.cpk",
+      "size": 1105920,
+      "sha256": "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c",
+      "githubAssetId": 939762961,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt10_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
     },
     {
-      "name": "dt36_x36.cpk",
-      "size": 1720875070,
-      "sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347",
-      "githubAssetId": 897201581,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt36_x36.cpk"
+      "name": "dt11_x36.cpk",
+      "size": 179945660,
+      "sha256": "a8ea0c28d44407d3ae44d8230ff856e8b43885a1f0773d628de412e112b8b331",
+      "githubAssetId": 939763065,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt11_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
     },
     {
-      "name": "dt40_all.cpk",
-      "size": 156810330,
-      "sha256": "d47885e08f2f356f3397722fa2804fb5694d93975369afc936ba63b5fed61f7b",
-      "githubAssetId": 897200603,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt40_all.cpk"
-    },
-    {
-      "name": "dt41_bra_all.cpk",
-      "size": 429123742,
-      "sha256": "50f8a1f40e4481bd6c873f4c7dbd0a377569ad01b90ca19394bbcf3a29e570c7",
-      "githubAssetId": 897198317,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_bra_all.cpk"
-    },
-    {
-      "name": "dt41_eng_all.cpk",
-      "size": 564536076,
-      "sha256": "fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb",
-      "githubAssetId": 897195604,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_eng_all.cpk"
-    },
-    {
-      "name": "dt42_x36.cpk",
-      "size": 68122,
-      "sha256": "caf501f13f72f86cec5be8a56abb70ad5912a5c287b156e8d2cb80bec86a2807",
-      "githubAssetId": 897195454,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt42_x36.cpk"
-    },
-    {
-      "name": "dt43_bra_x36.cpk",
-      "size": 230174,
-      "sha256": "a69a372cd67a830bceb569f1b6c7e43ffc98fdec8846071c675ea06ad2e24121",
-      "githubAssetId": 897198234,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt43_bra_x36.cpk"
-    },
-    {
-      "name": "dt43_eng_x36.cpk",
-      "size": 264302,
-      "sha256": "bfdef6cb5b1bad2bfff78fe3fd348d92e0300daa839ba7da3495442078671629",
-      "githubAssetId": 897195525,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt43_eng_x36.cpk"
-    },
-    {
-      "name": "dt44_all.cpk",
-      "size": 881862840,
-      "sha256": "e4ef242f511dab103804ed4e2e62ff464840b8ba402a7e043e748568a6f5e87e",
-      "githubAssetId": 897191478,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt44_all.cpk"
-    },
-    {
-      "name": "dt70_x36.cpk",
-      "size": 416431776,
-      "sha256": "6bc70f45d0f3bad14b5b67c86eb5de917ccabbb7e95843944da0da4e62daa095",
-      "githubAssetId": 897188404,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt70_x36.cpk"
-    },
-    {
-      "name": "dt90_x36.cpk",
-      "size": 1819080,
-      "sha256": "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786",
-      "githubAssetId": 897191133,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt90_x36.cpk"
-    },
-    {
-      "name": "MINI.PATCH.PES18.V1.zip",
-      "size": 2074976814,
-      "sha256": "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d",
-      "githubAssetId": 895265278,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/MINI.PATCH.PES18.V1.zip"
-    },
-    {
-      "name": "New.Body.Global.Model.v11.zip",
-      "size": 62480376,
-      "sha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a",
-      "githubAssetId": 893780623,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/New.Body.Global.Model.v11.zip"
-    },
-    {
-      "name": "nxeart",
-      "size": 729088,
-      "sha256": "964ace6be4f0ffb757a25f4a0c957fbb138027a8b19ae471f45831ad53c20b7f",
-      "githubAssetId": 897191271,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/nxeart"
-    },
-    {
-      "name": "PATCH.TURF_PITCH_RUMPUT.zip",
-      "size": 348932442,
-      "sha256": "2f915196c03339f6304bf4308383c95e53e6cc9213ddd3456d6593e72097f720",
-      "githubAssetId": 898467406,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/PATCH.TURF_PITCH_RUMPUT.zip"
-    },
-    {
-      "name": "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip",
-      "size": 62552154,
-      "sha256": "e0c3d27f6583246f2209e8bde257263d751b7a2fb05fa82d3df63c2852268ed7",
-      "githubAssetId": 898479012,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip"
-    },
-    {
-      "name": "SCOREBOARD.PES2018.PORT.zip",
-      "size": 152328232,
-      "sha256": "e6f7c562af6bd147a57072b38860b7fd5cbbc5eebf85f7f063e35b0c83593d19",
-      "githubAssetId": 898481292,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/SCOREBOARD.PES2018.PORT.zip"
-    },
-    {
-      "name": "su2008d200_00000000",
-      "size": 8421376,
-      "sha256": "bf678be98ecddee752748927c59d0d86f72d920ff48efc88b2e5eaf8d9d7c8dd",
-      "githubAssetId": 897191341,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/su2008d200_00000000"
+      "name": "dt12_x36.cpk",
+      "size": 591418168,
+      "sha256": "5e376d93b4c6c64156508b79709e93990e9a9cb27e202ac0e3b653ba46b7bfc3",
+      "githubAssetId": 939764390,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt12_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
     },
     {
       "name": "dt13_x36.cpk",
       "size": 25397832,
       "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
       "githubAssetId": 939769838,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk"
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk",
+      "assetCategory": "face_animation",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt15_x36.cpk",
+      "size": 148499140,
+      "sha256": "642aef76920722452ca1c8e139f5349c688b71ff4d614dc54bfb1983cf5faf54",
+      "githubAssetId": 939771456,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt15_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt16_x36.cpk",
+      "size": 5007580,
+      "sha256": "8fc413f5578d2eb3f1e403d3014317643801cc96962ab9a89fef79f3e1238a31",
+      "githubAssetId": 939773641,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt16_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt17_x36.cpk",
+      "size": 124013,
+      "sha256": "8992a38e99eca016d108b9ec0b4d351cc0179d7f28a43220e3c2dabd816f0a28",
+      "githubAssetId": 939773873,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt17_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt18_x36.cpk",
+      "size": 13800088,
+      "sha256": "6bf5a4c33b66853558c44468964e1ad7bc4f5d3cd2e1f1aa609dd13e0c7467fa",
+      "githubAssetId": 939773998,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt18_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt19_x36.cpk",
+      "size": 1258570,
+      "sha256": "967c5c39531ded4b74e5265687f8ffbf845a5c28bc4fba1e5415f533609021c5",
+      "githubAssetId": 939774214,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt19_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt20_bra_x36.cpk",
+      "size": 443143,
+      "sha256": "6c7046150dba25ca22be77c3e8aa2c32d54088c7c86b4eebe966645670928e84",
+      "githubAssetId": 939774487,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt20_bra_x36.cpk",
+      "assetCategory": "language",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt20_use_x36.cpk",
+      "size": 439047,
+      "sha256": "b7b8312108cb3e79c56f30ac9f110c3129a1d2240c48152c378410ef6c455975",
+      "githubAssetId": 939774673,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt20_use_x36.cpk",
+      "assetCategory": "language",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt30_x36.cpk",
+      "size": 292232034,
+      "sha256": "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46",
+      "githubAssetId": 939774783,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt30_x36.cpk",
+      "assetCategory": "players_body_face_and_kit",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt30_x36.cpk.bak",
+      "size": 292232034,
+      "sha256": "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46",
+      "githubAssetId": 939777695,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt30_x36.cpk.bak",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "source_catalogued_not_auto_installed",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt32_x36.cpk",
+      "size": 267567962,
+      "sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+      "githubAssetId": 939779253,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt32_x36.cpk",
+      "assetCategory": "players_body_face_and_kit",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt33_x36.cpk",
+      "size": 43335503,
+      "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032",
+      "githubAssetId": 939781501,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt33_x36.cpk",
+      "assetCategory": "players_body_face_and_kit",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt34_x36.cpk",
+      "size": 210993034,
+      "sha256": "bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4",
+      "githubAssetId": 939781858,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt34_x36.cpk",
+      "assetCategory": "players_body_face_and_kit",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt35_x36.cpk",
+      "size": 101075947,
+      "sha256": "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+      "githubAssetId": 939783462,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt35_x36.cpk",
+      "assetCategory": "players_body_face_and_kit",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt36_x36.cpk",
+      "size": 1720875070,
+      "sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347",
+      "githubAssetId": 939784351,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt36_x36.cpk",
+      "assetCategory": "players_body_face_and_kit",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt40_all.cpk",
+      "size": 156810330,
+      "sha256": "d47885e08f2f356f3397722fa2804fb5694d93975369afc936ba63b5fed61f7b",
+      "githubAssetId": 939795443,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt40_all.cpk",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt41_bra_all.cpk",
+      "size": 429123742,
+      "sha256": "50f8a1f40e4481bd6c873f4c7dbd0a377569ad01b90ca19394bbcf3a29e570c7",
+      "githubAssetId": 939797302,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_bra_all.cpk",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt41_eng_all.cpk",
+      "size": 564536076,
+      "sha256": "fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb",
+      "githubAssetId": 939799521,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_eng_all.cpk",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt42_x36.cpk",
+      "size": 68122,
+      "sha256": "caf501f13f72f86cec5be8a56abb70ad5912a5c287b156e8d2cb80bec86a2807",
+      "githubAssetId": 939803911,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt42_x36.cpk",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt43_bra_x36.cpk",
+      "size": 230174,
+      "sha256": "a69a372cd67a830bceb569f1b6c7e43ffc98fdec8846071c675ea06ad2e24121",
+      "githubAssetId": 939804053,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt43_bra_x36.cpk",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt43_eng_x36.cpk",
+      "size": 264302,
+      "sha256": "bfdef6cb5b1bad2bfff78fe3fd348d92e0300daa839ba7da3495442078671629",
+      "githubAssetId": 939804176,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt43_eng_x36.cpk",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt44_all.cpk",
+      "size": 881862840,
+      "sha256": "e4ef242f511dab103804ed4e2e62ff464840b8ba402a7e043e748568a6f5e87e",
+      "githubAssetId": 939804321,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt44_all.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt70_x36.cpk",
+      "size": 416431776,
+      "sha256": "6bc70f45d0f3bad14b5b67c86eb5de917ccabbb7e95843944da0da4e62daa095",
+      "githubAssetId": 939814039,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt70_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "dt90_x36.cpk",
+      "size": 1819080,
+      "sha256": "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786",
+      "githubAssetId": 939818863,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt90_x36.cpk",
+      "assetCategory": "core_game_content",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "GRAFICOS.cpk",
+      "size": 213413888,
+      "sha256": "86e97e77f387cefb3fb047a9648d93ca2954db3f94088f6e9a28732df495a133",
+      "githubAssetId": 940185947,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/GRAFICOS.cpk",
+      "assetCategory": "stadium_and_pitch",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Grafis PES2018; klasifikasi objek stadion/lingkungan menunggu audit CPK."
+    },
+    {
+      "name": "GRAMADOS.zip",
+      "size": 23939184,
+      "sha256": "4736c3f27c54f83eb4ebf800f406d91c04616328b8e6cb4cdfd6acb681dda0a5",
+      "githubAssetId": 940188696,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/GRAMADOS.zip",
+      "assetCategory": "stadium_and_pitch",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Arsip rumput/lapangan; konten internal menunggu inventaris format."
+    },
+    {
+      "name": "KeeyX-NonVIP-Soundtrack-Pack.zip",
+      "size": 40367204,
+      "sha256": "b8479104fff4e1cad41a284d4066474f6d80eab343a47840adc298204fb455ab",
+      "githubAssetId": 910989527,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/KeeyX-NonVIP-Soundtrack-Pack.zip",
+      "assetCategory": "audio_and_commentary",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "KeeyX-save-updated-nopass.Xsave",
+      "size": 1409492,
+      "sha256": "413646985ce178371b77731e61be647a4d2211aa9a432e3ac374a303c120b6c3",
+      "githubAssetId": 919841731,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/KeeyX-save-updated-nopass.Xsave",
+      "assetCategory": "save_data",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "personal_save_data_not_auto_imported",
+      "notes": "Data save pengguna; tidak masuk unduhan aset otomatis."
+    },
+    {
+      "name": "MINI.PATCH.PES18.V1.zip",
+      "size": 2074976814,
+      "sha256": "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d",
+      "githubAssetId": 895265278,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/MINI.PATCH.PES18.V1.zip",
+      "assetCategory": "gameplay_patch_source",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Arsip patch PES2018; payload ditriase sebelum dipakai."
+    },
+    {
+      "name": "nxeart",
+      "size": 729088,
+      "sha256": "964ace6be4f0ffb757a25f4a0c957fbb138027a8b19ae471f45831ad53c20b7f",
+      "githubAssetId": 939819319,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/nxeart",
+      "assetCategory": "game_executable_or_support",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "PATCH.TURF_PITCH_RUMPUT.zip",
+      "size": 348932442,
+      "sha256": "2f915196c03339f6304bf4308383c95e53e6cc9213ddd3456d6593e72097f720",
+      "githubAssetId": 898467406,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/PATCH.TURF_PITCH_RUMPUT.zip",
+      "assetCategory": "stadium_and_pitch",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Patch turf/pitch; belum dikonversi menjadi material runtime KeeyX."
+    },
+    {
+      "name": "PES.2018.Master.League.Gameplay.PSG.Transfer.PS4.HD_360p.mp4",
+      "size": 103950199,
+      "sha256": "06234ef6f6c287b60ee5fac6078a2d4235dbae58c27874524c8ece1cf0aab47d",
+      "githubAssetId": 940183262,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/PES.2018.Master.League.Gameplay.PSG.Transfer.PS4.HD_360p.mp4",
+      "assetCategory": "gameplay_reference_video",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "reference_only_not_loaded",
+      "notes": "Video referensi gameplay, bukan aset runtime."
     },
     {
       "name": "pes18-x360-face-animation-source-v1.zip",
       "size": 1958880,
       "sha256": "77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303",
       "githubAssetId": 943953373,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/pes18-x360-face-animation-source-v1.zip"
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/pes18-x360-face-animation-source-v1.zip",
+      "assetCategory": "face_animation",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "pes18_elitevippatch_upd2627_callname.1.zip",
+      "size": 807992368,
+      "sha256": "d837a165edfe96986b4586605269c99205b3000b6be66971ad28e0a35b9cb4ab",
+      "githubAssetId": 926657623,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/pes18_elitevippatch_upd2627_callname.1.zip",
+      "assetCategory": "gameplay_patch_source",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Arsip patch PES2018; payload ditriase sebelum dipakai."
+    },
+    {
+      "name": "PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk",
+      "size": 182558222,
+      "sha256": "afbe04a59c89dfb414fa46ee54523b8619a0c80c7a35c65c4681ec55fc20a167",
+      "githubAssetId": 926654929,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk",
+      "assetCategory": "original_game_apk_reference",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "reference_only_not_loaded",
+      "notes": "Executable referensi; tidak dimuat otomatis oleh KeeyX."
+    },
+    {
+      "name": "Revision.txt",
+      "size": 54,
+      "sha256": "395af118a82a48575ea24e07b2227be25f5f29bd000b75746b458c8873bc1c0b",
+      "githubAssetId": 939819518,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/Revision.txt",
+      "assetCategory": "release_metadata",
+      "appManagedDownloadable": false,
+      "runtimeStatus": "reference_only_not_loaded",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
+    },
+    {
+      "name": "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip",
+      "size": 62552154,
+      "sha256": "e0c3d27f6583246f2209e8bde257263d751b7a2fb05fa82d3df63c2852268ed7",
+      "githubAssetId": 898479012,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip",
+      "assetCategory": "master_league_presentation",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Aset ruang konferensi Master League; perlu konversi scene/material."
+    },
+    {
+      "name": "SCOREBOARD.PES2018.PORT.zip",
+      "size": 152328232,
+      "sha256": "e6f7c562af6bd147a57072b38860b7fd5cbbc5eebf85f7f063e35b0c83593d19",
+      "githubAssetId": 898481292,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/SCOREBOARD.PES2018.PORT.zip",
+      "assetCategory": "scoreboard",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Patch scoreboard; adapter runtime scoreboard belum tervalidasi."
+    },
+    {
+      "name": "su2008d200_00000000",
+      "size": 8421376,
+      "sha256": "bf678be98ecddee752748927c59d0d86f72d920ff48efc88b2e5eaf8d9d7c8dd",
+      "githubAssetId": 897191341,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/su2008d200_00000000",
+      "assetCategory": "game_graphics_support",
+      "appManagedDownloadable": true,
+      "runtimeStatus": "source_only_pending_runtime_validation",
+      "notes": "Source release asset; diverifikasi berdasarkan ukuran dan SHA-256."
     }
   ]
 }

@@ -7,7 +7,7 @@ import java.util.Set;
 
 public class ReleaseAssetManagerTest {
  @Test public void releaseCatalogHasAllAssetsAndUniqueIds() {
-  assertEquals(24, ReleaseAssetManager.assets().size());
+  assertEquals(40, ReleaseAssetManager.assets().size());
   Set<Integer> ids=new HashSet<>();
   Set<String> names=new HashSet<>();
   long total=0;
@@ -32,8 +32,15 @@ public class ReleaseAssetManagerTest {
   assertEquals(24, facePack.id);
   assertEquals(1958880L, facePack.size);
   assertEquals("77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303", facePack.sha256);
-  assertEquals(943491499L, facePack.githubAssetId);
+  assertEquals(943953373L, facePack.githubAssetId);
   assertNotNull(ReleaseAssetManager.find(16));
+  assertNotNull(ReleaseAssetManager.findByName("GRAFICOS.cpk"));
+  assertNotNull(ReleaseAssetManager.findByName("GRAMADOS.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("SCOREBOARD.PES2018.PORT.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("KeeyX-NonVIP-Soundtrack-Pack.zip"));
+  assertNotNull(ReleaseAssetManager.findByName("pes18_elitevippatch_upd2627_callname.1.zip"));
+  assertNull(ReleaseAssetManager.findByName("New.Body.Global.Model.v11.zip"));
+  assertNotNull(ReleaseAssetManager.find(41));
   assertNull(ReleaseAssetManager.find(999));
   assertNull(ReleaseAssetManager.findByName("not-a-release-file"));
  }
