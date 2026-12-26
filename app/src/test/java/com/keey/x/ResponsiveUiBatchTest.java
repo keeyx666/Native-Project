@@ -45,6 +45,13 @@ public class ResponsiveUiBatchTest {
         assertTrue(volume.contains("setOpen(false)"));
     }
 
+    @Test public void legacyStandingsUsesWideSidePanelBreakpoint() throws Exception {
+        String ml = source("src/main/java/com/keey/x/KxMasterLeague.java");
+        assertTrue(ml.contains("MusicPanelLayoutPolicy.useStandingsSidePanel("));
+        assertTrue(ml.contains("if (!sidePanel) box.setMinimumWidth(ui.dp(590));"));
+        assertTrue(ml.contains("if (!sidePanel) {\n            HorizontalScrollView standingsScroll"));
+    }
+
     @Test public void dataTablesHideOptionalColumnsUntilLandscapeHasEnoughWidth() throws Exception {
         String screens = source("src/main/java/com/keey/x/GameScreens.java");
         assertTrue(screens.contains("boolean visible(int i) { return wide || !((Boolean) cols.get(i)[4]); }"));

@@ -6,6 +6,8 @@ public final class MusicPanelLayoutPolicy {
     public static final float MIN_LANDSCAPE_COLUMN_WIDTH_DP = 360f;
     /** The Music Player needs more width before its playlist can sit beside the turntable. */
     public static final float MIN_MUSIC_SIDE_COLUMN_WIDTH_DP = 440f;
+    /** Minimum usable content width for standings table plus fixed 250dp side panel. */
+    public static final float MIN_STANDINGS_SIDE_PANEL_WIDTH_DP = 900f;
 
     private MusicPanelLayoutPolicy() { }
 
@@ -25,5 +27,10 @@ public final class MusicPanelLayoutPolicy {
     /** Music Player's two-pane turntable + playlist layout; narrower landscapes stack the playlist below. */
     public static boolean useMusicSideColumns(int widthPx, int heightPx, float density) {
         return isLandscape(widthPx, heightPx, density, MIN_MUSIC_SIDE_COLUMN_WIDTH_DP);
+    }
+
+    /** Standings needs room for its wide table and fixed matchday side panel simultaneously. */
+    public static boolean useStandingsSidePanel(int widthPx, int heightPx, float density) {
+        return isLandscape(widthPx, heightPx, density, MIN_STANDINGS_SIDE_PANEL_WIDTH_DP);
     }
 }

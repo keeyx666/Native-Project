@@ -32,6 +32,14 @@ public class MusicPanelLayoutPolicyTest {
         assertTrue(MusicPanelLayoutPolicy.useMusicSideColumns(1920, 1080, 2f));
     }
 
+    @Test public void wideStandingsPanelNeedsSpaceForBothTableAndSidePanel() {
+        assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(1058, 476, 2.268f));
+        assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(1920, 1080, 2.4f));
+        assertTrue(MusicPanelLayoutPolicy.useStandingsSidePanel(2304, 1080, 2.4f));
+        assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(2304, 1400, 2.4f));
+        assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(0, 800, 2f));
+    }
+
     @Test public void invalidDimensionsOrDensityFailClosed() {
         assertFalse(MusicPanelLayoutPolicy.useLandscapeColumns(0, 100, 2f));
         assertFalse(MusicPanelLayoutPolicy.useMusicSideColumns(100, 50, 0f));

@@ -1746,9 +1746,12 @@ public final class KxMasterLeague {
         hp.setPadding(ui.dp(12), 0, 0, 0);
         hd.addView(hp, new LinearLayout.LayoutParams(ui.dp(130), -2));
         box.addView(hd);
-        // The standings columns include form history; keep their intended widths
-        // on phones and let the user scroll horizontally instead of crushing cells.
-        if (!land()) box.setMinimumWidth(ui.dp(590));
+        // The table and its fixed 250dp matchday panel need a genuinely wide viewport.
+        // Narrow landscapes keep the table scrollable and place the matchday panel below.
+        boolean sidePanel = MusicPanelLayoutPolicy.useStandingsSidePanel(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
+        if (!sidePanel) box.setMinimumWidth(ui.dp(590));
 
         int i = 0;
         for (SeasonData.Row r : rows) {
@@ -1793,7 +1796,7 @@ public final class KxMasterLeague {
         box.addView(tableLegend(comp), margins(12, 8, 12, 10));
 
         View mineP = jadwalku(st, me);
-        if (!land()) {
+        if (!sidePanel) {
             HorizontalScrollView standingsScroll = new HorizontalScrollView(a);
             standingsScroll.setHorizontalScrollBarEnabled(false);
             standingsScroll.setFillViewport(false);
