@@ -84,7 +84,7 @@ test('SMTP capture service binds only to loopback and stores OTP codes in epheme
 test('capacity workflow is scoped to the active branch and isolated PostgreSQL 16', () => {
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /push:/);
-  assert.match(workflow, /- KeeyX-Resend-OTP/);
+  assert.match(workflow, /- KeeyX-Resend-OTP-Staging/);
   assert.match(workflow, /backend\/src\/\*\*/);
   assert.match(workflow, /backend\/migrations\/\*\*/);
   assert.match(workflow, /backend\/ops\/capacity-\*\.mjs/);
