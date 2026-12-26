@@ -45,6 +45,16 @@ public class ResponsiveUiBatchTest {
         assertTrue(volume.contains("setOpen(false)"));
     }
 
+    @Test public void legacyCalendarResultsAndSquadUseDedicatedSidePanelBreakpoints() throws Exception {
+        String ml = source("src/main/java/com/keey/x/KxMasterLeague.java");
+        assertTrue(ml.contains("MusicPanelLayoutPolicy.useScheduleSidePanel("));
+        assertTrue(ml.contains("if (calendarSidePanel)"));
+        assertTrue(ml.contains("MusicPanelLayoutPolicy.useResultsSidePanel("));
+        assertTrue(ml.contains("if (resultsSidePanel)"));
+        assertTrue(ml.contains("MusicPanelLayoutPolicy.useSquadSidePanel("));
+        assertTrue(ml.contains("if (!squadSidePanel)"));
+    }
+
     @Test public void legacyDashboardOnlyUsesBalancedColumnsOnWideViewport() throws Exception {
         String ml = source("src/main/java/com/keey/x/KxMasterLeague.java");
         assertTrue(ml.contains("MusicPanelLayoutPolicy.useWideDashboardColumns("));

@@ -1436,7 +1436,7 @@ public final class KxMasterLeague {
 
     // ------------------------------------------------------------------ Jadwal
 
-    /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
+    /** Usable landscape viewport after the shared 360dp breakpoint. */
     private boolean land() {
         return useLandscapeColumns();
     }
@@ -1492,7 +1492,10 @@ public final class KxMasterLeague {
         if (row != null) padRow(row, inRow, cols);
 
         View panel = sel == null ? emptyPanel("Tidak ada laga") : matchPanel(sel, me);
-        if (land()) {
+        boolean calendarSidePanel = MusicPanelLayoutPolicy.useScheduleSidePanel(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
+        if (calendarSidePanel) {
         LinearLayout r = new LinearLayout(a);
         ScrollView ms = new ScrollView(a);
         ms.addView(months);
@@ -1578,7 +1581,10 @@ public final class KxMasterLeague {
             row.addView(an, new LinearLayout.LayoutParams(0, -2, 1f));
             panel.addView(row);
         }
-        if (land()) {
+        boolean resultsSidePanel = MusicPanelLayoutPolicy.useResultsSidePanel(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
+        if (resultsSidePanel) {
         LinearLayout r = new LinearLayout(a);
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
@@ -2352,9 +2358,11 @@ public final class KxMasterLeague {
             ((LinearLayout.LayoutParams) d.getLayoutParams()).topMargin = ui.dp(10);
         }
 
-        // Potret: lapangan, ringkasan skuad, lalu kartu cadangan dalam alur vertikal.
-        // Jangan paksa tabel lanskap ke lebar layar HP.
-        if (!land()) {
+        // Side-by-side squad layout needs width for both the pitch and substitutes table.
+        boolean squadSidePanel = MusicPanelLayoutPolicy.useSquadSidePanel(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
+        if (!squadSidePanel) {
             FrameLayout portraitPitch = new FrameLayout(a);
             pitch.fitHeight = false;
             portraitPitch.addView(pitch, new FrameLayout.LayoutParams(-1, -2));

@@ -48,6 +48,16 @@ public class MusicPanelLayoutPolicyTest {
         assertFalse(MusicPanelLayoutPolicy.useWideDashboardColumns(0, 800, 2f));
     }
 
+    @Test public void legacyCalendarResultsAndSquadSplitsNeedRoomForBothPanels() {
+        assertFalse(MusicPanelLayoutPolicy.useScheduleSidePanel(1058, 476, 2.268f));
+        assertFalse(MusicPanelLayoutPolicy.useResultsSidePanel(1058, 476, 2.268f));
+        assertFalse(MusicPanelLayoutPolicy.useSquadSidePanel(1058, 476, 2.268f));
+        assertTrue(MusicPanelLayoutPolicy.useScheduleSidePanel(1600, 1000, 2.4f));
+        assertTrue(MusicPanelLayoutPolicy.useResultsSidePanel(1500, 900, 2.4f));
+        assertTrue(MusicPanelLayoutPolicy.useSquadSidePanel(1632, 1000, 2.4f));
+        assertFalse(MusicPanelLayoutPolicy.useSquadSidePanel(1400, 2304, 2f));
+    }
+
     @Test public void invalidDimensionsOrDensityFailClosed() {
         assertFalse(MusicPanelLayoutPolicy.useLandscapeColumns(0, 100, 2f));
         assertFalse(MusicPanelLayoutPolicy.useMusicSideColumns(100, 50, 0f));
