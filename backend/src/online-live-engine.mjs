@@ -284,6 +284,7 @@ export function createOnlineMatchAttestation({ matchId, match, eventRows, result
   const payload = {
     format: 'keeyx-online-match-result',
     protocol_version: 1,
+    signature_key_id: signingKeyId,
     match_id: matchId,
     engine_version: result.engine_version,
     seed: result.seed,
