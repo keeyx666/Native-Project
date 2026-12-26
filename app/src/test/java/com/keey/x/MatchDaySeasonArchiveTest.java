@@ -31,6 +31,19 @@ public class MatchDaySeasonArchiveTest {
         assertEquals(6, archive.getJSONObject("career_summary").optInt("points"));
         assertFalse(state.has("archived"));
     }
+    @Test public void seasonRatingArchiveKeepsOnlyExactSeasonAndCareerScope() throws Exception {
+        JSONArray rows = new JSONArray()
+                .put(new JSONArray().put("119:10").put(3).put(1).put(10).put("p1").put(20).put(8.1).put(90))
+                .put(new JSONArray().put("119:10").put(2).put(1).put(10).put("p2").put(20).put(7.2).put(90))
+                .put(new JSONArray().put("116:10").put(3).put(1).put(10).put("p3").put(20).put(6.3).put(90))
+                .put(new JSONArray().put("119:11").put(3).put(1).put(11).put("p4").put(20).put(6.4).put(90));
+        JSONArray archived = MatchDay.seasonRatingRows(rows, 3, 119, 10);
+        assertEquals(1, archived.length());
+        assertEquals("p1", archived.getJSONArray(0).optString(4));
+        rows.getJSONArray(0).put(6, 1.0);
+        assertEquals(8.1, archived.getJSONArray(0).optDouble(6), 0.0001);
+    }
+
     @Test public void rejectsIncompleteOrInvalidArchiveIdentity() throws Exception {
         JSONObject incomplete = completeState();
         incomplete.getJSONObject("played").remove("2");
