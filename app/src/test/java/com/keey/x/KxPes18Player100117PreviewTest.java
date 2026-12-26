@@ -25,6 +25,6 @@ public class KxPes18Player100117PreviewTest {
         assertEquals("individual_player_glb_not_yet_verified", assignment.status);
         assertFalse(assignment.identityMatched);
         assertEquals(4110, KxPes18Player100117Preview.REQUEST_CODE);
-        assertTrue(KxPes18Player100117Preview.statusDescription().contains("satu hierarki tulang kandidat"));
+        assertTrue(KxPes18Player100117Preview.statusDescription().contains("hierarki kandidat yang sama"));
     }
 }
