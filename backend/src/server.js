@@ -2534,7 +2534,7 @@ async function onlineMatchResult(req, res, id) {
               payloadCanonical: row.payload_canonical,
               signatureBase64: row.signature_base64,
               resultSha256: row.result_sha256
-            }, onlineResultHmacKeyring.get(row.signature_key_id))) {
+            }, onlineResultHmacKeyring.get(row.signature_key_id), row.signature_key_id)) {
           const receipt = {
             verified: true,
             engine_version: row.engine_version,
