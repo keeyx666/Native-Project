@@ -6,6 +6,7 @@ from tools.pes_model.pes18_player_boots_audit import (
     find_boots_model_code,
     parse_boots_list_payload,
     parse_boots_mtl,
+    parse_boots_edit_mtl,
     summarize_edit_boot_model,
     validate_dds_mip_chain,
 )
