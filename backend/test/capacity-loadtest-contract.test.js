@@ -34,7 +34,10 @@ test('base capacity load test is fenced to a local disposable database and local
 test('capacity workload seeds 10,000 accounts separately from active virtual users', () => {
   assert.match(loadTest, /readArg\('--accounts', '10000'\)/);
   assert.match(loadTest, /seedSyntheticData\(pool, syntheticAccountCount, maxVus\)/);
-  assert.match(loadTest, /const activeIds = ids\.slice\(0, activeCount\)/);
+  assert.match(loadTest, /const activeIndexes = Array\.from/);
+  assert.match(loadTest, /const activeUsers = activeIndexes\.map/);
+  assert.match(loadTest, /const user = seed\.activeUsers\[workerId\]/);
+  assert.doesNotMatch(loadTest, /const activeIds = ids\.slice/);
 });
 
 test('base capacity workload covers online live sync and mixed backend routes', () => {
@@ -55,6 +58,8 @@ test('capacity report captures the All Rank index access plan', () => {
   assert.match(loadTest, /EXPLAIN \(ANALYZE, BUFFERS, FORMAT JSON\)/);
   assert.match(loadTest, /all_rank_monthly_standings_rank_key_idx/);
   assert.match(loadTest, /usesRankKeyIndex/);
+  assert.match(loadTest, /club_name DESC,account_id DESC/);
+  assert.match(loadTest, /activeAccountsSpread/);
 });
 
 test('extended capacity test performs signed cloud-save upload/download roundtrips', () => {
