@@ -53,18 +53,18 @@ def parse_face_constraint_block(
     if len(block) != 748:
         raise FrigConstraintError(f"expected 748-byte Face constraint block, got {len(block)}")
 
-    header = struct.unpack_from(">8I", block, 0)
+    # The first child starts at 0x1C; its first word (Eye hash) is also
+    # the eighth word seen by an eight-word unpack of this region. It is not
+    # a separate group hash. The actual offset table occupies seven words.
+    header = struct.unpack_from(">7I", block, 0)
     header_size, child_count = header[:2]
     child_offsets = list(header[2:7])
-    group_name_hash = header[7]
     if header_size != 0x20 or child_count != 5:
         raise FrigConstraintError(f"unexpected Face group header size/count {header_size}/{child_count}")
     if child_offsets != EXPECTED_CHILD_OFFSETS:
         raise FrigConstraintError(f"unexpected Face child offsets: {child_offsets}")
-    if group_name_hash != EXPECTED_GROUP_HASH:
-        raise FrigConstraintError(f"Face group hash mismatch: 0x{group_name_hash:08x}")
-    if child_offsets[0] < header_size:
-        raise FrigConstraintError("Face child data overlaps group header")
+    if child_offsets[0] != header_size - 4:
+        raise FrigConstraintError("first Face child must begin in the final four-byte header slot")
 
     children = []
     for index, relative in enumerate(child_offsets):
@@ -110,7 +110,7 @@ def parse_face_constraint_block(
         "group_header": {
             "header_size_bytes": header_size, "child_count": child_count,
             "child_offsets_relative": child_offsets,
-            "group_name_hash_u32_be": f"0x{group_name_hash:08x}",
+            "layout_note": "The first child starts at header_size - 4; its hash occupies the final four-byte slot of the declared header region.",
         },
         "children": children, "masks": children, "mask_union_unit_indices": union,
         "unit_name_order": UNIT_NAMES,
