@@ -118,6 +118,7 @@ public final class GameScreens implements GameShell.Renderer {
     private NativeCareerRepository photoRepo;
     private final HashMap<String, String> playerPhotoIds = new HashMap<>();
     private String playerFilter = "Semua", playerSort = "Squad", contractSort = "Habis", playerQuery = "";
+    private String selectedPlayerCard;
     private String gameSort = "Slot";
     private Boolean gameSortDesc = null;
     private Boolean playerDesc = null;
@@ -2538,26 +2539,248 @@ public final class GameScreens implements GameShell.Renderer {
         p.addView(idxGrid(playerStats, land ? playerStats.length : Math.min(2, playerStats.length)),
                 ui.margins(0, 0, 0, 12));
 
-        // ---- daftar kartu, dikelompokkan Starters / Substitutes / Reserves (hanya tanpa pencarian)
-        String[] gname = {"Starters", "Substitutes", "Reserves"};
-        for (int g = 0; g < (grouped ? 3 : 1); g++) {
-            int n = 0;
-            LinearLayout list = ui.vbox();
-            for (Object[] r : rows) {
-                if (grouped && (Integer) r[4] != g) continue;
-                list.addView(playerCard((Integer) r[0], (JSONObject) r[1], (String) r[2], (Integer) r[3]), ui.margins(0, 0, 0, 8));
-                n++;
+        // On wide landscape screens use the reference dashboard: roster, live player preview, profile.
+        // Compact landscape and portrait retain the original readable player-card list.
+        boolean wideDashboard = land && a.getResources().getDisplayMetrics().widthPixels / ui.density >= 760f;
+        if (wideDashboard) {
+            p.addView(playerDashboard(rows), ui.margins(0, 0, 0, 8));
+        } else {
+            String[] gname = {"Starters", "Substitutes", "Reserves"};
+            for (int g = 0; g < (grouped ? 3 : 1); g++) {
+                int n = 0;
+                LinearLayout list = ui.vbox();
+                for (Object[] r : rows) {
+                    if (grouped && (Integer) r[4] != g) continue;
+                    list.addView(playerCard((Integer) r[0], (JSONObject) r[1], (String) r[2], (Integer) r[3]), ui.margins(0, 0, 0, 8));
+                    n++;
+                }
+                if (grouped) {
+                    TextView h = ui.text(gname[g] + "  (" + n + ")", 15, ui.ACCENT2, true);
+                    h.setLetterSpacing(0.02f);
+                    p.addView(h, ui.margins(0, g == 0 ? 0 : 10, 0, 8));
+                }
+                if (n == 0) p.addView(ui.text(grouped ? (g == 2 ? "Tidak ada pemain reserve." : "Kosong.") : "Tidak ada hasil.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 8));
+                else p.addView(list);
             }
-            if (grouped) {
-                TextView h = ui.text(gname[g] + "  (" + n + ")", 15, ui.ACCENT2, true);
-                h.setLetterSpacing(0.02f);
-                p.addView(h, ui.margins(0, g == 0 ? 0 : 10, 0, 8));
-            }
-            if (n == 0) p.addView(ui.text(grouped ? (g == 2 ? "Tidak ada pemain reserve." : "Kosong.") : "Tidak ada hasil.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 8));
-            else p.addView(list);
         }
         p.addView(ui.text(repo.playerCount() + " kartu pemain.", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
         return wrap(p);
+    }
+
+    /** Tiga area ringkas untuk layar Pemain landscape; semua data tetap berasal dari save aktif. */
+    private View playerDashboard(List<Object[]> rows) throws JSONException {
+        Object[] focus = null;
+        if (selectedPlayerCard != null) {
+            for (Object[] row : rows) {
+                int index = (Integer) row[0];
+                if (selectedPlayerCard.equals(repo.cardAt(index))) { focus = row; break; }
+            }
+        }
+        if (focus == null && !rows.isEmpty()) {
+            focus = rows.get(0);
+            selectedPlayerCard = repo.cardAt((Integer) focus[0]);
+        }
+
+        int screenHeightDp = (int) (a.getResources().getDisplayMetrics().heightPixels / ui.density);
+        int boardHeight = Math.max(300, Math.min(520, screenHeightDp - 190));
+        LinearLayout board = ui.hbox();
+        board.setGravity(Gravity.TOP);
+        board.setClipChildren(false);
+        board.setClipToPadding(false);
+
+        // Left: compact selectable roster.
+        LinearLayout roster = ui.vbox();
+        roster.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(8));
+        roster.setBackground(ui.rect(ui.PANEL, 10, ui.LINE));
+        roster.addView(ui.text("SKUAD  ·  " + rows.size(), 12, ui.TEXT, true));
+        roster.addView(ui.text("Pilih pemain untuk melihat profil.", 10, ui.MUTED, false),
+                ui.margins(0, 3, 0, 8));
+        ScrollView rosterScroll = new ScrollView(a);
+        rosterScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout rosterItems = ui.vbox();
+        for (Object[] row : rows) {
+            int index = (Integer) row[0];
+            String card = repo.cardAt(index);
+            rosterItems.addView(playerRosterRow(index, (JSONObject) row[1], (String) row[2],
+                    (Integer) row[3], card, card.equals(selectedPlayerCard)),
+                    ui.margins(0, 0, 0, 5));
+        }
+        rosterScroll.addView(rosterItems, new ScrollView.LayoutParams(-1, -2));
+        roster.addView(rosterScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        board.addView(roster, new LinearLayout.LayoutParams(0, ui.dp(boardHeight), 1.12f));
+
+        // Center: live 2.5D figure that reuses the player's installed PESDB/Data Pack face.
+        LinearLayout preview = ui.vbox();
+        preview.setGravity(Gravity.CENTER_HORIZONTAL);
+        preview.setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(8));
+        preview.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
+        preview.addView(ui.caps("PREVIEW PEMAIN", 9, ui.ACCENT));
+        if (focus != null) {
+            int index = (Integer) focus[0];
+            JSONObject player = (JSONObject) focus[1];
+            String name = repo.displayName(index);
+            String pos = (String) focus[2];
+            int number = (Integer) focus[3];
+            KxPlayerFigure figure = new KxPlayerFigure(a);
+            int[] kit = kitColors();
+            figure.setKit(kit[0], kit[1]);
+            figure.setPlayer(name, number, "GK".equals(pos));
+            figure.setCard(repo.cardAt(index));
+            preview.addView(figure, new LinearLayout.LayoutParams(-1, 0, 1f));
+            preview.addView(ui.text(name, 12.5f, ui.TEXT, true), ui.margins(0, 5, 0, 0));
+            preview.addView(ui.text("Geser model untuk memutar", 9, ui.MUTED, false),
+                    ui.margins(0, 3, 0, 0));
+        } else {
+            preview.addView(ui.text("Belum ada pemain untuk ditampilkan.", 11, ui.MUTED, false),
+                    ui.margins(0, 24, 0, 0));
+        }
+        board.addView(preview, new LinearLayout.LayoutParams(0, ui.dp(boardHeight), 0.86f));
+
+        // Right: player identity, core stats and actual PES parameters.
+        board.addView(playerProfilePanel(focus), new LinearLayout.LayoutParams(0, ui.dp(boardHeight), 1.28f));
+        return board;
+    }
+
+    private View playerRosterRow(int index, JSONObject player, String pos, int number,
+            String card, boolean selected) {
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(6), ui.dp(5), ui.dp(6), ui.dp(5));
+        row.setBackground(ui.rect(selected ? KxUi.alpha(ui.ACCENT, 0.18f) : ui.PANEL2,
+                8, selected ? ui.ACCENT : ui.LINE));
+        row.addView(avatar(card, repo.displayName(index), pos, 38),
+                new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)));
+        LinearLayout info = ui.vbox();
+        info.setPadding(ui.dp(7), 0, ui.dp(3), 0);
+        info.addView(ui.single(repo.displayName(index), 10.5f, ui.TEXT, true));
+        LinearLayout meta = ui.hbox();
+        meta.setGravity(Gravity.CENTER_VERTICAL);
+        meta.addView(ui.single(pos, 9.5f, ui.ACCENT, true));
+        meta.addView(ui.single("  " + NativeCareerRepository.age(player) + " th", 9, ui.MUTED, false));
+        if (number > 0) meta.addView(ui.single("  #" + number, 9, ui.MUTED, false));
+        info.addView(meta);
+        row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+        int overall = player.optInt("_overall", 0);
+        if (overall > 0) {
+            TextView rating = ui.num(String.valueOf(overall), 13, ui.ACCENT);
+            rating.setGravity(Gravity.CENTER);
+            row.addView(rating, new LinearLayout.LayoutParams(ui.dp(26), -2));
+        }
+        row.setContentDescription("Pilih " + repo.displayName(index));
+        row.setOnClickListener(v -> {
+            try { selectedPlayerCard = repo.cardAt(index); shell.refresh(); }
+            catch (JSONException e) { toast(GameLabels.msg(e)); }
+        });
+        return row;
+    }
+
+    private View playerProfilePanel(Object[] focus) {
+        LinearLayout content = ui.vbox();
+        content.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        content.setBackground(ui.rect(ui.PANEL, 10, ui.LINE));
+        if (focus == null) {
+            content.addView(ui.text("PROFIL PEMAIN", 12, ui.TEXT, true));
+            content.addView(ui.text("Tidak ada pemain yang cocok dengan filter saat ini.", 11, ui.MUTED, false),
+                    ui.margins(0, 10, 0, 0));
+            return content;
+        }
+
+        int index = (Integer) focus[0];
+        JSONObject player = (JSONObject) focus[1];
+        String pos = (String) focus[2];
+        int number = (Integer) focus[3];
+        String name = repo.displayName(index);
+        int overall = player.optInt("_overall", 0);
+        int age = NativeCareerRepository.age(player);
+        String nation = GameData.nationName(player.optInt("_nation_id", -1));
+        content.addView(ui.caps("PROFIL PEMAIN", 9, ui.ACCENT));
+        LinearLayout identity = ui.hbox();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout names = ui.vbox();
+        names.addView(ui.text(name, 17, ui.TEXT, true));
+        names.addView(ui.text(pos + "  ·  " + age + " th  ·  " + (nation == null ? "-" : nation),
+                10.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+        identity.addView(names, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (overall > 0) {
+            LinearLayout ratingBox = ui.vbox();
+            ratingBox.setGravity(Gravity.CENTER);
+            ratingBox.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9,
+                    KxUi.alpha(ui.ACCENT, 0.55f)));
+            ratingBox.setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5));
+            ratingBox.addView(ui.caps("OVR", 8, ui.ACCENT));
+            ratingBox.addView(ui.num(String.valueOf(overall), 24, ui.ACCENT));
+            identity.addView(ratingBox, ui.margins(8, 0, 0, 0));
+        }
+        content.addView(identity, ui.margins(0, 7, 0, 0));
+
+        int height = NativeCareerRepository.param(player, 47);
+        int weight = NativeCareerRepository.param(player, 48);
+        String foot = NativeCareerRepository.param(player, 43) == 1 ? "Kiri" : "Kanan";
+        String meta = "Tinggi " + (height > 0 ? height + " cm" : "-")
+                + "  ·  Berat " + (weight > 0 ? weight + " kg" : "-")
+                + "  ·  Kaki " + foot;
+        content.addView(ui.text(meta, 10, ui.MUTED, false), ui.margins(0, 7, 0, 0));
+
+        LinearLayout record = ui.hbox();
+        record.setPadding(0, ui.dp(8), 0, ui.dp(8));
+        record.addView(idxStat("MAIN", String.valueOf(player.optInt("games"))), ui.weight(1, 6));
+        record.addView(idxStat("GOL", String.valueOf(player.optInt("goal"))), ui.weight(1, 6));
+        record.addView(idxStat("ASSIST", String.valueOf(player.optInt("assist"))), ui.weight(1, 6));
+        content.addView(record, ui.margins(0, 5, 0, 0));
+
+        JSONObject ca = player.optJSONObject("_iml_ca");
+        if (ca != null) {
+            content.addView(ui.text("CA  " + ca.optInt("ca") + "     PA  " + ca.optInt("pa"),
+                    10.5f, ui.MUTED, true), ui.margins(0, 0, 0, 5));
+        }
+        content.addView(ui.caps("ATRIBUT UTAMA", 9, ui.MUTED), ui.margins(0, 4, 0, 5));
+        int[][] attrs = {{14, 18}, {17, 20}, {21, 34}, {35, 40}};
+        for (int[] group : attrs) {
+            LinearLayout pair = ui.hbox();
+            pair.setGravity(Gravity.CENTER_VERTICAL);
+            pair.addView(playerAttributeBar(player, group[0]), new LinearLayout.LayoutParams(0, -2, 1f));
+            pair.addView(playerAttributeBar(player, group[1]), ui.margins(7, 0, 0, 0));
+            content.addView(pair, ui.margins(0, 0, 0, 5));
+        }
+
+        LinearLayout actions = ui.hbox();
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        if (host.offlineCareerActive() && host.save() != null) {
+            android.widget.Button edit = ui.button("Edit Pemain", true);
+            edit.setOnClickListener(v -> openEditor(index));
+            actions.addView(edit, new LinearLayout.LayoutParams(0, ui.dp(40), 1f));
+        } else {
+            actions.addView(ui.text("Editor tersedia pada karier Offline.", 9.5f, ui.MUTED, false),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        if (number > 0) {
+            android.widget.Button shirt = ui.button("#" + number, false);
+            shirt.setOnClickListener(v -> editShirt(index, number));
+            actions.addView(shirt, ui.margins(6, 0, 0, 0));
+        }
+        content.addView(actions, ui.margins(0, 8, 0, 0));
+        return content;
+    }
+
+    private View playerAttributeBar(JSONObject player, int attribute) {
+        String name = GameData.ABILITY_NAMES.get(attribute);
+        if (name == null) name = "Atribut " + attribute;
+        int value = Math.max(0, Math.min(99, NativeCareerRepository.param(player, attribute)));
+        LinearLayout item = ui.vbox();
+        LinearLayout title = ui.hbox();
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.addView(ui.single(name, 8.5f, ui.MUTED, false),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        title.addView(ui.num(String.valueOf(value), 10.5f, ui.TEXT));
+        item.addView(title);
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(a, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(99);
+        bar.setProgress(value);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(ui.LINE));
+        item.addView(bar, new LinearLayout.LayoutParams(-1, ui.dp(5)));
+        return item;
     }
 
     private static int caOf(JSONObject pl, String key) {
