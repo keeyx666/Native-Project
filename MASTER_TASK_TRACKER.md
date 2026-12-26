@@ -1,0 +1,33 @@
+# MASTER TASK TRACKER — KeeyX 1.0.0
+
+Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HEAD `9a14cab623bfe3c35423ff108e2a9b5a0a930c08` | target 1.0.0.
+
+**Keputusan rilis: NOT READY.** Freeze fitur baru; selesaikan blocker. Status tidak dihitung dari jumlah phase. PASS hanya scope teruji; PARTIAL = ada bukti implementasi/tes tetapi gate belum penuh; FAIL = ketidaksesuaian teramati; NOT TESTED = bukti belum ada.
+
+| ID | Directive | Prioritas | Status | Bukti / langkah berikut |
+|---|---|---|---|---|
+| T01 | 10,16,24 | P0 | PARTIAL | 70 root tree branch dibandingkan, 10 branch difingerprint file Java/resources dan backend. FEATURE_MATRIX.md. Review per-file kandidat yang berbeda; jangan ulang file identik. |
+| T02 | 3,9,12 | P0 | PARTIAL | Live dan non-Live sudah server-authoritative di source; CI Native 51964192481, backend 51964016326. Jangan reimplementasi PHASE401 result path. Uji dua perangkat/staging, reconnect, replay dan idempotensi tanpa transaksi nyata. |
+| T03 | 5,12,15 | P0 | PARTIAL | Strict Xsave reader/signature, autosave, cloud CAS; tes Native/Backend lulus. Competitive save sengaja fail-closed. Pertahankan; bukti trusted server roster/lineage serta recovery drill masih diperlukan. |
+| T04 | 6,14 | P0 | PARTIAL | Report/block chat ada; PHASE401 mencatat sanctions/appeal akun belum selesai. Verifikasi lifecycle proporsional, audit/admin review, revocation, banding pada staging. |
+| T05 | 3,8 | P0 | PARTIAL | OTP/session/backend ada, clean-install PostgreSQL 16 PASS; real inbox/owner MFA enrollment, expired session, backup/restore drill NOT TESTED. |
+| T06 | 7 | P0 | PARTIAL | NativeVipFeatureGate memakai verified entitlement; backend docs mencatat server VIP. Uji kedaluwarsa/revocation, offline boundary, sandbox receipt; jangan deploy atau menjalankan transaksi uang nyata. |
+| T07 | 3,17 | P0 | PARTIAL | Isolated capacity 51963670962 SUCCESS; backend source identik dengan HEAD (hanya README berbeda). Artifact 17918052943; belum baca metrik terbaru, tidak boleh mengklaim p50/p95/p99/throughput aktual atau production SLO. |
+| T08 | 5,13 | P0 | PARTIAL | app/build.gradle memakai R8, signing eksternal; integritas APK/device belum diuji. Audit build config: obfuscation password data pack bukan encryption; jangan treat sebagai secret boundary. |
+| T09 | 9,14 | P1 | PARTIAL | GameScreens punya 3 mode dan MatchEngine/LocalMatch. Pastikan semua alur watch/skip, offline rollover/arsip/transfer, roster 30 dan 11+13, liga 14 hari/jadwal, All Rank points-only; regression device dan full-season E2E belum dibuktikan. |
+| T10 | 1,2,18 | P1 | PARTIAL | Native Java + layout/ThemeManager, GameScreens, MainActivity terdeteksi. Legacy dipertahankan read-only. Verifikasi dashboard, tiga dunia, dialogs, kontrol, responsive portrait/landscape; compare referensi visual yang dimiliki user, bukan interface game pihak ketiga. |
+| T11 | 1,2,7,17 | P1 | PARTIAL | MusicPlaybackService, KxMusicOverlay/Panel, audio focus/timer dan tes layout. Verifikasi device Android 12: VIP/free, foreground/background, lifecycle, volume/artwork, timer, focus Bluetooth; jangan port floating mini bar lama atau musik tanpa izin. |
+| T12 | 8.1 | P1 | FAIL | KeeyXLocale.normalizeTag(null/unsupported) -> id; availableTags hanya id/en; directive meminta System Default & fallback en. Koreksi perilaku, persistensi, sync dan uji resource/hardcoded strings, locale layout/notifications. |
+| T13 | 4,9 | P1 | PARTIAL | Native Filament/gltfio dan DataPackManager tersedia; tidak membuktikan model/runtime atau hak distribusi. Gate hanya aset asli/berlisensi, manifest/checksum, mapping/roster, runtime 3D dan performa; tidak memasukkan aset pihak ketiga tanpa izin. |
+| T14 | 8,17,18 | P1 | NOT TESTED | Crash/ANR, fps/RAM/suhu/baterai, talkback, onboarding, perangkat fisik, monitoring/rollback; bukti runtime belum tersedia. |
+| T15 | 19,22 | P0 | NOT TESTED | Signed release 1.0.0 pada source terintegrasi belum terbukti; release notes, privacy/terms, dependency/asset license evidence, final APK/device smoke test dan rollback wajib terakhir. |
+
+## Urutan batch lanjutan (tanpa rework)
+1. Selesaikan verifikasi PHASE401 di staging dua perangkat, trusted competitive-save fail-closed, moderation dan keamanan; jangan ulang replay engine yang sudah lulus.
+2. Lengkapi autentikasi inbox/MFA, sandbox VIP, backup recovery; baca artifact capacity dan catat metrik terbaru.
+3. Verifikasi integritas tiga dunia dan freeze simulasi-only/points-only; bandingkan source UI/audio cabang yang berbeda.
+4. Perbaiki mismatch locale; lakukan regresi visual, musik, dan gameplay perangkat. Validasi aset original/berizin dan 3D runtime.
+5. Baru final release gate. Jangan menerbitkan APK atau mengubah main sebelum lolos.
+
+## Catatan scope
+Audit ini inventory seluruh 70 root tree, perbandingan blob pada 10 branch utama, pembacaan selected source dan verifikasi CI. Bukan audit line-by-line seluruh repo, bukan device/staging run baru. Modul taruhan historis tidak diaudit untuk diaktifkan; dilarang menjadi bagian rilis. Belum ada bukti hak distribusi aset pihak ketiga.
