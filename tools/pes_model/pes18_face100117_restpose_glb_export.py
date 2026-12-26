@@ -220,6 +220,7 @@ def export_face(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     if expected != (19,38,4,4,2178):
         raise ExportError(f"unexpected 100117 FACE census: {expected}")
     palette = model["bone_names"]
+    palette_index = {name:index for index,name in enumerate(palette)}
     matrix_rows = model["bone_matrices_in_file_order"]
     if len(matrix_rows) != 38 or [x["bone_name"] for x in matrix_rows] != palette:
         raise ExportError("MODEL palette/matrix source order mismatch")
@@ -248,9 +249,10 @@ def export_face(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         count = int(geom["vertex_count"])
         if not all(len(x)==count for x in (pos,norm,uv,weights,boneids)):
             raise ExportError(f"geometry {gi} vertex streams have different lengths")
-        group = [int(x) for x in mesh["bone_group_global_ids"]]
-        if not group:
-            raise ExportError(f"mesh {mesh_index} has no source bone group")
+        group_names = mesh["bone_group_names"]
+        if not group_names or any(name not in palette_index for name in group_names):
+            raise ExportError(f"mesh {mesh_index} has an unresolved source bone group name")
+        group = [palette_index[name] for name in group_names]
         joints_out,weights_out = [],[]
         for ids,ws in zip(boneids,weights):
             j,w = remap_local_influences(list(ids),list(ws),group)
@@ -295,7 +297,10 @@ def export_face(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     max_error = 0.0
     for mesh_index,mesh in enumerate(model["meshes"]):
         geom = model["geometries"][int(mesh["geometry_index"])]
-        group = [int(x) for x in mesh["bone_group_global_ids"]]
+        group_names = mesh["bone_group_names"]
+        if not group_names or any(name not in palette_index for name in group_names):
+            raise ExportError(f"mesh {mesh_index} has an unresolved source bone group name")
+        group = [palette_index[name] for name in group_names]
         for p,ids,ws in zip(geom["_positions"],geom["_boneids"],geom["_weights"]):
             deformed = [0.0,0.0,0.0]
             for local,w in zip(ids,ws):
