@@ -24,17 +24,19 @@ const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
 const { Pool } = pg;
-const required = ['DATABASE_URL', 'GOOGLE_WEB_CLIENT_ID', 'OTP_HMAC_SECRET', 'VIP_RSA_PRIVATE_KEY_PATH', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
+const required = ['DATABASE_URL'];
 const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
-if (Buffer.from(env.OTP_HMAC_SECRET).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
+const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
+if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
 const pool = new Pool({ connectionString: env.DATABASE_URL, ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true }, max: 10, idleTimeoutMillis: 30000 });
-const google = new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID);
+const google = env.GOOGLE_WEB_CLIENT_ID ? new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID) : null;
 const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIALS ? new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/firebase.messaging'] }) : null;
 let firebaseClientPromise = null;
-const mailer = nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } });
-const vipPrivateKey = await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8');
+const smtpConfigured = ['SMTP_HOST','SMTP_USER','SMTP_PASS','SMTP_FROM'].every(key => !!env[key]);
+const mailer = smtpConfigured ? nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }) : null;
+const vipPrivateKey = env.VIP_RSA_PRIVATE_KEY_PATH ? await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8') : null;
 const xsaveSigningPrivateKey = env.XSAVE_ED25519_PRIVATE_KEY_PATH
   ? await readFile(env.XSAVE_ED25519_PRIVATE_KEY_PATH, 'utf8') : null;
 const xsaveSigningKeyId = env.XSAVE_ED25519_KEY_ID || 'keeyx-ed25519-v1';
@@ -62,7 +64,7 @@ async function route(req, res) {
       res.writeHead(200).end(content); return;
     } catch { send(res, 404, { error: 'not_found' }); return; }
   }
-  if (req.method === 'GET' && req.url === '/healthz') { send(res, 200, { status: 'ok' }); return; }
+  if (req.method === 'GET' && req.url === '/healthz') { try { await pool.query('SELECT 1'); send(res, 200, { status: 'ok', database: 'ok' }); } catch { send(res, 503, { status: 'unavailable', database: 'unavailable' }); } return; }
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
@@ -643,7 +645,7 @@ async function paymentWebhook(req, res) {
 
 async function requireAdmin(req, res, minimumRole='viewer', allowMfaSetup=false) {
   const ip = String(req.socket?.remoteAddress || 'unknown').slice(0,128);
-  const ipKey = createHmac('sha256', env.OTP_HMAC_SECRET).update(ip).digest('hex');
+  const ipKey = createHmac('sha256', otpHmacSecret).update(ip).digest('hex');
   const rate = await pool.query(`INSERT INTO admin_rate_limits(bucket_key,window_started,count) VALUES($1,date_trunc('minute',now()),1) ON CONFLICT(bucket_key) DO UPDATE SET count=CASE WHEN admin_rate_limits.window_started < date_trunc('minute',now()) THEN 1 ELSE admin_rate_limits.count+1 END,window_started=CASE WHEN admin_rate_limits.window_started < date_trunc('minute',now()) THEN date_trunc('minute',now()) ELSE admin_rate_limits.window_started END RETURNING count`, [ipKey]);
   if (Number(rate.rows[0]?.count || 0) > 60) { await recordSecurityEvent(null,'admin.rate_limited','warning',ipKey,{}); send(res,429,{error:'admin_rate_limited',retry_after_seconds:60}); return null; }
   const account = await authenticatedAccount(req); if (!account) { await recordSecurityEvent(null,'admin.auth_failed','warning',ipKey,{}); send(res, 401, { error: 'unauthorized' }); return null; }
@@ -745,7 +747,7 @@ async function adminSecurityAlerts(req,res){const admin=await requireAdmin(req,r
 async function updateAdminSecurityAlertConfig(req,res){const admin=await requireAdmin(req,res,'owner');if(!admin)return;const b=await body(req);if(!Array.isArray(b.rules)||b.rules.length!==2)return send(res,400,{error:'two_severity_rules_required'});for(const r of b.rules){if(!['warning','critical'].includes(r.severity)||!Number.isInteger(r.threshold)||r.threshold<2||r.threshold>1000||!Number.isInteger(r.window_minutes)||r.window_minutes<1||r.window_minutes>1440||typeof r.enabled!=='boolean')return send(res,400,{error:'invalid_alert_rule'});}const c=await pool.connect();try{await c.query('BEGIN');for(const r of b.rules)await c.query(`INSERT INTO admin_alert_config(severity,threshold,window_minutes,enabled,updated_by,updated_at) VALUES($1,$2,$3,$4,$5,now()) ON CONFLICT(severity) DO UPDATE SET threshold=EXCLUDED.threshold,window_minutes=EXCLUDED.window_minutes,enabled=EXCLUDED.enabled,updated_by=EXCLUDED.updated_by,updated_at=now()`,[r.severity,r.threshold,r.window_minutes,r.enabled,admin.id]);await c.query('COMMIT');await auditAdmin(admin.id,'security.alert_config.updated','security',null,{rules:b.rules});send(res,200,{updated:true});}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
 async function adminSecurityIncidents(req,res){const admin=await requireAdmin(req,res,'auditor');if(!admin)return;const q=await pool.query(`SELECT i.*,a.email AS acknowledged_by_email FROM admin_security_incidents i LEFT JOIN accounts a ON a.id=i.acknowledged_by ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END,i.last_event_at DESC LIMIT 100`);send(res,200,{incidents:q.rows});}
 async function updateAdminSecurityIncident(req,res,id,action){const admin=await requireAdmin(req,res,'operator');if(!admin)return;const status=action==='acknowledge'?'acknowledged':'resolved';const q=await pool.query(`UPDATE admin_security_incidents SET status=$2,acknowledged_by=CASE WHEN $2='acknowledged' THEN $3 ELSE acknowledged_by END,acknowledged_at=CASE WHEN $2='acknowledged' THEN now() ELSE acknowledged_at END,resolved_by=CASE WHEN $2='resolved' THEN $3 ELSE resolved_by END,resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,updated_at=now() WHERE id=$1 AND status<> 'resolved' RETURNING id,status`,[id,status,admin.id]);if(!q.rowCount)return send(res,404,{error:'incident_not_found_or_resolved'});await auditAdmin(admin.id,`security.incident.${action}`,'security_incident',String(id),{});send(res,200,{incident:q.rows[0]});}
-async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
+async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS || !mailer)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
 setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
 startPromoSync(pool, env.PROMO_JSON_URL, globalThis.fetch, env.PROMO_JSON_TOKEN || ''); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
 
@@ -923,6 +925,7 @@ async function approveAdminAction(req,res,approvalId) {
 
 
 async function googleSession(req, res) {
+  if (!google) return send(res, 503, { error: 'google_auth_not_configured' });
   const b = await body(req); if (b.provider !== 'google' || !isString(b.identity_token, 16000)) return send(res, 400, { error: 'invalid_request' });
   let ticket; try { ticket = await google.verifyIdToken({ idToken: b.identity_token, audience: env.GOOGLE_WEB_CLIENT_ID }); } catch { return send(res, 401, { error: 'identity_rejected' }); }
   const p = ticket.getPayload(); if (!p?.sub || !p.email || p.email_verified !== true) return send(res, 401, { error: 'identity_rejected' });
@@ -932,6 +935,7 @@ async function googleSession(req, res) {
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
 async function otpRequest(req, res) {
+  if (!mailer) return send(res, 503, { error: 'email_auth_not_configured' });
   const b = await body(req); const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!validEmail(email)) return send(res, 400, { error: 'invalid_email' });
   const recent = await pool.query(`SELECT count(*)::int AS n FROM otp_challenges WHERE email=$1 AND created_at > now()-interval '1 hour'`, [email]);
@@ -1928,6 +1932,7 @@ async function validateCompetitiveSave(req, res) {
 }
 
 async function entitlement(req, res) {
+  if (!vipPrivateKey) return send(res, 503, { error: 'vip_signing_not_configured' });
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const q = await pool.query('SELECT vip_active,vip_expires_at FROM accounts WHERE id=$1', [account.id]); const row = q.rows[0];
   const active = !!row?.vip_active && Number(row.vip_expires_at) > epoch(); const expiry = Math.max(1, Number(row?.vip_expires_at || 1));
@@ -2110,7 +2115,7 @@ async function issueSession(client, accountId) {
   await client.query(`INSERT INTO sessions(account_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at) VALUES($1,$2,$3,$4,$5)`, [accountId, sha(access), sha(refreshToken), expires, refreshExpiry]);
   return { account_id: accountId, access_token: access, refresh_token: refreshToken, expires_at: expires };
 }
-function otpDigest(id,email,code){return createHmac('sha256',env.OTP_HMAC_SECRET).update(`${id}\n${email}\n${code}`).digest('hex');}
+function otpDigest(id,email,code){return createHmac('sha256',otpHmacSecret).update(`${id}\n${email}\n${code}`).digest('hex');}
 function setHeaders(res){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Vary','Origin');}
 function send(res,status,obj){res.writeHead(status).end(JSON.stringify(obj));}
 async function rawBody(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>20000)throw new Error('body too large');chunks.push(chunk);}return Buffer.concat(chunks);}
