@@ -134,3 +134,16 @@ git diff d1cd6485..8de5e4c9 hanya lima dokumen. Inventaris sebelumnya tetap berl
 - BLOCKED BodyMaterialAsset/Catalog, KxBodyAssetsScreen, KxBodyV11AssetDownloader, Pes18BootCatalogRepository/KitMaterialSelector/TeamFlagPack. Integrasi katalog/material membutuhkan izin, bukan renderer mandiri.
 - KEEP GPTX KxMlPages/KxMasterLeague (useLandscapeColumns), CareerScreens (ukuran konten setelah chrome), LiveOnlineMatch (13 cadangan, hasil server). FIX daftar lokal F03. Tunda quick actions GameShell dan landing GameScreens sampai ada bukti visual.
 - PORT TERPILIH World Chat aa4a0061 / UI-Audit 500fd5ef, blob identik 199e7cec dan 2dbfada7. Endpoint GPTX messages, reports, blocks dan room global/indonesia kompatibel. Adaptasi ke GameScreens, resource ID/EN, draft per ruang, batas cursor, polling foreground, batas tampilan. Legacy hybrid tidak dimuat ke runtime.
+
+### F01 • keputusan lanjutan untuk delta Final 64cf3af2 → baseline d1cd6485
+Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak berarti sudah lulus E2E.
+
+| Kelompok | Keputusan dan alasan |
+|---|---|
+| KxAccount, KxLoginGate, NativeEmailOtpApiClient, NativeOnlineApiClient | KEEP GPTX. Pertahankan penanganan error OTP, sesi dan kontrak server saat mengintegrasikan sinkronisasi preferensi. |
+| backend .env.example, Dockerfile, admin, 007, migrate, server, cloud-career-saves, online-league-management, online-match dan tes | KEEP GPTX. Docker target memuat ops/admin dan menjalankan migrasi. Pertahankan batas tahunan 007/054/055, keyring, CAS dan kode liga. Migrasi baru 057 aditif. |
+| KxMlEntry, KxMlTransfer/Detail/More, NativeCareerRepository, LiveMatchSim, PlayerNames | KEEP GPTX. Lebar kolom mengikuti ruang tersedia (detail 880dp). Kapitalisasi otomatis Final bisa mengubah ejaan, inisial dan akronim yang ditampilkan. Pertahankan nama sumber. |
+| KxUi, KxPanels, KxDialog, KxToast, KxSplash, NativeModeSelector, MainActivity, GameShell, GameScreens, styles, icon, strings, Lang | KEEP GPTX kecuali FIX locale dan port chat di atas. Pertahankan viewport, resources dan kamus. BLOCKED untuk perombakan visual Final tanpa pembandingan layar pada perangkat. |
+| EqPresets, ExternalMediaSessionListener, KxAudioOut, KxMusicBubble/ModelView/Overlay/PanelActivity, MusicEqualizer, MusicPanelLayoutPolicy, VolumeService | KEEP GPTX. Interpolasi gain sesuai pusat band dan kebijakan output/focus terhubung. Jangan mengganti dengan hitung rata-rata lama atau memunculkan mini bar. |
+| FilamentMatchSceneView, ClubCrests, KxGlbViewerActivity, KxPlayerAppearancePreview, NativePlayerEditorRepository, ReleaseAssetManager, LiveMatchView, PlayMatchView, MatchReplayDialog | KEEP GPTX untuk runtime. BLOCKED untuk perubahan terkait material, data retail, crest, model dan preview Final sampai hak distribusi dan pemisahan renderer dapat diperiksa. |
+| Tes dan fixture Final | KEEP GPTX untuk kontrak aktif. BLOCKED untuk fixture material terkait izin. Tes format nama Final di luar cakupan karena aturan casing tidak diambil. |

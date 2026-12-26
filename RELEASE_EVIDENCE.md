@@ -1,5 +1,11 @@
 # RELEASE EVIDENCE — KeeyX 1.0.0
 
+## Checkpoint terbaru • NOT READY • KeeyX 1.0.0
+- Android 53e3ae90da4125b429167b2ed0ddb2aaac5a91c1 [Native 51971889167](https://github.com/keeyx666/Native-Project/actions/runs/51971889167) job 160688489077 SUCCESS termasuk JVM dan assembleDebug. Pemeriksaan lokal 33 resource chat ID/EN sesuai referensi. Bukan signed release atau bukti perangkat.
+- Backend tidak berubah sejak c30c68710384121dfd278fa635d893a16640bd83. [Backend 51971243695](https://github.com/keeyx666/Native-Project/actions/runs/51971243695) Node dan PostgreSQL 16 SUCCESS, [capacity 51971243752](https://github.com/keeyx666/Native-Project/actions/runs/51971243752) SUCCESS. Lihat RELEASE_EVIDENCE untuk batas tes.
+- F01–F06 PARTIAL. T12 FAIL lama sudah digantikan PARTIAL. Lanjutkan sanksi/banding akun, terjemahan menyeluruh, regresi musim penuh dan evaluasi renderer independen. QA perlu perangkat fisik untuk dua akun, chat, sinkronisasi locale, reconnect, audio, orientasi, TalkBack dan performa. Operator staging perlu uji OTP/MFA, pemulihan dan VIP sandbox. Pemilik perlu bukti hak aset dan persetujuan penandatanganan setelah gate lulus.
+- Tidak ada deployment, signed APK, tag, merge atau perubahan main. Catatan baseline berikut bersifat historis.
+
 Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HEAD `9a14cab623bfe3c35423ff108e2a9b5a0a930c08` | target 1.0.0.
 
 **Release decision: NOT READY FOR RELEASE.** Semua tautan adalah run aktual yang dibaca via GitHub Actions API; status job/step diperiksa, bukan menyalin klaim phase. Tidak menjalankan CI baru atau mengunduh artifact pada audit ini.
@@ -69,3 +75,13 @@ T12 sinkronisasi preferensi akun via AccountLanguageSync, KeeyXLocale, KxAccount
 
 ### F02 chat • PARTIAL
 T04 port selektif KxWorldChatScreen dan NativeWorldChatApiClient, GameScreens Online, resource world_chat ID/EN dan tes cursor. 8/8 tes backend chat lokal PASS. Antrean laporan dan blokir tersedia, uji dua perangkat, sanksi akun serta banding belum lengkap. T05 recovery sintetis lulus, lihat RELEASE_EVIDENCE.
+
+### T07 • GitHub Actions capacity 51971243752
+Source c30c68710384121dfd278fa635d893a16640bd83, job 160686426631 success. Log pg_pool_comparison pada 1.000 VU, p95 dalam ms. Kedua konfigurasi lulus seluruh gate di run ini.
+
+| PG_POOL_MAX | Live sync | Mixed | Cloud upload | Cloud download | OTP flow |
+|---|---:|---:|---:|---:|---:|
+| 10 | 235.9 | 458.0 | 1810.7 | 1056.4 | 1992.6 |
+| 20 | 223.5 | 410.3 | 1812.8 | 1051.1 | 1431.5 |
+
+Pool 20 pada 500 VU mencatat 500.35 req/s live (p95 120.6 ms), 500.05 req/s mixed (p95 193.4 ms), keduanya 0 kegagalan. Run sebelumnya 51970805665 sukses agregat tetapi mixed_backend pool 10 pada 1.000 VU gagal gate (p95 809.7 ms, 0 request gagal). Jangan mengartikan satu run sebagai SLO produksi. PostgreSQL lokal runner, email sink dan data sintetis. Belum menguji login dua perangkat atau traffic chat aplikasi nyata. Tidak ada perubahan konfigurasi produksi.

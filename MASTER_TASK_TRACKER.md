@@ -1,5 +1,11 @@
 # MASTER TASK TRACKER — KeeyX 1.0.0
 
+## Checkpoint terbaru • NOT READY • KeeyX 1.0.0
+- Android 53e3ae90da4125b429167b2ed0ddb2aaac5a91c1 [Native 51971889167](https://github.com/keeyx666/Native-Project/actions/runs/51971889167) job 160688489077 SUCCESS termasuk JVM dan assembleDebug. Pemeriksaan lokal 33 resource chat ID/EN sesuai referensi. Bukan signed release atau bukti perangkat.
+- Backend tidak berubah sejak c30c68710384121dfd278fa635d893a16640bd83. [Backend 51971243695](https://github.com/keeyx666/Native-Project/actions/runs/51971243695) Node dan PostgreSQL 16 SUCCESS, [capacity 51971243752](https://github.com/keeyx666/Native-Project/actions/runs/51971243752) SUCCESS. Lihat RELEASE_EVIDENCE untuk batas tes.
+- F01–F06 PARTIAL. T12 FAIL lama sudah digantikan PARTIAL. Lanjutkan sanksi/banding akun, terjemahan menyeluruh, regresi musim penuh dan evaluasi renderer independen. QA perlu perangkat fisik untuk dua akun, chat, sinkronisasi locale, reconnect, audio, orientasi, TalkBack dan performa. Operator staging perlu uji OTP/MFA, pemulihan dan VIP sandbox. Pemilik perlu bukti hak aset dan persetujuan penandatanganan setelah gate lulus.
+- Tidak ada deployment, signed APK, tag, merge atau perubahan main. Catatan baseline berikut bersifat historis.
+
 Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HEAD `9a14cab623bfe3c35423ff108e2a9b5a0a930c08` | target 1.0.0.
 
 **Keputusan rilis: NOT READY.** Freeze fitur baru; selesaikan blocker. Status tidak dihitung dari jumlah phase. PASS hanya scope teruji; PARTIAL = ada bukti implementasi/tes tetapi gate belum penuh; FAIL = ketidaksesuaian teramati; NOT TESTED = bukti belum ada.
@@ -12,7 +18,7 @@ Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HE
 | T04 | 6,14 | P0 | PARTIAL | Report/block chat ada; PHASE401 mencatat sanctions/appeal akun belum selesai. Verifikasi lifecycle proporsional, audit/admin review, revocation, banding pada staging. |
 | T05 | 3,8 | P0 | PARTIAL | OTP/session/backend ada, clean-install PostgreSQL 16 PASS; real inbox/owner MFA enrollment, expired session, backup/restore drill NOT TESTED. |
 | T06 | 7 | P0 | PARTIAL | NativeVipFeatureGate memakai verified entitlement; backend docs mencatat server VIP. Uji kedaluwarsa/revocation, offline boundary, sandbox receipt; jangan deploy atau menjalankan transaksi uang nyata. |
-| T07 | 3,17 | P0 | PARTIAL | Isolated capacity 51963670962 SUCCESS; backend source identik dengan HEAD (hanya README berbeda). Artifact 17918052943; belum baca metrik terbaru, tidak boleh mengklaim p50/p95/p99/throughput aktual atau production SLO. |
+| T07 | 3,17 | P0 | PARTIAL | Capacity 51971243752 c30c6871 kedua pool PASS hingga 1.000 VU. Metrik dan variasi run di RELEASE_EVIDENCE. Belum SLO produksi. |
 | T08 | 5,13 | P0 | PARTIAL | app/build.gradle memakai R8, signing eksternal; integritas APK/device belum diuji. Audit build config: obfuscation password data pack bukan encryption; jangan treat sebagai secret boundary. |
 | T09 | 9,14 | P1 | PARTIAL | GameScreens punya 3 mode dan MatchEngine/LocalMatch. Pastikan semua alur watch/skip, offline rollover/arsip/transfer, roster 30 dan 11+13, liga 14 hari/jadwal, All Rank points-only; regression device dan full-season E2E belum dibuktikan. |
 | T10 | 1,2,18 | P1 | PARTIAL | Native Java + layout/ThemeManager, GameScreens, MainActivity terdeteksi. Legacy dipertahankan read-only. Verifikasi dashboard, tiga dunia, dialogs, kontrol, responsive portrait/landscape; compare referensi visual yang dimiliki user, bukan interface game pihak ketiga. |
@@ -33,7 +39,7 @@ Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HE
 Audit ini inventory seluruh 70 root tree, perbandingan blob pada 10 branch utama, pembacaan selected source dan verifikasi CI. Bukan audit line-by-line seluruh repo, bukan device/staging run baru. Modul taruhan historis tidak diaudit untuk diaktifkan; dilarang menjadi bagian rilis. Belum ada bukti hak distribusi aset pihak ketiga.
 
 ## Addendum integrasi Final → GPTX (26 Desember 2026)
-F01 / T01 tetap PARTIAL. Baseline: Final 64cf3af219f9db497e763fad73eeaf0b9ba0dce7, GPTX d1cd6485f6f564dc436144c6de6afa8544a5c26b. Inventaris tree Java/res/test/backend terverifikasi; §25 directive menetapkan F01–F06. Jangan menganggap 971/507 commit sebagai jumlah tugas. Next: klasifikasi delta semantik yang sah, lindungi target-only dan jalankan P0; T12 masih FAIL pada kedua branch. Gate release tetap NOT READY.
+Catatan historis sebelum implementasi F04. F01 / T01 tetap PARTIAL. Baseline: Final 64cf3af219f9db497e763fad73eeaf0b9ba0dce7, GPTX d1cd6485f6f564dc436144c6de6afa8544a5c26b. Inventaris tree Java/res/test/backend terverifikasi; §25 directive menetapkan F01–F06. Jangan menganggap 971/507 commit sebagai jumlah tugas. Next: klasifikasi delta semantik yang sah, lindungi target-only dan jalankan P0; T12 masih FAIL pada kedua branch. Gate release tetap NOT READY.
 
 ### F01 • T01 PARTIAL
 Perbandingan 8de5e4c9 / 64cf3af2 di FEATURE_MATRIX.md. Delta sejak d1cd6485 dokumentasi saja. Review semantik selektif berlanjut, tanpa merge.
