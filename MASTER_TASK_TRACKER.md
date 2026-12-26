@@ -17,7 +17,7 @@ Baseline audit 26 Desember 2026 (Asia/Jakarta) | branch `keeyx-gptx` | source HE
 | T09 | 9,14 | P1 | PARTIAL | GameScreens punya 3 mode dan MatchEngine/LocalMatch. Pastikan semua alur watch/skip, offline rollover/arsip/transfer, roster 30 dan 11+13, liga 14 hari/jadwal, All Rank points-only; regression device dan full-season E2E belum dibuktikan. |
 | T10 | 1,2,18 | P1 | PARTIAL | Native Java + layout/ThemeManager, GameScreens, MainActivity terdeteksi. Legacy dipertahankan read-only. Verifikasi dashboard, tiga dunia, dialogs, kontrol, responsive portrait/landscape; compare referensi visual yang dimiliki user, bukan interface game pihak ketiga. |
 | T11 | 1,2,7,17 | P1 | PARTIAL | MusicPlaybackService, KxMusicOverlay/Panel, audio focus/timer dan tes layout. Verifikasi device Android 12: VIP/free, foreground/background, lifecycle, volume/artwork, timer, focus Bluetooth; jangan port floating mini bar lama atau musik tanpa izin. |
-| T12 | 8.1 | P1 | FAIL | KeeyXLocale.normalizeTag(null/unsupported) -> id; availableTags hanya id/en; directive meminta System Default & fallback en. Koreksi perilaku, persistensi, sync dan uji resource/hardcoded strings, locale layout/notifications. |
+| T12 | 8.1 | P1 | PARTIAL | System/ID/EN, fallback EN, sync dan migrasi 057. CI c30c6871 lulus. Verifikasi dua perangkat, cakupan string dan notifikasi tersisa. |
 | T13 | 4,9 | P1 | PARTIAL | Native Filament/gltfio dan DataPackManager tersedia; tidak membuktikan model/runtime atau hak distribusi. Gate hanya aset asli/berlisensi, manifest/checksum, mapping/roster, runtime 3D dan performa; tidak memasukkan aset pihak ketiga tanpa izin. |
 | T14 | 8,17,18 | P1 | NOT TESTED | Crash/ANR, fps/RAM/suhu/baterai, talkback, onboarding, perangkat fisik, monitoring/rollback; bukti runtime belum tersedia. |
 | T15 | 19,22 | P0 | NOT TESTED | Signed release 1.0.0 pada source terintegrasi belum terbukti; release notes, privacy/terms, dependency/asset license evidence, final APK/device smoke test dan rollback wajib terakhir. |
@@ -55,3 +55,6 @@ T14 NativeModeSelector target bahasa minimal 48dp dan deskripsi pilihan aktif, M
 
 ### F04 follow-up • PARTIAL
 T12 sinkronisasi preferensi akun via AccountLanguageSync, KeeyXLocale, KxAccount, MainActivity, NativeOnlineApiClient dan backend account-language, server, migrate, migrasi 057. Login mempertahankan pilihan server, edit lokal antre per akun, perubahan jarak jauh berlaku saat Activity dibuat ulang. Tes backend account-language 2/2 mock lokal. Uji dua perangkat dan penerapan staging belum dilakukan. F02 CI 51970805653 node-tests dan postgres16-clean-install sukses sebelum 057.
+
+### F02 chat • PARTIAL
+T04 port selektif KxWorldChatScreen dan NativeWorldChatApiClient, GameScreens Online, resource world_chat ID/EN dan tes cursor. 8/8 tes backend chat lokal PASS. Antrean laporan dan blokir tersedia, uji dua perangkat, sanksi akun serta banding belum lengkap. T05 recovery sintetis lulus, lihat RELEASE_EVIDENCE.

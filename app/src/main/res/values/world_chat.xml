@@ -1,0 +1,35 @@
+<resources>
+    <string name="world_chat_title">KeeyX World Chat</string>
+    <string name="world_chat_tip">Public rooms. Hold a message to report or block. Keep personal details private.</string>
+    <string name="world_chat_connecting">Connecting…</string>
+    <string name="world_chat_compose">Write a message…</string>
+    <string name="world_chat_send">Send</string>
+    <string name="world_chat_unconfigured">Chat is unavailable in this build.</string>
+    <string name="world_chat_loading">Loading messages…</string>
+    <string name="world_chat_signin">Sign in to read and send messages.</string>
+    <string name="world_chat_login">SIGN IN</string>
+    <string name="world_chat_opening">Opening chat…</string>
+    <string name="world_chat_connected">Connected • Messages are stored on the server</string>
+    <string name="world_chat_empty">No messages yet.</string>
+    <string name="world_chat_player">KeeyX player</string>
+    <string name="world_chat_report">Report message</string>
+    <string name="world_chat_block_player">Block player</string>
+    <string name="world_chat_limit">Messages can contain up to 500 characters.</string>
+    <string name="world_chat_spam">Spam</string>
+    <string name="world_chat_harass">Harassment</string>
+    <string name="world_chat_hate">Hate speech</string>
+    <string name="world_chat_inappropriate">Inappropriate content</string>
+    <string name="world_chat_other">Other</string>
+    <string name="world_chat_reported">Report sent to moderators.</string>
+    <string name="world_chat_confirm">Block player?</string>
+    <string name="world_chat_warning">You will no longer see messages from this player.</string>
+    <string name="world_chat_cancel">Cancel</string>
+    <string name="world_chat_block">Block</string>
+    <string name="world_chat_blocked">Player blocked.</string>
+    <string name="world_chat_error">Chat request failed. Try again.</string>
+    <string name="world_chat_muted">Your chat access is temporarily restricted.</string>
+    <string name="world_chat_rate">Wait before sending another message.</string>
+    <string name="world_chat_expired">Session expired. Sign in again.</string>
+    <string name="world_chat_missing">Message no longer available.</string>
+    <string name="world_chat_close">Close</string>
+</resources>

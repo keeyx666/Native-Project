@@ -1,0 +1,35 @@
+<resources>
+    <string name="world_chat_title">KEEYX WORLD CHAT</string>
+    <string name="world_chat_tip">Ruang publik. Tekan lama pesan untuk melapor atau memblokir. Jaga data pribadi.</string>
+    <string name="world_chat_connecting">Menghubungkan ke server KeeyX…</string>
+    <string name="world_chat_compose">Tulis pesan…</string>
+    <string name="world_chat_send">Kirim</string>
+    <string name="world_chat_unconfigured">Server chat belum dikonfigurasi pada build aplikasi ini.</string>
+    <string name="world_chat_loading">Memuat ruang chat…</string>
+    <string name="world_chat_signin">Masuk ke akun KeeyX untuk mengirim dan membaca chat dunia.</string>
+    <string name="world_chat_login">MASUK / DAFTAR</string>
+    <string name="world_chat_opening">Membuka chat…</string>
+    <string name="world_chat_connected">● Terhubung  •  Pesan tersimpan di server</string>
+    <string name="world_chat_empty">Belum ada pesan. Jadilah yang pertama menyapa!</string>
+    <string name="world_chat_player">Pemain KeeyX</string>
+    <string name="world_chat_report">Laporkan pesan</string>
+    <string name="world_chat_block_player">Blokir pemain</string>
+    <string name="world_chat_limit">Pesan maksimal 500 karakter.</string>
+    <string name="world_chat_spam">Spam</string>
+    <string name="world_chat_harass">Pelecehan</string>
+    <string name="world_chat_hate">Kebencian</string>
+    <string name="world_chat_inappropriate">Konten tidak pantas</string>
+    <string name="world_chat_other">Lainnya</string>
+    <string name="world_chat_reported">Laporan terkirim ke moderator KeeyX.</string>
+    <string name="world_chat_confirm">Blokir pemain?</string>
+    <string name="world_chat_warning">Pesan dari pemain ini tidak akan ditampilkan lagi di perangkat akunmu.</string>
+    <string name="world_chat_cancel">Batal</string>
+    <string name="world_chat_block">Blokir</string>
+    <string name="world_chat_blocked">Pemain diblokir.</string>
+    <string name="world_chat_error">Permintaan chat gagal.</string>
+    <string name="world_chat_muted">Akun sedang dibatasi dari chat.</string>
+    <string name="world_chat_rate">Terlalu cepat mengirim pesan. Coba lagi sebentar.</string>
+    <string name="world_chat_expired">Sesi akun berakhir. Login kembali.</string>
+    <string name="world_chat_missing">Pesan sudah tidak tersedia.</string>
+    <string name="world_chat_close">Tutup</string>
+</resources>

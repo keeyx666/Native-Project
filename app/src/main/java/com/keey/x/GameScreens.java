@@ -6593,6 +6593,19 @@ public final class GameScreens implements GameShell.Renderer {
         page.addView(ui.columns(wide, new float[]{1f, 1f}, league, majesty),
                 ui.margins(0, 0, 0, 12));
 
+        page.addView(menuTile("person", a.getString(R.string.world_chat_title),
+                a.getString(R.string.world_chat_tip), false, v -> {
+            android.app.Dialog chat = new android.app.Dialog(a, android.R.style.Theme_Material_NoActionBar);
+            LinearLayout content = ui.vbox();
+            content.addView(KxWorldChatScreen.build(a, ui), new LinearLayout.LayoutParams(-1, 0, 1f));
+            android.widget.Button close = ui.accentButton(a.getString(R.string.world_chat_close));
+            close.setOnClickListener(button -> chat.dismiss());
+            content.addView(close);
+            chat.setContentView(content);
+            chat.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            chat.show();
+        }));
+
         LinearLayout note = ui.section("PROGRES TERPISAH", null);
         note.addView(ui.text("X League memakai data kompetisi server. X Majesty memakai poin dan peringkat global. Keduanya tidak mengubah karier Offline atau file .Xsave.",
                 12, ui.MUTED, false));

@@ -61,3 +61,11 @@ T14 NativeModeSelector target bahasa minimal 48dp dan deskripsi pilihan aktif, M
 
 ### F04 follow-up • PARTIAL
 T12 sinkronisasi preferensi akun via AccountLanguageSync, KeeyXLocale, KxAccount, MainActivity, NativeOnlineApiClient dan backend account-language, server, migrate, migrasi 057. Login mempertahankan pilihan server, edit lokal antre per akun, perubahan jarak jauh berlaku saat Activity dibuat ulang. Tes backend account-language 2/2 mock lokal. Uji dua perangkat dan penerapan staging belum dilakukan. F02 CI 51970805653 node-tests dan postgres16-clean-install sukses sebelum 057.
+
+### Verifikasi sebelum port chat
+- c93239a672ddfd1fc9b52d1122e2f1b4653585bc Native 51970983095 success. a3a99f695d75e9f17976c83b1ae060a5008dc6ad capacity 51970805665 success.
+- c30c68710384121dfd278fa635d893a16640bd83 Native unit-tests 51971243773 success termasuk assembleDebug, Backend 51971243695 node-tests / postgres16-clean-install success.
+- Pada c30c6871, PostgreSQL 16 Alpine tanpa jaringan, 57 SQL sesuai urutan migrate.js. Satu akun sintetis: init id, login en tetap id, edit system. backup-db.mjs menghasilkan 191334 bytes, restore-db.mjs ke DB baru mempertahankan system. pg_dump/pg_restore melalui docker exec dengan target tetap DB uji, tanpa --clean. Bukan uji recovery staging, data pengguna, atau scheduler.
+
+### F02 chat • PARTIAL
+T04 port selektif KxWorldChatScreen dan NativeWorldChatApiClient, GameScreens Online, resource world_chat ID/EN dan tes cursor. 8/8 tes backend chat lokal PASS. Antrean laporan dan blokir tersedia, uji dua perangkat, sanksi akun serta banding belum lengkap. T05 recovery sintetis lulus, lihat RELEASE_EVIDENCE.
