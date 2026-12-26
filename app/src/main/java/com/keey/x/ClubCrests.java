@@ -215,9 +215,11 @@ public final class ClubCrests {
         final long key = clubId * 4 + (target > SMALL_PX ? 1 : 0);
         final boolean preferPatchPack = override(clubId).isEmpty()
                 && Pes18TeamFlagPack.hasEmbeddedPack(app);
-        Bitmap hit = preferPatchPack ? null : memory.get(key);
+        // Reuse decoded bitmaps even when the bundled PES18 flag pack is present. The pack remains
+        // the first disk/network source on a cold cache, but must not force a decode on every bind.
+        Bitmap hit = memory.get(key);
         // Logo resolusi besar juga dapat dipakai untuk view kecil tanpa decode disk kedua.
-        if (hit == null && !preferPatchPack && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
+        if (hit == null && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
         if (hit != null) { view.setCrest(clubId, hit); return; }
         final long requestGeneration=generation(clubId);
         synchronized(waiting){waiting.put(view,new CrestRequest(clubId,requestGeneration,name));}
@@ -278,8 +280,9 @@ public final class ClubCrests {
         final long observedGeneration=generation(clubId);
         final boolean preferPatchPack = override(clubId).isEmpty()
                 && Pes18TeamFlagPack.hasEmbeddedPack(app);
-        Bitmap cached = preferPatchPack ? null : memory.get(clubId * 4 + 1);
-        if (cached == null && !preferPatchPack) cached = memory.get(clubId * 4);
+        // Warm memory cache always wins after the first validated pack/network decode.
+        Bitmap cached = memory.get(clubId * 4 + 1);
+        if (cached == null) cached = memory.get(clubId * 4);
         if(cached!=null){final Bitmap hit=cached;main.post(()->{
             try{done.accept(isGenerationCurrent(clubId,observedGeneration)?hit:null);}catch(RuntimeException ignored){}
         });return;}
