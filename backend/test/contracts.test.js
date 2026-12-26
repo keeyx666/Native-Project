@@ -793,3 +793,38 @@ test('logout-all requires an authenticated account and revokes only that account
   assert.ok(handler.includes("UPDATE sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL"));
   assert.ok(!handler.includes('refresh_hash=ANY'));
 });
+
+
+test('Live Match finalization replays server-owned events and ignores client-authored goals', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  const start = source.indexOf('async function onlineMatchResult');
+  const end = source.indexOf('async function allRankLeaderboard', start);
+  assert.ok(start >= 0 && end > start, 'onlineMatchResult handler must exist');
+  const handler = source.slice(start, end);
+  const liveStart = handler.indexOf('if (m.live)');
+  const nonLiveStart = handler.indexOf('} else {', liveStart);
+  const settlement = handler.indexOf('const fixtureQ=', nonLiveStart);
+  assert.ok(liveStart >= 0 && nonLiveStart > liveStart && settlement > nonLiveStart);
+  const livePath = handler.slice(liveStart, nonLiveStart);
+  const nonLivePath = handler.slice(nonLiveStart, settlement);
+  assert.ok(livePath.includes('SELECT id,minute,side,kind,payload FROM online_live_events WHERE match_id=$1 ORDER BY id'));
+  assert.ok(livePath.includes('simulateOnlineLiveMatch(m, liveEventRows)'));
+  assert.ok(livePath.includes('normalizeMatchReport(m, { goals: liveSimulation.goals, cards: [], saves: [] })'));
+  assert.ok(!livePath.includes('normalizeMatchReport(m, input)'), 'Live score must not be accepted from the client report');
+  assert.ok(livePath.includes('createOnlineMatchAttestation'));
+  assert.ok(nonLivePath.includes('normalizeMatchReport(m, input)'), 'Legacy non-live contract remains explicit');
+  assert.ok(nonLivePath.includes('sameReport(home, away)'));
+  assert.ok(handler.includes('INSERT INTO online_match_results'));
+  assert.ok(handler.includes('verifyOnlineMatchAttestation'), 'completed Live retries must return only a verified saved receipt');
+
+  const client = await readFile(new URL('../app/src/main/java/com/keey/x/NativeOnlineApiClient.java', root), 'utf8');
+  assert.ok(client.includes('reportLive(String token, String matchId)'));
+  const liveUi = await readFile(new URL('../app/src/main/java/com/keey/x/LiveOnlineMatch.java', root), 'utf8');
+  assert.ok(liveUi.includes('api.reportLive(token, match.id)'));
+  assert.ok(!liveUi.includes('api.report(token, match.id, goals)'), 'Live UI must not submit a client-generated goals array');
+
+  const migration = await readFile(new URL('migrations/056_online_match_server_results.sql', root), 'utf8');
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS online_match_results'));
+  const runner = await readFile(new URL('src/migrate.js', root), 'utf8');
+  assert.ok(runner.includes('"056_online_match_server_results.sql"'));
+});
