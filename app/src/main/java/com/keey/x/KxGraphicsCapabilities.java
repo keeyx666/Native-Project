@@ -22,7 +22,7 @@ public final class KxGraphicsCapabilities {
     public static String describe(Context context) {
         Context app = context.getApplicationContext();
         PackageManager pm = app.getPackageManager();
-        int glVersion = featureVersion(pm, PackageManager.FEATURE_OPENGLES_VERSION);
+        int glVersion = openGlesVersion(app);
         int vkVersion = featureVersion(pm, FEATURE_VULKAN_VERSION);
         int vkLevel = featureVersion(pm, FEATURE_VULKAN_LEVEL);
         long totalRam = totalRamBytes(app);
@@ -46,6 +46,17 @@ public final class KxGraphicsCapabilities {
         out.append("\nSuhu perangkat: ").append(thermalStatus(app));
         out.append("\nKualitas KeeyX: ").append(KxPerf.tierName(KxPerf.tier(app)));
         return out.toString();
+    }
+
+    private static int openGlesVersion(Context context) {
+        try {
+            ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return -1;
+            android.content.pm.ConfigurationInfo config = manager.getDeviceConfigurationInfo();
+            return config == null ? -1 : config.reqGlEsVersion;
+        } catch (RuntimeException ignored) {
+            return -1;
+        }
     }
 
     static int featureVersion(PackageManager pm, String featureName) {
