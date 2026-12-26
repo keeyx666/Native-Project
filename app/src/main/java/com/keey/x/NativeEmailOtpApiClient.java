@@ -32,11 +32,18 @@ public final class NativeEmailOtpApiClient {
         }
         public String userMessage() {
             if (status == 429 || "rate_limited".equalsIgnoreCase(code)) {
-                return "Batas permintaan OTP untuk alamat ini tercapai. Tunggu hingga pembatasan berakhir, lalu coba lagi.";
+                return "Terlalu banyak permintaan OTP untuk alamat ini. Tunggu hingga batas pengiriman berakhir, lalu minta kode baru.";
             }
+            if (status == 401 && "code_invalid".equalsIgnoreCase(code)) {
+                return "Angka OTP tidak cocok. Periksa email KeeyX yang paling baru, lalu tempel 6 digit kodenya kembali.";
+            }
+            if (status == 401 && "challenge_invalid".equalsIgnoreCase(code)) {
+                return "Sesi OTP sudah kedaluwarsa, sudah dipakai, atau batas percobaan tercapai. Tekan Kirim ulang kode untuk mendapat sesi baru.";
+            }
+            if (status == 401) return "Server menolak sesi OTP. Minta kode terbaru dan coba kembali.";
             if (status >= 500) return "Layanan email KeeyX sedang bermasalah. Coba lagi beberapa saat.";
-            if (status == 400 || status == 422) return "Alamat email atau data permintaan tidak valid. Periksa kembali alamat email.";
-            return "Permintaan kode ditolak server (HTTP " + status + "). Coba lagi nanti.";
+            if (status == 400 || status == 422) return "Permintaan OTP tidak valid. Periksa kembali alamat email dan kode.";
+            return "Permintaan OTP ditolak server (HTTP " + status + "). Coba lagi nanti.";
         }
     }
 
@@ -70,17 +77,32 @@ public final class NativeEmailOtpApiClient {
         try { return requestCodeOrThrow(email); }
         catch (Exception ignored) { return null; }
     }
+    /** Strict verification path: preserve the server's safe error code for the login UI. */
+    public NativeAccountAuthCoordinator.SessionGrant verifyCodeOrThrow(String challengeId, String code) throws Exception {
+        if (blank(challengeId) || challengeId.length() > 256 || hasBreak(challengeId))
+            throw new IllegalArgumentException("Sesi OTP tidak valid. Minta kode baru.");
+        if (code == null || !code.matches("[0-9]{6,8}"))
+            throw new IllegalArgumentException("Masukkan 6 digit kode OTP dari email KeeyX.");
+        JSONObject body = new JSONObject();
+        body.put("challenge_id", challengeId);
+        body.put("code", code);
+        JSONObject response = post(verifyEndpoint, body);
+        String account = response.getString("account_id");
+        String access = response.getString("access_token");
+        String refresh = response.optString("refresh_token", null);
+        long expiry = response.getLong("expires_at");
+        if (blank(account) || blank(access) || account.length() > 256 || access.length() > 8192
+                || hasBreak(account) || hasBreak(access) || expiry <= 0
+                || (refresh != null && (blank(refresh) || refresh.length() > 8192 || hasBreak(refresh)))) {
+            throw new java.io.IOException("Respons sesi login dari server tidak valid. Coba login kembali.");
+        }
+        return new NativeAccountAuthCoordinator.SessionGrant(account, access, refresh, expiry);
+    }
+
+    /** Backwards-compatible nullable API for non-interactive callers. */
     public NativeAccountAuthCoordinator.SessionGrant verifyCode(String challengeId, String code) {
-        if (blank(challengeId)||challengeId.length()>256||hasBreak(challengeId)||code==null||!code.matches("[0-9]{6,8}")) return null;
-        try {
-            JSONObject body=new JSONObject(); body.put("challenge_id",challengeId); body.put("code",code);
-            JSONObject r=post(verifyEndpoint,body); if(r==null)return null;
-            String account=r.getString("account_id"), access=r.getString("access_token");
-            String refresh=r.optString("refresh_token",null); long expiry=r.getLong("expires_at");
-            if(blank(account)||blank(access)||account.length()>256||access.length()>8192||hasBreak(account)||hasBreak(access)||expiry<=0
-                    ||(refresh!=null&&(blank(refresh)||refresh.length()>8192||hasBreak(refresh)))) return null;
-            return new NativeAccountAuthCoordinator.SessionGrant(account,access,refresh,expiry);
-        } catch(Exception e) { return null; }
+        try { return verifyCodeOrThrow(challengeId, code); }
+        catch (Exception ignored) { return null; }
     }
     private JSONObject post(String endpoint, JSONObject payload) throws Exception {
         HttpURLConnection c=null;
