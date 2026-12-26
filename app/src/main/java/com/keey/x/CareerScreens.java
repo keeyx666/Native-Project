@@ -2280,9 +2280,9 @@ public final class CareerScreens {
         return l;
     }
 
-    /** Form fields stack top-to-bottom in portrait and become columns in landscape. */
+    /** Form fields stack vertically until the usable landscape viewport supports columns. */
     private LinearLayout fieldRow(View... cells) {
-        boolean landscape = host.availableContentWidthPx() > host.availableContentHeightPx();
+        boolean landscape = useLandscapeColumns();
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         for (int k = 0; k < cells.length; k++) {
@@ -2383,7 +2383,7 @@ public final class CareerScreens {
         return ViewportOrientationPolicy.isLandscape(viewportWidthPx(), viewportHeightPx(), configuredLandscape);
     }
 
-    /** Two-column panels only when the current Activity window has at least 720dp usable width. */
+    /** Two-column panels only when the current content viewport meets the shared 360dp landscape breakpoint. */
     private boolean useLandscapeColumns() {
         if (!isLandscape()) return false;
         return MusicPanelLayoutPolicy.useLandscapeColumns(

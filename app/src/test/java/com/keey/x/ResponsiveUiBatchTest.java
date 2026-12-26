@@ -98,9 +98,11 @@ public class ResponsiveUiBatchTest {
         assertTrue(screens.contains("Math.min(tiles.length, columns)"));
     }
 
-    @Test public void playerEditorFieldsReflowFromPortraitStackToLandscapeColumns() throws Exception {
+    @Test public void playerEditorFieldsUseTheSharedUsableWidthBreakpoint() throws Exception {
         String career = source("src/main/java/com/keey/x/CareerScreens.java");
-        assertTrue(career.contains("host.availableContentWidthPx() > host.availableContentHeightPx()"));
+        assertTrue(career.contains("boolean landscape = useLandscapeColumns();"));
         assertTrue(career.contains("row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL)"));
+        assertTrue(career.contains("MusicPanelLayoutPolicy.useLandscapeColumns("));
+        assertFalse(career.contains("boolean landscape = host.availableContentWidthPx() > host.availableContentHeightPx();"));
     }
 }
