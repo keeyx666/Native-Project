@@ -24,12 +24,13 @@ export function sanitizeTeam(raw) {
     clubId: Math.round(clamp(raw.clubId, 0, 2 ** 31, 0)), coach: str(raw.coach, 40), xi, bench };
   const t = raw.t;
   if (t && typeof t === 'object') {
-    const subs = [], field = new Set(xi.map(p => p.k)), usedIn = new Set(), usedOut = new Set();
+    // MatchEngine/LocalMatch only allows substitutions of players in the original XI.
+    // Keep this set immutable so a substitute cannot be subbed out again.
+    const subs = [], originalXi = new Set(xi.map(p => p.k)), usedIn = new Set(), usedOut = new Set();
     for (const s of (Array.isArray(t.subs) ? t.subs : []).slice(0, 5)) {
       const out = String(s?.out ?? ''), inKey = String(s?.in?.k ?? '');
       const inP = benchByKey.get(inKey), minute = Math.round(clamp(s?.m, 1, 89, 60));
-      if (!inP || !field.has(out) || usedOut.has(out) || usedIn.has(inKey) || !Number.isFinite(Number(s?.m)) || Number(s.m) < 1 || Number(s.m) > 89) continue;
-      field.delete(out); field.add(inKey);
+      if (!inP || !originalXi.has(out) || usedOut.has(out) || usedIn.has(inKey) || !Number.isFinite(Number(s?.m)) || Number(s.m) < 1 || Number(s.m) > 89) continue;
       usedOut.add(out); usedIn.add(inKey);
       subs.push({ m: minute, out, in: inP });
     }
