@@ -2001,7 +2001,7 @@ public final class KxMusicOverlay {
         modeBtn.setOnClickListener(v -> {
             int n = (MusicPlaybackService.getPlayMode(a) + 1) % 3;
             MusicPlaybackService.setPlayMode(a, n);
-            KxToast.make(a, MusicPlaybackService.playModeLabel(n), android.widget.Toast.LENGTH_SHORT).show();
+            KxToast.make(a, MusicPlaybackService.playModeLabel(a, n), android.widget.Toast.LENGTH_SHORT).show();
         });
         r.addView(modeBtn, weight(6));
         return r;

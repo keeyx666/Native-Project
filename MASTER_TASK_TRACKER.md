@@ -73,3 +73,6 @@ Validasi kandang dan tandang terarah di MatchDay. NewCareerTest memeriksa rollov
 
 ### F02 T04 admin • PARTIAL
 Panel Moderasi chat untuk laporan dan banding. backend/admin dan tools/moderation/admin-check.cjs. jsdom 26 lokal PASS dengan API tiruan (dismiss, validasi, pencabutan, logout). Sumber e8a29ad8aa6e61d1f0dcf55c3fee22eea4ce8e3e sebelum panel lulus Native 51972960689 termasuk assembleDebug dan regresi musim F03, Backend 51972960713 Node + PostgreSQL 16. Panel menunggu CI.
+
+### F04 T11–T12 • PARTIAL
+Lokalisasi notifikasi dan mode pemutar musik, label taktik dan pengelolaan save. MusicPlaybackService, MainActivity, KxMusicOverlay, strings dan LanguageResourcesTest. 195 kunci XML selaras lokal. CI PENDING. Panel admin sebelumnya ffc9fdb64db9030cc2119d31cb35d618ff48ac42 lulus Native 51973302812 dan Backend 51973302824. Uji perangkat belum dilakukan.

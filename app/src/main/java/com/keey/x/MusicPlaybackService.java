@@ -772,8 +772,8 @@ public final class MusicPlaybackService extends Service {
         android.content.Context ctx=localizedContext();
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
         b.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("KeeyX Music")
-            .setContentText("Menyiapkan pemutar musik…")
+            .setContentTitle(ctx.getString(R.string.music_channel_name))
+            .setContentText(ctx.getString(R.string.music_starting))
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setShowWhen(false)
@@ -807,7 +807,10 @@ public final class MusicPlaybackService extends Service {
     public static void command(android.content.Context c,String action){Intent i=new Intent(c,MusicPlaybackService.class).setAction(action);safeStart(c,i);}
     public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);safeStart(c,i);}
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
-    public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
+    public static String playModeLabel(android.content.Context context, int mode) {
+        return context.getString(mode == MODE_SHUFFLE ? R.string.music_mode_shuffle
+                : mode == MODE_REPEAT ? R.string.music_mode_repeat : R.string.music_mode_normal);
+    }
     // ---- Gain stabil: tidak ada fade-in/fade-out otomatis saat pergantian track ----
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
@@ -926,13 +929,14 @@ public final class MusicPlaybackService extends Service {
     private Notification buildNotification(){
         android.content.Context ctx=localizedContext();boolean playing=safeIsPlaying();
         String title=queue.isEmpty()?ctx.getString(R.string.music_channel_name):names.get(index);
-        String state=playing?"Playing":(prepared?"Paused":"Preparing");
-        String modeLabel=playModeLabel(playMode);
+        String state=ctx.getString(playing ? R.string.music_state_playing
+                : prepared ? R.string.music_state_paused : R.string.music_state_preparing);
+        String modeLabel=playModeLabel(ctx, playMode);
         String statusLine=state+" • "+modeLabel;
         MusicNow.Snap now=MusicNow.poll(this);
         boolean same=!queue.isEmpty()&&queue.get(index).toString().equals(now.uri);
         android.graphics.Bitmap art=same?now.art:null;
-        String artist=same&&now.artist.length()>0?now.artist:"KeeyX Playlist";
+        String artist=same&&now.artist.length()>0?now.artist:ctx.getString(R.string.music_playlist_fallback);
         // Judul dari metadata lagu (bukan nama file "Artis - Judul"), sama dengan yang tampil di overlay KeeyX.
         if(same&&now.title!=null&&now.title.length()>0)title=now.title;
         if(same&&now.artist.length()>0&&title.toLowerCase(java.util.Locale.ROOT).startsWith(now.artist.toLowerCase(java.util.Locale.ROOT)+" - "))title=title.substring(now.artist.length()+3).trim();
@@ -940,7 +944,7 @@ public final class MusicPlaybackService extends Service {
         android.graphics.Bitmap notificationArt = art;
         int notificationAccent = notificationArt != null && !notificationArt.isRecycled()
                 ? KxArtworkPalette.accent(notificationArt, 0xFFE6EAF0) : 0xFFE6EAF0;
-        updateMediaSession(playing,title,artist,notificationArt);
+        updateMediaSession(playing,title,artist,notificationArt,ctx.getString(R.string.music_mode_summary, modeLabel));
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
         if(Build.VERSION.SDK_INT>=26)b.setColor(notificationAccent).setColorized(false);
         b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(statusLine)
@@ -955,12 +959,12 @@ public final class MusicPlaybackService extends Service {
         if(notificationArt!=null)b.setLargeIcon(notificationArt);
         Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,4,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.setContentIntent(pi);return b.build();
     }
-    private void updateMediaSession(boolean playing,String title,String artist,android.graphics.Bitmap art){
+    private void updateMediaSession(boolean playing,String title,String artist,android.graphics.Bitmap art,String modeSummary){
         if(mediaSession==null)return;
         try{
             MediaMetadata.Builder meta=new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST,artist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM,"Mode: "+playModeLabel(playMode))
+                .putString(MediaMetadata.METADATA_KEY_ALBUM,modeSummary)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION,player!=null&&prepared?Math.max(0,player.getDuration()):0);
             if(art!=null)meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,art);
             mediaSession.setMetadata(meta.build());

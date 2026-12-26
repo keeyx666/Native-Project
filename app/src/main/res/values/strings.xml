@@ -18,7 +18,7 @@
  <string name="about_title">About the app</string>
  <string name="app_version">KeeyX • version %1$s</string>
  <string name="about_migration_note">Some legacy features are still being migrated. Availability may vary by module.</string>
- <string name="system_default">System language (not currently supported)</string>
+ <string name="system_default">@string/language_system</string>
  <string name="search_language_hint">Search language, country, or code…</string>
  <string name="language_saved">Language preference saved. Restarting…</string>
  <string name="music_channel_name">KeeyX Music</string>
@@ -28,8 +28,8 @@
  <string name="music_pause">Pause</string>
  <string name="music_play">Play</string>
  <string name="music_next">Next</string>
- <string name="ui_pengelola_save">Pengelola Save</string>
- <string name="ui_kelola_file_permainan">Kelola file permainan</string>
+ <string name="ui_pengelola_save">Save manager</string>
+ <string name="ui_kelola_file_permainan">Manage game files</string>
  <string name="ui_buka_impor_save">Open / Import Save</string>
  <string name="ui_ekspor_save_xsave">Export Save (.Xsave)</string>
  <string name="ui_lihat_daftar_pemain_native">View Player List</string>
@@ -44,11 +44,11 @@
  <string name="ui_skuad_formasi">SQUAD &amp; FORMATION</string>
  <string name="ui_pilih_posisi_skuad">Choose squad position</string>
  <string name="ui_edit_pemain">Edit Player</string>
- <string name="ui_atur_slot">Atur slot</string>
- <string name="ui_cadangkan">Cadangkan</string>
- <string name="ui_kapten">Kapten</string>
- <string name="ui_edit_ofensif">Edit ofensif</string>
- <string name="ui_edit_defensif">Edit defensif</string>
+ <string name="ui_atur_slot">Assign slot</string>
+ <string name="ui_cadangkan">Move to reserves</string>
+ <string name="ui_kapten">Captain</string>
+ <string name="ui_edit_ofensif">Edit attack</string>
+ <string name="ui_edit_defensif">Edit defense</string>
  <string name="ui_impor_save_terlebih_dahulu">Import a save first.</string>
  <string name="ui_data_keuangan_tidak_dapat_dibaca">Financial data could not be read:</string>
  <string name="ui_pasar_transfer_tidak_dapat_dibaca">Transfer market could not be read:</string>
@@ -56,11 +56,11 @@
  <string name="ui_data_klub_liga_tidak_dapat_dibaca">Club/league data could not be read:</string>
  <string name="ui_gagal_membaca_pemain">Failed to read player data:</string>
  <string name="ui_pemain_dipindahkan_ke_cadangan">Player moved to reserves.</string>
- <string name="ui_kapten_diperbarui">Kapten diperbarui.</string>
+ <string name="ui_kapten_diperbarui">Captain updated.</string>
  <string name="ui_gagal_membaca_skuad">Failed to read squad:</string>
  <string name="ui_titik_formasi_tidak_tersedia">Formation point is not available.</string>
- <string name="ui_titik_formasi_defensif">Titik formasi defensif</string>
- <string name="ui_titik_formasi_ofensif">Titik formasi ofensif</string>
+ <string name="ui_titik_formasi_defensif">Defensive formation position</string>
+ <string name="ui_titik_formasi_ofensif">Attacking formation position</string>
  <string name="ui_simpan">Save</string>
  <string name="ui_koordinat_formasi_diperbarui">Formation coordinates updated.</string>
  <string name="ui_gagal_menyimpan_titik">Failed to save formation point:</string>
@@ -142,4 +142,13 @@
  <string name="error_player_name_too_long">Player name must be 64 characters or fewer.</string>
  <string name="error_finance_missing">Financial data could not be found.</string>
  <string name="error_contract_invalid">Contract details are invalid.</string>
+ <string name="music_starting">Preparing music player…</string>
+ <string name="music_state_playing">Playing</string>
+ <string name="music_state_paused">Paused</string>
+ <string name="music_state_preparing">Preparing</string>
+ <string name="music_mode_shuffle">Shuffle</string>
+ <string name="music_mode_repeat">Repeat playlist</string>
+ <string name="music_mode_normal">Normal</string>
+ <string name="music_mode_summary">Playback mode: %1$s</string>
+ <string name="music_playlist_fallback">KeeyX Playlist</string>
 </resources>

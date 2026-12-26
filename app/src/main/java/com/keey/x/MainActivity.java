@@ -1065,7 +1065,7 @@ public final class MainActivity extends Activity {
         updateFloatingMusicArtwork(p);
         if (floatingMusicState != null) floatingMusicState.setText(count == 0 ? Lang.t("Playlist kosong") : ("Playing".equals(state) ? Lang.t("Sedang diputar") : Lang.t("Dijeda")) + "  •  " + count + " " + Lang.t("lagu"));
         if (floatingMusicPlay != null) floatingMusicPlay.setText(Lang.t("Playing").equals(state) ? "Ⅱ" : "▶");
-        if (floatingMusicMode != null) floatingMusicMode.setText(MusicPlaybackService.playModeLabel(mode));
+        if (floatingMusicMode != null) floatingMusicMode.setText(MusicPlaybackService.playModeLabel(this, mode));
         updateFloatingDiscAnimation("Playing".equals(state));
         if (floatingMusicVolume != null && !floatingMusicVolume.isPressed())
             floatingMusicVolume.setProgress(MusicPlaybackService.getVolumePercent(this));
@@ -1643,7 +1643,14 @@ public final class MainActivity extends Activity {
         Button pause=actionButton(getString(R.string.music_pause_button));pause.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PAUSE));box.addView(pause,margin(0,8,0,0));
         Button next=actionButton(getString(R.string.music_next_track));next.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_NEXT));box.addView(next,margin(0,8,0,0));
         Button prev=actionButton(getString(R.string.music_previous_track));prev.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PREV));box.addView(prev,margin(0,8,0,0));
-        Button mode=actionButton("Mode putar: "+MusicPlaybackService.playModeLabel(MusicPlaybackService.getPlayMode(this)));mode.setOnClickListener(v->{int newMode=(MusicPlaybackService.getPlayMode(this)+1)%3;MusicPlaybackService.setPlayMode(this,newMode);mode.setText(Lang.t("Mode putar: ")+MusicPlaybackService.playModeLabel(newMode));});box.addView(mode,margin(0,8,0,0));
+        Button mode=actionButton(getString(R.string.music_mode_summary,
+                MusicPlaybackService.playModeLabel(this, MusicPlaybackService.getPlayMode(this))));
+        mode.setOnClickListener(v -> {
+            int newMode=(MusicPlaybackService.getPlayMode(this)+1)%3;
+            MusicPlaybackService.setPlayMode(this,newMode);
+            mode.setText(getString(R.string.music_mode_summary, MusicPlaybackService.playModeLabel(this, newMode)));
+        });
+        box.addView(mode,margin(0,8,0,0));
         Button stop=actionButton(getString(R.string.music_stop_player));stop.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_STOP));box.addView(stop,margin(0,8,0,0));
         box.addView(text(getString(R.string.music_volume),13,TEXT,true),margin(0,14,0,4));
         SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(getSharedPreferences("keeyx_native_music",0).getInt("volume",80));volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int value,boolean user){if(user)MusicPlaybackService.setVolume(MainActivity.this,value);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});box.addView(volume,matchWrap());

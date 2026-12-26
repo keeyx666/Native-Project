@@ -18,7 +18,7 @@
  <string name="about_title">Tentang aplikasi</string>
  <string name="app_version">KeeyX • versi %1$s</string>
  <string name="about_migration_note">Beberapa fitur versi lama masih dalam proses migrasi. Ketersediaan dapat berbeda pada setiap modul.</string>
- <string name="system_default">Bahasa sistem (belum didukung)</string>
+ <string name="system_default">@string/language_system</string>
  <string name="search_language_hint">Cari bahasa, negara, atau kode…</string>
  <string name="language_saved">Pilihan bahasa disimpan. Memulai ulang…</string>
  <string name="music_channel_name">Musik KeeyX</string>
@@ -142,4 +142,13 @@
  <string name="error_player_name_too_long">Nama pemain maksimal 64 karakter.</string>
  <string name="error_finance_missing">Data keuangan tidak ditemukan.</string>
  <string name="error_contract_invalid">Detail kontrak tidak valid.</string>
+ <string name="music_starting">Menyiapkan pemutar musik…</string>
+ <string name="music_state_playing">Sedang diputar</string>
+ <string name="music_state_paused">Dijeda</string>
+ <string name="music_state_preparing">Menyiapkan</string>
+ <string name="music_mode_shuffle">Acak lagu</string>
+ <string name="music_mode_repeat">Ulang playlist</string>
+ <string name="music_mode_normal">Normal</string>
+ <string name="music_mode_summary">Mode putar: %1$s</string>
+ <string name="music_playlist_fallback">Daftar putar KeeyX</string>
 </resources>
