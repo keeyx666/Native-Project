@@ -45,7 +45,7 @@ jobs:
             tools.pes_model.tests.test_pes18_stadium_st029_assembly \
             tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe \
             tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
-            tools.pes_model.tests.test_pes18_nicho_stadium_database_probe \\
+            tools.pes_model.tests.test_pes18_nicho_stadium_database_probe \
             tools.pes_model.tests.test_pes18_stadium_materials
       - name: Inventory turf, scoreboard, Master League and gameplay patch archives
         env:
