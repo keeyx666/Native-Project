@@ -86,3 +86,31 @@ it attempts to restore the previous folder; if restoration is rejected, the erro
 the preserved backup folder. Staging cleanup is best-effort and never intentionally removes
 the previous install. JVM regression tests exercise successful replacement, promotion failure,
 backup failure and failed rollback. SAF provider/device integration remains to be verified.
+
+
+## Post-change CI and Release verification — 26 December 2026
+
+The later fixes described above are now validated on branch HEAD
+`9c96e87cd65a81ce61611715800277c7792b4373`:
+- Native CI run [51867686710](https://github.com/keeyx666/Native-Project/actions/runs/51867686710): SUCCESS. This includes the JVM regression suite, PESDB tooling, FACE/body.skl crosswalk, GANI, DT13, PHASE400, cloud .Xsave validation, backend syntax and All Rank contract tests.
+- Signed Release run [51867686713](https://github.com/keeyx666/Native-Project/actions/runs/51867686713): SUCCESS. Release APK signing, package ID, zip alignment and SHA-256 verification passed.
+- Verified APK: `KeeyX-1.0.0-release.apk`, application ID `com.keey.x`, 73,926,941 bytes.
+- APK SHA-256: `b17e5701dd8cc635c67b30cb6e9c8fa0761c06aa63c384a6e5a8e70bb1e31077`.
+- Release signing certificate SHA-256: `9a185fcda54fb30c40ce40250a3b19ee0b72f9f9c5529bab811c07f2a7779d85`.
+
+The APK artifact was downloaded, extracted and checked against its included `SHA256SUMS.txt`; the APK and R8 mapping entries both returned `OK`. This validates the build artifact, not installation or runtime behavior on a physical phone.
+
+## Current release boundary — online backend remains unavailable
+
+The latest Native CI and Release job logs both show empty values for
+`KEEYX_API_BASE_URL`, `KEEYX_VIP_PUBLIC_KEY_BASE64` and
+`KEEYX_GOOGLE_WEB_CLIENT_ID`. The backend README states that the backend is a
+deployable foundation, not a hosted service. Do not claim Google sign-in,
+live X League/X Majesty/All Rank APIs, VIP entitlement or cloud services are live
+until the HTTPS API, PostgreSQL, Google OAuth, SMTP, signing keys and corresponding
+GitHub Actions Variables/Secrets are configured and an integration test passes.
+
+Physical-device validation also remains pending: update-install over the existing
+signed app, actual tab/navigation interaction, real-save round-trip, SAF mod
+replacement, Floating Dock permissions and playback across phone speaker,
+Bluetooth/TWS and wired headset.
