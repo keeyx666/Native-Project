@@ -44,7 +44,7 @@
 ## Remaining release blockers / next work
 
 1. Complete current Native and capacity CI. Investigate every failed gate; do not mark pending jobs as PASS.
-2. Execute two-authenticated-device Live Match E2E against a test deployment after review of the stable OTP_HMAC_SECRET requirement; no production deployment or production payment action.
+2. Configure a persistent ONLINE_RESULT_HMAC_KEYRING and active key ID in the test environment, then execute two-authenticated-device Live Match E2E. Keep historical keys during rotation; no production deployment or production payment action.
 3. Implement a compatible authoritative result model for non-Live matchmaking without trusting matching client reports or breaking completed/pending historical matches.
 4. Keep competitive-save fail-closed until trusted server-side Xsave parsing, player identity and editor-lineage validation are proven.
 5. Implement proportionate account sanctions, session revocation, ban history, independent review and player appeal; chat mute is not an account ban.
