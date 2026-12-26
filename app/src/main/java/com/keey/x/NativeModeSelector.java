@@ -69,7 +69,10 @@ public final class NativeModeSelector {
         TextView language = ds.chip(
                 "en".equals(KeeyXLocale.getTag(activity)) ? "EN" : "ID",
                 shared.TEXT, shared.PANEL2);
-        language.setContentDescription(Lang.t("Pilih bahasa"));
+        language.setMinHeight(shared.dp(48));
+        language.setMinWidth(shared.dp(48));
+        language.setContentDescription(activity.getString(R.string.choose_language) + ", "
+                + KeeyXLocale.displayName(activity, KeeyXLocale.selected(activity)));
         language.setFocusable(true);
         language.setOnClickListener(languagePicker);
         brand.addView(language);

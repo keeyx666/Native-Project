@@ -49,3 +49,6 @@ T12 pilihan sistem tersimpan terpisah dari bahasa efektif, fallback EN. KeeyXLoc
 
 ### F05 • PARTIAL
 T13 tools/asset_rights memeriksa deklarasi izin, bukti, mapping dan checksum. python3 -B -m unittest discover -s tools/asset_rights 7/7 lulus sintetis. Pemilik perlu verifikasi izin aktual, mapping dan performa perangkat belum diuji.
+
+### F06 • PARTIAL
+T14 NativeModeSelector target bahasa minimal 48dp dan deskripsi pilihan aktif, MainActivity tinggi picker adaptif. Backend Actions 51970805653 success pada a3a99f695d75e9f17976c83b1ae060a5008dc6ad. TalkBack, perangkat, recovery dan signed release T15 belum diuji. NOT READY.

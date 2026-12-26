@@ -2672,7 +2672,7 @@ public final class MainActivity extends Activity {
         list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_single_choice, labels));
         list.setItemChecked(java.util.Arrays.asList(tags).indexOf(KeeyXLocale.selected(this)), true);
-        list.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(112)));
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         AlertDialog dialog = new KxDialog(this)
                 .setTitle(getString(R.string.language_title))
