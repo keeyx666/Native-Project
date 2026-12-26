@@ -71,7 +71,8 @@ def combine_static_models(sources: list[tuple[str, dict[str, Any]]]) -> dict[str
 
 
 
-def _make_dds_texture_loader(stadium_directory: Path, *, max_single_bytes: int = 64 * 1024 * 1024,
+def _make_dds_texture_loader(stadium_directory: Path, fallback_directories: list[Path] | None = None, *,
+                             max_single_bytes: int = 64 * 1024 * 1024,
                              max_total_source_bytes: int = 256 * 1024 * 1024):
     """Return a bounded DDS-to-PNG loader for the material's DiffuseMap."""
     import hashlib
@@ -101,13 +102,21 @@ def _make_dds_texture_loader(stadium_directory: Path, *, max_single_bytes: int =
         relative = PurePosixPath(normalized)
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError(f"DiffuseMap path escapes the stadium directory: {raw_path}")
-        candidate = (root / Path(*relative.parts)).resolve()
-        try:
-            candidate.relative_to(root)
-        except ValueError as exc:
-            raise ValueError(f"DiffuseMap path escapes the stadium directory: {raw_path}") from exc
-        if not candidate.is_file():
-            raise ValueError(f"DiffuseMap file is missing: {raw_path}")
+        search_roots = [stadium_directory.resolve()] + [
+            directory.resolve() for directory in (fallback_directories or [])
+        ]
+        candidate = None
+        for texture_root in search_roots:
+            possible = (texture_root / Path(*relative.parts)).resolve()
+            try:
+                possible.relative_to(texture_root)
+            except ValueError:
+                continue
+            if possible.is_file():
+                candidate = possible
+                break
+        if candidate is None:
+            raise ValueError(f"DiffuseMap file is missing from decoded and fallback roots: {raw_path}")
         source_size = candidate.stat().st_size
         if source_size <= 0 or source_size > max_single_bytes:
             raise ValueError(f"DiffuseMap exceeds the per-texture size limit: {raw_path}")
@@ -131,6 +140,7 @@ def _make_dds_texture_loader(stadium_directory: Path, *, max_single_bytes: int =
         total_png_bytes += len(png_bytes)
         cache[raw_path] = png_bytes
         report[raw_path] = {
+            "source_path": str(candidate),
             "source_bytes": source_size,
             "source_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
             "width": width,
@@ -152,6 +162,7 @@ def export_stadium_assembly(
     report_path: Path,
     *,
     max_total_source_bytes: int = 128 * 1024 * 1024,
+    raw_candidates_root: Path | None = None,
 ) -> dict[str, Any]:
     if not re.fullmatch(r"st[0-9]{3}", stadium_id):
         raise ValueError("stadium ID must use the PES stNNN format")
@@ -190,12 +201,57 @@ def export_stadium_assembly(
             "bone_count": parsed["bone_name_count"],
         })
 
-    combined = combine_static_models(parsed_sources)
     stadium_directory = source_root / "common/bg/model/bg/stadium" / stadium_id
-    mtl_path = stadium_directory / "st_df.mtl"
-    if not mtl_path.is_file():
-        raise ValueError(f"day/clear stadium material file not found: {mtl_path}")
-    mtl_materials = parse_mtl_text(mtl_path.read_text(encoding="utf-8"))
+    pitch_directory = source_root / "common/bg/model/bg/pitch" / stadium_id
+    pitch_model_path = pitch_directory / "model/pitch.model"
+    pitch_mtl_path = pitch_directory / "pitch_s_df.mtl"
+    pitch_source_summary = None
+    if pitch_model_path.is_file() and pitch_mtl_path.is_file():
+        pitch_size = pitch_model_path.stat().st_size
+        if pitch_size > 64 * 1024 * 1024:
+            raise ValueError(f"{pitch_model_path.name} exceeds per-model byte cap")
+        try:
+            pitch_model = inspect_model(pitch_model_path, include_buffers=True)
+        except Exception as exc:
+            raise ValueError(f"{pitch_model_path.name}: MODEL structural validation failed: {exc}") from exc
+        if pitch_model.get("bone_name_count", 0) or pitch_model.get("bone_matrix_count", 0):
+            raise ValueError("static pitch assembly refuses skinning/bones")
+        pitch_rel = pitch_model_path.relative_to(source_root).as_posix()
+        parsed_sources.append((pitch_rel, pitch_model))
+        source_summaries.append({
+            "path": pitch_rel,
+            "role": "pitch",
+            "bytes": pitch_size,
+            "geometry_count": len(pitch_model["geometries"]),
+            "mesh_count": len(pitch_model["meshes"]),
+            "vertex_count": sum(int(g["vertex_count"]) for g in pitch_model["geometries"]),
+            "triangle_count": sum(int(g["face_vertex_count"]) // 3 for g in pitch_model["geometries"]),
+            "model_version": pitch_model["model_version"],
+            "bone_count": pitch_model["bone_name_count"],
+        })
+        total_bytes += pitch_size
+        if total_bytes > max_total_source_bytes:
+            raise ValueError("stadium plus pitch source models exceed total byte budget")
+        pitch_source_summary = {
+            "path": pitch_rel,
+            "mtl": pitch_mtl_path.relative_to(source_root).as_posix(),
+            "role": "st029_day_summer_pitch",
+        }
+
+    combined = combine_static_models(parsed_sources)
+    mtl_paths = [stadium_directory / "st_df.mtl"]
+    if pitch_source_summary:
+        mtl_paths.append(pitch_mtl_path)
+    mtl_materials: dict[str, dict[str, Any]] = {}
+    for candidate_mtl in mtl_paths:
+        if not candidate_mtl.is_file():
+            raise ValueError(f"required stadium/pitch material file not found: {candidate_mtl}")
+        parsed_library = parse_mtl_text(candidate_mtl.read_text(encoding="utf-8"))
+        duplicate_names = set(mtl_materials).intersection(parsed_library)
+        if duplicate_names:
+            raise ValueError(f"duplicate MTL material names across stadium and pitch: {sorted(duplicate_names)}")
+        mtl_materials.update(parsed_library)
+
     source_material_names: dict[str, list[str | None]] = {}
     for source_path, parsed in parsed_sources:
         names = parse_model_material_names((source_root / source_path).read_bytes())
@@ -209,14 +265,22 @@ def export_stadium_assembly(
         mesh_material_names.append(source_material_names[source_path][source_mesh_index])
     source_label = f"common/bg/model/bg/stadium/{stadium_id}/static-stadium-assembly"
     document, binary, report = build_glb_document(combined, source_label)
-    texture_loader, dds_report = _make_dds_texture_loader(stadium_directory)
+    pitch_raw_directory = (
+        raw_candidates_root / "common/bg/model/bg/pitch" / stadium_id
+        if raw_candidates_root is not None else None
+    )
+    texture_fallbacks = [pitch_raw_directory] if pitch_raw_directory is not None else []
+    texture_loader, dds_report = _make_dds_texture_loader(stadium_directory, texture_fallbacks)
     binary, material_report = embed_diffuse_materials(
         document, binary, mesh_material_names, mtl_materials, texture_loader
     )
     document["extras"]["stadium_id"] = stadium_id
     document["extras"]["source_models"] = [path for path, _ in parsed_sources]
-    document["extras"]["source_mtl"] = mtl_path.relative_to(source_root).as_posix()
+    document["extras"]["source_mt_libraries"] = [
+        candidate_mtl.relative_to(source_root).as_posix() for candidate_mtl in mtl_paths
+    ]
     document["extras"]["material_status"] = material_report["status"]
+    document["extras"]["pitch_model_included"] = pitch_source_summary is not None
     previous_limitations = document["extras"].setdefault("limitations", [])
     document["extras"]["limitations"] = [
         item for item in previous_limitations
@@ -229,6 +293,8 @@ def export_stadium_assembly(
         "status": "exported_diagnostic_with_diffuse_materials_only",
         "stadium_id": stadium_id,
         "source_model_count": len(parsed_sources),
+        "stadium_component_model_count": sum(row.get("role") != "pitch" for row in source_summaries),
+        "pitch_model": pitch_source_summary,
         "source_models": source_summaries,
         "source_bytes": total_bytes,
         "geometry_count": report["geometry_count"],
@@ -238,7 +304,7 @@ def export_stadium_assembly(
         "bounds_min": report["bounds_min"],
         "bounds_max": report["bounds_max"],
         "material_status": material_report["status"],
-        "mtl_source": mtl_path.relative_to(source_root).as_posix(),
+        "mtl_sources": [candidate_mtl.relative_to(source_root).as_posix() for candidate_mtl in mtl_paths],
         "material_mapping": material_report,
         "diffuse_texture_conversion": dds_report,
         "coordinate_frame_policy": "serialized MODEL positions preserved; no guessed per-component transforms",
@@ -250,7 +316,7 @@ def export_stadium_assembly(
         "limitations": [
             "Static unskinned geometry only; no skeleton, animation, or runtime deformation.",
             "MTL diffuse DDS textures are converted to embedded PNG for diagnostic preview.",
-            "PES LightMapG3 LightMap and MaskMap/weather composition are not reproduced; appearance and lighting are approximate.",
+            "Only DiffuseMap color previews are applied. Stadium LightMapG3 and pitch Turf_Day_G3 secondary maps (MaskMap, DecalMap, NormalMap, GroundColorMap, TurfDetailMap, AmbientMap, ShadeMap) are not reproduced.",
             "No Android Filament physical-device render regression has been performed.",
             "This diagnostic must not replace the existing native match scene.",
         ],
@@ -267,6 +333,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--max-total-source-mb", type=int, default=128)
+    parser.add_argument("--raw-candidates-directory", type=Path)
     args = parser.parse_args()
     result = export_stadium_assembly(
         args.source_directory,
@@ -274,9 +341,10 @@ def main() -> int:
         args.output,
         args.report,
         max_total_source_bytes=args.max_total_source_mb * 1024 * 1024,
+        raw_candidates_root=args.raw_candidates_directory,
     )
     print(json.dumps({key: result[key] for key in (
-        "stadium_id", "source_model_count", "geometry_count", "mesh_count",
+        "stadium_id", "source_model_count", "stadium_component_model_count", "pitch_model", "geometry_count", "mesh_count",
         "vertex_count", "triangle_count", "output_bytes", "runtime_ready",
     )}, indent=2))
     return 0
