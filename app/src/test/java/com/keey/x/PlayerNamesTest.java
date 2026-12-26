@@ -26,4 +26,14 @@ public class PlayerNamesTest {
             assertEquals("Peter Schmeichel", m.get("88046292835047"));
         }
     }
+
+    @Test public void formatsAllCapsNamesForDisplayWithoutChangingMixedCaseSource() {
+        assertEquals("A. Hughes", PlayerNames.formatDisplayName("A. HUGHES"));
+        assertEquals("Lionel Messi", PlayerNames.formatDisplayName("LIONEL MESSI"));
+        assertEquals("Ángel Di María", PlayerNames.formatDisplayName("ÁNGEL DI MARÍA"));
+        assertEquals("Jean-Pierre O'Neil", PlayerNames.formatDisplayName("JEAN-PIERRE O'NEIL"));
+        assertEquals("McKay", PlayerNames.formatDisplayName("MCKAY"));
+        assertEquals("Joško Gvardiol", PlayerNames.formatDisplayName("Joško Gvardiol"));
+        assertEquals("", PlayerNames.formatDisplayName("  "));
+    }
 }
