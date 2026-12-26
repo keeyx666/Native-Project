@@ -85,6 +85,8 @@ test('signed result attestation binds match, roster snapshot, event log and scor
   assert.equal(attestation.awayScore, 1);
   assert.equal(attestation.resultSha256.length, 64);
   assert.equal(verifyOnlineMatchAttestation(attestation, key), true);
+  assert.equal(verifyOnlineMatchAttestation(attestation, key, signingKeyId), true);
+  assert.equal(verifyOnlineMatchAttestation(attestation, key, 'another-key-id'), false);
   const retainedOldKeyring = new Map([[attestation.signatureKeyId, key]]);
   assert.equal(verifyOnlineMatchAttestation(attestation, retainedOldKeyring.get(attestation.signatureKeyId)), true);
   assert.equal(verifyOnlineMatchAttestation(attestation, Buffer.alloc(32, 0x6b)), false);
