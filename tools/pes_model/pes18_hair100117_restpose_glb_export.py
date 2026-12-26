@@ -213,7 +213,7 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
     with __import__("tempfile").TemporaryDirectory(prefix="pes18-face-restpose-") as td:
         model_path = Path(td)/"hair_high_x360.model"
         model_path.write_bytes(decoded)
-        model = inspect_model(model_path,include_buffers=True)
+        model = inspect_model(model_path,include_buffers=True,allow_incomplete_skinning=True)
     expected = (model.get("model_version"),model.get("bone_name_count"),
                 model.get("geometry_count"),model.get("mesh_count"),
                 sum(g.get("vertex_count",0) for g in model.get("geometries",[])))
