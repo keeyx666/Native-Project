@@ -836,7 +836,9 @@ public final class CareerScreens {
             final LinearLayout tProf = panes[0], tPos = panes[1], tAbil = panes[2], tSkill = panes[3], tAppearance = panes[4], tPes = panes[5];
 
             // ---------- Penampilan pemain: pilihan disimpan sebagai metadata profil
-            final String[] appearance = new String[]{"home_red", "classic_black", "default", "none", "short", "none", "middle", "natural"};
+            final String[] appearance = new String[]{
+                    "GK".equalsIgnoreCase(pos0) ? "goalkeeper" : "home_red",
+                    "classic_black", "default", "none", "short", "none", "middle", "natural"};
             JSONObject savedAppearance = p.optJSONObject("_kx_appearance");
             if (savedAppearance != null) {
                 appearance[0] = savedAppearance.optString("kit", savedAppearance.optString("kit_id", appearance[0]));
@@ -859,6 +861,9 @@ public final class CareerScreens {
                         appearance[2] = hairId; appearance[3] = tattooId; appearance[4] = sleeveId;
                         appearance[5] = accessoriesId; appearance[6] = socksId; appearance[7] = movementStyleId;
                     });
+            // The active career club is the editor player's kit source. Unsupported club
+            // IDs keep the existing cosmetic-color preview instead of guessing a PES18 atlas.
+            appearancePreview.setEditorClubId(r.summary().optLong("team", -1L));
             appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3],
                     appearance[4], appearance[5], appearance[6], appearance[7]);
             // Model 3D stays in the editor header while the user switches between all six tabs.
