@@ -51,14 +51,16 @@ jobs:
             tools/pes_model/pes18_player_boots_audit.py \
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
             tools/pes_model/pes18_hair100117_restpose_glb_export.py \
-            tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \\\n            tools/pes_model/pes18_boots100117_static_glb_export.py
+            tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \
+            tools/pes_model/pes18_boots100117_static_glb_export.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_playersuit_skin_glb_export \
             tools.pes_model.tests.test_pes18_basic_cnsr_material_convert \
             tools.pes_model.tests.test_pes18_player_boots_audit \
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
-            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \\\n            tools.pes_model.tests.test_pes18_boots100117_static_glb_export
+            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
+            tools.pes_model.tests.test_pes18_boots100117_static_glb_export
 
       - name: Download pinned PES18 source CPKs
         shell: bash
@@ -141,7 +143,10 @@ jobs:
               raise SystemExit("boots mapping audit gate did not pass")
           print("PLAYER_100117_BOOTS_VERIFIED", report["boots_list"]["folder"])
           PY
-          python tools/pes_model/pes18_boots100117_static_glb_export.py \\\n            --model reports/player-100117-boots/decoded/boots.model \\\n            --output-glb reports/boots100117-static-preview.glb \\\n            --output-report reports/boots100117-static-preview.json
+          python tools/pes_model/pes18_boots100117_static_glb_export.py \
+            --model reports/player-100117-boots/decoded/boots.model \
+            --output-glb reports/boots100117-static-preview.glb \
+            --output-report reports/boots100117-static-preview.json
 
       - name: Extract exact player 100117 FACE and HAIR source assets from DT36
         run: |
