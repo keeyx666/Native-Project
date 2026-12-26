@@ -176,6 +176,13 @@ public final class NativeOnlineApiClient {
         return request("POST", "/v1/online/matches/" + matchId + "/result", token, new JSONObject().put("goals", goals)).optString("status", "waiting");
     }
 
+    /** Finalisasi Live Match: server menghitung skor dari roster, seed, dan event log miliknya sendiri. */
+    public JSONObject reportLive(String token, String matchId) throws Exception {
+        checkId(matchId);
+        return request("POST", "/v1/online/matches/" + matchId + "/result", token,
+                new JSONObject().put("protocol_version", 1));
+    }
+
 
     /** Katalog klub resmi untuk onboarding Full Online. */
     public JSONArray onlineCatalogClubs(String token) throws Exception {
