@@ -9,7 +9,8 @@ BEGIN
   VALUES(NEW.account_id, NEW.slot_id, NEW.revision, NEW.created_at)
   ON CONFLICT (account_id, slot_id) DO UPDATE
   SET revision = GREATEST(cloud_career_save_heads.revision, EXCLUDED.revision),
-      updated_at = GREATEST(cloud_career_save_heads.updated_at, EXCLUDED.updated_at);
+      updated_at = GREATEST(cloud_career_save_heads.updated_at, EXCLUDED.updated_at)
+  WHERE cloud_career_save_heads.revision < EXCLUDED.revision;
   RETURN NEW;
 END;
 $$;
