@@ -143,8 +143,8 @@ public final class LocalMatch {
         JSONArray xi = team.optJSONArray("xi"), bench = team.optJSONArray("bench");
         if (xi == null || xi.length() < 7 || xi.length() > 11)
             throw new IllegalArgumentException("Paket harus berisi 7–11 pemain utama.");
-        if (bench == null || bench.length() > 12)
-            throw new IllegalArgumentException("Daftar cadangan tidak valid.");
+        if (bench == null || bench.length() > 13)
+            throw new IllegalArgumentException("Daftar cadangan harus berisi maksimal 13 pemain.");
         java.util.Set<String> keys = new java.util.HashSet<>();
         validatePlayers(xi, keys, "utama");
         validatePlayers(bench, keys, "cadangan");
