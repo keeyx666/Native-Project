@@ -144,7 +144,8 @@ public class LocalMatchTest {
         LocalMatch.Outcome outcome = LocalMatch.resolve(home, away, true);
         MatchEngine.Result result = outcome.result;
         assertEquals(13, home.getJSONArray("bench").length());
-        assertEquals(13, outcome.homeT.subs.size() + 12); // all thirteen bench players are available to the simulator
+        assertEquals(1, outcome.homeT.subs.size());
+        assertTrue(outcome.names.containsKey("h:b12")); // the thirteenth canonical bench player is loaded
         assertEquals(6622148385680841576L, result.seed);
         assertEquals(1, result.home);
         assertEquals(2, result.away);
