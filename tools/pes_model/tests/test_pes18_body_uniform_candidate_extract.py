@@ -65,7 +65,7 @@ class Pes18BodyUniformCandidateExtractTests(unittest.TestCase):
     def test_decodes_wesys_big_endian_header(self):
         payload = b"MODEL" + bytes(range(64))
         compressed = zlib.compress(payload)
-        wrapper = (b"\\x01\\x10\\x01WESYS"
+        wrapper = (b"\x01\x10\x01WESYS"
                    + len(compressed).to_bytes(4, "big")
                    + len(payload).to_bytes(4, "big")
                    + compressed)
@@ -76,7 +76,7 @@ class Pes18BodyUniformCandidateExtractTests(unittest.TestCase):
     def test_decodes_wesys_little_endian_header(self):
         payload = b"DDS " + bytes(range(64))
         compressed = zlib.compress(payload)
-        wrapper = (b"\\x01\\x10\\x01WESYS"
+        wrapper = (b"\x01\x10\x01WESYS"
                    + len(compressed).to_bytes(4, "little")
                    + len(payload).to_bytes(4, "little")
                    + compressed)
@@ -91,7 +91,7 @@ class Pes18BodyUniformCandidateExtractTests(unittest.TestCase):
         self.assertEqual(meta["format"], "raw")
 
     def test_rejects_wesys_marker_with_unbounded_or_mismatched_lengths(self):
-        raw = b"\\x01\\x10\\x01WESYS" + (999).to_bytes(4, "big") + (999).to_bytes(4, "big") + b"bad"
+        raw = b"\x01\x10\x01WESYS" + (999).to_bytes(4, "big") + (999).to_bytes(4, "big") + b"bad"
         with self.assertRaisesRegex(ValueError, "WESYS marker found"):
             decode_asset_container(raw)
 
