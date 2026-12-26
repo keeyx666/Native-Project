@@ -213,9 +213,11 @@ public final class ClubCrests {
         if (clubId <= 0) return;
         final int target = targetFor(view);
         final long key = clubId * 4 + (target > SMALL_PX ? 1 : 0);
-        Bitmap hit = memory.get(key);
+        final boolean preferPatchPack = override(clubId).isEmpty()
+                && Pes18TeamFlagPack.hasEmbeddedPack(app);
+        Bitmap hit = preferPatchPack ? null : memory.get(key);
         // Logo resolusi besar juga dapat dipakai untuk view kecil tanpa decode disk kedua.
-        if (hit == null && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
+        if (hit == null && !preferPatchPack && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
         if (hit != null) { view.setCrest(clubId, hit); return; }
         final long requestGeneration=generation(clubId);
         synchronized(waiting){waiting.put(view,new CrestRequest(clubId,requestGeneration,name));}
@@ -228,7 +230,15 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readDisk(clubId, target);
+                if (preferPatchPack) b = readTeamFlagPack(clubId, target, requestGeneration);
+                if (b == null) {
+                    b = memory.get(key);
+                    if (b == null && target <= SMALL_PX) b = memory.get(clubId * 4 + 1);
+                }
+                if (b == null) b = readDisk(clubId, target);
+                if (b == null && !preferPatchPack && override(clubId).isEmpty()) {
+                    b = readTeamFlagPack(clubId, target, requestGeneration);
+                }
                 if (b == null && network && !recentlyMissed(clubId)) {
                     b = download(clubId, name, requestGeneration);
                     if (b == null) prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
@@ -259,6 +269,7 @@ public final class ClubCrests {
     }
 
     /** Muat logo (cache memori → cache disk → unduh) di latar, lalu kirim ke semua pemanggil. */
+    /** Muat logo (cache memori → cache disk → unduh) di latar, lalu kirim ke semua pemanggil. */
     public void fetch(final long clubId, final String name, final java.util.function.Consumer<Bitmap> done) {
         if (clubId <= 0) {
             main.post(() -> done.accept(null));
@@ -266,7 +277,10 @@ public final class ClubCrests {
         }
 
         final long observedGeneration=generation(clubId);
-        Bitmap cached=memory.get(clubId*4+1);if(cached==null)cached=memory.get(clubId*4);
+        final boolean preferPatchPack = override(clubId).isEmpty()
+                && Pes18TeamFlagPack.hasEmbeddedPack(app);
+        Bitmap cached = preferPatchPack ? null : memory.get(clubId * 4 + 1);
+        if (cached == null && !preferPatchPack) cached = memory.get(clubId * 4);
         if(cached!=null){final Bitmap hit=cached;main.post(()->{
             try{done.accept(isGenerationCurrent(clubId,observedGeneration)?hit:null);}catch(RuntimeException ignored){}
         });return;}
@@ -282,7 +296,15 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readDisk(clubId, TARGET_PX / 2);
+                if (preferPatchPack) b = readTeamFlagPack(clubId, TARGET_PX / 2, requestGeneration);
+                if (b == null) {
+                    b = memory.get(clubId * 4 + 1);
+                    if (b == null) b = memory.get(clubId * 4);
+                }
+                if (b == null) b = readDisk(clubId, TARGET_PX / 2);
+                if (b == null && !preferPatchPack && override(clubId).isEmpty()) {
+                    b = readTeamFlagPack(clubId, TARGET_PX / 2, requestGeneration);
+                }
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
                     b = download(clubId, name, requestGeneration);
                     if (b == null) {
@@ -306,7 +328,7 @@ public final class ClubCrests {
         });
     }
 
-    private void retryWaiting(long clubId) {
+    private void retryWaiting(long clubId)    private void retryWaiting(long clubId) {
         List<CrestView> retry=new ArrayList<>();
         synchronized(waiting){for(Map.Entry<CrestView,CrestRequest> entry:waiting.entrySet()){
             CrestRequest request=entry.getValue();
@@ -339,6 +361,31 @@ public final class ClubCrests {
         int need = Math.max(lp == null ? 0 : Math.max(lp.width, lp.height), Math.max(v.getWidth(), v.getHeight()));
         if (need <= SMALL_PX) return SMALL_PX;
         return KxPerf.lite(app) ? TARGET_PX / 2 : TARGET_PX;
+    }
+
+    private Bitmap readTeamFlagPack(long clubId, int target, long requestGeneration) {
+        File flag = Pes18TeamFlagPack.find(app, clubId);
+        if (flag == null || !flag.isFile()) return null;
+        Bitmap decoded = readBitmapFile(flag, target);
+        if (decoded != null) writeCacheIfCurrent(clubId, requestGeneration, decoded);
+        return decoded;
+    }
+
+    private Bitmap readBitmapFile(File f, int target) {
+        if (f == null || !f.isFile()) return null;
+        long length = f.length();
+        if (length <= 0 || length > MAX_BYTES) {
+            return null;
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
+        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) return null;
+        int sample = 1;
+        while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inSampleSize = sample;
+        return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
     }
 
     private Bitmap readDisk(long clubId, int target) {
