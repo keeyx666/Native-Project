@@ -1,0 +1,122 @@
+name: PES18 DT32 Body and Uniform Candidate Extraction
+run-name: PES18 source body/uniform extraction on \${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes18-body-uniform-candidate-extract.yml
+      - tools/pes_model/pes18_body_uniform_candidate_extract.py
+      - tools/pes_model/tests/test_pes18_body_uniform_candidate_extract.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/pes18_x360_database_extract.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pes18-body-uniform-candidate-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract-pinned-body-uniform-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile and test bounded extractor
+        run: |
+          set -euo pipefail
+          python -m py_compile \\
+            tools/pes_model/pes18_body_uniform_candidate_extract.py \\
+            tools/pes_model/cpk_utf_inventory.py \\
+            tools/pes_model/pes18_x360_database_extract.py \\
+            tools/pes_model/crilayla.py \\
+            tools/pes_model/pes2018_model_structarray_probe.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_body_uniform_candidate_extract
+
+      - name: Resolve pinned DT32 Release source
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl --fail --location --retry 3 \\
+            --header "Accept: application/vnd.github+json" \\
+            --header "Authorization: Bearer $GH_TOKEN" \\
+            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \\
+            -o work/release.json
+          python - <<'PY'
+          import json,pathlib
+          data=json.loads(pathlib.Path("work/release.json").read_text(encoding="utf-8"))
+          assets=[x for x in data.get("assets",[]) if x.get("name")=="dt32_x36.cpk"]
+          if len(assets)!=1:
+              raise SystemExit(f"expected one dt32_x36.cpk Release asset, found {len(assets)}")
+          asset=assets[0]
+          expected_size=267567962
+          expected_sha="4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"
+          if int(asset.get("size") or 0)!=expected_size or asset.get("digest")!="sha256:"+expected_sha:
+              raise SystemExit("dt32_x36.cpk Release metadata no longer matches the pinned source")
+          pathlib.Path("work/dt32-asset-url.txt").write_text(asset["url"],encoding="utf-8")
+          print("PINNED_DT32_RELEASE_ASSET",asset["size"],asset["digest"])
+          PY
+
+      - name: Download and verify exact DT32 source
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \\
+            --retry-max-time 1800 --connect-timeout 60 \\
+            --header "Accept: application/octet-stream" \\
+            --header "Authorization: Bearer $GH_TOKEN" \\
+            "$(cat work/dt32-asset-url.txt)" -o work/dt32_x36.cpk
+          python - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path("work/dt32_x36.cpk")
+          h=hashlib.sha256()
+          with p.open("rb") as stream:
+              for block in iter(lambda:stream.read(8*1024*1024),b""):
+                  h.update(block)
+          actual=h.hexdigest()
+          if p.stat().st_size!=267567962 or actual!="4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b":
+              raise SystemExit("downloaded DT32 CPK does not match pinned size/SHA-256")
+          print("DT32_CPK_VERIFIED",p.stat().st_size,actual)
+          PY
+
+      - name: Inventory DT32 and extract body, uniform and comparison candidates
+        run: |
+          set -euo pipefail
+          mkdir -p work/inventory reports/body-uniform
+          python tools/pes_model/cpk_utf_inventory.py \\
+            work/dt32_x36.cpk \\
+            --output work/inventory/dt32_x36.cpk.inventory.json \\
+            --scan-mb 64
+          python tools/pes_model/pes18_body_uniform_candidate_extract.py \\
+            work/dt32_x36.cpk \\
+            work/inventory/dt32_x36.cpk.inventory.json \\
+            --output-dir reports/body-uniform/source
+
+      - name: Upload exact PES18 body and uniform source candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt32-body-uniform-candidate-source
+          path: reports/body-uniform/source/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded CPK source
+        if: always()
+        run: rm -rf work
