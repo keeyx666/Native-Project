@@ -30,7 +30,7 @@ def kxModPassword = (project.findProperty('keeyxModPassword') ?: System.getenv('
 def kxBeta = (project.findProperty('keeyxBeta') ?: System.getenv('KEEYX_BETA') ?: 'false').toString().trim().equalsIgnoreCase('true')
 // Banner promo VIP di Ringkasan (seperti #promoBn index.html). Tanggal akhir promo yyyy-MM-dd; kosong/0 = promo mati.
 // Login Google: Client ID OAuth tipe Web (publik, sama dengan GOOGLE_WEB_CLIENT_ID di server). Kosong = tombol Google menjelaskan cara mengatur.
-def kxGoogleWebClientId = (project.findProperty('keeyxGoogleWebClientId') ?: System.getenv('KEEYX_GOOGLE_WEB_CLIENT_ID') ?: '').toString().trim()
+def kxGoogleWebClientId = (project.findProperty('keeyxGoogleWebClientId') ?: System.getenv('KEEYX_GOOGLE_WEB_CLIENT_ID') ?: '70215162572-ei4s9hcladlvd7639a9382eum6vq50hu.apps.googleusercontent.com').toString().trim()
 def kxPromoEnd = (project.findProperty('keeyxPromoEnd') ?: System.getenv('KEEYX_PROMO_END') ?: '').toString().trim()
 // Promo diatur workflow "Atur Promo VIP" (promo/promo.json di repo), dibaca aplikasi tanpa build ulang.
 def kxPromoUrl = (project.findProperty('keeyxPromoUrl') ?: System.getenv('KEEYX_PROMO_URL') ?: '').toString().trim()
