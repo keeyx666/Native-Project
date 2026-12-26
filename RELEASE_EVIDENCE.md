@@ -207,3 +207,10 @@ P95 unggah pool 20 berjarak 15,1 ms dari batas 3.000 ms. Ukur kembali di staging
 - Shared design tokens and native selector tone order were refined. Existing audio services, Free/VIP entitlement gates and manual capacity workflow were preserved.
 - No physical-device runtime, Android 12 overlay/audio/Bluetooth test, signed release, asset-rights approval, deployment or capacity rerun is established by this batch. Keep release **NOT READY**.
 undefinedundefined
+
+## Audio focus / equalizer / volume-overlay follow-up
+- Code commit: 158eda5f34ef95ee867002d5a1072b11a8d209df on keeyx-gptx.
+- CI evidence: https://github.com/keeyx666/Native-Project/actions/runs/51992666127 — SUCCESS.
+- CI passed native JVM unit tests, PESDB tooling, debug APK compilation, package/version identity (com.keey.x / 1.0.0), cloud save backend tests, backend syntax and All Rank leaderboard contracts.
+- This is unsigned debug validation only. It does not prove audible DSP output on physical audio hardware or runtime focus behaviour in external video apps.
+- Outstanding: Xiaomi Android 12 device run, video focus interruption/return, equalizer audible comparison and actual device effect status, Bluetooth/TWS/headset routing and floating overlay lifecycle. No signed release or deployment.
