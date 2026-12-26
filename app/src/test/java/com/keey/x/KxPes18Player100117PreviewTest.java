@@ -83,10 +83,11 @@ public class KxPes18Player100117PreviewTest {
         assertEquals("3214", KxPes18Player100117Preview.HYBRID_CANDIDATE_PLAYER_ID);
         assertEquals("face-hybrid-player-3214-trial.glb",
                 KxPes18Player100117Preview.HYBRID_CANDIDATE_SOURCE_FILE);
-        assertEquals(1535684L, KxPes18Player100117Preview.HYBRID_CANDIDATE_BYTES);
-        assertEquals("fbe6c72b5d38acbd822af97b5631733013d46761d5f3035b932f55d53e667925",
+        assertEquals(1522492L, KxPes18Player100117Preview.HYBRID_CANDIDATE_BYTES);
+        assertEquals("16f998388b98a4f557345ed3b0e7237f133b9863178be45e5a4a32dd1313d715",
                 KxPes18Player100117Preview.HYBRID_CANDIDATE_SHA256);
         assertEquals(12, KxPes18Player100117Preview.HYBRID_CANDIDATE_MESH_COUNT);
+        assertEquals(100, KxPes18Player100117Preview.HYBRID_CANDIDATE_NODE_COUNT);
         assertEquals(2, KxPes18Player100117Preview.HYBRID_CANDIDATE_SKIN_COUNT);
         assertEquals(18030, KxPes18Player100117Preview.HYBRID_CANDIDATE_VERTEX_COUNT);
         assertEquals(25230, KxPes18Player100117Preview.HYBRID_CANDIDATE_TRIANGLE_COUNT);

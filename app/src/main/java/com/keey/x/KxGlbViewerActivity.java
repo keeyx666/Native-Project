@@ -95,35 +95,31 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
     }
 
     private byte[] readAsset(String path) throws IOException {
-        try (InputStream in = getAssets().open(path);
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] chunk = new byte[16 * 1024];
-            int count;
-            while ((count = in.read(chunk)) != -1) out.write(chunk, 0, count);
-            return out.toByteArray();
+        try (InputStream in = getAssets().open(path)) {
+            return readAndValidateGlb(in);
         }
     }
 
     private byte[] readContentUri(Uri uri) throws IOException {
         if (uri == null) throw new IOException("URI file kosong");
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
             if (in == null) throw new IOException("File GLB tidak dapat dibuka");
+            return readAndValidateGlb(in);
+        }
+    }
+
+    private byte[] readAndValidateGlb(InputStream in) throws IOException {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] chunk = new byte[16 * 1024];
             int count;
-            int total = 0;
             while ((count = in.read(chunk)) != -1) {
-                total += count;
-                if (total > 25 * 1024 * 1024) {
+                if (out.size() + count > KxGlbBinaryValidator.DEFAULT_MAX_BYTES) {
                     throw new IOException("File GLB melebihi batas 25 MiB");
                 }
                 out.write(chunk, 0, count);
             }
             byte[] bytes = out.toByteArray();
-            if (bytes.length < 12 || bytes[0] != 'g' || bytes[1] != 'l'
-                    || bytes[2] != 'T' || bytes[3] != 'F') {
-                throw new IOException("File yang dipilih bukan GLB biner yang valid");
-            }
+            KxGlbBinaryValidator.validate(bytes);
             return bytes;
         }
     }
