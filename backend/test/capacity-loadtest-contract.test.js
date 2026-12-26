@@ -31,11 +31,14 @@ test('capacity workload covers online live sync and mixed backend routes', () =>
   assert.match(loadTest, /apiPoolMaxPerProcess/);
 });
 
-test('capacity workflow is manual-only and uses disposable PostgreSQL 16', () => {
+test('capacity workflow is scoped to the active branch and isolated PostgreSQL 16', () => {
   assert.match(workflow, /workflow_dispatch:/);
-  assert.doesNotMatch(workflow, /^\s*(push|pull_request):/m);
+  assert.match(workflow, /push:/);
+  assert.match(workflow, /- KeeyX-Resend-OTP/);
   assert.match(workflow, /postgres:16/);
   assert.match(workflow, /keeyx_capacity_test/);
   assert.match(workflow, /PG_POOL_MAX: "10"/);
+  assert.match(workflow, /inputs\.max_vus \|\| '1000'/);
   assert.doesNotMatch(workflow, /secrets\./);
+  assert.doesNotMatch(workflow, /^\s*- main\s*$/m);
 });

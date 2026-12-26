@@ -1,6 +1,13 @@
 name: Backend isolated capacity staging
 
 on:
+  push:
+    branches:
+      - KeeyX-Resend-OTP
+    paths:
+      - "backend/ops/capacity-loadtest.mjs"
+      - "backend/test/capacity-loadtest-contract.test.js"
+      - ".github/workflows/backend-capacity-staging.yml"
   workflow_dispatch:
     inputs:
       max_vus:
@@ -86,8 +93,8 @@ jobs:
       - name: Run staged live-sync and mixed backend load
         working-directory: backend
         env:
-          MAX_VUS: \${{ inputs.max_vus }}
-          STAGE_SECONDS: \${{ inputs.stage_seconds }}
+          MAX_VUS: \${{ inputs.max_vus || '1000' }}
+          STAGE_SECONDS: \${{ inputs.stage_seconds || '20' }}
         run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
       - name: Upload capacity results and API log
         if: always()
