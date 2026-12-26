@@ -80,6 +80,7 @@ test('signed result attestation binds match, roster snapshot, event log and scor
   });
   assert.equal(attestation.signatureAlgorithm, 'HMAC-SHA256');
   assert.equal(attestation.signatureKeyId, signingKeyId);
+  assert.ok(attestation.payloadCanonical.includes('"signature_key_id":"' + signingKeyId + '"'));
   assert.equal(attestation.homeScore, 2);
   assert.equal(attestation.awayScore, 1);
   assert.equal(attestation.resultSha256.length, 64);
