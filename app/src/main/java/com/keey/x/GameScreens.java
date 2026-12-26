@@ -242,7 +242,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout intro = ui.vbox();
         intro.setPadding(ui.dp(wide ? 18 : 14), ui.dp(13), ui.dp(wide ? 18 : 14), ui.dp(13));
         intro.setBackground(ui.design().surface(ui.PANEL, 17,
-                KxUi.alpha(ui.ACCENT, 0.72f)));
+                KxUi.alpha(ui.ACCENT, 0.28f)));
         if (!ui.lite) intro.setElevation(ui.dp(5));
         LinearLayout eyebrowRow = ui.hbox();
         eyebrowRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -270,7 +270,7 @@ public final class GameScreens implements GameShell.Renderer {
         // A short neon rail anchors every screen title to the same visual grid.
         View accentRail = new View(a);
         accentRail.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{ui.ACCENT, KxUi.alpha(ui.ACCENT, 0.26f), 0x00000000}));
+                new int[]{KxUi.alpha(ui.ACCENT, 0.62f), KxUi.alpha(ui.ACCENT, 0.16f), 0x00000000}));
         intro.addView(accentRail, 0, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         page.addView(intro, ui.margins(0, 0, 0, 12));
     }
@@ -523,7 +523,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout copy = ui.vbox();
         copy.setPadding(ui.dp(12), 0, 0, 0);
         copy.addView(ui.caps("X UNIVERSE", 9.5f, ui.ACCENT));
-        copy.addView(ui.single("Three Worlds. One Football Universe.", 14.5f, ui.TEXT, true),
+        copy.addView(ui.single("Your Football Save, Your Control.", 14.5f, ui.TEXT, true),
                 ui.margins(0, 3, 0, 0));
         copy.addView(ui.single("Your Football Career, Your Control.", 9.5f, ui.MUTED, false),
                 ui.margins(0, 3, 0, 0));
@@ -598,7 +598,7 @@ public final class GameScreens implements GameShell.Renderer {
 
             LinearLayout hero = ui.vbox();
             hero.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
-            hero.setBackground(ui.design().surface(ui.PANEL2, 18, KxUi.alpha(ui.ACCENT, 0.52f)));
+            hero.setBackground(ui.design().surface(ui.PANEL2, 18, KxUi.alpha(ui.ACCENT, 0.24f)));
             LinearLayout heading = ui.hbox();
             heading.addView(ui.caps("SQUAD SPOTLIGHT", 9.5f, ui.ACCENT),
                     new LinearLayout.LayoutParams(0, -2, 1f));
@@ -685,7 +685,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout c = ui.vbox();
         c.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14));
         c.setBackground(ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS,
-                KxUi.alpha(ui.ACCENT, 0.42f)));
+                KxUi.alpha(ui.ACCENT, 0.22f)));
         if (!ui.lite) c.setElevation(ui.dp(2));
         if (title != null) {
             c.addView(ui.header(title, null));
@@ -727,7 +727,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout tile = ui.hbox();
         tile.setGravity(Gravity.CENTER_VERTICAL);
         tile.setBackground(ui.ripple(ui.design().surface(ui.PANEL, 16,
-                KxUi.alpha(ui.ACCENT, 0.46f)), 16));
+                KxUi.alpha(ui.ACCENT, 0.24f)), 16));
         tile.setPadding(ui.dp(14), ui.dp(14), ui.dp(12), ui.dp(14));
         tile.setMinimumHeight(ui.dp(82));
         tile.setElevation(ui.lite ? 0 : ui.dp(2));
