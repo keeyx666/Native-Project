@@ -14,7 +14,7 @@ This branch consolidates PES2018 X360 asset and face-animation work from `KeeyX-
 - Existing PES-New DT13 Face source pack, clip inventory, FRIG/ASK crosswalk, Java source reader, and fail-closed runtime guard.
 - Claude: bounded DT13 GANI extraction, ASK bind-quaternion candidate, FACE bind/skinning proof, FRIG/ASK full-key crosswalk, and regression suites.
 - Update: 181-clip GANI-to-FRIG group/unit/bone audit, common FACE model checks, BODY SKL inverse-reference and facebonepoint diagnostics, plus PHASE407/408 Player Appearance 100117 preview/assembly metadata.
-- Static preview/assembly descriptors and a Java SAF-to-Filament preview helper/test are included as non-screen support code.
+- Static preview/assembly descriptors and a data-only Java source-hash/status contract plus test are included. No SAF screen route is ported.
 
 ## UI boundary
 

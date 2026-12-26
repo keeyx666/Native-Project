@@ -1,4 +1,4 @@
-# PHASE408 — PES18 Player 100117 body + FACE + HAIR diagnostic assembly
+> **KeeyX-Final port note:** the original KeeyX-Update screen route is not part of this selective port. KeeyX-Final retains the diagnostic assembly metadata only; no screen/navigation changes or binary GLB bundling were made.\n\n# PHASE408 — PES18 Player 100117 body + FACE + HAIR diagnostic assembly
 
 Date: 26 December 2026 (Asia/Jakarta)  
 Repository: `keeyx666/Native-Project`  
