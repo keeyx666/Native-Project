@@ -163,10 +163,17 @@ def resolve_uniform_config_references(
             resolved_rows.append(resolved)
             selected.append(matches[0])
         else:
+            basename = PurePosixPath(row["path"]).name.casefold()
+            basename_candidates = sorted(
+                {path for paths in available.values() for path in paths
+                 if PurePosixPath(path).name.casefold() == basename},
+                key=str.casefold,
+            )
             missing_rows.append({
                 **row,
                 "status": "missing" if not matches else "ambiguous",
                 "match_count": len(matches),
+                "basename_candidates": basename_candidates,
             })
     return {
         "reference_count": len(references),
