@@ -187,42 +187,63 @@ public final class KxAccount {
                 .setMessage("Kode dikirim ke " + email + ". Gunakan email paling baru. Tempel 6 digit OTP dari Gmail. Kode berlaku beberapa menit.")
                 .setView(form)
                 .setNegativeButton("Batal", null)
-                .setNeutralButton("Kirim ulang kode", (d, w) -> {
-                    BG.execute(() -> {
-                        NativeEmailOtpApiClient.Challenge renewed = null;
-                        String requestError = null;
-                        try {
-                            renewed = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint())
-                                    .requestCodeOrThrow(email);
-                        } catch (NativeEmailOtpApiClient.OtpHttpException failure) {
-                            requestError = failure.userMessage();
-                        } catch (Exception failure) {
-                            requestError = failure.getMessage() == null
-                                    ? "Tidak dapat menghubungi server OTP. Periksa koneksi internet lalu coba lagi."
-                                    : failure.getMessage();
-                        }
-                        final NativeEmailOtpApiClient.Challenge next = renewed;
-                        final String safeError = requestError;
-                        MAIN.post(() -> {
-                            if (!KxDialog.alive(a)) return;
-                            if (next == null) toast(a, safeError == null ? "Kode baru belum terkirim." : safeError);
-                            else askCode(a, email, next.challengeId, done);
-                        });
-                    });
-                })
-                // Set null, then replace the button listener after show(). This keeps the dialog
-                // open when a code is wrong so the user can paste again or request a fresh code.
+                // Replaced after show(): the platform's default neutral-button listener dismisses
+                // the dialog even when the resend request fails.
+                .setNeutralButton("Kirim ulang kode", null)
                 .setPositiveButton("Masuk", null)
                 .show();
 
         final android.widget.Button submit = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        final android.widget.Button resend = dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL);
         if (submit == null || !dialog.isShowing()) {
             KxDialog.close(dialog);
             return;
         }
         final boolean[] verifying = {false};
+        final boolean[] resending = {false};
+
+        if (resend != null) {
+            resend.setOnClickListener(v -> {
+                if (resending[0] || verifying[0] || !KxDialog.alive(a) || !dialog.isShowing()) return;
+                resending[0] = true;
+                resend.setEnabled(false);
+                submit.setEnabled(false);
+                feedback.setText("Mengirim ulang kode ke email…");
+                feedback.setTextColor(ui == null ? 0xFFB7C8DC : ui.MUTED);
+                feedback.setVisibility(android.view.View.VISIBLE);
+                BG.execute(() -> {
+                    NativeEmailOtpApiClient.Challenge renewed = null;
+                    String requestError = null;
+                    try {
+                        renewed = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint())
+                                .requestCodeOrThrow(email);
+                    } catch (NativeEmailOtpApiClient.OtpHttpException failure) {
+                        requestError = failure.userMessage();
+                    } catch (Exception failure) {
+                        requestError = "Tidak dapat mengirim ulang kode. Periksa koneksi internet lalu coba lagi.";
+                    }
+                    final NativeEmailOtpApiClient.Challenge next = renewed;
+                    final String safeError = requestError;
+                    MAIN.post(() -> {
+                        if (!KxDialog.alive(a) || !dialog.isShowing()) return;
+                        resending[0] = false;
+                        if (next == null) {
+                            feedback.setText(safeError == null ? "Kode baru belum terkirim. Coba lagi." : safeError);
+                            feedback.setTextColor(ui == null ? 0xFFFFA7A7 : 0xFFFF8F9D);
+                            feedback.setVisibility(android.view.View.VISIBLE);
+                            resend.setEnabled(true);
+                            submit.setEnabled(true);
+                        } else {
+                            KxDialog.close(dialog);
+                            askCode(a, email, next.challengeId, done);
+                        }
+                    });
+                });
+            });
+        }
+
         submit.setOnClickListener(v -> {
-            if (verifying[0] || !KxDialog.alive(a) || !dialog.isShowing()) return;
+            if (verifying[0] || resending[0] || !KxDialog.alive(a) || !dialog.isShowing()) return;
             final String code = in.getText().toString().trim();
             if (!code.matches("[0-9]{6,8}")) {
                 feedback.setText("Masukkan 6–8 digit kode dari email KeeyX.");
