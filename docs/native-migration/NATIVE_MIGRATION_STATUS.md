@@ -1,3 +1,15 @@
+# Verification refresh — 26 December 2026 (Gptx integration branch)
+
+- Current integration branch: `keeyx-gptx`; application version remains **1.0.0**.
+- Latest native verification: [Native unit tests run 51950527004](https://github.com/keeyx666/Native-Project/actions/runs/51950527004) — **SUCCESS**. The run completed repository hygiene checks, JVM tests, PESDB Release Data Pack tooling tests, Debug APK compilation, cloud `.Xsave` validation, backend syntax and All Rank contracts.
+- This proves the tested source compiles to a **Debug APK** and the listed automated tests pass. It is not a signed Release APK build, a physical-device test, or evidence of complete feature parity.
+- The Gptx integration imported newer OTP/backend, Midtrans signature verification, Admin email OTP/MFA, All Rank capacity, cloud-save revision synchronization, and migrations 049–055 from Staging. These backend changes are covered separately by Backend tests run 51950526931 and isolated capacity run 51950368888.
+- The separate capacity run passed at 1,000 synthetic VUs with `PG_POOL_MAX=20`; it uses disposable PostgreSQL 16 and a localhost SMTP sink, not a real mail provider or production Railway environment.
+- **Still open:** physical Android portrait/landscape and full interaction regression; end-to-end OTP on a real inbox and Admin MFA enrollment; Midtrans Sandbox transaction scenarios; complete gameplay/physics/AI audit; full PES18 asset mapping and runtime integration; anti-cheat/moderation abuse tests; backup/restore drill; and signed Release APK/device verification.
+- Do not label KeeyX a complete full-native replacement or READY FOR RELEASE until the directive's critical gates and device checks are independently proven. The historical entries below are retained as dated records and should not override this refresh.
+
+---
+
 # KeeyX Native Migration Status — 14 December 2026
 
 ## Current build target
