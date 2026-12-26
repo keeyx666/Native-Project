@@ -78,6 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work
+          git fetch --no-tags --depth=1 origin 8f9920673726403f45608c21220150fd7d24fc47
           git show 8f9920673726403f45608c21220150fd7d24fc47:app/src/main/assets/match/keeyx_native_match.glb > work/keeyx_native_match.source.glb
           echo "d814eea8c379db0a9ee71cc2e267c2245dd035fb3a099db3270cd45fefb24860  work/keeyx_native_match.source.glb" | sha256sum -c -
 
