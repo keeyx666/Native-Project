@@ -121,7 +121,7 @@ jobs:
         id: start-api
         working-directory: backend
         run: |
-          nohup node src/server.js > /tmp/keeyx-capacity-api.log 2>&1 &
+          CLOUD_SAVE_DIAGNOSTICS=true nohup node src/server.js > /tmp/keeyx-capacity-api.log 2>&1 &
           echo $! > /tmp/keeyx-capacity-api.pid
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
@@ -177,7 +177,7 @@ jobs:
           }
           NODE
           npm run migrate
-          PG_POOL_MAX=20 nohup node src/server.js > /tmp/keeyx-capacity-api-pg20.log 2>&1 &
+          CLOUD_SAVE_DIAGNOSTICS=true PG_POOL_MAX=20 nohup node src/server.js > /tmp/keeyx-capacity-api-pg20.log 2>&1 &
           echo $! > /tmp/keeyx-capacity-api-pg20.pid
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
@@ -196,6 +196,7 @@ jobs:
         env:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
           STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
+          PG_POOL_MAX: "20"
           CAPACITY_REPORT_PATH: capacity-loadtest-pg20-results.json
         run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
       - name: Run cloud-save and OTP load with PG_POOL_MAX=20
@@ -205,6 +206,7 @@ jobs:
         working-directory: backend
         env:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
+          PG_POOL_MAX: "20"
           CAPACITY_EXTENDED_REPORT_PATH: capacity-extended-pg20-results.json
         run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
       - name: Compare PG_POOL_MAX=10 versus 20
