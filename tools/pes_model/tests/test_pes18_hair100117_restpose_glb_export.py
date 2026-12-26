@@ -27,7 +27,9 @@ class Hair100117RestPoseTests(unittest.TestCase):
             path = Path(td) / "hair.glb"
             document = {
                 "asset": {"version": "2.0"},
-                "nodes": [{"name": f"joint-{i}"} for i in range(6)],
+                "nodes": ([{"name": f"joint-{i}"} for i in range(6)]
+                          + [{"name": "hair-mesh-0", "mesh": 0, "skin": 0},
+                             {"name": "hair-mesh-1", "mesh": 1, "skin": 0}]),
                 "skins": [{"joints": [0, 1, 2, 3, 4, 5]}],
                 "meshes": [{"name": "hair-1"}, {"name": "hair-2"}],
                 "accessors": [{"bufferView": 0, "componentType": 5126,
