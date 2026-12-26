@@ -112,3 +112,17 @@ KeeyX-Claude paling dekat untuk app dari sampel (355 identik, 10 beda, 13 target
 
 ## Batas coverage
 Semua branch dibandingkan pada root; per-file pada 10 branch, selected source target dibaca. Belum compare semantik semua file berbeda atau seluruh legacy UI. Tandai file berbeda sebagai kandidat review, bukan otomatis backlog migrasi; kesamaan file tidak membuktikan fitur runtime. Tidak ada audit teknis untuk mengaktifkan fitur taruhan atau mengambil aset tanpa izin.
+
+## Addendum: Final → GPTX, inventaris fokus
+Source Final `64cf3af219f9db497e763fad73eeaf0b9ba0dce7`; target `d1cd6485f6f564dc436144c6de6afa8544a5c26b`. Tree app/backend/.github target identik dengan audit HEAD. Recursive tree yang tidak terpotong (identik / berbeda / Final-only / GPTX-only): Java 166/50/7/8; resources 3/12/0/1; app tests 120/13/8/11; backend seluruh blob 108/13/0/29. Scope berbeda dari tabel historis di atas.
+
+| Kandidat | Keputusan awal | Bukti/batas |
+|---|---|---|
+| File identik | IDENTICAL | Tidak perlu port ulang; bukan bukti runtime. |
+| AudioOutputDevicePolicy, MusicAudioFocusPolicy, MusicOverlayLayoutPolicy, OverlayLayoutBoundsPolicy, ViewportOrientationPolicy, ViewportResizePolicy, KxDesignSystem, KxMlLineupCompare | KEEP GPTX | Target-only; pertahankan tes GPTX terkait. |
+| Online result engine, result keyring, global chat, cloud migration 046–056 | KEEP GPTX | Tree backend GPTX memuat 29 file target-only; tidak mengganti backend utuh. |
+| KeeyXLocale.java | FIX | Kedua implementation normalizeTag dan availableTags setara secara perilaku (fallback id, id/en saja); berbeda komentar, port tidak menyelesaikan T12. |
+| CareerScreens, GameScreens, MainActivity, KxMasterLeague, KxMlPages, KxUi, ThemeManager, audio/panel/overlay | REVIEW | 50 Java berbeda; belum ada penilaian semantik per-file. |
+| 7 Java Final-only terkait material/asset UI/catalog | BLOCKED/REVIEW | Perlu pemisahan renderer independen dari materi pihak ketiga dan bukti hak. Tidak memindahkan aset atau mengaktifkan alur pengambilan aset yang dilindungi. |
+
+Lihat §25 directive untuk gate F01–F06. Tidak ada port source atau perubahan runtime pada addendum ini.

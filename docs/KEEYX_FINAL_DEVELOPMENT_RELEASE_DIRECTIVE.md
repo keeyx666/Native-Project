@@ -1,6 +1,6 @@
 # KEEYX — FINAL DEVELOPMENT & RELEASE DIRECTIVE
 
-**Versi dokumen:** 1.0  
+**Versi dokumen:** 1.1  
 **Repository:** `keeyx666/Native-Project`  
 **Branch integrasi:** `keeyx-gptx`  
 **Versi aplikasi target:** `1.0.0`  
@@ -256,6 +256,48 @@ Jangan menyatakan READY FOR RELEASE jika pemeriksaan kritis belum PASS.
 10. Catat perubahan dan checkpoint agar pekerjaan dapat dilanjutkan tanpa mengulang.
 
 ---
+
+
+## 25. INTEGRASI TERARAH: KeeyX-Final → keeyx-gptx
+
+**Baseline 26 Desember 2026 (WIB):**
+- Source read-only: `KeeyX-Final` @ `64cf3af219f9db497e763fad73eeaf0b9ba0dce7`.
+- Destination sebelum perubahan dokumen: `keeyx-gptx` @ `d1cd6485f6f564dc436144c6de6afa8544a5c26b`.
+- Common ancestor: `195a0b3f9597fc42624d078f7a3183f65b0fa618`. [Compare](https://github.com/keeyx666/Native-Project/compare/keeyx-gptx...KeeyX-Final): Final memiliki 971 commit unik, GPTX 507 commit unik. Ini perbedaan riwayat, bukan jumlah fitur hilang.
+- Sebelum kerja ini, tree app/backend/.github GPTX identik dengan baseline audit `9a14cab623bfe3c35423ff108e2a9b5a0a930c08`. Jangan mengulang bukti otomatis yang masih relevan.
+- `main` @ `84d3deae6e61b11175dd5f69ff459522d2acbf3c` dan branch sumber tidak boleh diubah.
+
+### 25.1 Inventaris keputusan integrasi
+
+| Scope tree blob (Final vs GPTX) | Identik | Berbeda di path sama | Hanya Final | Hanya GPTX |
+|---|---:|---:|---:|---:|
+| app/src/main/java | 166 | 50 | 7 | 8 |
+| app/src/main/res | 3 | 12 | 0 | 1 |
+| app/src/test | 120 | 13 | 8 | 11 |
+| backend (seluruh blob) | 108 | 13 | 0 | 29 |
+
+Tree dibaca rekursif, tidak terpotong. Ini bukan audit semantik penuh; sumber-only belum tentu valid, target-only tidak boleh otomatis dibuang. Baseline legacy memiliki tree hash identik. Compare commits tidak dijadikan inventaris lengkap file karena daftar perubahan terbatas.
+
+### 25.2 Batch kerja wajib, urutan dan kriteria penutupan
+
+| Batch | Tugas tracker | Keputusan/aksi terarah | Gate selesai |
+|---|---|---|---|
+| F01 | T01 | Bekukan fitur baru; inventaris delta pada SHA aktual. Catat per kandidat KEEP GPTX / PORT TERPILIH / FIX / BLOCKED / IDENTICAL / OUT OF SCOPE serta alasan, dependency, bukti. | Semua kandidat sah yang relevan memiliki keputusan; tidak ada overwrite massal. |
+| F02 | T02–T08 | Pertahankan backend server-authoritative, migrasi 046–056, cloud .Xsave fail-closed, autentikasi, chat/moderation, dan tes GPTX. Bandingkan kontrak kompatibel dan verifikasi blocker P0 di tracker. | Tes Native dan Backend lulus pada source relevan; staging/recovery serta perangkat yang belum diuji dicatat sebagai blocker. |
+| F03 | T09–T10 | Gabungkan hanya perbaikan manajerial dan UI original yang terbukti belum ada; lindungi tiga mode, watch/skip otomatis, poin kompetitif tanpa taruhan. Review CareerScreens, GameScreens, GameShell, MainActivity, KxMasterLeague/KxMlPages/taktik, desain responsif GPTX. | Regresi fitur inti, orientasi dan dialog; tidak ada kontrol pemain manual dan tidak ada taruhan. |
+| F04 | T11–T12 | Pertahankan policy audio, viewport, overlay dan desain GPTX. Bandingkan perbaikan audio/tema sah Final; perbaiki locale karena kedua branch masih fallback id dan tidak punya System Default. | Locale System/ID/EN, fallback EN, lifecycle VIP/free, artwork, timer, audio focus serta tes orientasi; sinkronisasi bahasa dan device E2E dibuktikan terpisah. |
+| F05 | T13 | Buat keputusan hak penggunaan/distribusi sebelum integrasi aset. Jangan port aset, model, tekstur, musik atau tampilan game pihak ketiga yang dilindungi tanpa izin; gunakan aset asli atau berlisensi yang dapat diverifikasi. Pisahkan kandidat renderer independen dari aset. | Manifest hak, mapping, checksum dan pengujian runtime 3D/performa dengan aset yang sah; preview diagnostik bukan aset final. |
+| F06 | T14–T15 | Jalankan verifikasi final stabilitas, accessibility, keamanan, dokumen dan signed release 1.0.0 setelah gate sebelumnya terpenuhi. | Bukti perangkat fisik, CI, recovery/rollback, izin distribusi, dan izin owner untuk release. |
+
+### 25.3 Aturan eksekusi berkelanjutan
+
+1. Baca AGENTS.md dan tracker/checkpoint/matrix/evidence sebelum setiap sesi; perbarui hanya delta sejak checkpoint. P0 dapat dikerjakan paralel secara konseptual sebagai modul independen, tetapi jangan menulis file yang sama bersamaan.
+2. Untuk tiap kandidat: cek source dan target aktual, dependensi, kontrak dan tes; pertahankan yang identik, adaptasi perubahan relevan saja pada GPTX. Jangan checkout seluruh tree Final atau cherry-pick rangkaian commit tanpa review.
+3. Jangan port modul taruhan historis, skema stake atau penyelesaian taruhan; jangan menyalin materi pihak ketiga yang tidak berizin. Pertahankan pengelolaan karier dan kompetisi poin tanpa taruhan.
+4. Selesaikan satu batch koheren per commit; jalankan tes terkait, catat SHA, run ID, hasil serta batas pengujian. Jika CI masih menunggu, tulis PENDING, bukan PASS. Jangan reset progres yang sudah terbukti.
+5. Jika perlu perangkat fisik, kredensial staging yang sah, izin aset atau keputusan owner, tandai BLOCKED dengan tindakan spesifik; lanjutkan pekerjaan independen yang aman. Jangan memalsukan bukti.
+6. Gunakan `MASTER_TASK_TRACKER.md` untuk status tugas T01–T15, `FEATURE_MATRIX.md` untuk keputusan per kandidat, `DEVELOPMENT_CHECKPOINT.md` untuk task berikutnya, dan `RELEASE_EVIDENCE.md` untuk bukti runtime/CI. Directive ini adalah standar, bukan klaim progres.
+7. Integrasi selesai hanya jika semua kandidat relevan telah diputuskan, blocker kritis ditutup, dan seluruh gate final lulus. Tidak perlu meminta konfirmasi untuk setiap perubahan rutin yang sudah diotorisasi; jangan deploy, rilis APK, ubah main, atau mengubah versi tanpa gate/izin.
 
 # HASIL AKHIR YANG DITUJU
 

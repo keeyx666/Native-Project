@@ -37,3 +37,9 @@ Capacity report: artifact ID 17918052943, name keeyx-backend-capacity-staging, s
 | Signed release APK on integrated source, physical device, crash/ANR, final policy/release docs | NOT TESTED |
 
 Historical reports (including older release checklists and handoff) are retained; do not infer present build/production readiness from them. Signed release workflow query did not return usable results in this audit. No new APK, deployment, real-money activity, or branch changes outside documentation target.
+
+## Addendum 26 Desember 2026 — evidence integrasi Final
+- [Compare Final vs GPTX](https://github.com/keeyx666/Native-Project/compare/d1cd6485f6f564dc436144c6de6afa8544a5c26b...64cf3af219f9db497e763fad73eeaf0b9ba0dce7): diverged, 971 commit unik Final / 507 unik GPTX; common ancestor 195a0b3f9597fc42624d078f7a3183f65b0fa618.
+- Root tree app/backend/.github identik antara audit HEAD 9a14cab623bfe3c35423ff108e2a9b5a0a930c08 dan d1cd6485f6f564dc436144c6de6afa8544a5c26b (dokumen audit baru). Bukti CI lama tetap hanya untuk scope yang diuji.
+- Recursive tree metadata Java, res, app tests, backend dibaca lengkap kedua branch; hash comparison bukan regression test. KeeyXLocale.java dibaca pada keduanya: fallback id, pilihan id/en, tidak memenuhi §8.1. T12 FAIL; tidak ada tes runtime baru.
+- Pekerjaan saat ini dokumentasi dan inventaris saja; tidak ada source port, APK, CI trigger manual, staging/device test, atau klaim rilis. NOT READY FOR RELEASE.
