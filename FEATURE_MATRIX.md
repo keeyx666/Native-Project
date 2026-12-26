@@ -211,3 +211,11 @@ This does not establish physical-device QA, Filament 3D runtime, asset-rights ap
 Dedicated policy/source regression tests pass in Native CI [51985690517](https://github.com/keeyx666/Native-Project/actions/runs/51985690517) at code/test SHA `7cd04268cd81b1b8d43ec58246bbd583b25f72cc`.
 
 No physical-device QA, signed release or deployment is established by this evidence. Release remains **NOT READY**.
+
+
+### Audio focus / equalizer / overlay notification follow-up • code SHA `fa7cc2b538c3902e1afabe5b332eaf89235a53d3`
+| Area | Implementation update | Validation boundary |
+|---|---|---|
+| External audio focus | No eager focus reacquire after focus loss. Automatic resume requires a media session observed active and later idle after debounce; disconnect fails closed. | Native CI pending; external apps without a media session rely on Android transient focus callbacks or explicit Play. Device verification required. |
+| Equalizer | Android Equalizer, BassBoost and LoudnessEnhancer remain attached to the active MediaPlayer audio session; band/gain and enable state are read back. | Source change only until device reports actual DSP control and audible effect. |
+| Floating controls notification | VolumeService no longer runs as special-use FGS; ID 74 notification removed. Music MediaSession notification ID 41 retained. | Normal overlay service may be reclaimed while no playback FGS is active; MainActivity restores on next foreground launch. Android 12 QA required. |
