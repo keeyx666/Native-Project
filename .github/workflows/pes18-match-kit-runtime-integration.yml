@@ -7,6 +7,9 @@ on:
     branches: [KeeyX-Final]
     paths:
       - .github/workflows/pes18-match-kit-runtime-integration.yml
+      - tools/pes_model/pes18_match_kit_texture_integrator.py
+      - tools/pes_model/tests/test_pes18_match_kit_texture_integrator.py
+      - app/src/main/assets/asset-packs/pes18-player100117/models/player100117-uniform-stack-shirtout-static-preview.glb
 
 permissions:
   actions: read
