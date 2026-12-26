@@ -44,7 +44,7 @@ function canonicalPlayer(player, prefix) {
     rosterKey: player.k,
     group: player.g,
     ca,
-    name: String(player.n ?? '?').replace(/[\\u0000-\\u001f]/g, ' ').trim().slice(0, 40) || '?'
+    name: String(player.n ?? '?').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 40) || '?'
   };
 }
 function canonicalTeam(raw, prefix) {
