@@ -68,6 +68,7 @@ public class VolumeService extends Service {
     private SeekBar volumeSeek;
     private KxIconView muteIcon;
     private TextView volumeValue;
+    private View volumeMusicButton;
     private boolean mutedBeforePanel;
     // Declare state before callbacks that read it to avoid Java's illegal forward-reference rule.
     private boolean open = false;
@@ -86,6 +87,9 @@ public class VolumeService extends Service {
                     }
                     if ("dock_size".equals(k) || "dock_gap".equals(k)
                             || "tap_to_expand".equals(k)) closeVolumePanel();
+                    if ("panel_style".equals(k) || "panel_opacity".equals(k)) {
+                        applyVolumePanelStyle();
+                    }
                     applyStyle();
                     if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
@@ -586,12 +590,8 @@ public class VolumeService extends Service {
         if (!ready || wm == null) return;
         if (volumePanel != null) { closeVolumePanel(); return; }
         FrameLayout frame = new FrameLayout(this);
-        GradientDrawable surface = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{0xF51B2940, 0xF50A1220});
-        surface.setCornerRadius(dp(13));
-        surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(colorA(), 0.88f));
-        frame.setBackground(surface);
+        frame.setBackground(volumePanelBackground());
+        frame.setAlpha(Math.max(40, Math.min(100, prefs.getInt("panel_opacity", 96))) / 100f);
         frame.setElevation(dp(14));
         frame.setPadding(dp(12), dp(10), dp(12), dp(10));
 
@@ -599,10 +599,15 @@ public class VolumeService extends Service {
         column.setOrientation(LinearLayout.VERTICAL);
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = label("KeeyX  /  VOLUME");
-        title.setTextSize(12f);
+        TextView title = label("KeeyX");
+        title.setTextSize(14f);
         title.setTextColor(0xFFF2F6FF);
         heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView wave = label("▥");
+        wave.setTextSize(17f);
+        wave.setTextColor(colorA());
+        wave.setGravity(Gravity.CENTER);
+        heading.addView(wave, new LinearLayout.LayoutParams(dp(28), dp(26)));
         TextView close = label("×");
         close.setTextSize(22f);
         close.setGravity(Gravity.CENTER);
@@ -648,6 +653,39 @@ public class VolumeService extends Service {
         volumeValue.setGravity(Gravity.END);
         column.addView(volumeValue);
 
+        // The expanded panel has one clear action into the full music player.
+        // Playback on the vinyl remains play/pause; this button opens the dedicated player UI.
+        FrameLayout openMusic = new FrameLayout(this);
+        GradientDrawable musicBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{KxUi.mix(colorA(), 0xFF0A1830, 0.28f), 0xFF0B1528});
+        musicBg.setCornerRadius(dp(11));
+        musicBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(colorA(), 0.92f));
+        openMusic.setBackground(musicBg);
+        openMusic.setElevation(dp(3));
+        LinearLayout musicAction = new LinearLayout(this);
+        musicAction.setGravity(Gravity.CENTER);
+        musicAction.setOrientation(LinearLayout.HORIZONTAL);
+        KxIconView musicIcon = new KxIconView(this, "music", 0xFFF2F7FF);
+        musicAction.addView(musicIcon, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        TextView musicText = label("BUKA PANEL MUSIK");
+        musicText.setTextSize(11f);
+        musicText.setTextColor(0xFFF2F7FF);
+        LinearLayout.LayoutParams musicTextLp = new LinearLayout.LayoutParams(-2, -2);
+        musicTextLp.leftMargin = dp(8);
+        musicAction.addView(musicText, musicTextLp);
+        openMusic.addView(musicAction, new FrameLayout.LayoutParams(-1, -1));
+        openMusic.setContentDescription("Buka panel pemutar musik KeeyX");
+        openMusic.setOnClickListener(v -> {
+            KxHaptics.tick(v);
+            closeVolumePanel();
+            launchMusicPanel();
+        });
+        LinearLayout.LayoutParams musicActionLp = new LinearLayout.LayoutParams(-1, dp(38));
+        musicActionLp.topMargin = dp(9);
+        column.addView(openMusic, musicActionLp);
+        volumeMusicButton = openMusic;
+
         volumeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seek, int value, boolean fromUser) {
                 if (fromUser && audio != null) {
@@ -668,7 +706,7 @@ public class VolumeService extends Service {
         });
         volumePanel = frame;
         int width = Math.max(dp(160), Math.min(dp(276), screenWidth() - dp(16)));
-        int height = dp(112);
+        int height = dp(162);
         volumePanelLp = new WindowManager.LayoutParams(width, height,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
@@ -728,7 +766,53 @@ public class VolumeService extends Service {
         volumeSeek = null;
         muteIcon = null;
         volumeValue = null;
+        volumeMusicButton = null;
         open = false;
+    }
+
+    private GradientDrawable volumePanelBackground() {
+        int style = Math.max(0, Math.min(3, prefs == null ? 0 : prefs.getInt("panel_style", 0)));
+        int accent = colorA();
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(style == 3 ? 8 : 14));
+        switch (style) {
+            case 1: // Glass
+                bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+                bg.setColors(new int[]{0xCC24364D, 0xC90D1728});
+                bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(0xFFDDEBFF, 0.46f));
+                break;
+            case 2: // Neon Frame
+                bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+                bg.setColors(new int[]{0xF51A2B46, 0xF5071020});
+                bg.setStroke(dp(2), KxUi.alpha(accent, 0.98f));
+                break;
+            case 3: // Minimal
+                bg.setColor(0xF5101724);
+                bg.setStroke(Math.max(1, dp(1)), 0x995E7898);
+                break;
+            default: // Modern
+                bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+                bg.setColors(new int[]{0xF51B3150, 0xF5091426});
+                bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(accent, 0.86f));
+                break;
+        }
+        return bg;
+    }
+
+    private void applyVolumePanelStyle() {
+        if (volumePanel == null) return;
+        volumePanel.setBackground(volumePanelBackground());
+        int opacity = Math.max(40, Math.min(100, prefs == null ? 96 : prefs.getInt("panel_opacity", 96)));
+        volumePanel.setAlpha(opacity / 100f);
+        if (volumeMusicButton != null) {
+            int accent = colorA();
+            GradientDrawable buttonBg = new GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{KxUi.mix(accent, 0xFF0A1830, 0.28f), 0xFF0B1528});
+            buttonBg.setCornerRadius(dp(11));
+            buttonBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(accent, 0.92f));
+            volumeMusicButton.setBackground(buttonBg);
+        }
     }
 
     // ---------- bar volume sendiri (tidak bisa disentuh, jadi tidak menghalangi layar di bawahnya) ----------
