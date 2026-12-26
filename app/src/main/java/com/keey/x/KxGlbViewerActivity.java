@@ -81,9 +81,9 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             }
             modelViewer.loadModelGlb(ByteBuffer.wrap(bytes));
             modelViewer.transformToUnitCube(new Float3(0.0f, 0.0f, -4.0f));
-            String label = getIntent().getStringExtra(EXTRA_LABEL);
-            if (label != null && !label.trim().isEmpty()) {
-                status.setText(label);
+            String previewLabel = getIntent().getStringExtra(EXTRA_LABEL);
+            if (previewLabel != null && !previewLabel.trim().isEmpty()) {
+                status.setText(previewLabel);
             } else if (documentUri != null && !documentUri.trim().isEmpty()) {
                 status.setText("GLB lokal • pratinjau statis, tanpa animasi");
             } else {
