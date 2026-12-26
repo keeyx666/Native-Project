@@ -86,7 +86,7 @@ public final class KxUi {
     /** Warna tema terakhir, untuk jendela yang dibuka tanpa MainActivity. {bg, card, tx, mut, ac, ac2, line} */
     static int[] lastColors(android.content.Context c) {
         String[] s = c.getSharedPreferences("kx_ui_colors", 0).getString("last", "").split(",");
-        int[] out = {0xFF0B1020, 0xFF18233B, 0xFFEEF3FF, 0xFF93A4C6, 0xFF5AA2FF, 0xFF2F6FD6, 0xFF2A3A5C};
+        int[] out = {0xFF0B1020, 0xFF18233B, 0xFFEEF3FF, 0xFF93A4C6, 0xFF4B8BCF, 0xFF285FAF, 0xFF2A3A5C};
         if (s.length >= out.length) {
             try { for (int i = 0; i < out.length; i++) out[i] = Integer.parseInt(s[i]); }
             catch (NumberFormatException ignored) { }
@@ -220,7 +220,7 @@ public final class KxUi {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 lite ? new int[]{0xFF030711, 0xFF030711} : new int[]{0xFF07152A, 0xFF02050C});
         g.setCornerRadius(dp(Math.max(10f, radiusDp)));
-        g.setStroke(Math.max(1, dp(1)), alpha(ACCENT, 0.66f));
+        g.setStroke(Math.max(1, dp(1)), alpha(ACCENT, 0.54f));
         if (!lite) g.setDither(true);
         return g;
     }
