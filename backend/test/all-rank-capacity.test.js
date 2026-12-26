@@ -17,6 +17,7 @@ test('All Rank top-100 window is applied only after ordered LIMIT 100', () => {
   assert.ok(window >= 0);
   assert.ok(limit >= 0 && closeSubquery > limit);
   assert.ok(window < limit);
+  assert.match(handler, /\) ranked ORDER BY rank/);
   const monthValidation = handler.split('\n').find(line => line.includes('invalid_month'));
   assert.ok(monthValidation.includes(String.raw`\d{4}`));
   assert.equal((monthValidation.match(/\\/g) || []).length, 1);

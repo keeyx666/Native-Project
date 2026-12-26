@@ -2538,7 +2538,7 @@ async function allRankLeaderboard(req,res) {
       WHERE period_start=$1
       ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,won DESC,club_name ASC,account_id ASC
       LIMIT 100
-    ) ranked`,[periodStart]);
+    ) ranked ORDER BY rank`,[periodStart]);
   // Count only rows that sort before the current account; avoid ranking the entire month with ROW_NUMBER().
   const mine = await pool.query(`SELECT (1 + (
       SELECT COUNT(*) FROM all_rank_monthly_standings ahead
