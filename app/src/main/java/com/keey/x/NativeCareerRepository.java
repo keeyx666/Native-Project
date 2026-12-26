@@ -714,7 +714,7 @@ public final class NativeCareerRepository {
 
     public String displayName(int i) throws JSONException {
         String n = resolvedName(i);
-        return n.isEmpty() ? "KeeyX #" + cardAt(i) : n;
+        return n.isEmpty() ? "KeeyX #" + cardAt(i) : PlayerNameFormat.display(n);
     }
 
     /** Nama terverifikasi dari save (JSON pemain, data dunia, atau meta lain); "" bila tidak ada. */
