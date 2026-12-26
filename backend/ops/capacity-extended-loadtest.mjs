@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { signXsaveEnvelope } from '../src/xsave-signature.mjs';
+import { evaluateCapacityGates } from '../src/capacity-gates.mjs';
 
 const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const databaseUrl = process.env.DATABASE_URL || '';
@@ -102,11 +103,20 @@ function summarizeMetrics(metrics, elapsedMs) {
     {
       requests: value.requests,
       failures: value.failures,
+      errorRatePercent: value.requests ? Number((value.failures / value.requests * 100).toFixed(3)) : 100,
       latencyMs: summarize(value.latencies),
       statusCounts: value.statusCounts
     }
   ]));
   const latencyMs = summarize(metrics.latencies);
+  const capacityGate = evaluateCapacityGates({
+    overallP95Ms: latencyMs.p95,
+    routeP95Ms: Object.fromEntries(Object.entries(perRoute).map(([name, value]) => [name, value.latencyMs.p95])),
+    errorRatePercent,
+    routeErrorRatePercent: Object.fromEntries(Object.entries(perRoute).map(([name, value]) => [name, value.errorRatePercent])),
+    maxP95Ms,
+    maxErrorRatePercent: maxErrorPercent
+  });
   return {
     requests: metrics.requests,
     requestsPerSecond: Number((metrics.requests / seconds).toFixed(2)),
@@ -116,7 +126,8 @@ function summarizeMetrics(metrics, elapsedMs) {
     statusCounts: metrics.statusCounts,
     latencyMs,
     perRoute,
-    pass: errorRatePercent <= maxErrorPercent && latencyMs.p95 !== null && latencyMs.p95 <= maxP95Ms,
+    capacityGate,
+    pass: capacityGate.pass,
     ...(metrics.errorSamples.length ? { errorSamples: metrics.errorSamples } : {})
   };
 }
@@ -445,8 +456,18 @@ async function runOtpStage(users, vus) {
   const summary = summarizeMetrics(metrics, performance.now() - startedAt);
   summary.mailDeliveryLatencyMs = summarize(deliveryLatencies);
   summary.fullOtpFlowLatencyMs = summarize(flowLatencies);
-  const deliveryFailures = metrics.routes.smtp_delivery?.failures || 0;
-  if (deliveryFailures) summary.pass = false;
+  const perRoute = summary.perRoute;
+  const capacityGate = evaluateCapacityGates({
+    overallP95Ms: summary.latencyMs.p95,
+    routeP95Ms: Object.fromEntries(Object.entries(perRoute).map(([name, value]) => [name, value.latencyMs.p95])),
+    additionalP95Ms: { full_otp_flow: summary.fullOtpFlowLatencyMs.p95 },
+    errorRatePercent: summary.errorRatePercent,
+    routeErrorRatePercent: Object.fromEntries(Object.entries(perRoute).map(([name, value]) => [name, value.errorRatePercent])),
+    maxP95Ms,
+    maxErrorRatePercent: maxErrorPercent
+  });
+  summary.capacityGate = capacityGate;
+  summary.pass = capacityGate.pass;
   return summary;
 }
 
