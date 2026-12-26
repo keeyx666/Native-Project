@@ -30,7 +30,7 @@ const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
 const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
 const onlineMatchSigningKey = env.OTP_HMAC_SECRET
-  ? createHmac('sha256', otpHmacSecret).update('KeeyX.online-match-result.key.v1\\0', 'utf8').digest()
+  ? createHmac('sha256', otpHmacSecret).update('KeeyX.online-match-result.key.v1|', 'utf8').digest()
   : null;
 if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
