@@ -236,6 +236,28 @@ jobs:
             --member "PATCH/nicho_stadium" \
             --hash-inner-cpk \
             --output reports/mini-patch-content-nested-cpk-inventory.json
+      - name: Inventory Elite VIP 2026/27 gameplay patch nested CPKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            --asset "pes18_elitevippatch_upd2627_callname.1.zip" \
+            --max-single-cpk-mb 1024 --max-total-cpk-mb 1024 \
+            --hash-inner-cpk \
+            --output reports/elite-vip-2026-27-nested-cpk-inventory.json
+      - name: Inventory scoreboard and Master League nested CPKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            --asset "SCOREBOARD.PES2018.PORT.zip" \
+            --asset "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip" \
+            --asset "COACH-MANAGER.MASTERLEAGUE.zip" \
+            --max-single-cpk-mb 512 --max-total-cpk-mb 1024 \
+            --hash-inner-cpk \
+            --output reports/scoreboard-masterleague-nested-cpk-inventory.json
       - name: Download and verify GRAFICOS.cpk
         shell: bash
         run: |
