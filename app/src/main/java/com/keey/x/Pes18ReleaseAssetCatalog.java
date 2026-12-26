@@ -32,7 +32,7 @@ public final class Pes18ReleaseAssetCatalog {
         add(out,Category.FACE_ANIMATION,"dt13_x36.cpk","pes18-x360-face-animation-source-v1.zip");
         add(out,Category.AUDIO_AND_COMMENTARY,"KeeyX-NonVIP-Soundtrack-Pack.zip","dt40_all.cpk","dt41_bra_all.cpk","dt41_eng_all.cpk","dt42_x36.cpk","dt43_bra_x36.cpk","dt43_eng_x36.cpk");
         add(out,Category.LANGUAGE,"bahasa_indo.zip","dt20_bra_x36.cpk","dt20_use_x36.cpk");
-        add(out,Category.CORE_GAME_DATA,"dt00_x36.cpk","dt10_x36.cpk","dt11_x36.cpk","dt12_x36.cpk","dt15_x36.cpk","dt16_x36.cpk","dt17_x36.cpk","dt18_x36.cpk","dt19_x36.cpk","dt44_all.cpk","dt70_x36.cpk","dt90_x36.cpk");
+        add(out,Category.CORE_GAME_DATA,"dt00_x36.cpk","dt11_x36.cpk","dt12_x36.cpk","dt15_x36.cpk","dt16_x36.cpk","dt17_x36.cpk","dt18_x36.cpk","dt19_x36.cpk","dt44_all.cpk","dt70_x36.cpk","dt90_x36.cpk");
         add(out,Category.SUPPORT,"nxeart","su2008d200_00000000");
         return Collections.unmodifiableList(out);
     }

@@ -16,6 +16,7 @@ public class Pes18ReleaseAssetCatalogTest {
     }
     @Test public void stadiumAndScoreboardSourcesAreCatalogued() {
         assertEquals(5,Pes18ReleaseAssetCatalog.inCategory(Pes18ReleaseAssetCatalog.Category.STADIUM_AND_PITCH).size());
+        assertEquals(11,Pes18ReleaseAssetCatalog.inCategory(Pes18ReleaseAssetCatalog.Category.CORE_GAME_DATA).size());
         assertNotNull(Pes18ReleaseAssetCatalog.find("dt10_x36.cpk"));
         assertNotNull(Pes18ReleaseAssetCatalog.find("dt30_x36.cpk"));
         assertNotNull(Pes18ReleaseAssetCatalog.find("GRAFICOS.cpk"));
