@@ -66,4 +66,33 @@ public class KxPes18Player100117PreviewTest {
         assertTrue(KxPes18Player100117Preview.uniformStackStatusDescription().contains("diagnostik"));
     }
 
+    @Test public void hybridCandidateEditorGateUsesOnlyPlayer3214() throws Exception {
+        org.json.JSONObject target = new org.json.JSONObject()
+                .put("gameplayer_id", new org.json.JSONObject().put("id", 3214));
+        org.json.JSONObject oldPlayer = new org.json.JSONObject()
+                .put("gameplayer_id", new org.json.JSONObject().put("id", 100117));
+        org.json.JSONObject other = new org.json.JSONObject()
+                .put("gameplayer_id", new org.json.JSONObject().put("id", 100118));
+        assertTrue(KxPes18Player100117Preview.matchesHybridCandidatePlayer(target));
+        assertFalse(KxPes18Player100117Preview.matchesHybridCandidatePlayer(oldPlayer));
+        assertFalse(KxPes18Player100117Preview.matchesHybridCandidatePlayer(other));
+        assertFalse(KxPes18Player100117Preview.matchesHybridCandidatePlayer(null));
+    }
+
+    @Test public void hybridCandidateAssemblyContractIsExplicitlyDiagnostic() {
+        assertEquals("3214", KxPes18Player100117Preview.HYBRID_CANDIDATE_PLAYER_ID);
+        assertEquals("face-hybrid-player-3214-trial.glb",
+                KxPes18Player100117Preview.HYBRID_CANDIDATE_SOURCE_FILE);
+        assertEquals(1535684L, KxPes18Player100117Preview.HYBRID_CANDIDATE_BYTES);
+        assertEquals("fbe6c72b5d38acbd822af97b5631733013d46761d5f3035b932f55d53e667925",
+                KxPes18Player100117Preview.HYBRID_CANDIDATE_SHA256);
+        assertEquals(12, KxPes18Player100117Preview.HYBRID_CANDIDATE_MESH_COUNT);
+        assertEquals(2, KxPes18Player100117Preview.HYBRID_CANDIDATE_SKIN_COUNT);
+        assertEquals(18030, KxPes18Player100117Preview.HYBRID_CANDIDATE_VERTEX_COUNT);
+        assertEquals(25230, KxPes18Player100117Preview.HYBRID_CANDIDATE_TRIANGLE_COUNT);
+        assertTrue(KxPes18Player100117Preview.hybridCandidateStatusDescription().contains("diagnostik"));
+        assertTrue(KxPes18Player100117Preview.hybridCandidateStatusDescription().contains("tanpa GANI"));
+        assertFalse(KxPes18Player100117Preview.productionReady());
+    }
+
 }

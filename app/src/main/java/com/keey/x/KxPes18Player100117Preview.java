@@ -36,6 +36,21 @@ public final class KxPes18Player100117Preview {
     public static final int UNIFORM_STACK_VERTEX_COUNT = 19907;
     public static final int UNIFORM_STACK_TRIANGLE_COUNT = 27478;
 
+    public static final String HYBRID_CANDIDATE_PLAYER_ID = "3214";
+    public static final String HYBRID_CANDIDATE_SOURCE_FILE =
+            "face-hybrid-player-3214-trial.glb";
+    public static final String HYBRID_CANDIDATE_SOURCE_SHA256 =
+            "688eb43fc71fdfff6b3b3520b8fd9bb2ea1a709aaff3fbe5d684ab6a3ae784d4";
+    public static final String HYBRID_CANDIDATE_FILE_NAME =
+            "player3214-hybrid-face-body-uniform-static-preview.glb";
+    public static final String HYBRID_CANDIDATE_SHA256 =
+            "fbe6c72b5d38acbd822af97b5631733013d46761d5f3035b932f55d53e667925";
+    public static final long HYBRID_CANDIDATE_BYTES = 1535684L;
+    public static final int HYBRID_CANDIDATE_MESH_COUNT = 12;
+    public static final int HYBRID_CANDIDATE_SKIN_COUNT = 2;
+    public static final int HYBRID_CANDIDATE_VERTEX_COUNT = 18030;
+    public static final int HYBRID_CANDIDATE_TRIANGLE_COUNT = 25230;
+
     private KxPes18Player100117Preview() { }
 
     /** True only when the currently edited save row maps to PES18 appearance ID 100117. */
@@ -44,6 +59,21 @@ public final class KxPes18Player100117Preview {
         JSONObject gameplayerId = player.optJSONObject("gameplayer_id");
         return gameplayerId != null
                 && gameplayerId.optLong("id", Long.MIN_VALUE) == 100117L;
+    }
+
+    /** The supplied FACE source filename identifies player 3214, not 100117. */
+    public static boolean matchesHybridCandidatePlayer(JSONObject player) {
+        if (player == null) return false;
+        JSONObject gameplayerId = player.optJSONObject("gameplayer_id");
+        return gameplayerId != null
+                && gameplayerId.optLong("id", Long.MIN_VALUE) == 3214L;
+    }
+
+    public static String hybridCandidateStatusDescription() {
+        return "Preview gabungan diagnostik. FACE hybrid 3214 terhubung ke 10 tulang jangkar BODY "
+                + "dan 35 tulang wajah privat; BODY/seragam/sepatu masih referensi generik/statis, "
+                + "tanpa rambut, tanpa GANI runtime. Pilih file GLB hasil paket integrasi. "
+                + "Bukan model produksi atau bukti identitas pemain.";
     }
 
     public static boolean isUniformStackAsset(String assetPath) {

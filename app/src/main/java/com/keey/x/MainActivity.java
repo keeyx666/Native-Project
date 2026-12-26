@@ -86,6 +86,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_PACK_DATA = 4107;
     private static final int REQUEST_PACK_KOMENTATOR = 4108;
     private static final int REQUEST_SAVE_FOLDER = 4109;
+    private static final int REQUEST_PES_HYBRID_PREVIEW = 4110;
 
     private SaveFileCodec.SaveDocument activeSave;
     private volatile SaveFileCodec.SaveDocument pendingCloudRestoreDocument;
@@ -2350,6 +2351,23 @@ public final class MainActivity extends Activity {
                         11, MUTED, false), margin(0, 0, 0, 10));
             }
 
+            // This user-supplied hybrid is labelled player 3214. Keep it separate from 100117.
+            if (KxPes18Player100117Preview.matchesHybridCandidatePlayer(player)) {
+                Button hybridPreviewButton = actionButton("Impor preview FACE hybrid 3214");
+                hybridPreviewButton.setOnClickListener(v -> {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("*/*");
+                    picker.putExtra(Intent.EXTRA_MIME_TYPES,
+                            new String[]{"model/gltf-binary", "application/octet-stream"});
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(picker, REQUEST_PES_HYBRID_PREVIEW);
+                });
+                form.addView(hybridPreviewButton, margin(0, 4, 0, 4));
+                form.addView(text(KxPes18Player100117Preview.hybridCandidateStatusDescription(),
+                        11, MUTED, false), margin(0, 0, 0, 10));
+            }
+
             EditText nameInput = editorTextField(form, "Nama pemain", player.optString("name", playerName == null ? "" : playerName));
             EditText overallInput = editorField(form, "Overall (0–150)", currentOverall);
             EditText numberInput = editorField(form, "Nomor punggung (0–99)", currentNumber);
@@ -2897,6 +2915,20 @@ public final class MainActivity extends Activity {
                 return;
             }
             importLegacyPlaylist(data.getData());
+            return;
+        }
+        if (requestCode == REQUEST_PES_HYBRID_PREVIEW) {
+            Uri glbUri = data.getData();
+            if (glbUri == null) {
+                KxToast.make(this, "File GLB tidak dipilih.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent previewIntent = new Intent(this, KxGlbViewerActivity.class);
+            previewIntent.putExtra(KxGlbViewerActivity.EXTRA_CONTENT_URI, glbUri.toString());
+            previewIntent.putExtra(KxGlbViewerActivity.EXTRA_TITLE,
+                    "PES 2018 • FACE hybrid 3214 • diagnostik");
+            previewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(previewIntent);
             return;
         }
         if (data.getData() == null) return;

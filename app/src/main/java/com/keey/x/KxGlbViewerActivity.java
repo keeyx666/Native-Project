@@ -2,6 +2,7 @@ package com.keey.x;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Choreographer;
 import android.view.Gravity;
@@ -23,6 +24,8 @@ import java.nio.ByteBuffer;
 /** Native Filament GLB viewer for bundled diagnostic assets and smoke tests. */
 public final class KxGlbViewerActivity extends Activity implements Choreographer.FrameCallback {
     public static final String EXTRA_ASSET = "kx_glb_asset";
+    public static final String EXTRA_CONTENT_URI = "kx_glb_content_uri";
+    public static final String EXTRA_TITLE = "kx_glb_title";
     private static final String DEFAULT_ASSET = "players/preflight_arm_reference.glb";
 
     private SurfaceView surfaceView;
@@ -64,14 +67,27 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
             surfaceView.setOnTouchListener(modelViewer);
 
+            String contentUri = getIntent().getStringExtra(EXTRA_CONTENT_URI);
             String asset = getIntent().getStringExtra(EXTRA_ASSET);
-            if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
-            byte[] bytes = readAsset(asset);
+            byte[] bytes;
+            String displayTitle = getIntent().getStringExtra(EXTRA_TITLE);
+            if (contentUri != null && !contentUri.trim().isEmpty()) {
+                bytes = readContentUri(Uri.parse(contentUri));
+                if (displayTitle == null || displayTitle.trim().isEmpty()) {
+                    displayTitle = "Preview GLB impor • diagnostik";
+                }
+            } else {
+                if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
+                bytes = readAsset(asset);
+                if (KxPes18Player100117Preview.isUniformStackAsset(asset)) {
+                    displayTitle = "PES 2018 • Player Appearance 100117 • preview statis diagnostik";
+                } else {
+                    displayTitle = "Model uji GLB lokal • bukan model pemain";
+                }
+            }
             modelViewer.loadModelGlb(ByteBuffer.wrap(bytes));
             modelViewer.transformToUnitCube(new Float3(0.0f, 0.0f, -4.0f));
-            status.setText(KxPes18Player100117Preview.isUniformStackAsset(asset)
-                    ? "PES 2018 • Player Appearance 100117 • preview statis diagnostik"
-                    : "Model uji GLB lokal • bukan model pemain");
+            status.setText(displayTitle);
         } catch (Exception error) {
             status.setText("Model GLB belum dapat dimuat");
             Toast.makeText(this, "Preview GLB gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
@@ -85,6 +101,30 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             int count;
             while ((count = in.read(chunk)) != -1) out.write(chunk, 0, count);
             return out.toByteArray();
+        }
+    }
+
+    private byte[] readContentUri(Uri uri) throws IOException {
+        if (uri == null) throw new IOException("URI file kosong");
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            if (in == null) throw new IOException("File GLB tidak dapat dibuka");
+            byte[] chunk = new byte[16 * 1024];
+            int count;
+            int total = 0;
+            while ((count = in.read(chunk)) != -1) {
+                total += count;
+                if (total > 25 * 1024 * 1024) {
+                    throw new IOException("File GLB melebihi batas 25 MiB");
+                }
+                out.write(chunk, 0, count);
+            }
+            byte[] bytes = out.toByteArray();
+            if (bytes.length < 12 || bytes[0] != 'g' || bytes[1] != 'l'
+                    || bytes[2] != 'T' || bytes[3] != 'F') {
+                throw new IOException("File yang dipilih bukan GLB biner yang valid");
+            }
+            return bytes;
         }
     }
 
