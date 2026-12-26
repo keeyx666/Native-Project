@@ -246,6 +246,15 @@ test('annual VIP plan is capped at IDR 1.2 million', async () => {
   assert.match(migration, /UPDATE vip_catalog\s+SET amount\s*=\s*1200000,\s*updated_at\s*=\s*now\(\)\s+WHERE plan_id\s*=\s*'vip-365d'/);
 });
 
+test('admin catalog API rejects annual VIP prices above IDR 1.2 million', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  const start = source.indexOf('async function updateAdminCatalog');
+  const end = source.indexOf('async function adminPromotions', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /item\.id === 'vip-365d' && item\.amount > 1200000/);
+});
+
 test('admin migration seeds the seven approved IDR plans and audit log', async () => {
   const sql = await readFile(new URL('migrations/007_admin_console.sql', root), 'utf8');
   for (const id of ['vip-7d','vip-14d','vip-30d','vip-90d','vip-120d','vip-180d','vip-365d']) assert.ok(sql.includes(id));
