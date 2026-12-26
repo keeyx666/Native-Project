@@ -378,7 +378,7 @@ def validate_skinned_glb_semantics(path: Path) -> dict[str, Any]:
 def _read_glb_accessor_values(document: dict[str, Any], raw: bytes, accessor_index: int) -> list[Any]:
     json_length, _ = struct.unpack_from("<I4s", raw, 12)
     bin_length, bin_type = struct.unpack_from("<I4s", raw, 20 + json_length)
-    if bin_type != b"BIN\\x00":
+    if bin_type != b"BIN\x00":
         raise BootsSkinExportError("GLB BIN chunk type is invalid")
     binary = raw[28 + json_length:28 + json_length + bin_length]
     accessor = document["accessors"][accessor_index]
