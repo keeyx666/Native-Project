@@ -190,8 +190,13 @@ def audit(frig_path: Path, animation_root: Path, expected_clips: int = 181):
     left, right = masks["MirrorL"], masks["MirrorR"]
     return {
         "format": "keeyx-pes18-x360-frig-mask-gani-activity-crosscheck-v1",
-        "status": "add_quaternion_activity_covered_by_frig_masks_vector_glabella_unresolved"
-                  if not add_q_outside else "add_quaternion_activity_outside_known_masks_observed",
+        "status": (
+            "add_quaternion_and_vector_activity_covered_by_frig_face_groups"
+            if not add_q_outside and not add_v_outside
+            else "add_quaternion_activity_outside_face_groups"
+            if add_q_outside
+            else "add_vector_activity_outside_face_groups"
+        ),
         "source": {
             "frig_sha256": frig["source"]["sha256"],
             "face_constraint_sha256": frig["face_constraint_block"]["sha256"],
@@ -240,9 +245,11 @@ def audit(frig_path: Path, animation_root: Path, expected_clips: int = 181):
                 unit for row in add_v_outside for unit in row["vector_units_outside_mask_union"]
             }),
             "coverage_statement": (
-                "All changed quaternion units in all Add clips are covered by at least one of the four FRIG masks at the stated delta threshold."
-                if not add_q_outside else
-                "At least one Add clip has changed quaternion data outside the mask union."
+                "All changed quaternion and raw vector units in all Add clips are covered by at least one of the five FRIG Face groups at the stated diagnostic thresholds."
+                if not add_q_outside and not add_v_outside else
+                "At least one Add clip has changed quaternion data outside the five Face groups."
+                if add_q_outside else
+                "At least one Add clip has changed raw vector data outside the five Face groups."
             ),
         },
         "sample_clips": [
@@ -274,7 +281,7 @@ def main():
         "mirror_mask_relationship": report["mirror_mask_relationship"],
         "runtime_semantics_proven": report["runtime_semantics_proven"],
     }, indent=2, ensure_ascii=False))
-    return 0 if report["status"] == "add_quaternion_activity_covered_by_frig_masks_vector_glabella_unresolved" else 2
+    return 0 if report["status"] == "add_quaternion_and_vector_activity_covered_by_frig_face_groups" else 2
 
 
 if __name__ == "__main__":

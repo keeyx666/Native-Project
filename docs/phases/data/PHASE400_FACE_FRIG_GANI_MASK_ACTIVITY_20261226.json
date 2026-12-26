@@ -1,5 +1,5 @@
 {
-  "format": "keeyx-pes18-x360-frig-mask-gani-activity-summary-v1",
+  "format": "keeyx-pes18-x360-frig-group-gani-activity-summary-v2",
   "source": {
     "frig_sha256": "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a",
     "face_constraint_sha256": "62e1562c1c761251a139bfb9df55915e47a3d970aa755d5b6274bae577b42be9",
@@ -13,6 +13,19 @@
     "vector_delta_from_base_normal_raw_be_half_norm": 0.001
   },
   "masks": {
+    "Eye": [
+      3,
+      4,
+      5,
+      6,
+      9,
+      10,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
     "Eyelid": [
       9,
       10,
@@ -76,24 +89,27 @@
     "eyelid_is_subset_of_left_right_union": true
   },
   "add_quaternion_coverage": {
-    "add_clips_with_changed_quaternion_units_outside_masks": 0,
+    "add_clips_with_changed_quaternion_units_outside_groups": 0,
     "add_clip_count": 15,
-    "status": "all changed quaternion units lie within at least one of the four masks after excluding units 0,1,31"
+    "status": "all changed quaternion units lie within at least one of the five FRIG Face groups after excluding units 0,1,31"
   },
   "add_raw_vector_exception": {
-    "add_clips_with_changed_vector_unit14": 7,
-    "unit_index": 14,
-    "unit_name": "skf_glabella",
-    "clips": [
-      "Add/add_d_me_mihiraku.gani",
-      "Add/add_mayu_down.gani",
-      "Add/add_mayu_up.gani",
-      "Add/add_me_toji.gani",
-      "Add/add_miken_yose.gani",
-      "Add/old_add_metoji.gani",
-      "Add/old_add_mihiraki.gani"
-    ],
-    "status": "outside named masks; unresolved; raw BE-half delta only"
+    "add_clips_with_changed_vector_units_outside_groups": 0,
+    "previous_glabella_unit14_exception": {
+      "unit_index": 14,
+      "unit_name": "skf_glabella",
+      "clips": [
+        "Add/add_d_me_mihiraku.gani",
+        "Add/add_mayu_down.gani",
+        "Add/add_mayu_up.gani",
+        "Add/add_me_toji.gani",
+        "Add/add_miken_yose.gani",
+        "Add/old_add_metoji.gani",
+        "Add/old_add_mihiraki.gani"
+      ],
+      "resolution": "unit 14 is selected by the Eye group child at FRIG-relative offset 0x1c"
+    },
+    "status": "all changed raw vector units are covered by the five groups at the diagnostic threshold; no physical scale inferred"
   },
   "samples": {
     "Add/add_eyeblink_single.gani": {
@@ -189,5 +205,27 @@
   },
   "runtime_mask_semantics_proven": false,
   "vector_physical_scale_proven": false,
-  "playback_approved": false
+  "playback_approved": false,
+  "mask_group_relationships": {
+    "mirror_left_right_disjoint": true,
+    "mirror_left_right_counts": [
+      12,
+      12
+    ],
+    "eye_group_indices": [
+      3,
+      4,
+      5,
+      6,
+      9,
+      10,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "eyelid_is_subset_of_eye": true,
+    "glabella_unit14_in_eye_group": true
+  }
 }

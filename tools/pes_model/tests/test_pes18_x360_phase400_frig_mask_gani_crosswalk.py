@@ -34,6 +34,7 @@ class FrigMaskGaniCrosswalkTests(unittest.TestCase):
 
     def test_mirror_masks_are_disjoint_and_eyelids_belong_to_a_side(self):
         masks = {
+            "Eye": {3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18},
             "Eyelid": {9, 10, 15, 16, 17, 18},
             "Mouth": {2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30},
             "MirrorL": {3, 5, 7, 10, 11, 16, 18, 20, 22, 24, 26, 29},
@@ -52,7 +53,12 @@ class FrigMaskGaniCrosswalkTests(unittest.TestCase):
         }
         result = mask_activity_coverage({15, 16}, {14, 15}, masks)
         self.assertEqual(result["quaternion_outside"], [])
-        self.assertEqual(result["vector_outside"], [14])
+        self.assertEqual(result["vector_outside"], [])
+
+    def test_eye_group_covers_glabella_vector_unit(self):
+        masks = {"Eye": {3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18}}
+        result = mask_activity_coverage({15, 16}, {14}, masks)
+        self.assertEqual(result["vector_outside"], [])
 
     def test_only_root_head_and_nm_driver_are_exempt(self):
         masks = {"Eyelid": {9, 10, 15, 16, 17, 18}}

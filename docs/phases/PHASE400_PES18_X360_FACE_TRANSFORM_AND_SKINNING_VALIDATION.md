@@ -203,3 +203,10 @@ The separate 748-byte FRIG Face block has now been decoded as four 32-wide binar
 The four 32-unit FRIG masks were compared against all 181 decoded GANI clips, using explicit FRIG unit groups and quaternion deltas from `base_normal.gani` (0.5° threshold). All 15 Add clips have their changed quaternion units covered by at least one of `Eyelid`, `Mouth`, `MirrorL` or `MirrorR`; none has an unmasked quaternion unit after excluding root, head-root and NMdriverB. `MirrorL` and `MirrorR` are disjoint 12-unit sets; `Eyelid` is contained within their combined 24-unit set.
 
 The raw BE-half vector comparison (0.001 raw-unit threshold) reports unit 14 (`skf_glabella`) outside those masks in seven Add clips: `add_d_me_mihiraku`, `add_mayu_down/up`, `add_me_toji`, `add_miken_yose`, `old_add_metoji` and `old_add_mihiraki`. The vector delta is diagnostic only; no physical scale or runtime semantics is assigned. The cross-check is useful group-membership evidence, not proof of the engine's mask-application logic. PHASE400 remains PARTIAL and playback stays closed.
+
+
+## PHASE400 correction — FRIG Face node includes an Eye child (2026-12-26)
+
+The previous four-mask parser skipped the first 144-byte child and incorrectly described the header's first child offset 0x1c as a record width. The correct group header has five child offsets [0x1c,0xac,0x13c,0x1cc,0x25c]. All five children are 144 bytes: Eye, Eyelid, Mouth, MirrorL and MirrorR. The Eye membership vector selects units 3, 4, 5, 6, 9, 10, 14, 15, 16, 17 and 18, including skf_glabella unit 14.
+
+The former seven-clip Glabella raw-vector exception was a parser/crosswalk omission, not an unassigned unit. With the Eye child included, the diagnostic raw-vector changes in those Add clips are covered by a known FRIG group. Vector values remain raw BE-half deltas only; no translation scale or timebase is asserted, and runtime application semantics remain unresolved. PHASE400 remains PARTIAL.
