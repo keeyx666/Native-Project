@@ -74,18 +74,18 @@ public final class KxDesignSystem {
         } else {
             boolean accentFill = (fill & 0x00FFFFFF) == (ui.ACCENT & 0x00FFFFFF);
             int upper = accentFill
-                    ? KxUi.mix(fill, 0xFFFFFFFF, 0.14f)
-                    : KxUi.mix(fill, ui.ACCENT, 0.19f);
+                    ? KxUi.mix(fill, 0xFFFFFFFF, 0.07f)
+                    : KxUi.mix(fill, ui.ACCENT, 0.07f);
             int center = accentFill ? fill : KxUi.mix(fill, ui.BG, 0.07f);
             int lower = accentFill
-                    ? KxUi.mix(fill, ui.ACCENT2, 0.30f)
-                    : KxUi.mix(fill, ui.BG, 0.30f);
+                    ? KxUi.mix(fill, ui.ACCENT2, 0.14f)
+                    : KxUi.mix(fill, ui.BG, 0.16f);
             shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{upper, center, lower});
         }
         shape.setCornerRadius(ui.dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
-            int edge = KxUi.mix(stroke, ui.ACCENT, 0.62f);
+            int edge = KxUi.mix(stroke, ui.ACCENT, 0.18f);
             shape.setStroke(Math.max(1, ui.dp(1)), edge);
         }
         shape.setDither(true);
@@ -145,13 +145,13 @@ public final class KxDesignSystem {
         // floating over the page. This makes independent screen builders share one visual grid.
         LinearLayout section = group();
         section.setPadding(ui.dp(13), ui.dp(11), ui.dp(13), ui.dp(13));
-        section.setBackground(surface(ui.PANEL, CARD_RADIUS, KxUi.alpha(ui.ACCENT, 0.48f)));
+        section.setBackground(surface(ui.PANEL, CARD_RADIUS, KxUi.alpha(ui.ACCENT, 0.22f)));
         if (!ui.lite) section.setElevation(ui.dp(4));
         section.addView(header(heading, trailing));
         View rule = new View(ui.a);
         rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{KxUi.alpha(ui.ACCENT, 0.96f),
-                        KxUi.alpha(ui.ACCENT, 0.32f), KxUi.alpha(ui.LINE, 0.12f)}));
+                new int[]{KxUi.alpha(ui.ACCENT, 0.52f),
+                        KxUi.alpha(ui.ACCENT, 0.20f), KxUi.alpha(ui.LINE, 0.12f)}));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1)));
         lp.topMargin = ui.dp(9);
         lp.bottomMargin = ui.dp(10);
@@ -162,7 +162,7 @@ public final class KxDesignSystem {
     public View divider() {
         View rule = new View(ui.a);
         rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{KxUi.alpha(ui.ACCENT, 0.50f), KxUi.alpha(ui.LINE, 0.72f),
+                new int[]{KxUi.alpha(ui.ACCENT, 0.24f), KxUi.alpha(ui.LINE, 0.72f),
                         KxUi.alpha(ui.LINE, 0.16f)}));
         return rule;
     }
@@ -333,14 +333,14 @@ public final class KxDesignSystem {
 
             paint.setShader(new RadialGradient(b.left + w * 0.13f, b.top + h * 0.10f,
                     Math.max(w, h) * 0.76f,
-                    new int[]{KxUi.alpha(accent, 0.20f), KxUi.alpha(accent, 0.075f), 0x00000000},
+                    new int[]{KxUi.alpha(accent, 0.075f), KxUi.alpha(accent, 0.025f), 0x00000000},
                     new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
             paint.setAlpha(alpha);
             canvas.drawRect(b, paint);
 
             paint.setShader(new RadialGradient(b.left + w * 0.88f, b.top + h * 0.76f,
                     Math.max(w, h) * 0.55f,
-                    new int[]{KxUi.alpha(accent2, 0.095f), 0x00000000},
+                    new int[]{KxUi.alpha(accent2, 0.035f), 0x00000000},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             paint.setAlpha(alpha);
             canvas.drawRect(b, paint);
