@@ -1,51 +1,53 @@
-# ACTIVE CONTINUATION — 26 Desember 2026 (Asia/Jakarta): Gptx selective Staging integration
+# ACTIVE CONTINUATION — 26 Desember 2026 (Asia/Jakarta): keeyx-gptx directive execution
 
-> This is the active checkpoint for current work. Checkpoints below the divider are retained as historical records; their old branch names are not active branch instructions.
+> This top block is the active checkpoint. The historical checkpoints below the divider are retained for traceability and are not current branch instructions.
 
 - **Repository:** `keeyx666/Native-Project`
-- **Active integration/working branch:** `keeyx-gptx`
-- **Staging source reviewed:** `KeeyX-Resend-OTP-Staging` at `352fc7e94660bc690d27bbd58c8197af85f56771`; the source branch itself was not modified by this integration.
-- **Current Gptx source HEAD before this documentation refresh:** `6bea67b95e822c9594a01dac19b47ad58298eaec`.
-- **Branch boundaries:** do not modify `main`; do not modify or deploy production OTP branch `KeeyX-Resend-OTP` (owned by the OTP agent); do not move this work to `KeeyX-Final`.
-- **Governing document:** `docs/KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md` (24 sections / final release gates).
-- **App version:** keep `1.0.0`; do not produce a release APK or claim READY FOR RELEASE before all critical gates and device/signing checks pass.
+- **Active working/integration branch:** `keeyx-gptx`
+- **Source implementation checkpoint:** `76a5a6b5e1b6d4feeb8249e1148dc83a20ffc613` (server-authoritative Live Match replay, Android receipt integration, migration 056 and regression contract test).
+- **Documentation commits after that source checkpoint:** PHASE401 addendum, backend README update and changelog update are being recorded in the current Gptx history.
+- **Staging source:** `KeeyX-Resend-OTP-Staging` was selectively reviewed/integrated; do not modify the source branch during Gptx work.
+- **Protected boundaries:** never modify `main`; do not modify or deploy production OTP branch `KeeyX-Resend-OTP` (owned by the OTP agent); do not move work to `KeeyX-Final`.
+- **Governing directive:** `docs/KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md` (24 sections). Keep app version `1.0.0`. Do not create a release APK or claim READY FOR RELEASE while critical gates remain open.
 
-## Selective integration completed on Gptx
+## Selective Staging integration preserved on Gptx
 
-No whole-branch merge was performed because Gptx and Staging have divergent histories and Gptx contains substantial independent Native/PES and website work. Backend, migrations, tests and capacity tooling were selectively integrated. Gptx's website, UI, Native/PES source and workflows were preserved.
+- Backend, migrations, tests and capacity tooling were integrated selectively; no whole-branch merge was performed because the branch histories diverged substantially.
+- Gptx website ID/EN, navy/cyan visual system, navigation, Telegram support, VIP preview and both slogans remain intact. Native/PES source, Native workflows and manual Release workflow remain preserved.
+- Midtrans Sandbox webhook validation uses the distinct `MIDTRANS_SIGNATURE_SECRET_KEY` and re-queries Core API before settlement. Production payment configuration was not enabled.
+- VIP annual 365-day price is guarded at IDR 1,200,000 through Admin/catalog/checkout logic and PostgreSQL migrations 054–055.
+- Cloud-save revision-head/CAS, legacy writer synchronization and conflict handling remain in the integrated source.
+- Admin email OTP login and owner-only MFA setup/confirmation are in source. MFA is not considered enrolled until the owner completes authenticator setup and confirmation.
 
-- **Midtrans:** `MIDTRANS_SIGNATURE_SECRET_KEY` is distinct from the Server Key. Webhook validation uses SHA-512 with the signature secret and re-queries Midtrans Core API before order settlement. Sandbox remains the default environment.
-- **VIP annual price ceiling:** `vip-365d` is capped at **IDR 1,200,000** at Admin catalog update, public catalog response, shared checkout/Wallet lookup, migration 054 data correction, and migration 055 PostgreSQL CHECK constraint. The clean-install seed also uses IDR 1,200,000.
-- **Migrations:** ordered runner now registers migrations 001–055. 049–050 are All Rank indexes; 051–053 cover cloud-save revision heads/backfill/legacy-writer synchronization/no-op guard; 054 corrects annual VIP price; 055 enforces the database constraint.
-- **Cloud save:** revision-head/CAS implementation, legacy writer synchronization and conflict responses are included with regression coverage.
-- **Admin:** email OTP request/verification, memory-only bearer session, and owner-only authenticator setup/confirmation are included. Server-side allowlist and role map remain authoritative. MFA enrollment is not complete until an owner activates it with an authenticator.
-- **Capacity harness:** isolated PostgreSQL 16 + loopback SMTP sink; mixed backend, live sync, cloud-save and OTP workloads; route-aware gates and comparison of `PG_POOL_MAX=10` vs `20`. The Gptx workflow is scoped to `keeyx-gptx`; no production deployment is involved.
-- Android `NativeEmailOtpApiClient.java` and its test were already identical between Gptx and Staging and were deliberately not recopied.
-- Gptx website ID/EN, navy/cyan theme, navigation, Telegram support, VIP preview, and both slogans remain intact. Gptx Native/PES workflows, manual Release workflow, and version 1.0.0 remain unchanged.
+## PHASE401 implementation status
 
-## Verified CI / benchmark evidence
+- **Live Match (`live=true`):** source implementation now replays the server-canonicalized 11+13 team snapshots, nonce seed and ordered `online_live_events` with deterministic engine `keeyx-live-poisson-v1`. Client-authored goals/cards/saves are ignored for this path.
+- Server-generated goals feed the existing player-statistics, GM rewards, league standings and All Rank settlement transaction. A versioned HMAC-SHA256 receipt is persisted in `online_match_results` through migration `056_online_match_server_results.sql`; retry verifies and returns the existing receipt rather than settling twice.
+- Android `LiveOnlineMatch` calls `reportLive()` without a goals array and treats the server receipt as authoritative. Local/server score mismatch is surfaced; failure to verify is not reported as success.
+- Backend coverage includes Java golden-vector parity (seed `6622148385680841576`, exact 2–1 score and goal events), deterministic replay, invalid/forged roster/event rejection, HMAC attestation verification and a cross-layer backend/Android contract test.
+- **Non-Live (`live=false`):** still uses the legacy two-client report agreement. Two colluding clients can still submit the same fabricated result. Do not claim all online result modes are server-authoritative.
+- **Competitive save:** intentionally remains fail-closed while `serverVerifiedRoster=false`; trusted decrypted Xsave roster/lineage validation is not complete.
+- **Moderation:** chat report/block/remove/mute exists, but account-level warning/restriction/suspension/ban/session revocation/history/appeal remains unimplemented.
+- PHASE401 therefore remains **PARTIAL / RELEASE BLOCKER**. A physical two-device Live Match E2E test has not yet been performed.
 
-- **Backend tests + PostgreSQL 16 clean install — SUCCESS:** run [51950526931](https://github.com/keeyx666/Native-Project/actions/runs/51950526931), on code HEAD `6bea67b95e822c9594a01dac19b47ad58298eaec`. The backend test suite passed; the empty PostgreSQL 16 database applied migrations through 055; schema tests confirmed the annual cap constraint rejects an attempted update to IDR 1,200,001.
-- **Native unit tests — SUCCESS:** run [51950527004](https://github.com/keeyx666/Native-Project/actions/runs/51950527004), on the same HEAD. Repository hygiene audit, JVM tests, PESDB tooling tests, Debug APK compilation, cloud `.Xsave` validation, backend syntax, and All Rank contract checks passed.
-- **Capacity comparison — SUCCESS:** run [51950368888](https://github.com/keeyx666/Native-Project/actions/runs/51950368888), using the capacity-affecting code present on Gptx (the later difference from current HEAD is a documentation-only comment in `.env.example`). All capacity/integrity gates completed and synthetic load was tested at 100, 300, 500 and 1,000 VUs.
-  - At 1,000 VUs with pool 20: live-sync p95 **381.1 ms**; mixed-backend p95 **653 ms**; cloud-save round-trip p95 **2,451 ms**; OTP full-flow p95 **2,929.6 ms**; no request failures.
-  - Pool 10: OTP full-flow p95 **3,449.4 ms**, above the 3,000 ms gate, although no request failures occurred. Pool 20 was the only configuration that passed every gate.
-  - Cloud-save concurrency: 24 simultaneous attempts, 1 winner and 23 expected revision conflicts; no unexpected responses. Legacy/new writer synchronization and head backfill tests passed.
-  - **Capacity result:** pool 20 is the recommended benchmark profile only when real PostgreSQL connection headroom supports it. The application's source default remains 10; no Railway or production pool variable was changed by this source integration.
-  - This is a synthetic isolated PostgreSQL 16 benchmark using a localhost SMTP sink. It is not proof of real inbox delivery, physical-device sign-in, production Railway capacity, or a 300–500 user production SLO.
+## Latest verification evidence
 
-## Active release gaps / next work
+- **Backend tests + PostgreSQL 16 clean install — SUCCESS:** run [51958187994](https://github.com/keeyx666/Native-Project/actions/runs/51958187994). Node backend tests passed and the complete migration chain through 056 applied successfully to an empty PostgreSQL 16 database.
+- **Native unit tests:** run [51958188012](https://github.com/keeyx666/Native-Project/actions/runs/51958188012) was still in progress at checkpoint update; JVM tests had advanced, but final Debug compile, cloud Xsave validation and All Rank checks were not yet confirmed.
+- **Isolated capacity staging:** run [51958188004](https://github.com/keeyx666/Native-Project/actions/runs/51958188004) was still in progress. It uses disposable PostgreSQL 16 and localhost SMTP sink, runs live-sync/mixed backend plus OTP/cloud-save workloads at PG_POOL_MAX 10 and 20. No new capacity pass is claimed until all gates complete.
+- Earlier baseline benchmark `51950368888` had passed synthetic 100/300/500/1,000 VU capacity tests before the PHASE401 result-path work. It is not a substitute for the current rerun.
 
-1. Complete a real Staging email OTP delivery/verification and have the owner activate TOTP MFA. Never ask the user to send OTPs, TOTP codes, secrets or access tokens in chat.
-2. Complete Midtrans Sandbox checkout and webhook tests for settlement, pending, expire, cancel, duplicate notifications and status-refresh reconciliation. No Production activation or real-money transaction was done.
-3. Continue the full directive's feature/device regression; no physical Android-device verification is claimed.
-4. PESDB Release Data Pack 0.3.0 mapping release and Android validation path are documented/CI-tested; physical-device pack install/refresh remains outstanding. DT10 identity tables (Player/Team/Assignment) are validated, while seven remaining DT10 tables and detailed player-attribute semantics remain unvalidated.
-5. PHASE399 source animation inventory is documented; production face deformation remains blocked. PHASE400 remains **PARTIAL**: 3D bind/ASK semantics, seven priority transforms, real-GANI-driven 2,258-vertex deformation and mesh-boundary continuity are not proven. Do not promote candidate assets to production.
-6. **PHASE401 — PARTIAL / RELEASE BLOCKER:** `onlineMatchResult()` derives statistics, rewards and All Rank points from matching client-submitted reports. The Android client sends a goals array, not a signed replay/event trace; two colluding clients can submit the same fabricated result. `simulateScheduledFixture()` only handles automatic scheduled fixtures and is not used to verify user-played reports. `validateCompetitiveSave()` passes `serverVerifiedRoster: false` unconditionally, so eligibility is fail-closed but the feature is incomplete. Chat report/block/remove/mute exists; a full account ban/suspension/history/session-revocation/appeal lifecycle was not found. See `docs/phases/PHASE401_ONLINE_RESULT_AUTHORITY_ANTI_CHEAT_AND_MODERATION_AUDIT.md`. Do not claim server-authoritative match results, complete anti-cheat/competitive-save, or full ban/appeal readiness.
-7. Complete backup/restore drill, gameplay/physics/AI review, full bilingual coverage and device-level regression before any READY FOR RELEASE declaration.
-7. Do not perform a whole-branch merge, release build, production deployment or modification of protected branches as part of this checkpoint.
+## Remaining release blockers / next work
 
-**Production safety:** this work changed source on `keeyx-gptx` only. `main`, `KeeyX-Resend-OTP`, `KeeyX-Resend-OTP-Staging`, and `KeeyX-Final` were not changed by this integration batch.
+1. Complete current Native and capacity CI. Investigate every failed gate; do not mark pending jobs as PASS.
+2. Execute two-authenticated-device Live Match E2E against a test deployment after review of the stable OTP_HMAC_SECRET requirement; no production deployment or production payment action.
+3. Implement a compatible authoritative result model for non-Live matchmaking without trusting matching client reports or breaking completed/pending historical matches.
+4. Keep competitive-save fail-closed until trusted server-side Xsave parsing, player identity and editor-lineage validation are proven.
+5. Implement proportionate account sanctions, session revocation, ban history, independent review and player appeal; chat mute is not an account ban.
+6. Complete real Staging inbox OTP delivery and owner MFA enrollment, Midtrans Sandbox webhook scenarios (settlement/pending/expire/cancel/duplicate/reconciliation), backup/restore drill, gameplay/physics/AI review, full bilingual audit and physical-device regression.
+7. Continue PESDB/Data Pack device install/refresh verification, remaining DT10 table semantics and PHASE400 face-rig/deformation evidence; do not promote unvalidated assets.
+
+**Release decision:** NOT READY FOR RELEASE. No production deployment, real-money transaction, main-branch update, Production OTP edit or branch merge into Final was performed by this work.
 
 ---
 
