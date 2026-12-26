@@ -73,7 +73,9 @@ jobs:
             tools.pes_model.tests.test_pes18_dt32_body_candidate_pack \
             tools.pes_model.tests.test_pes18_player100117_asset_contract \
             tools.pes_model.tests.test_pes18_player100117_frig_parent_candidate \
-            tools.pes_model.tests.test_pes18_boots_body_bind_crosswalk
+            tools.pes_model.tests.test_pes18_boots_body_bind_crosswalk \
+            tools.pes_model.tests.test_pes18_boots_skinned_glb_export \
+            tools.pes_model.tests.test_pes18_boots_body_glb_retarget_audit
       - name: Run PES18 player 100117 boots-to-BODY matrix crosswalk
         run: |
           python3 tools/pes_model/pes18_boots_body_bind_crosswalk.py \
@@ -87,6 +89,20 @@ jobs:
         with:
           name: PES18-Player100117-Boots-Body-Bind-Crosswalk
           path: /tmp/boots100117-body-bind-crosswalk.json
+          if-no-files-found: ignore
+      - name: Audit PES18 boots BODY GLB rest-frame retarget candidate
+        run: |
+          python3 tools/pes_model/pes18_boots_body_glb_retarget_audit.py \
+            --boot-model app/src/main/assets/asset-packs/pes18-player100117/source/boots/decoded/boots.model \
+            --body-skl app/src/main/assets/asset-packs/pes18-player100117/source/boots/source-wesys/body.skl.wesys \
+            --body-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-body-face-hair-diagnostic.glb \
+            --output /tmp/boots100117-body-glb-retarget-audit.json
+      - name: Upload boots BODY GLB retarget audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Player100117-Boots-BODY-GLB-Retarget-Audit
+          path: /tmp/boots100117-body-glb-retarget-audit.json
           if-no-files-found: ignore
       - name: Upload native unit test report
         if: always()
