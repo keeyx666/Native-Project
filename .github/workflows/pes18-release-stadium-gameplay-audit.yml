@@ -13,6 +13,8 @@ on:
       - tools/pes_model/pes18_stadium_materials.py
       - tools/pes_model/tests/test_pes18_stadium_materials.py
       - tools/pes_model/pes18_mini_patch_payload_probe.py
+      - tools/pes_model/pes18_nicho_stadium_database_probe.py
+      - tools/pes_model/tests/test_pes18_nicho_stadium_database_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
       - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
@@ -43,6 +45,7 @@ jobs:
             tools.pes_model.tests.test_pes18_stadium_st029_assembly \
             tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe \
             tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
+            tools.pes_model.tests.test_pes18_nicho_stadium_database_probe \\
             tools.pes_model.tests.test_pes18_stadium_materials
       - name: Inventory turf, scoreboard, Master League and gameplay patch archives
         env:
@@ -276,6 +279,10 @@ jobs:
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_mini_patch_payload_probe.py --output-dir reports/mini-patch-selected-payloads --output-report reports/mini-patch-selected-payloads.json
+      - name: Extract nicho stadium database from pinned large STFS by selected CPK ranges
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_nicho_stadium_database_probe.py --output-dir reports/mini-patch-nicho-stadium-database
       - name: Inventory Elite VIP 2026/27 gameplay patch nested CPKs
         env:
           GH_TOKEN: ${{ github.token }}
