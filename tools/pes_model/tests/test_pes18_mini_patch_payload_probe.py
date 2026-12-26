@@ -10,6 +10,7 @@ from tools.pes_model.pes18_mini_patch_payload_probe import (
     TARGETS,
     decode_cpk_entry,
     decode_database_payload,
+    decode_uniform_texture_payload,
     validate_database_variant_tables,
     probe_candidate_record_stride,
     inspect_nested_cpks,
@@ -104,6 +105,55 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         database_payload, details = decode_database_payload(payload)
         self.assertEqual(database_payload, payload)
         self.assertEqual(details["status"], "not_wesys")
+
+    def test_decodes_wesys_uniform_dds_and_checks_block_compressed_payload(self):
+        width = height = 4
+        payload_bytes = 16  # One 4x4 DXT5 block.
+        dds = bytearray(128 + payload_bytes)
+        dds[:4] = b"DDS "
+        struct.pack_into("<I", dds, 4, 124)
+        struct.pack_into("<6I", dds, 8, 0x000A1007, height, width, payload_bytes, 0, 1)
+        struct.pack_into("<8I", dds, 76, 32, 0x4, int.from_bytes(b"DXT5", "little"), 0, 0, 0, 0, 0)
+        struct.pack_into("<5I", dds, 108, 0x1000, 0, 0, 0, 0)
+        compressed = zlib.compress(bytes(dds))
+        wrapper = b"\\x01\\x10\\x81WESYS" + struct.pack(">II", len(compressed), len(dds)) + compressed
+
+        decoded, details = decode_uniform_texture_payload(wrapper)
+        self.assertEqual(decoded, bytes(dds))
+        self.assertEqual(details["status"], "decoded_and_validated")
+        self.assertEqual(details["wrapper"], "wesys")
+        self.assertEqual(details["dds"]["width"], 4)
+        self.assertEqual(details["dds"]["height"], 4)
+        self.assertEqual(details["dds"]["fourcc"], "DXT5")
+        self.assertEqual(details["dds"]["payload_bytes"], 16)
+
+    def test_accepts_raw_valid_dds_without_wesys_wrapper(self):
+        dds = bytearray(144)
+        dds[:4] = b"DDS "
+        struct.pack_into("<I", dds, 4, 124)
+        struct.pack_into("<6I", dds, 8, 0x000A1007, 4, 4, 16, 0, 1)
+        struct.pack_into("<8I", dds, 76, 32, 0x4, int.from_bytes(b"DXT5", "little"), 0, 0, 0, 0, 0)
+        struct.pack_into("<5I", dds, 108, 0x1000, 0, 0, 0, 0)
+        decoded, details = decode_uniform_texture_payload(bytes(dds))
+        self.assertEqual(decoded, bytes(dds))
+        self.assertEqual(details["wrapper"], "raw")
+
+    def test_rejects_wesys_texture_with_non_dds_decoded_payload(self):
+        body = b"not a DDS texture"
+        compressed = zlib.compress(body)
+        wrapper = b"\\x01\\x10\\x81WESYS" + struct.pack(">II", len(compressed), len(body)) + compressed
+        with self.assertRaisesRegex(ProbeError, "does not contain a DDS header"):
+            decode_uniform_texture_payload(wrapper)
+
+    def test_rejects_dds_with_inconsistent_dxt5_payload_size(self):
+        dds = bytearray(128 + 8)
+        dds[:4] = b"DDS "
+        struct.pack_into("<I", dds, 4, 124)
+        struct.pack_into("<6I", dds, 8, 0x000A1007, 4, 4, 8, 0, 1)
+        struct.pack_into("<8I", dds, 76, 32, 0x4, int.from_bytes(b"DXT5", "little"), 0, 0, 0, 0, 0)
+        struct.pack_into("<5I", dds, 108, 0x1000, 0, 0, 0, 0)
+        with self.assertRaisesRegex(ProbeError, "payload size mismatch"):
+            decode_uniform_texture_payload(bytes(dds))
 
     def test_validates_decoded_player_team_and_assignment_tables(self):
         with tempfile.TemporaryDirectory() as temp:
