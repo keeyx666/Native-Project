@@ -469,6 +469,14 @@ jobs:
             --output-zip reports/pes18-team-flag-pack.zip \
             --output-manifest reports/pes18-team-flag-pack-manifest.json
 
+      - name: Upload logo and kit source index
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-MINI-Patch-Logo-Kit-Source-Index
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Commit verified offline team flags to app assets
         if: github.ref == 'refs/heads/KeeyX-Final'
         run: |
@@ -476,9 +484,18 @@ jobs:
           target="app/src/main/assets/club-logos/pes18-team-flags-v1.zip"
           mkdir -p "$(dirname "$target")"
           install -m 0644 reports/pes18-team-flag-pack.zip "$target"
-          if git diff --quiet -- "$target" && git ls-files --error-unmatch "$target" >/dev/null 2>&1; then
-            echo "Verified team flag pack is already unchanged."
-            exit 0
+          git fetch origin KeeyX-Final
+          if git cat-file -e "origin/KeeyX-Final:$target" 2>/dev/null; then
+            remote_blob="$(git rev-parse "origin/KeeyX-Final:$target")"
+            generated_blob="$(git hash-object "$target")"
+            if [ "$remote_blob" = "$generated_blob" ]; then
+              echo "Verified flag pack bytes are already committed on KeeyX-Final."
+              git reset --hard origin/KeeyX-Final
+              exit 0
+            fi
+            echo "::error::Refusing to overwrite a different flag pack already present on KeeyX-Final."
+            echo "remote_blob=$remote_blob generated_blob=$generated_blob"
+            exit 1
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -488,14 +505,5 @@ jobs:
             exit 0
           fi
           git commit -m "assets(pes18): add verified offline Team-ID flags"
-          git fetch origin KeeyX-Final
           git rebase origin/KeeyX-Final
           git push origin HEAD:KeeyX-Final
-
-      - name: Upload logo and kit source index
-        uses: actions/upload-artifact@v4
-        with:
-          name: PES18-MINI-Patch-Logo-Kit-Source-Index
-          path: reports/
-          if-no-files-found: error
-          retention-days: 14
