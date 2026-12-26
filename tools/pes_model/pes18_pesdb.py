@@ -167,7 +167,6 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
     return {
         "record_size": ASSIGNMENT_RECORD_SIZE,
         "word_endianness": "big",
-        "word_endianness": "big",
         "record_count": len(rows),
         "unique_player_count": len({player for player, _team in pairs}),
         "unique_team_count": len({team for _player, team in pairs}),
