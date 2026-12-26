@@ -115,6 +115,7 @@ jobs:
           cat /tmp/keeyx-capacity-smtp.log
           exit 1
       - name: Start isolated API process
+        id: start-api
         working-directory: backend
         run: |
           nohup node src/server.js > /tmp/keeyx-capacity-api.log 2>&1 &
@@ -129,16 +130,28 @@ jobs:
           cat /tmp/keeyx-capacity-api.log
           exit 1
       - name: Run staged live-sync and mixed backend load
+        id: base-capacity
+        continue-on-error: true
         working-directory: backend
         env:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
           STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
         run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
       - name: Run cloud-save roundtrip and OTP email verification load
+        id: extended-capacity
+        if: always() && steps.start-api.outcome == 'success'
         working-directory: backend
         env:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
         run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
+      - name: Enforce all capacity gates
+        if: always() && steps.start-api.outcome == 'success'
+        env:
+          BASE_CAPACITY_OUTCOME: ${{ steps.base-capacity.outcome }}
+          EXTENDED_CAPACITY_OUTCOME: ${{ steps.extended-capacity.outcome }}
+        run: |
+          test "$BASE_CAPACITY_OUTCOME" = "success"
+          test "$EXTENDED_CAPACITY_OUTCOME" = "success"
       - name: Upload capacity reports and isolated service logs
         if: always()
         uses: actions/upload-artifact@v4
