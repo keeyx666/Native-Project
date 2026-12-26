@@ -379,6 +379,83 @@ async function runLegacyCloudSaveHeadSync(pool, user, payload, expectedSha256) {
 }
 
 
+
+async function runCloudSaveHeadMigrationBackfill(pool, user, payload, expectedSha256) {
+  const slot = 'capacity-migration-backfill';
+  const migration051 = await readFile(new URL('../migrations/051_cloud_career_save_heads.sql', import.meta.url), 'utf8');
+  const migration052 = await readFile(new URL('../migrations/052_cloud_career_save_head_sync.sql', import.meta.url), 'utf8');
+  const migration053 = await readFile(new URL('../migrations/053_cloud_career_save_head_noop_guard.sql', import.meta.url), 'utf8');
+  const client = await pool.connect();
+  let committed = false;
+  let migration051Revision = 0;
+
+  try {
+    await client.query('BEGIN');
+    // Recreate the pre-head schema state within one disposable-database transaction.
+    // Existing history rows remain while the derived head table and trigger are removed.
+    await client.query('DROP TRIGGER IF EXISTS cloud_career_save_head_sync ON cloud_career_saves');
+    await client.query('DROP TABLE IF EXISTS cloud_career_save_heads');
+    await client.query(
+      `INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+       VALUES($1,$2,2,$3,$4,$5),($1,$2,7,$3,$4,$5),($1,$2,9,$3,$4,$5)`,
+      [user.id, slot, payload, expectedSha256, payload.length]
+    );
+
+    // Run 051 alone first and inspect its backfill before 052 performs its safety backfill.
+    await client.query(migration051);
+    const after051 = await client.query(
+      'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2',
+      [user.id, slot]
+    );
+    migration051Revision = Number(after051.rows[0]?.revision || 0);
+
+    await client.query(migration052);
+    await client.query(migration053);
+    await client.query('COMMIT');
+    committed = true;
+  } finally {
+    if (!committed) await client.query('ROLLBACK').catch(() => {});
+    client.release();
+  }
+
+  const history = await pool.query(
+    'SELECT revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2 ORDER BY revision DESC',
+    [user.id, slot]
+  );
+  const headAfterMigration = await pool.query(
+    'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2',
+    [user.id, slot]
+  );
+
+  // Confirm the reinstalled legacy INSERT trigger still advances the reconstructed head.
+  await pool.query(
+    `INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+     VALUES($1,$2,10,$3,$4,$5)`,
+    [user.id, slot, payload, expectedSha256, payload.length]
+  );
+  const headAfterLegacyInsert = await pool.query(
+    'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2',
+    [user.id, slot]
+  );
+  const historyRevisions = history.rows.map(row => Number(row.revision));
+  const migrationRevision = Number(headAfterMigration.rows[0]?.revision || 0);
+  const triggerRevision = Number(headAfterLegacyInsert.rows[0]?.revision || 0);
+
+  return {
+    migration051BackfilledRevision: migration051Revision,
+    migration052FinalHeadRevision: migrationRevision,
+    historicalRevisions: historyRevisions,
+    headAfterLegacyInsert: triggerRevision,
+    pass: migration051Revision === 9
+      && migrationRevision === 9
+      && historyRevisions.length === 3
+      && historyRevisions[0] === 9
+      && historyRevisions[1] === 7
+      && historyRevisions[2] === 2
+      && triggerRevision === 10
+  };
+}
+
 async function runMixedCloudSaveWriterCompatibility(pool, user, payload, expectedSha256) {
   const key = user.id;
   const oldFirstSlot = 'capacity-old-writer-first';
@@ -662,7 +739,7 @@ async function main() {
       maxErrorRatePercent: maxErrorPercent,
       note: 'Extended staging gates only; localhost SMTP sink and disposable PostgreSQL do not represent production email delivery or Railway capacity.'
     },
-    profiles: { cloud_save_roundtrip: [], cloud_save_concurrency: null, cloud_save_legacy_sync: null, cloud_save_mixed_writer: null, otp_email_verify: [] }
+    profiles: { cloud_save_roundtrip: [], cloud_save_concurrency: null, cloud_save_legacy_sync: null, cloud_save_head_backfill: null, cloud_save_mixed_writer: null, otp_email_verify: [] }
   };
 
   let exitCode = 0;
@@ -711,6 +788,11 @@ async function main() {
     report.profiles.cloud_save_legacy_sync = legacySync;
     console.log(JSON.stringify({ profile: 'cloud_save_legacy_sync', ...legacySync }));
     if (!legacySync.pass) exitCode = 1;
+
+    const headBackfill = await runCloudSaveHeadMigrationBackfill(pool, validationUsers[0], payload, digest);
+    report.profiles.cloud_save_head_backfill = headBackfill;
+    console.log(JSON.stringify({ profile: 'cloud_save_head_backfill', ...headBackfill }));
+    if (!headBackfill.pass) exitCode = 1;
 
     const mixedWriter = await runMixedCloudSaveWriterCompatibility(pool, validationUsers[0], payload, digest);
     report.profiles.cloud_save_mixed_writer = mixedWriter;
