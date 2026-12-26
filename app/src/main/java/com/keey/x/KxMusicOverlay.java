@@ -1080,17 +1080,6 @@ public final class KxMusicOverlay {
         }
     }
 
-    private void toggleDockPlayback() {
-        if (activeQueueSize() == 0) {
-            if ("online".equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
-            else host.addSongs();
-            return;
-        }
-        boolean playing = MusicPlaybackService.isPlaying();
-        MusicPlaybackService.command(a, playing
-                ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
-    }
-
     /** Panel yang sama tanpa piringan, untuk KxMusicPanelActivity. */
     void openStandalone(Runnable closed) {
         standalone = true;
