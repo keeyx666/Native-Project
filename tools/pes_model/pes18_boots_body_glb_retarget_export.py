@@ -270,6 +270,9 @@ def _append_mesh(
     accessors: list[dict[str, Any]],
     body_to_boot_skin_index: dict[str, int],
     bone_names: list[str],
+    skin_matrices_by_boot: dict[str, list[list[float]]],
+    side_reference_matrices: dict[str, list[list[float]]],
+    tolerance: float,
 ) -> tuple[dict[str, Any], dict[str, Any], float]:
     geometry_index = mesh.get("geometry_index")
     geometries = model["geometries"]
@@ -304,7 +307,7 @@ def _append_mesh(
         raise BootsBodyGlbExportError(f"boot mesh {mesh_index}: invalid source normals")
     if uvs is not None and (
         not isinstance(uvs, list) or len(uvs) != vertex_count
-        or any(len(row) != 2 or not all(math.isfinite(float(v) for v in row) for v in uv) for uv in uvs)
+        or any(len(row) != 2 or not all(math.isfinite(float(v)) for v in row) for row in uvs)
     ):
         raise BootsBodyGlbExportError(f"boot mesh {mesh_index}: invalid UV stream")
 
@@ -327,7 +330,7 @@ def _append_mesh(
         normalized = []
         active_sides = set()
         skinned = [0.0, 0.0, 0.0]
-        side_reference = None
+        source_point = [float(value) for value in positions[vertex_index]]
         for local_id, raw_weight in zip(local_ids, raw_weights):
             weight = float(raw_weight)
             if not math.isfinite(weight) or weight < 0:
@@ -349,12 +352,21 @@ def _append_mesh(
             active_sides.add(side)
             skin_index = body_to_boot_skin_index[boot_name]
             joints.append(skin_index)
-            normalized.append(weight / weight_sum)
+            normalized_weight = weight / weight_sum
+            normalized.append(normalized_weight)
+            transformed = transform_point(skin_matrices_by_boot[boot_name], source_point)
+            for axis in range(3):
+                skinned[axis] += transformed[axis] * normalized_weight
         if len(active_sides) != 1:
             raise BootsBodyGlbExportError(
                 f"boot mesh {mesh_index} vertex {vertex_index} mixes sides or has no active side"
             )
         side = next(iter(active_sides))
+        expected = transform_point(side_reference_matrices[side], source_point)
+        mesh_cpu_rest_error = max(
+            mesh_cpu_rest_error,
+            max(abs(skinned[axis] - expected[axis]) for axis in range(3)),
+        )
         while len(joints) < 4:
             joints.append(0)
             normalized.append(0.0)
@@ -427,8 +439,13 @@ def _append_mesh(
         "vertex_count": vertex_count,
         "triangle_count": len(flat_indices) // 3,
         "max_source_weight_sum_abs_error": total_weight_error,
+        "max_cpu_rest_frame_error": mesh_cpu_rest_error,
         "side_isolated": True,
     }
+    if mesh_cpu_rest_error > tolerance:
+        raise BootsBodyGlbExportError(
+            f"boot mesh {mesh_index}: CPU rest-frame error exceeds tolerance: {mesh_cpu_rest_error:.9g}"
+        )
     return gltf_mesh, report, mesh_cpu_rest_error
 
 
@@ -523,10 +540,17 @@ def export_combined_diagnostic_glb(
     appended_node_indices = []
     total_vertices = 0
     total_triangles = 0
+    max_cpu_rest_pose_error = 0.0
     for mesh_index, source_mesh in enumerate(source_meshes):
         gltf_mesh, mesh_report, _ = _append_mesh(
             model, source_mesh, mesh_index, binary, buffer_views, accessors,
             boot_to_skin_index, bone_names,
+            skin_info["body_relative_skin_matrices"],
+            {
+                side: report["reference_correction"]
+                for side, report in skin_info["per_side_rest_corrections"].items()
+            },
+            tolerance,
         )
         for primitive in gltf_mesh["primitives"]:
             primitive["material"] = material_index
@@ -546,6 +570,7 @@ def export_combined_diagnostic_glb(
         })
         appended_node_indices.append(node_index)
         mesh_reports.append(mesh_report)
+        max_cpu_rest_pose_error = max(max_cpu_rest_pose_error, mesh_report["max_cpu_rest_frame_error"])
         total_vertices += mesh_report["vertex_count"]
         total_triangles += mesh_report["triangle_count"]
 
@@ -630,6 +655,7 @@ def export_combined_diagnostic_glb(
             "per_side_rest_corrections": side_reports,
             "max_correction_spread": max_correction_spread,
             "max_cpu_candidate_rest_pose_error": audit["cpu_candidate_rest_frame"]["max_deviation_from_one_correction_per_side"],
+            "max_cpu_combined_glb_rest_pose_error": max_cpu_rest_pose_error,
         },
         "audit_reference": {
             "status": audit["status"],
