@@ -6007,6 +6007,15 @@ public final class GameScreens implements GameShell.Renderer {
                 "Atur warna latar, panel, teks, dan aksen VIP melalui menu Identitas Visual.",
                 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
         p.addView(surface, ui.margins(0, 0, 0, 12));
+
+        LinearLayout graphics = ui.section("PROFIL GRAFIS PERANGKAT",
+                KxPerf.tierName(KxPerf.tier(a)) + " · " + KxPerf.targetFrameRate(a, true) + " FPS target");
+        graphics.addView(ui.text(KxGraphicsCapabilities.describe(a), 12, ui.MUTED, false));
+        graphics.addView(ui.text(
+                "Profil ini hanya membaca kemampuan perangkat. KeeyX tetap memakai renderer Filament saat ini; "
+                        + "Vulkan tidak dipaksa aktif hanya karena perangkat melaporkannya tersedia.",
+                11.5f, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        p.addView(graphics, ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
 
