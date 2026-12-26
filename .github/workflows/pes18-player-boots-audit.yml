@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/pes18-player-boots-audit.yml
       - tools/pes_model/pes18_player_boots_audit.py
+      - tools/pes_model/pes18_boots_identity_catalog.py
+      - tools/pes_model/tests/test_pes18_boots_identity_catalog.py
       - tools/pes_model/tests/test_pes18_player_boots_audit.py
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes18_face_hair_structural_audit.py
@@ -35,11 +37,14 @@ jobs:
           set -euo pipefail
           python -m py_compile \
             tools/pes_model/pes18_player_boots_audit.py \
+            tools/pes_model/pes18_boots_identity_catalog.py \
+            tools/pes_model/tests/test_pes18_boots_identity_catalog.py \
             tools/pes_model/tests/test_pes18_player_boots_audit.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes18_face_hair_structural_audit.py \
             tools/pes_model/pes2018_wesys_skl_parser.py
           python -m unittest -v tools.pes_model.tests.test_pes18_player_boots_audit
+          python -m unittest -v tools.pes_model.tests.test_pes18_boots_identity_catalog
           python -m unittest -v tools.pes_model.tests.test_pes18_face_hair_structural_audit
 
       - name: Download and verify exact dt32 and dt33 PES18 CPK sources
@@ -80,6 +85,53 @@ jobs:
           python tools/pes_model/cpk_utf_inventory.py \
             work/cpk/dt33_x36.cpk --output reports/dt33_x36.cpk.inventory.json --scan-mb 64
 
+      - name: Download and verify exact dt10 and dt15 boot identity sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$base/dt10_x36.cpk" \
+            -o work/cpk/dt10_x36.cpk
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$base/dt15_x36.cpk" \
+            -o work/cpk/dt15_x36.cpk
+          python - <<'PY'
+          import hashlib,pathlib
+          pins={
+            "dt10_x36.cpk":(1105920,"c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c"),
+            "dt15_x36.cpk":(148499140,"642aef76920722452ca1c8e139f5349c688b71ff4d614dc54bfb1983cf5faf54"),
+          }
+          for name,(size,expected) in pins.items():
+              path=pathlib.Path("work/cpk")/name
+              h=hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda:stream.read(8*1024*1024),b""):
+                      h.update(block)
+              actual=h.hexdigest()
+              if path.stat().st_size!=size or actual!=expected:
+                  raise SystemExit(f"{name}: pinned source size/SHA-256 mismatch")
+              print("PES18_SOURCE_VERIFIED",name,size,actual)
+          PY
+
+      - name: Inventory boot database and thumbnail CPKs
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/cpk/dt10_x36.cpk --output reports/dt10_x36.boot-database-inventory.json --scan-mb 2
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/cpk/dt15_x36.cpk --output reports/dt15_x36.boot-thumbnail-inventory.json --scan-mb 180
+
+      - name: Extract original Boots.bin and PES18 Spike boot thumbnails
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_boots_identity_catalog.py \
+            --dt10-cpk work/cpk/dt10_x36.cpk \
+            --dt10-inventory reports/dt10_x36.boot-database-inventory.json \
+            --dt15-cpk work/cpk/dt15_x36.cpk \
+            --dt15-inventory reports/dt15_x36.boot-thumbnail-inventory.json \
+            --output reports/boots-identity-catalog
+
       - name: Resolve player 100117 boot model from the original BootsList table
         run: |
           set -euo pipefail
@@ -99,6 +151,9 @@ jobs:
           path: |
             reports/dt32_x36.cpk.inventory.json
             reports/dt33_x36.cpk.inventory.json
+            reports/dt10_x36.boot-database-inventory.json
+            reports/dt15_x36.boot-thumbnail-inventory.json
+            reports/boots-identity-catalog/**
             reports/player-100117-boots/**
           if-no-files-found: error
           retention-days: 14
