@@ -148,3 +148,11 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - MusicEqualizer continues using Android audio effects on the active MediaPlayer session, but now verifies band-level and enabled-state readback and reports application/control failures explicitly.
 - VolumeService no longer starts a special-use foreground service or posts its separate ID 74 notification. It is restored when MainActivity is foregrounded; MusicPlaybackService continues owning the music media notification and playback lifecycle. The volume overlay may be reclaimed by Android while no playback foreground service is active; reopening KeeyX restores it.
 - Native CI run `51992395625` was queued/in progress when this checkpoint was written. Physical Xiaomi Android 12, Bluetooth/TWS, external video playback and audible EQ validation are still required. Release remains NOT READY; no signed APK, deployment or main-branch write.
+
+
+## Audio follow-up validation • final code commit 158eda5f34ef95ee867002d5a1072b11a8d209df
+- Native CI run https://github.com/keeyx666/Native-Project/actions/runs/51992666127: SUCCESS.
+- Passed: repository hygiene audit; asset-rights fixtures; JVM unit suite; PESDB tooling tests; native debug APK compile and identity verification (com.keey.x, version 1.0.0); cloud .Xsave tests; backend syntax; All Rank leaderboard contract tests.
+- Run #4196 initially found one obsolete volume-HUD test expecting /15 text and legacy layout. It was corrected to the current visual-only meter/no-FGS-notification contract; final run #4198 passed.
+- No release APK signing, deployment, or main-branch write was performed.
+- Physical validation is still outstanding: test a third-party video for the full play duration, stop/resume ordering, explicit Play/Pause, EQ audibility and readback, speaker/headset/Bluetooth/TWS routes, plus floating-overlay restoration on Xiaomi M2007J20CG Android 12. Release remains NOT READY until these device checks are recorded.
