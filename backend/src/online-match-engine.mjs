@@ -61,7 +61,7 @@ function canonicalTeam(raw, prefix) {
     const formation = FORMATIONS.has(raw.t.f) ? raw.t.f : '4-3-3';
     const style = STYLES.has(raw.t.s) ? raw.t.s : 'Seimbang';
     const benchByKey = new Map(bench.map(p => [p.rosterKey, p]));
-    const field = new Set(xi.map(p => p.rosterKey));
+    const originalXi = new Set(xi.map(p => p.rosterKey));
     const usedIn = new Set();
     const usedOut = new Set();
     const subs = [];
@@ -72,7 +72,7 @@ function canonicalTeam(raw, prefix) {
       const incoming = benchByKey.get(incomingKey);
       const minute = Number(row?.m);
       if (!Number.isInteger(minute) || minute < 1 || minute > 89 ||
-          !field.has(out) || !incoming || usedOut.has(out) || usedIn.has(incomingKey)) {
+          !originalXi.has(out) || !incoming || usedOut.has(out) || usedIn.has(incomingKey)) {
         throw new Error('invalid_match_substitution_plan');
       }
       // Stored team.t.subs is already server-canonicalized by sanitizeTeam.
@@ -80,8 +80,6 @@ function canonicalTeam(raw, prefix) {
           String(row.in.n ?? '?') !== incoming.name) {
         throw new Error('non_canonical_match_substitution');
       }
-      field.delete(out);
-      field.add(incomingKey);
       usedOut.add(out);
       usedIn.add(incomingKey);
       subs.push({ minute, outKey: prefix + out, incoming });
