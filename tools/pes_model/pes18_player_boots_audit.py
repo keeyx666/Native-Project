@@ -174,7 +174,7 @@ def _save_source(out: Path, label: str, raw: bytes, decoded: bytes) -> dict[str,
     }
 
 
-def summarize_edit_boot_model(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[str, Any>:
+def summarize_edit_boot_model(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[str, Any]:
     """Classify an EDIT MODEL as rigged or static without inventing a skeleton."""
     if not bool(model.get("validated")) or model.get("model_version") != 19:
         raise BootsAuditError("boots_edit.MODEL v19 structural validation failed")
