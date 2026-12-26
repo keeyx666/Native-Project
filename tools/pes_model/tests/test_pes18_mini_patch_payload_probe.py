@@ -116,7 +116,7 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         struct.pack_into("<8I", dds, 76, 32, 0x4, int.from_bytes(b"DXT5", "little"), 0, 0, 0, 0, 0)
         struct.pack_into("<5I", dds, 108, 0x1000, 0, 0, 0, 0)
         compressed = zlib.compress(bytes(dds))
-        wrapper = b"\\x01\\x10\\x81WESYS" + struct.pack(">II", len(compressed), len(dds)) + compressed
+        wrapper = b"\x01\x10\x81WESYS" + struct.pack(">II", len(compressed), len(dds)) + compressed
 
         decoded, details = decode_uniform_texture_payload(wrapper)
         self.assertEqual(decoded, bytes(dds))
@@ -141,7 +141,7 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
     def test_rejects_wesys_texture_with_non_dds_decoded_payload(self):
         body = b"not a DDS texture"
         compressed = zlib.compress(body)
-        wrapper = b"\\x01\\x10\\x81WESYS" + struct.pack(">II", len(compressed), len(body)) + compressed
+        wrapper = b"\x01\x10\x81WESYS" + struct.pack(">II", len(compressed), len(body)) + compressed
         with self.assertRaisesRegex(ProbeError, "does not contain a DDS header"):
             decode_uniform_texture_payload(wrapper)
 
