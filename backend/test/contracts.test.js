@@ -229,7 +229,8 @@ test('admin catalog controls the same server-side VIP plan price lookup used by 
   assert.ok(source.includes('async function getVipPlan(id)'));
   assert.ok(source.includes('const plan = await getVipPlan(b.plan_id)'));
   assert.ok(source.includes('UPDATE vip_catalog SET amount=$2'));
-  assert.ok(source.includes('Math.round(Number(r.amount)*(1-(Number(r.discount_percent||0)/100)))'));
+  assert.ok(source.includes("const cappedAmount = r.plan_id === 'vip-365d' ? Math.min(storedAmount, 1200000) : storedAmount;"));
+  assert.ok(source.includes('Math.round(cappedAmount * (1 - (Number(r.discount_percent || 0) / 100)))'));
 });
 test('admin promotion and manual VIP actions are time-bounded and audited', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
