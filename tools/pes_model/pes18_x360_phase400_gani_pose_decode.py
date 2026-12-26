@@ -233,8 +233,16 @@ def decode_gani_transform_channels(blob: bytes, label: str = "<memory>"):
 
 
 def decode_gani_quaternion_channels(blob: bytes, label: str = "<memory>"):
-    """Compatibility wrapper for callers that only need quaternion tracks."""
-    return decode_gani_transform_channels(blob, label)["quaternion_channels"]
+    """Compatibility wrapper preserving the original dictionary return shape."""
+    clip = decode_gani_transform_channels(blob, label)
+    return {
+        "label": clip["label"],
+        "sha256": clip["sha256"],
+        "frame_count": clip["frame_count"],
+        "group_count": clip["group_count"],
+        "channel_count": clip["channel_count"],
+        "quaternion_channels": clip["quaternion_channels"],
+    }
 
 
 def audit_directory(directory: Path, expected_clips: int = 181):
