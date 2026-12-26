@@ -1988,32 +1988,73 @@ public final class KxMusicOverlay {
         }
     }
 
-    /** Shared album-art stage for the in-app panel; both visual models receive the same track snapshot. */
+    /** Premium artwork stage shared by vinyl, cassette, deck, reel, CD and spectrum models. */
     private View playerArtwork() {
+        FrameLayout shell = new FrameLayout(a);
+        GradientDrawable shellBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(artworkAccent, 0xFF17263E, 0.34f), 0xFF070D18, 0xFF101B2C});
+        shellBg.setCornerRadius(dp(18));
+        shellBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.72f));
+        shell.setBackground(shellBg);
+        shell.setPadding(dp(7), dp(7), dp(7), dp(7));
+        shell.setElevation(dp(5));
+
         FrameLayout stage = new FrameLayout(a);
         playerArtStage = stage;
         playerModelView = new KxMusicModelView(a);
         centerCassetteView = new KxCassetteView(a, artworkAccent);
         stage.addView(playerModelView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         stage.addView(centerCassetteView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        shell.addView(stage, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView brand = ui.single("KEEYX  •  AUDIO STUDIO", 8.5f, 0xFFF2F7FF, true);
+        brand.setLetterSpacing(0.12f);
+        brand.setPadding(dp(8), dp(5), dp(8), dp(5));
+        brand.setBackground(ui.rect(0xB90A1220, 8, KxUi.alpha(artworkAccent, 0.54f)));
+        FrameLayout.LayoutParams brandLp = new FrameLayout.LayoutParams(-2, -2,
+                Gravity.TOP | Gravity.LEFT);
+        brandLp.leftMargin = dp(7);
+        brandLp.topMargin = dp(7);
+        shell.addView(brand, brandLp);
+
+        TextView visual = ui.single("◖  LIVE VISUALIZER  ◗", 8, artworkAccent, true);
+        visual.setLetterSpacing(0.08f);
+        visual.setPadding(dp(8), dp(4), dp(8), dp(4));
+        visual.setBackground(ui.rect(0xB9091321, 7, KxUi.alpha(artworkAccent, 0.40f)));
+        FrameLayout.LayoutParams visualLp = new FrameLayout.LayoutParams(-2, -2,
+                Gravity.BOTTOM | Gravity.RIGHT);
+        visualLp.rightMargin = dp(7);
+        visualLp.bottomMargin = dp(7);
+        shell.addView(visual, visualLp);
+
         String selected = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl");
         applyCenterPlayerModel(selected);
-        stage.setContentDescription("Artwork album dan animasi pemutar KeeyX Musik");
-        return stage;
+        shell.setContentDescription("Artwork album dan animasi pemutar KeeyX Musik");
+        return shell;
     }
 
-    /** Baris Now Playing satu baris seperti #muNow pada source-reference/index.html. */
-    private View nowRow() {
+    /** Featured Now Playing card for Audio Studio; compact mode retains a slim track label. */
+    private View nowRow(boolean featured) {
         LinearLayout now = col();
         now.setGravity(Gravity.CENTER_VERTICAL);
-        now.setPadding(dp(2), dp(1), dp(2), dp(1));
-        title = ui.text("Tidak ada musik diputar", 12, ui.MUTED, false);
+        now.setPadding(featured ? dp(12) : dp(2), featured ? dp(10) : dp(1),
+                featured ? dp(12) : dp(2), featured ? dp(10) : dp(1));
+        if (featured) now.setBackground(ui.rect(ui.PANEL2, 13, ui.LINE));
+
+        if (featured) {
+            TextView eyebrow = ui.text("NOW PLAYING", 8.5f, artworkAccent, true);
+            eyebrow.setLetterSpacing(0.14f);
+            now.addView(eyebrow, lp(-1, -2, 0, 0, 0, 3));
+        }
+        title = ui.text("Tidak ada musik diputar", featured ? 19 : 12,
+                ui.MUTED, featured);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        artist = ui.single("", 11, ui.MUTED, false);
+        artist = ui.single("", featured ? 12.5f : 11, ui.MUTED, false);
         artist.setVisibility(View.GONE);
-        now.addView(title, lp(-1, -2, 0, 1, 0, 0));
+        now.addView(title, lp(-1, -2, 0, 0, 0, featured ? 3 : 0));
         now.addView(artist);
         return now;
     }
@@ -2021,9 +2062,10 @@ public final class KxMusicOverlay {
     private View playerModelPicker() {
         LinearLayout wrap = row();
         wrap.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label = ui.text("Model pemutar & tombol overlay", 11, ui.MUTED, true);
+        TextView label = ui.text("PLAYER DECK  ·  VISUAL STYLE", 9, ui.MUTED, true);
+        label.setLetterSpacing(0.08f);
         wrap.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        playerModelButton = smallBtn("Kaset  ▾");
+        playerModelButton = smallBtn("Vinyl  ▾");
         playerModelButton.setTextColor(artworkAccent);
         playerModelButton.setOnClickListener(v -> {
             String[] labels = KxMusicModelView.LABELS;
@@ -2046,6 +2088,53 @@ public final class KxMusicOverlay {
         playerModelButton.setText(KxMusicModelView.LABELS[selected] + "  ▾");
         wrap.addView(playerModelButton);
         return wrap;
+    }
+
+    /** One-touch studio tools, wired to the app's existing audio features. */
+    private View quickActionStrip() {
+        android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(a);
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.setFillViewport(false);
+        LinearLayout rail = row();
+        rail.setGravity(Gravity.CENTER_VERTICAL);
+        rail.addView(featureTile("EQ", "Equalizer", this::showEqualizerDialog));
+        rail.addView(featureTile("Aa", "Lirik", () -> {
+            boolean enabled = !MusicNow.lyricsOn(a);
+            MusicNow.setLyricsOn(a, enabled);
+            KxToast.make(a, enabled ? "Lirik diaktifkan" : "Lirik dinonaktifkan",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            update();
+        }), lp(-2, -1, 6, 0, 0, 0));
+        rail.addView(featureTile("BT", "Output", this::openAudioOutputSettings),
+                lp(-2, -1, 6, 0, 0, 0));
+        rail.addView(featureTile("◷", "Timer", this::timer),
+                lp(-2, -1, 6, 0, 0, 0));
+        rail.addView(featureTile("♫", "Musik online", this::showOnlineMusic),
+                lp(-2, -1, 6, 0, 0, 0));
+        scroller.addView(rail, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
+        return scroller;
+    }
+
+    private View featureTile(String glyph, String label, Runnable action) {
+        LinearLayout tile = col();
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(dp(10), dp(5), dp(10), dp(5));
+        tile.setMinimumWidth(dp(76));
+        tile.setBackground(ui.rect(ui.PANEL2, 10, KxUi.alpha(artworkAccent, 0.32f)));
+        TextView icon = ui.text(glyph, 14, artworkAccent, true);
+        icon.setGravity(Gravity.CENTER);
+        tile.addView(icon, lp(-1, dp(22), 0, 0, 0, 1));
+        TextView caption = ui.text(label, 9, ui.TEXT, true);
+        caption.setGravity(Gravity.CENTER);
+        caption.setMaxLines(1);
+        caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tile.addView(caption);
+        tile.setContentDescription(label);
+        tile.setOnClickListener(v -> {
+            KxHaptics.tick(v);
+            action.run();
+        });
+        return tile;
     }
 
     private View lyricsBox() {
