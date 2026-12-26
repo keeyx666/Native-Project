@@ -447,6 +447,72 @@ def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int
         raise ProbeError(str(exc)) from exc
 
 
+def decode_uniform_texture_payload(payload: bytes, *, max_output_bytes: int = MAX_EXTRACTED_ENTRY_BYTES) -> tuple[bytes, dict]:
+    """Decode a bounded WESYS-wrapped uniform texture and validate its DDS block layout."""
+    source_sha256 = sha256_bytes(payload)
+    wrapper = "wesys" if len(payload) >= 8 and payload[3:8] == b"WESYS" else "raw"
+    if wrapper == "wesys":
+        decoded, details = decode_wesys_payload(
+            payload, max_output_size=max_output_bytes
+        )
+        if decoded is None:
+            raise ProbeError(
+                "uniform texture WESYS decode failed: "
+                + str(details.get("error") or details.get("status") or "unknown reason")
+            )
+    else:
+        decoded = payload
+        details = {"status": "not_wesys", "format": "raw"}
+
+    if len(decoded) < 128 or not decoded.startswith(b"DDS "):
+        raise ProbeError("uniform texture payload does not contain a DDS header after wrapper decoding")
+    dds_header_size = struct.unpack_from("<I", decoded, 4)[0]
+    flags, height, width, linear_size, depth, mip_count = struct.unpack_from("<6I", decoded, 8)
+    pixel_format_size, pixel_format_flags, fourcc = struct.unpack_from("<3I", decoded, 76)
+    if dds_header_size != 124 or pixel_format_size != 32:
+        raise ProbeError("uniform DDS header size or pixel-format structure is invalid")
+    if width <= 0 or height <= 0 or width > 16384 or height > 16384:
+        raise ProbeError("uniform DDS dimensions are outside the accepted bounds")
+    if not (pixel_format_flags & 0x4):
+        raise ProbeError("uniform DDS is not marked as FOURCC-compressed")
+    fourcc_text = fourcc.to_bytes(4, "little").decode("ascii", "replace")
+    block_bytes_by_fourcc = {"DXT1": 8, "DXT3": 16, "DXT5": 16}
+    block_bytes = block_bytes_by_fourcc.get(fourcc_text)
+    if block_bytes is None:
+        raise ProbeError(f"uniform DDS uses unsupported FOURCC {fourcc_text!r}")
+    mip_levels = max(1, mip_count)
+    expected_base_level = ((width + 3) // 4) * ((height + 3) // 4) * block_bytes
+    if mip_levels != 1:
+        raise ProbeError(f"uniform DDS mip count {mip_levels} is not validated for this source")
+    expected_total_size = 128 + expected_base_level
+    if len(decoded) != expected_total_size:
+        raise ProbeError(
+            f"uniform DDS payload size mismatch: expected {expected_total_size}, got {len(decoded)}"
+        )
+    if linear_size not in (0, expected_base_level):
+        raise ProbeError(
+            f"uniform DDS linear size mismatch: expected {expected_base_level}, got {linear_size}"
+        )
+    return decoded, {
+        "status": "decoded_and_validated",
+        "wrapper": wrapper,
+        "wrapper_size_bytes": len(payload),
+        "wrapper_sha256": source_sha256,
+        "wrapper_decode": details,
+        "dds": {
+            "width": width,
+            "height": height,
+            "mip_count": mip_levels,
+            "fourcc": fourcc_text,
+            "pixel_format_flags": pixel_format_flags,
+            "linear_size": linear_size,
+            "payload_bytes": len(decoded) - 128,
+            "expected_payload_bytes": expected_base_level,
+            "sha256": sha256_bytes(decoded),
+        },
+    }
+
+
 def validate_database_variant_tables(database_payloads: list[dict], output_dir: Path) -> dict:
     """Validate decoded Player/Team tables and, where present, assignment cross-references."""
     try:
@@ -1129,12 +1195,24 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 if Path(output_name).name != output_name:
                     raise ProbeError("unsafe output filename in built-in target")
                 is_database = str(target.get("role", "")).startswith("pesdb-")
+                is_uniform_texture = target.get("role") == "uniform-kit-texture-sample"
                 database_payload = payload
                 wesys_info = {"status": "not_applicable", "format": "not_database"}
+                texture_info = None
+                wrapper_output_file = None
+                output_payload = payload
                 if is_database:
                     database_payload, wesys_info = decode_database_payload(payload)
+                    output_payload = database_payload
+                if is_uniform_texture:
+                    output_payload, texture_info = decode_uniform_texture_payload(
+                        payload, max_output_bytes=MAX_EXTRACTED_ENTRY_BYTES
+                    )
+                    if texture_info["wrapper"] == "wesys":
+                        wrapper_output_file = str(Path(output_name).with_suffix(".dds.wesys"))
+                        (output_dir / wrapper_output_file).write_bytes(payload)
                 target_path = output_dir / output_name
-                target_path.write_bytes(database_payload)
+                target_path.write_bytes(output_payload)
                 extracted.append({
                     **target,
                     "status": "extracted",
@@ -1147,6 +1225,9 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                     "database_payload_bytes": len(database_payload) if is_database else None,
                     "database_payload_sha256": sha256_bytes(database_payload) if is_database else None,
                     "wesys_decode": wesys_info if is_database else None,
+                    "texture_decode": texture_info,
+                    "wrapper_output_file": wrapper_output_file,
+                    "output_payload_sha256": sha256_bytes(output_payload),
                     "format_probe": probe_payload_signature(payload),
                     "record_stride_probe": probe_candidate_record_stride(
                         database_payload, target.get("record_stride_candidate")
