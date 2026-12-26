@@ -216,6 +216,10 @@ public final class KxAccount {
                 .show();
 
         final android.widget.Button submit = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        if (submit == null || !dialog.isShowing()) {
+            KxDialog.close(dialog);
+            return;
+        }
         final boolean[] verifying = {false};
         submit.setOnClickListener(v -> {
             if (verifying[0] || !KxDialog.alive(a) || !dialog.isShowing()) return;
