@@ -203,6 +203,11 @@ def embed_diffuse_materials(
             "source_diffuse_map": diffuse_path,
             "source_light_map": sampler_rows.get("LightMap", {}).get("path"),
             "source_mask_map": sampler_rows.get("MaskMap", {}).get("path"),
+            "source_other_maps": {
+                key: value.get("path")
+                for key, value in sampler_rows.items()
+                if key not in {"DiffuseMap", "LightMap", "MaskMap"}
+            },
             "source_alpha_blend": alpha_blend,
             "source_alpha_test": alpha_test,
             "source_alpha_ref": states.get("alpharef", "0"),
@@ -248,7 +253,7 @@ def embed_diffuse_materials(
         document["textures"] = textures
         document["samplers"] = samplers
     document.setdefault("extras", {}).setdefault("limitations", []).append(
-        "st_df.mtl DiffuseMap images are decoded from DDS and embedded as PNG; LightMapG3 LightMap and MaskMap composition is not reproduced."
+        "PES MTL DiffuseMap images are decoded from DDS and embedded as PNG; secondary shader channels such as LightMap, MaskMap, DecalMap, NormalMap, GroundColorMap and TurfDetailMap remain metadata-only."
     )
     report = {
         "material_count": len(materials),
@@ -261,6 +266,7 @@ def embed_diffuse_materials(
                 "diffuse_map": material["extras"]["source_diffuse_map"],
                 "light_map": material["extras"]["source_light_map"],
                 "mask_map": material["extras"]["source_mask_map"],
+                "other_maps": material["extras"]["source_other_maps"],
                 "alpha_mode": material.get("alphaMode", "OPAQUE"),
                 "double_sided": material["doubleSided"],
             }
