@@ -359,6 +359,18 @@ public final class NativePlayerEditorRepository {
             throw new IllegalArgumentException(label + " tidak valid");
     }
 
+    /** Validate human-readable PES18 retail metadata, not a filesystem asset identifier. */
+    private static void validateCatalogLabel(String value, String label) {
+        if (value == null) throw new IllegalArgumentException(label + " tidak valid");
+        String normalized = value.trim();
+        if (normalized.isEmpty() || normalized.length() > 100)
+            throw new IllegalArgumentException(label + " tidak valid");
+        for (int i = 0; i < normalized.length(); i++) {
+            if (Character.isISOControl(normalized.charAt(i)))
+                throw new IllegalArgumentException(label + " tidak valid");
+        }
+    }
+
     /** Save the source-verified PES18 boot model selection without replacing legacy boot color IDs. */
     public void setBootSelection(String card, Pes18BootCatalogRepository.BootModel selection)
             throws JSONException {
@@ -369,10 +381,11 @@ public final class NativePlayerEditorRepository {
                         .equals(selection.runtimeModelFolder)) {
             throw new IllegalArgumentException("Mapping ID model sepatu tidak valid");
         }
-        validateAssetId(selection.brand, "Merek sepatu");
-        validateAssetId(selection.series, "Seri sepatu");
-        validateAssetId(selection.modelName, "Model sepatu");
-        validateAssetId(selection.colorway, "Colorway sepatu");
+        validateCatalogLabel(selection.brand, "Merek sepatu");
+        validateCatalogLabel(selection.series, "Seri sepatu");
+        validateCatalogLabel(selection.modelName, "Model sepatu");
+        validateCatalogLabel(selection.colorway, "Colorway sepatu");
+        validateCatalogLabel(selection.materialDescription, "Material sepatu");
 
         JSONObject player = readRequired(card);
         JSONObject appearance = player.optJSONObject("_kx_appearance");
