@@ -1,6 +1,6 @@
 package com.keey.x;
 
-/** Pure policy for choosing a sustainable render cadence aligned to display refresh. */
+/** Pure policy for choosing a render cadence aligned to the display refresh rate. */
 final class FrameRatePolicy {
     static final float FALLBACK_REFRESH_HZ = 60f;
     private static final float MAX_VALID_REFRESH_HZ = 240f;
@@ -13,17 +13,14 @@ final class FrameRatePolicy {
     }
 
     /**
-     * HIGH follows the panel refresh rate. MID targets up to 60 fps for matches (30 for UI);
-     * LOW targets 30 fps for matches (24 for UI). Lower tiers use a divisor of panel refresh
-     * so 90/120/144 Hz displays avoid uneven frame pacing where possible.
+     * HIGH follows the panel refresh rate. MID targets 60 fps for both matches and UI,
+     * capped only by the panel refresh rate. LOW targets 30 fps for matches (24 for UI).
      */
     static float targetFps(float refreshHz, int tier, boolean match) {
         float refresh = normalizeRefreshRate(refreshHz);
         if (tier <= KxPerf.HIGH) return refresh;
-        float desired = tier >= KxPerf.LOW ? (match ? 30f : 24f) : (match ? 60f : 30f);
-        if (desired >= refresh) return refresh;
-        int divisor = Math.max(1, (int) Math.ceil(refresh / desired - 1.0e-4f));
-        return refresh / divisor;
+        float desired = tier >= KxPerf.LOW ? (match ? 30f : 24f) : 60f;
+        return Math.min(refresh, desired);
     }
 
     /** Milliseconds passed to postInvalidateDelayed; 0 means align to every display vsync. */
