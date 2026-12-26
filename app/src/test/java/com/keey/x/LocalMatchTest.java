@@ -113,4 +113,54 @@ public class LocalMatchTest {
         MatchEngine.Result atk = LocalMatch.resolve(withTactics(team("A", 150), "3-5-2", "Menyerang", false).put("nonce", 5L), y, true).result;
         assertTrue(atk.homeXg > neutral.homeXg);
     }
+    static JSONObject serverParityTeam(String prefix, int clubId, int ca, int benchCa,
+                                        long nonce, String formation, String style, boolean withSub) throws Exception {
+        JSONArray xi = new JSONArray(), bench = new JSONArray(), subs = new JSONArray();
+        String[] groups = {"GK","DF","DF","DF","DF","MF","MF","MF","FW","FW","FW"};
+        String[] benchGroups = {"GK","DF","DF","DF","MF","MF","MF","MF","FW","FW","FW","FW","MF"};
+        for (int i = 0; i < groups.length; i++) {
+            xi.put(new JSONObject().put("k", "p" + i).put("g", groups[i])
+                    .put("ca", ca).put("n", prefix + "Pemain " + i));
+        }
+        for (int i = 0; i < benchGroups.length; i++) {
+            bench.put(new JSONObject().put("k", "b" + i).put("g", benchGroups[i])
+                    .put("ca", benchCa).put("n", prefix + "Cadangan " + i));
+        }
+        if (withSub) {
+            subs.put(new JSONObject().put("m", 60).put("out", "p6")
+                    .put("in", new JSONObject().put("k", "b8").put("g", "FW")
+                            .put("ca", benchCa).put("n", prefix + "Cadangan 8")));
+        }
+        return new JSONObject().put("v", LocalMatch.VERSION).put("model", MatchEngine.MODEL)
+                .put("club", prefix.equals("h:") ? "Home" : "Away").put("clubId", clubId)
+                .put("nonce", nonce).put("xi", xi).put("bench", bench)
+                .put("t", new JSONObject().put("f", formation).put("s", style)
+                        .put("c", 0).put("fit", 1).put("subs", subs));
+    }
+
+    @Test public void officialOnlineRosterWithThirteenSubsMatchesServerNonLiveGoldenVector() throws Exception {
+        JSONObject home = serverParityTeam("h:", 1, 120, 95, 123456789L, "4-4-2", "Menyerang", true);
+        JSONObject away = serverParityTeam("a:", 2, 110, 90, 987654321L, "5-3-2", "Bertahan", false);
+        LocalMatch.Outcome outcome = LocalMatch.resolve(home, away, true);
+        MatchEngine.Result result = outcome.result;
+        assertEquals(13, home.getJSONArray("bench").length());
+        assertEquals(13, outcome.homeT.subs.size() + 12); // all thirteen bench players are available to the simulator
+        assertEquals(6622148385680841576L, result.seed);
+        assertEquals(1, result.home);
+        assertEquals(2, result.away);
+        assertEquals(1.532124576198, result.homeXg, 1e-12);
+        assertEquals(1.187291993088, result.awayXg, 1e-12);
+        assertEquals(3, result.goals.size());
+        assertEquals("h:p8", result.goals.get(0).scorer);
+        assertEquals("h:p4", result.goals.get(0).assist);
+        assertEquals(4, result.goals.get(0).minute);
+        assertEquals("a:p6", result.goals.get(1).scorer);
+        assertEquals("a:p8", result.goals.get(1).assist);
+        assertEquals(44, result.goals.get(1).minute);
+        assertEquals("a:p7", result.goals.get(2).scorer);
+        assertNull(result.goals.get(2).assist);
+        assertEquals(75, result.goals.get(2).minute);
+        assertEquals("h:Cadangan 12", outcome.name("h:b12"));
+    }
+
 }
