@@ -32,7 +32,7 @@ test('OTP issuance and verification both require the persistent HMAC secret', as
   assert.ok(request.includes(guard), 'OTP issuance fails closed without the persistent secret');
   assert.ok(verify.includes(guard), 'OTP verification fails closed without the persistent secret');
   assert.ok(request.includes('INSERT INTO otp_challenges(id,email,code_hmac,expires_at)'));
-  assert.ok(!/INSERT INTO otp_challenges\\([^)]*\\bcode\\b/.test(request), 'raw OTP must never be stored');
+  assert.ok(!/INSERT INTO otp_challenges\([^)]*\bcode\b/.test(request), 'raw OTP must never be stored');
 });
 
 test('OTP verification logs distinguish invalid codes from invalid challenges without PII', async () => {
@@ -42,10 +42,10 @@ test('OTP verification logs distinguish invalid codes from invalid challenges wi
   const verify = source.slice(verifyStart, refreshStart);
   assert.ok(verify.includes("reason: 'challenge_invalid'"));
   assert.ok(verify.includes("reason: 'code_invalid'"));
-  const rejectionLogs = verify.match(/console\\.warn\\('otp_verify_rejected', \\{[\\s\\S]*?\\}\\);/g) || [];
+  const rejectionLogs = verify.match(/console\.warn\('otp_verify_rejected', \{[\s\S]*?\}\);/g) || [];
   assert.equal(rejectionLogs.length, 2, 'both OTP rejection paths should have bounded safe diagnostics');
   for (const entry of rejectionLogs) {
-    assert.doesNotMatch(entry, /\\b(email|challenge_id|otp|code)\\s*:/i);
+    assert.doesNotMatch(entry, /\b(email|challenge_id|otp|code)\s*:/i);
   }
 });
 test('payment orders use a server-owned fixed price catalog and start pending', async () => {
