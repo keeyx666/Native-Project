@@ -1,3 +1,11 @@
+## 2026-12-26 — PHASE401 online result authority and moderation audit
+
+- Added `docs/phases/PHASE401_ONLINE_RESULT_AUTHORITY_ANTI_CHEAT_AND_MODERATION_AUDIT.md` and indexed it in `docs/phases/INDEX.md`.
+- Source audit confirms queue roster canonicalization, validation of live formation/substitution actions, structured result validation against both stored squads, pairwise report agreement, and transactional/idempotent statistics/reward/All Rank settlement.
+- **Release blocker:** `onlineMatchResult()` still derives the result from two client-submitted reports. The Android client currently sends a goals array, not a signed replay or authoritative event trace. Matching reports do not prevent two colluding clients from submitting the same fabricated score. The existing `simulateScheduledFixture()` is a separate automatic-fixture path and is not invoked to verify user-played reports.
+- **Competitive-save gate remains fail-closed:** `validateCompetitiveSave()` passes `serverVerifiedRoster: false` unconditionally. This avoids trusting client digests but means competitive-save eligibility is not implemented until a trusted Xsave parser verifies roster identity and editor lineage.
+- Chat report/block/remove/mute exists with operator review and audit; a full player ban/suspension/session-revocation/history/appeal workflow was not found. Chat mute is not an account suspension.
+- No gameplay result, sanction, production data or client protocol was changed in this audit. Status **PARTIAL / RELEASE BLOCKER** pending a versioned server-authoritative result design, trusted competitive-save parsing and a proportionate, auditable sanction/appeal lifecycle.
 ## 2026-12-26 — Selective OTP Staging integration into keeyx-gptx
 
 - Selectively integrated the post-baseline backend delta from `KeeyX-Resend-OTP-Staging` into `keeyx-gptx` at file level; no whole-branch merge was performed.
