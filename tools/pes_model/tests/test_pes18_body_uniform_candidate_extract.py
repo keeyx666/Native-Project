@@ -4,6 +4,7 @@ import zlib
 from tools.pes_model.pes18_body_uniform_candidate_extract import (
     REQUIRED_PATHS,
     decode_asset_container,
+    resolve_uniform_config_references,
     safe_relative_path,
     select_paths,
 )
@@ -94,6 +95,54 @@ class Pes18BodyUniformCandidateExtractTests(unittest.TestCase):
         raw = b"\x01\x10\x01WESYS" + (999).to_bytes(4, "big") + (999).to_bytes(4, "big") + b"bad"
         with self.assertRaisesRegex(ValueError, "WESYS marker found"):
             decode_asset_container(raw)
+
+    def test_uniform_config_resolves_all_model_layers_and_material_textures(self):
+        config = b"""<config>
+          <model path="./nocloth/pants.model" material="./common/uniform.mtl"/>
+          <shirt id="1">
+            <model path="./nocloth/shirt_out.model" material="./common/uniform.mtl"/>
+            <model path="./nocloth/pants_out_sub.model" material="./common/uniform.mtl"/>
+          </shirt>
+          <short_sleeve id="0"><model path="./nocloth/sleeve_short_001.model"/></short_sleeve>
+          <socks id="1"><model path="./nocloth/socks_long.model"/></socks>
+        </config>"""
+        material = b"""<materialset>
+          <material name="uni_shirts"><sampler name="NormalMap" path="./shirts_nrm.dds"/></material>
+          <material name="uni_pants"><sampler name="NormalMap" path="./pants_nrm.dds"/></material>
+        </materialset>"""
+        available = [
+            "common/character1/model/character/uniform/nocloth/pants.model",
+            "common/character1/model/character/uniform/common/uniform.mtl",
+            "common/character1/model/character/uniform/nocloth/shirt_out.model",
+            "common/character1/model/character/uniform/nocloth/pants_out_sub.model",
+            "common/character1/model/character/uniform/nocloth/sleeve_short_001.model",
+            "common/character1/model/character/uniform/nocloth/socks_long.model",
+            "common/character1/model/character/uniform/common/shirts_nrm.dds",
+            "common/character1/model/character/uniform/common/pants_nrm.dds",
+        ]
+        audit = resolve_uniform_config_references(config, material, available)
+        self.assertGreaterEqual(audit["found_count"], 8)
+        self.assertEqual(audit["missing_count"], 0)
+        self.assertIn(
+            "common/character1/model/character/uniform/nocloth/sleeve_short_001.model",
+            audit["selected_paths"],
+        )
+        self.assertIn(
+            "common/character1/model/character/uniform/common/shirts_nrm.dds",
+            audit["selected_paths"],
+        )
+
+    def test_uniform_config_reports_missing_assets_without_fabricating_them(self):
+        config = b'<config><model path="./nocloth/shirt_out.model"/></config>'
+        material = b'<materialset/>'
+        audit = resolve_uniform_config_references(config, material, [])
+        self.assertEqual(audit["found_count"], 0)
+        self.assertEqual(audit["missing_count"], 1)
+        self.assertEqual(audit["unresolved_references"][0]["status"], "missing")
+
+    def test_uniform_config_rejects_invalid_xml(self):
+        with self.assertRaisesRegex(ValueError, "uniform_config.xml is invalid XML"):
+            resolve_uniform_config_references(b"<config>", b"<materialset/>", [])
 
 
 if __name__ == "__main__":
