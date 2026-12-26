@@ -27,7 +27,7 @@ public final class NativeModeSelector {
             "ONLINE  ·  SERVER-OWNED",
             "ALL RANK  ·  GLOBAL"
     };
-    private static final int[] TONES = {0xFF149BFF, 0xFF2CCBFF, 0xFFD6B45C};
+    private static final int[] TONES = {0xFF6D9FC8, 0xFF69AFC0, 0xFFB49A69};
 
     private NativeModeSelector() { }
 
@@ -61,7 +61,7 @@ public final class NativeModeSelector {
         LinearLayout brandCopy = ds.group();
         brandCopy.setPadding(shared.dp(10), 0, 0, 0);
         brandCopy.addView(ds.eyebrow("KEEYX"));
-        brandCopy.addView(ds.text("Three Worlds. One Football Universe.", 12, shared.TEXT, true),
+        brandCopy.addView(ds.text("Your Football Save, Your Control.", 12, shared.TEXT, true),
                 topMargin(shared, 3));
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(0, -2, 1f);
         brand.addView(brandCopy, copyLp);
@@ -130,7 +130,7 @@ public final class NativeModeSelector {
         LinearLayout card = ds.group();
         card.setPadding(ui.dp(16), ui.dp(15), ui.dp(16), ui.dp(15));
         card.setBackground(ds.surface(ui.PANEL, KxDesignSystem.CARD_RADIUS,
-                KxUi.mix(ui.LINE, tone, 0.48f)));
+                KxUi.mix(ui.LINE, tone, 0.22f)));
         card.setClickable(true);
         card.setFocusable(true);
 
@@ -139,7 +139,7 @@ public final class NativeModeSelector {
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView number = ds.text("0" + (index + 1), 11, tone, true);
         top.addView(number, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView tag = ds.chip(TAGS[index], tone, KxUi.alpha(tone, 0.12f));
+        TextView tag = ds.chip(TAGS[index], tone, KxUi.alpha(tone, 0.08f));
         top.addView(tag);
         card.addView(top);
 
@@ -148,7 +148,7 @@ public final class NativeModeSelector {
         identity.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout iconFrame = new FrameLayout(activity);
         iconFrame.setBackground(ds.surface(KxUi.alpha(tone, 0.12f), 12,
-                KxUi.alpha(tone, 0.35f)));
+                KxUi.alpha(tone, 0.22f)));
         KxIconView icon = new KxIconView(activity, index == 2 ? "starf" : "trophy", tone);
         iconFrame.addView(icon, new FrameLayout.LayoutParams(ui.dp(24), ui.dp(24), Gravity.CENTER));
         identity.addView(iconFrame, new LinearLayout.LayoutParams(ui.dp(46), ui.dp(46)));
