@@ -66,6 +66,7 @@ public final class KxMusicOverlay {
     private Disc disc;
     private LinearLayout dockRoot;
     private FrameLayout dockVolumeButton, dockMusicButton, inlineDockPanel;
+    private View inlineDockCard;
     private Disc panelDisc;
     private KxCassetteView panelCassette;
     private KxMusicModelView playerModelView;
@@ -193,9 +194,13 @@ public final class KxMusicOverlay {
         this.host = host;
         this.den = a.getResources().getDisplayMetrics().density;
         this.volumeModeListener = (sp, key) -> {
-            if (!"enabled".equals(key)) return;
-            if (VolumeService.wanted(this.a)) installPanelOnly();
-            else install();
+            if ("enabled".equals(key)) {
+                if (VolumeService.wanted(this.a)) installPanelOnly();
+                else install();
+                return;
+            }
+            if ("panel_style".equals(key) || "panel_opacity".equals(key))
+                h.post(this::applyInlineDockPanelStyle);
         };
     }
 
@@ -894,6 +899,8 @@ public final class KxMusicOverlay {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         card.setBackground(expandedDockPanelBackground());
+        card.setAlpha(Math.max(40, Math.min(100,
+                volumePrefs.getInt("panel_opacity", 96))) / 100f);
         card.setElevation(dp(14));
         card.setOnClickListener(v -> { /* consume taps inside the expanded panel */ });
 
@@ -1055,6 +1062,7 @@ public final class KxMusicOverlay {
         layer.addView(card, new FrameLayout.LayoutParams(cardW, -2));
         d.addView(layer, new ViewGroup.LayoutParams(-1, -1));
         inlineDockPanel = layer;
+        inlineDockCard = card;
         card.post(() -> {
             if (inlineDockPanel != layer || dockRoot == null) return;
             int[] dockPos = new int[2];
@@ -1078,9 +1086,18 @@ public final class KxMusicOverlay {
         return;
     }
 
+    private void applyInlineDockPanelStyle() {
+        View card = inlineDockCard;
+        if (card == null) return;
+        SharedPreferences sp = a.getSharedPreferences(VolumeService.PREFS, Context.MODE_PRIVATE);
+        card.setBackground(expandedDockPanelBackground());
+        card.setAlpha(Math.max(40, Math.min(100, sp.getInt("panel_opacity", 96))) / 100f);
+    }
+
     private void closeInlineDockPanel() {
         FrameLayout panel = inlineDockPanel;
         inlineDockPanel = null;
+        inlineDockCard = null;
         if (panel != null && panel.getParent() instanceof ViewGroup) {
             try { ((ViewGroup) panel.getParent()).removeView(panel); }
             catch (RuntimeException ignored) { }
