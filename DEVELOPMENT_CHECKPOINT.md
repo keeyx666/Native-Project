@@ -32,3 +32,6 @@ T09 perbaiki cadangan ke-13 pada LocalMatch, GameScreens dan MatchDay. Kedua bra
 
 ### F04 • PARTIAL
 T12 pilihan sistem tersimpan terpisah dari bahasa efektif, fallback EN. KeeyXLocale, Lang, MainActivity, GameScreens, KxPanels, resources ID/default, tes locale. XML valid. Sinkronisasi akun, cakupan terjemahan, audio dan restart perangkat belum terbukti.
+
+### F05 • PARTIAL
+T13 tools/asset_rights memeriksa deklarasi izin, bukti, mapping dan checksum. python3 -B -m unittest discover -s tools/asset_rights 7/7 lulus sintetis. Pemilik perlu verifikasi izin aktual, mapping dan performa perangkat belum diuji.
