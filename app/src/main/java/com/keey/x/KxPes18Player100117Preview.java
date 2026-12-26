@@ -10,6 +10,8 @@ public final class KxPes18Player100117Preview {
     public static final String FILE_NAME = "pes18-player-100117-polo-face-hair-skinned-diagnostic.glb";
     public static final String PLAYER_ID = "100117";
     public static final String FORMAT = "polo-face-hair-skinned-diagnostic-v1";
+    public static final String SOURCE_POLO_SHA256 =
+            "c1f7e680dddaa4a4f9c97835e991aa30bcc27780e4bfbc751252d3c867be8c75";
     public static final String SOURCE_FACE_SHA256 =
             "a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7";
     public static final String SOURCE_HAIR_SHA256 =
