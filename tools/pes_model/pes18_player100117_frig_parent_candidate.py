@@ -18,7 +18,10 @@ import struct
 from pathlib import Path
 from typing import Any
 
-from tools.pes_model.pes18_merge_player100117_body_face_hair_glb import read_glb, write_glb
+try:
+    from tools.pes_model.pes18_merge_player100117_body_face_hair_glb import read_glb, write_glb
+except ImportError:
+    from pes18_merge_player100117_body_face_hair_glb import read_glb, write_glb
 
 
 class CandidateError(ValueError):
@@ -408,8 +411,6 @@ def build_candidate(input_glb: Path, frig_csv: Path, output_glb: Path, output_re
             "Materials, boots assembly, Filament rendering and production player assignment remain unapproved.",
         ],
     }
-    report["face_hierarchy"]["frig_unit_count"] = len(frig_rows)
-    report["face_hierarchy"].pop("fr ig_unit_count", None)
     output_report.parent.mkdir(parents=True, exist_ok=True)
     output_report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return report
