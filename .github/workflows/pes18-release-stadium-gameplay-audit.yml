@@ -31,7 +31,7 @@ jobs:
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
             tools.pes_model.tests.test_cpk_extract_path_candidates \
             tools.pes_model.tests.test_pes2018_wesys_asset_decoder \
-            tools.pes_model.tests.test_pes18_stadium_static_glb_export \\
+            tools.pes_model.tests.test_pes18_stadium_static_glb_export \
             tools.pes_model.tests.test_pes18_stadium_st029_assembly
       - name: Inventory turf, scoreboard, Master League and gameplay patch archives
         env:
@@ -77,7 +77,7 @@ jobs:
           python tools/pes_model/cpk_extract_path_candidates.py \
             work/dt10_x36.cpk reports/dt10_x36.stadium-database-inventory.json \
             --output reports/dt10-stadium-database-raw-candidates \
-            --match-regex '^common/etc/(pesdb/Stadium[^/]*|StadiumEditParam\\.bin)$' \\
+            --match-regex '^common/etc/(pesdb/Stadium[^/]*|StadiumEditParam\.bin)$' \
             --extensions ".bin" --max-size-mb 4 --max-total-mb 16 --max-files 32
       - name: Extract bounded stadium FMDL and material candidates from dt30
         run: |
@@ -100,7 +100,7 @@ jobs:
             reports/dt30-stadium-wesys-decoded \
             --output-directory reports/dt30-stadium-static-glb \
             --report reports/dt30-stadium-static-glb-report.json \
-            --match-regex '^common/bg/model/bg/(stadium/(st001|st029)/model/st_(back|center|front|left|right)[1-3]\\.model|pitch/st001/model/pitch\\.model|goal/model/goal[LR]\\.model)$' \\
+            --match-regex '^common/bg/model/bg/(stadium/(st001|st029)/model/st_(back|center|front|left|right)[1-3]\.model|pitch/st001/model/pitch\.model|goal/model/goal[LR]\.model)$' \
             --max-files 40 --max-total-source-mb 128
       - name: Assemble static st029 stadium components into diagnostic GLB
         run: |
