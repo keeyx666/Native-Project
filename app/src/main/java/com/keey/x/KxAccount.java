@@ -167,7 +167,7 @@ public final class KxAccount {
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
         in.setHint("6 digit");
         new KxDialog(a).setTitle("Masukkan kode")
-                .setMessage("Kode dikirim ke " + email + ". Gunakan kode paling baru, salin angka dari Gmail, lalu tekan Tempel OTP. Kode berlaku 5 menit.")
+                .setMessage("Kode dikirim ke " + email + ". Gunakan kode paling baru, salin angka dari Gmail, lalu tekan Tempel OTP. Kode berlaku beberapa menit.")
                 .setView(padOtp(a, in))
                 .setNegativeButton("Batal", null)
                 .setNeutralButton("Kirim ulang kode", (d, w) -> {
