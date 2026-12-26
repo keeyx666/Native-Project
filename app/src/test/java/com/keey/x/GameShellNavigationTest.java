@@ -54,10 +54,23 @@ public class GameShellNavigationTest {
         org.junit.Assert.assertFalse(java.util.Arrays.asList(GameShell.tabs("ml")).contains("Ikhtisar"));
     }
 
-    @Test public void primaryNavigationExposesAllTenIndependentPages() {
+    @Test public void landscapeNavigationExposesTenPagesIncludingMore() {
         org.junit.Assert.assertArrayEquals(
-                new String[]{"home", "ml", "league", "majesty", "chat", "players", "database", "mods", "tactics", "settings"},
+                new String[]{"home", "ml", "league", "majesty", "more", "players", "database", "mods", "tactics", "settings"},
                 GameShell.primaryNavigationKeys());
+    }
+
+    @Test public void portraitDockMatchesSixReferenceDestinations() {
+        org.junit.Assert.assertArrayEquals(
+                new String[]{"home", "players", "database", "mods", "tactics", "settings"},
+                GameShell.portraitNavigationKeys());
+        assertEquals("Lainnya", GameShell.defaultTab("more"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Lainnya"}, GameShell.tabs("more"));
+    }
+
+    @Test public void worldChatRemainsAvailableAlongsideTheNewMoreRoute() {
+        assertEquals("Dunia", GameShell.defaultTab("chat"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Dunia"}, GameShell.tabs("chat"));
     }
 
     @Test public void allTenPrimaryPagesOpenTheirIntendedLandingTab() {

@@ -57,6 +57,7 @@ public final class GameShell {
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
             {"chat", "World Chat", "home"},
+            {"more", "Lainnya", "grid"},
             {"players", "Pemain", "person"},
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
@@ -76,7 +77,15 @@ public final class GameShell {
             {"ml", "X Legacy", "trophy"},
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
-            {"chat", "World Chat", "home"},
+            {"more", "Lainnya", "grid"},
+            {"players", "Pemain", "person"},
+            {"database", "Database", "open"},
+            {"mods", "Mod & Aset", "editor"},
+            {"tactics", "Taktik", "pitch"},
+            {"settings", "Pengaturan", "settings"}};
+    /** Enam tujuan inti di dock potret; tiga dunia tersedia dari kartu Beranda. */
+    private static final String[][] PORTRAIT_NAV = {
+            {"home", "Beranda", "home"},
             {"players", "Pemain", "person"},
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
@@ -85,6 +94,11 @@ public final class GameShell {
     public static String[] primaryNavigationKeys() {
         String[] keys = new String[NAV.length];
         for (int i = 0; i < NAV.length; i++) keys[i] = NAV[i][0];
+        return keys;
+    }
+    public static String[] portraitNavigationKeys() {
+        String[] keys = new String[PORTRAIT_NAV.length];
+        for (int i = 0; i < PORTRAIT_NAV.length; i++) keys[i] = PORTRAIT_NAV[i][0];
         return keys;
     }
 
@@ -437,6 +451,7 @@ public final class GameShell {
             case "home": return new String[]{"Ikhtisar", "Online"};
             case "mode-select": return new String[]{"Pilih Dunia"};
             case "chat": return new String[]{"Dunia"};
+            case "more": return new String[]{"Lainnya"};
             case "players": return new String[]{"Pemain"};
             case "hist": return new String[]{"Riwayat", "Penghargaan"};
             case "ml": return KxMasterLeague.tabs();
@@ -1371,16 +1386,19 @@ public final class GameShell {
 
     /** Dock melayang berbentuk pil (vertikal di lanskap, mendatar di potret). */
     private View dock(boolean vertical) {
+        final String[][] navItems = vertical ? NAV : PORTRAIT_NAV;
         if (vertical) {
             LinearLayout items = ui.vbox();
             items.setGravity(Gravity.CENTER_HORIZONTAL);
-            for (String[] item : NAV) {
+            items.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8));
+            for (String[] item : navItems) {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(48));
                 lp.bottomMargin = ui.dp(2);
                 items.addView(dockItem(item[0], item[1], item[2], false, true), lp);
             }
             ScrollView scroll = new ScrollView(a);
             scroll.setVerticalScrollBarEnabled(false);
+            scroll.setBackground(ui.card(ui.BG2, 14));
             scroll.addView(items, new ScrollView.LayoutParams(-1, -2));
             return scroll;
         }
@@ -1391,7 +1409,7 @@ public final class GameShell {
         final int minItemWidth = ui.dp(60);
         LinearLayout items = ui.hbox();
         items.setGravity(Gravity.CENTER);
-        for (String[] item : NAV) {
+        for (String[] item : navItems) {
             items.addView(dockItem(item[0], item[1], item[2], false, false),
                     new LinearLayout.LayoutParams(minItemWidth, -1));
         }
@@ -1403,22 +1421,22 @@ public final class GameShell {
 
         FrameLayout nav = new FrameLayout(a);
         // A solid dock gives content a stable base instead of another decorative card.
-        GradientDrawable navBg = new GradientDrawable();
-        navBg.setColor(ui.PANEL);
-        float navTopRadius = ui.dp(3);
+        GradientDrawable navBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.mix(ui.PANEL, ui.BG2, 0.55f), ui.PANEL});
+        float navTopRadius = ui.dp(16);
         navBg.setCornerRadii(new float[]{
                 navTopRadius, navTopRadius, navTopRadius, navTopRadius, 0, 0, 0, 0
         });
-        navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.88f));
+        navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.30f));
         nav.setBackground(navBg);
         nav.setElevation(ui.dp(2));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int available = right - left;
             if (available <= 0) return;
-            int baseWidth = Math.max(minItemWidth, available / NAV.length);
-            boolean fits = available >= minItemWidth * NAV.length;
-            int remainder = fits ? available - baseWidth * NAV.length : 0;
+            int baseWidth = Math.max(minItemWidth, available / navItems.length);
+            boolean fits = available >= minItemWidth * navItems.length;
+            int remainder = fits ? available - baseWidth * navItems.length : 0;
             for (int i = 0; i < items.getChildCount(); i++) {
                 View child = items.getChildAt(i);
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();

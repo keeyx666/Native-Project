@@ -157,7 +157,8 @@ public final class GameScreens implements GameShell.Renderer {
                 && !"mods".equals(section) && !"ml".equals(section)
                 && !"chat".equals(section)
                 && !"home/Online".equals(section + "/" + tab)
-                && !"league".equals(section) && !"majesty".equals(section)) return welcome();
+                && !"league".equals(section) && !"majesty".equals(section)
+                && !"more".equals(section)) return welcome();
         try {
             if (d != null) {
                 repo = NativeCareerRepository.of(d);
@@ -170,6 +171,8 @@ public final class GameScreens implements GameShell.Renderer {
                 case "home/Ikhtisar": return home();
                 case "home/Online": return onlineScreen();
                 case "chat/Dunia": return KxWorldChatScreen.build(a, ui);
+                case "more/Lainnya": return KxMoreMenu.build(a, ui, (destination, destinationTab) ->
+                        shell.open(destination, destinationTab));
                 case "players/Pemain": return playersTable();
                 case "database/Pemain": return d == null ? databaseNeedsSave("Pemain") : playersTable();
                 case "database/Tim": return d == null ? databaseNeedsSave("Tim") : databaseTeams();
@@ -508,9 +511,65 @@ public final class GameScreens implements GameShell.Renderer {
     // =================================================================== SELAMAT DATANG
 
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
+
+    /** Tiga dunia utama mengikuti kartu Beranda pada referensi UI; setiap kartu membuka modul sebenarnya. */
+    private void addWorldCards(LinearLayout page) {
+        LinearLayout group = ui.vbox();
+        LinearLayout heading = ui.hbox();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(ui.caps("THREE WORLDS · ONE UNIVERSE", 10.5f, ui.ACCENT),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        heading.addView(ui.single("3 MODE", 9.5f, ui.MUTED, true));
+        group.addView(heading, ui.margins(0, 0, 0, 9));
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(worldTile("trophy", "X LEGACY", "Karier", ui.ACCENT,
+                () -> shell.open("ml", "Menu")), new LinearLayout.LayoutParams(0, ui.dp(94), 1f));
+        row.addView(worldTile("trophy", "X LEAGUE", "Kompetisi", 0xFF55C8FF,
+                () -> shell.open("league", "Beranda")), new LinearLayout.LayoutParams(0, ui.dp(94), 1f));
+        row.addView(worldTile("starf", "X MAJESTY", "Peringkat", 0xFFFFC85A,
+                () -> shell.open("majesty", "Beranda")), new LinearLayout.LayoutParams(0, ui.dp(94), 1f));
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) row.getChildAt(i).getLayoutParams();
+            if (i > 0) lp.leftMargin = ui.dp(7);
+            row.getChildAt(i).setLayoutParams(lp);
+        }
+        group.addView(row);
+        page.addView(group, ui.margins(0, 0, 0, 14));
+    }
+
+    private View worldTile(String icon, String title, String subtitle, int accent, Runnable action) {
+        LinearLayout tile = ui.vbox();
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(ui.dp(5), ui.dp(8), ui.dp(5), ui.dp(7));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.alpha(accent, 0.22f), KxUi.alpha(ui.PANEL, 0.98f)});
+        bg.setCornerRadius(ui.dp(12));
+        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(accent, 0.76f));
+        tile.setBackground(ui.ripple(bg, 12));
+        FrameLayout iconPlate = new FrameLayout(a);
+        iconPlate.setBackground(ui.rect(KxUi.alpha(accent, 0.14f), 10, KxUi.alpha(accent, 0.65f)));
+        KxIconView glyph = new KxIconView(a, icon, accent);
+        iconPlate.addView(glyph, new FrameLayout.LayoutParams(ui.dp(23), ui.dp(23), Gravity.CENTER));
+        tile.addView(iconPlate, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
+        TextView name = ui.single(title, 10.5f, ui.TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        name.setPadding(0, ui.dp(4), 0, 0);
+        tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        TextView sub = ui.single(subtitle, 9.5f, ui.MUTED, false);
+        sub.setGravity(Gravity.CENTER);
+        tile.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setContentDescription(title + " — " + subtitle);
+        tile.setOnClickListener(v -> action.run());
+        return tile;
+    }
+
     private View welcome() {
         LinearLayout p = newPage();
         addBanners(p);
+        addWorldCards(p);
         LinearLayout dz = idxCard(null);
         dz.setGravity(Gravity.CENTER_HORIZONTAL);
         // A real app mark replaces the generic folder drop-zone; import/new-career actions stay unchanged.
@@ -893,6 +952,7 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject summary = repo.summary();
         long me = sd.myTeam();
         addBanners(p);
+        addWorldCards(p);
         addPageIntro(p, "BERANDA KEEYX / MATCH CENTER", "Pusat Pertandingan",
                 "Ringkasan klub, performa musim, jadwal, dan aktivitas karier dalam satu halaman.",
                 "Musim " + sd.season());
