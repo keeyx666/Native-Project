@@ -51,7 +51,13 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
              "uniform-kit-descriptor-sample"),
             ("PATCH/emblema",
              "common/render/symbol/emblemLc/emb_0001.png",
-             "club-emblem-payload-sample"),
+             "emblem-lc-payload-sample"),
+            ("PATCH/emblema",
+             "common/render/symbol/flag/emblem_0100_f.png",
+             "club-team-flag-sample"),
+            ("PATCH/emblema",
+             "common/render/symbol/flag/emblem_0101_r.png",
+             "club-team-flag-sample"),
         }
         observed = {
             (row["zip_member"], row["cpk_entry"], row["role"])
