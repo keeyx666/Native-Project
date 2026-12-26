@@ -31,7 +31,8 @@ class Pes18DatabaseTests(unittest.TestCase):
         result = parse_player_bin(player(101, "Test Player") + player(102, "Second Player"))
         self.assertEqual(result["record_count"], 2)
         self.assertEqual(result["unique_id_count"], 2)
-        self.assertEqual(result["id_min"], 101)\n        self.assertEqual(result["id_endianness"], "big")
+        self.assertEqual(result["id_min"], 101)
+        self.assertEqual(result["id_endianness"], "big")
 
     def test_reports_duplicate_player_ids(self):
         result = parse_player_bin(
@@ -44,7 +45,8 @@ class Pes18DatabaseTests(unittest.TestCase):
     def test_team_stride_and_identity(self):
         result = parse_team_bin(team(200, "Test FC"))
         self.assertEqual(result["record_count"], 1)
-        self.assertEqual(result["id_min"], 200)\n        self.assertEqual(result["id_endianness"], "big")
+        self.assertEqual(result["id_min"], 200)
+        self.assertEqual(result["id_endianness"], "big")
 
     def test_reports_duplicate_team_ids(self):
         result = parse_team_bin(team(200, "First FC") + team(200, "Second FC"))
