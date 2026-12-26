@@ -219,3 +219,9 @@ No physical-device QA, signed release or deployment is established by this evide
 | External audio focus | No eager focus reacquire after focus loss. Automatic resume requires a media session observed active and later idle after debounce; disconnect fails closed. | Native CI pending; external apps without a media session rely on Android transient focus callbacks or explicit Play. Device verification required. |
 | Equalizer | Android Equalizer, BassBoost and LoudnessEnhancer remain attached to the active MediaPlayer audio session; band/gain and enable state are read back. | Source change only until device reports actual DSP control and audible effect. |
 | Floating controls notification | VolumeService no longer runs as special-use FGS; ID 74 notification removed. Music MediaSession notification ID 41 retained. | Normal overlay service may be reclaimed while no playback FGS is active; MainActivity restores on next foreground launch. Android 12 QA required. |
+
+
+### Audio follow-up validation • final code commit 158eda5f34ef95ee867002d5a1072b11a8d209df
+- Native CI run https://github.com/keeyx666/Native-Project/actions/runs/51992666127: SUCCESS for JVM unit tests, PESDB tooling, debug APK compilation/identity, cloud save backend, backend syntax and All Rank leaderboard contracts.
+- First run #4196 caught a stale assertion for the retired /15 HUD and old volume panel; the assertion was updated to match the visual-only volume meter and the final run passed.
+- Hardware validation is still outstanding; no audible-EQ or Android 12 overlay/focus claim is made until tested on device.
