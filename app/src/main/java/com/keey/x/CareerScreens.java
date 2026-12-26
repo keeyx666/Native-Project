@@ -1452,7 +1452,7 @@ public final class CareerScreens {
             KxPesdbSync.apply(next, r.cardAt(i), picks.get(matched[i]), true);
             indexes.add(i);
             staged.add(next);
-            preview.add(player.optString("name", "?") + " → " + picks.get(matched[i]).plan.r.name
+            preview.add(PlayerNames.formatDisplayName(player.optString("name", "?")) + " → " + PlayerNames.formatDisplayName(picks.get(matched[i]).plan.r.name)
                     + " · ID " + existingIds.get(i));
         }
         final int count = indexes.size();
@@ -1495,7 +1495,7 @@ public final class CareerScreens {
         for (int k = 0; k < n; k++) {
             if (m[k] < 0) continue;
             count++;
-            lines.add(views[idx[k]].optString("name", "?") + " → " + picks.get(m[k]).plan.r.name);
+            lines.add(PlayerNames.formatDisplayName(views[idx[k]].optString("name", "?")) + " → " + PlayerNames.formatDisplayName(picks.get(m[k]).plan.r.name));
         }
         final int total = count;
         if (total == 0) {
@@ -2049,7 +2049,7 @@ public final class CareerScreens {
                 JSONObject sc = x.optJSONObject("my_scorer");
                 row.addView(text("M-S-K " + x.optInt("won") + "-" + x.optInt("drawn") + "-" + x.optInt("lost")
                         + " · Gol " + x.optInt("gf") + "-" + x.optInt("ga")
-                        + (sc == null ? "" : " · Top skor " + sc.optString("name") + " (" + sc.optInt("n") + ")"), 11, MUTED, false), lp(0, 4, 0, 8));
+                        + (sc == null ? "" : " · Top skor " + PlayerNames.formatDisplayName(sc.optString("name")) + " (" + sc.optInt("n") + ")"), 11, MUTED, false), lp(0, 4, 0, 8));
                 HorizontalScrollView hs = new HorizontalScrollView(a);
                 hs.setHorizontalScrollBarEnabled(false);
                 LinearLayout chips = new LinearLayout(a);
