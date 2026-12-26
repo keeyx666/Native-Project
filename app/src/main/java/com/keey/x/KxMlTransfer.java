@@ -110,7 +110,7 @@ final class KxMlTransfer {
         r.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
         r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.BLUE, 0.18f) : 0, 12, on ? KxMasterLeague.BLUE : 0), 12));
         String pos = o.optString("position", "");
-        String name = o.optString("name", "Pemain");
+        String name = PlayerNames.formatDisplayName(o.optString("name", "Pemain"));
         int ovr = o.optInt("overall");
         long club = o.optLong("club_id", -1);
 
@@ -173,7 +173,7 @@ final class KxMlTransfer {
 
     private View photo(JSONObject o, int sizeDp) {
         PlayerPhotoView ph = new PlayerPhotoView(a);
-        ph.setPlayer(o.optString("name", "Pemain"), o.optString("position", ""));
+        ph.setPlayer(PlayerNames.formatDisplayName(o.optString("name", "Pemain")), o.optString("position", ""));
         ph.setCard(String.valueOf(o.opt("card")));
         FrameLayout pic = new FrameLayout(a);
         pic.setBackground(KxMasterLeague.rect(ui, KxUi.mix(KxMasterLeague.BLUE, KxMasterLeague.PANEL, 0.5f), sizeDp / 2f, 0));
@@ -205,7 +205,7 @@ final class KxMlTransfer {
     // ------------------------------------------------------------------ detail (lanskap)
 
     private View detail(JSONObject o, boolean mine) {
-        String id = o.optString("world_player_id"), name = o.optString("name", "Pemain"), pos = o.optString("position", "");
+        String id = o.optString("world_player_id"), name = PlayerNames.formatDisplayName(o.optString("name", "Pemain")), pos = o.optString("position", "");
         long club = o.optLong("club_id", -1);
         boolean free = club == 0;
         int ovr = o.optInt("overall");
