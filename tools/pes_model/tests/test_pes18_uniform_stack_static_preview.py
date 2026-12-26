@@ -1,0 +1,23 @@
+import tempfile, unittest
+from pathlib import Path
+from tools.pes_model.pes18_uniform_stack_static_preview import append_model,bounds,read_glb,validate,write_glb
+
+class UniformStackPreviewTests(unittest.TestCase):
+ def base(self,root):
+  p=root/"base.glb"
+  write_glb({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"ROOT","children":[]}],"meshes":[],"materials":[],"bufferViews":[],"accessors":[],"skins":[]},bytearray(),p)
+  return p
+ def test_bounds_preserve_source_coordinates(self):
+  self.assertEqual(bounds([[-1,0,.5],[2,3,-.5]]),([-1.0,0.0,-.5],[2.0,3.0,.5]))
+ def test_empty_bounds_rejected(self):
+  with self.assertRaisesRegex(ValueError,"empty positions"):bounds([])
+ def test_static_mesh_has_no_fake_skin_attributes(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);doc,b=read_glb(self.base(root))
+   model={"geometries":[{"_positions":[[0,0,0],[1,0,0],[0,1,0]],"_normals":[[0,0,1]]*3,"_uvs":[[0,0],[1,0],[0,1]],"_face_indices":[0,1,2]}],"meshes":[{"geometry_index":0}]}
+   added=append_model(doc,b,model,"TEST","uniform/shirt_in.model","a"*64,[.2,.3,.4,1])
+   out=root/"out.glb";write_glb(doc,b,out);parsed,_=read_glb(out);prim=parsed["meshes"][0]["primitives"][0]
+   self.assertEqual(added[0]["vertices"],3);self.assertIn("POSITION",prim["attributes"])
+   self.assertNotIn("JOINTS_0",prim["attributes"]);self.assertNotIn("WEIGHTS_0",prim["attributes"])
+   self.assertNotIn("skin",parsed["nodes"][1]);self.assertTrue(validate(out)["valid"])
+if __name__=="__main__":unittest.main(verbosity=2)
