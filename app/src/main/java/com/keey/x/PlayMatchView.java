@@ -36,6 +36,7 @@ public final class PlayMatchView extends View {
     final PlayMatch game;
     private final String homeName, awayName;
     private final boolean mineIsHome, lite, spectator;
+    private long homeClubId = -1L, awayClubId = -1L;
     private final Callback cb;
     private int speedIdx;
     private static final int[] SPECTATOR_SPEEDS = {1, 2, 4, 8};
@@ -94,7 +95,15 @@ public final class PlayMatchView extends View {
         camY = game.by;
     }
 
-    void setSpectatorScene(FilamentMatchSceneView scene) { this.spectatorScene = scene; }
+    void setSpectatorScene(FilamentMatchSceneView scene) {
+        this.spectatorScene = scene;
+        if (scene != null) scene.setMatchTeams(homeClubId, awayClubId, mineIsHome);
+    }
+
+    void setClubIds(long homeClubId, long awayClubId) {
+        this.homeClubId = homeClubId;
+        this.awayClubId = awayClubId;
+    }
 
     public void togglePause() { paused = !paused; lastNs = 0; invalidate(); }
 
@@ -639,17 +648,24 @@ public final class PlayMatchView extends View {
     /** Spectator-only AI match: no joystick, no pass/shoot/switch buttons, only pause/speed/skip. */
     public static Dialog showSpectator(final Activity a, final AIMatchSimulation simulation,
             String homeName, String awayName, boolean mineIsHome, final Callback cb) {
+        return showSpectator(a, simulation, homeName, awayName, mineIsHome, -1L, -1L, cb);
+    }
+
+    public static Dialog showSpectator(final Activity a, final AIMatchSimulation simulation,
+            String homeName, String awayName, boolean mineIsHome, long homeClubId, long awayClubId,
+            final Callback cb) {
         if (simulation == null) throw new IllegalArgumentException("Simulasi AI diperlukan.");
-        return showInternal(a, simulation.renderState(), homeName, awayName, mineIsHome, true, cb);
+        return showInternal(a, simulation.renderState(), homeName, awayName,
+                mineIsHome, homeClubId, awayClubId, true, cb);
     }
 
     public static Dialog show(final Activity a, final PlayMatch game, String homeName, String awayName, boolean mineIsHome,
                               final Callback cb) {
-        return showInternal(a, game, homeName, awayName, mineIsHome, false, cb);
+        return showInternal(a, game, homeName, awayName, mineIsHome, -1L, -1L, false, cb);
     }
 
     private static Dialog showInternal(final Activity a, final PlayMatch game, String homeName, String awayName,
-            boolean mineIsHome, boolean spectator, final Callback cb) {
+            boolean mineIsHome, long homeClubId, long awayClubId, boolean spectator, final Callback cb) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         final boolean[] done = {false};
         final Callback once = new Callback() {
@@ -668,6 +684,7 @@ public final class PlayMatchView extends View {
             }
         };
         final PlayMatchView v = new PlayMatchView(a, game, homeName, awayName, mineIsHome, spectator, once);
+        v.setClubIds(homeClubId, awayClubId);
         FrameLayout root = new FrameLayout(a);
         if (spectator) {
             FilamentMatchSceneView scene = new FilamentMatchSceneView(a);

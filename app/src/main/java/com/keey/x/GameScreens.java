@@ -7985,7 +7985,7 @@ public final class GameScreens implements GameShell.Renderer {
 
             if (watch) {
                 PlayMatchView.showSpectator(a, simulation, homeName, awayName,
-                        fixture.mineIsHome, new PlayMatchView.Callback() {
+                        fixture.mineIsHome, fixture.home, fixture.away, new PlayMatchView.Callback() {
                             @Override public void finished(PlayMatch game) { commitResult.run(); }
                             @Override public void quit(PlayMatch game) { commitResult.run(); }
                         });
