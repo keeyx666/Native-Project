@@ -1,17 +1,18 @@
 {
-  "format": "keeyx-pes18-player-100117-body-face-hair-diagnostic-assembly-v1",
-  "status": "diagnostic_assembly_exported_renderer_preview_pending",
+  "format": "keeyx-pes18-player-100117-body-face-hair-diagnostic-assembly-v2",
+  "status": "diagnostic_assembly_exported_parent_binding_pending",
   "game": "PES 2018",
   "platform": "Xbox 360",
   "face_hair_player_appearance_id": "100117",
-  "output_file": "pes18-player-100117-body-face-hair-diagnostic-assembly.glb",
-  "output_bytes": 1190204,
-  "output_sha256": "3cae8e5c100cdb20b6aeb45b9931385f96b211bdbcf08162d3a8be7afea9f837",
+  "output_file": "player100117-body-face-hair-diagnostic.glb",
+  "output_bytes": 791352,
+  "output_sha256": "d07c7a9826de160c3c6ac2cf958c746d9ec3f19c3c6fb562f56d401af5fa7ced",
   "source_body": {
     "cpk": "dt32_x36.cpk",
     "cpk_sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
     "model_path": "common/character1/model/character/parts/playersuit/playersuit.model",
     "model_sha256": "91c663058de8a7b1dd9816fdd3ae3944c6265684aa857bcd3098e8ff8110d39c",
+    "diagnostic_glb_sha256": "ad25ea259e17a3fe9ded42cea6b96f5fbce3dfe938cad71cc08e187cd124c82b",
     "skeleton_path": "common/character1/model/character/body/body.skl",
     "skeleton_sha256": "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a",
     "vertices": 6766,
@@ -19,15 +20,24 @@
     "skin_palette_joints": 51,
     "body_skl_records": 76,
     "body_bbox_source_space": [
-      [-0.6378800868988037, -0.0026545000728219748, -0.10209260135889053],
-      [0.6380922198295593, 1.6049079895019531, 0.27051499485969543]
+      [
+        -0.6378800868988037,
+        -0.0026545000728219748,
+        -0.10209260135889053
+      ],
+      [
+        0.6380922198295593,
+        1.6049079895019531,
+        0.27051499485969543
+      ]
     ],
-    "body_skin_status": "rest-pose diagnostic GLB with CPU identity error below 1e-15; runtime render and animation parity unverified",
+    "body_skin_status": "51-joint rest-pose diagnostic; runtime render and animation parity unverified",
     "material_status": "neutral PBR preview; Basic_CNSR source maps not converted"
   },
   "source_face": {
     "cpk": "dt36_x36.cpk",
     "model_path": "common/character0/model/character/face/real/100117/face_high_x360.model",
+    "wrapper_sha256": "c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29",
     "decoded_model_sha256": "a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7",
     "meshes": 4,
     "vertices": 2178,
@@ -36,6 +46,7 @@
   "source_hair": {
     "cpk": "dt36_x36.cpk",
     "model_path": "common/character0/model/character/face/real/100117/hair_high_x360.model",
+    "wrapper_sha256": "9e090d732712a67c59295e2959afc7df0ae926de9a241708a9669f680aa678c4",
     "decoded_model_sha256": "8ed8e801db641084cf6f5c215860d136776d67d913a597a4b2ed4c66d0baea5d",
     "meshes": 3,
     "vertices": 1877,
@@ -45,28 +56,47 @@
     "mesh_count": 8,
     "vertices": 10821,
     "triangles": 17094,
-    "glb_nodes": 59,
-    "glb_skins": 1,
+    "glb_nodes": 99,
+    "glb_skins": 3,
+    "skin_joint_counts": [
+      51,
+      38,
+      6
+    ],
     "body_meshes": 1,
-    "face_hair_meshes": 7,
+    "face_meshes": 4,
+    "hair_meshes": 3,
     "source_coordinates_preserved": true,
+    "face_body_shared_anchor_names": [
+      "sk_chest",
+      "sk_neck",
+      "dsk_clavicle_l",
+      "dsk_clavicle_r",
+      "dsk_neckback"
+    ],
     "head_hair_added_as_independent_scene_roots": true,
     "head_parent_attachment_transform_synthesized": false,
-    "face_hair_skinning": false,
+    "source_skin_palettes_preserved": true,
+    "face_hair_runtime_parent_binding_verified": false,
     "face_hair_animation": false
   },
-  "renderer_entry": "Mod & Aset > Aset 3D > PES 2018 Player 100117",
   "production_gates": {
+    "identity_specific_body_verified": false,
     "body_render_parity": false,
-    "face_hair_skinning_and_parent_binding": false,
-    "GANI_animation_playback": false,
-    "boots_and_accessory_assembly": false,
-    "player_identity_assignment": false
+    "face_hair_parent_binding_verified": false,
+    "face_hair_runtime_skinning_verified": false,
+    "gani_match_deformation_verified": false,
+    "boots_renderer_parity_verified": false,
+    "original_shader_parity_verified": false,
+    "production_player_assignment_approved": false
   },
   "limitations": [
-    "The playersuit body mesh is a generic PES18 X360 playersuit source, not proven as the identity-specific body geometry for Player Appearance 100117.",
-    "FACE and HAIR remain static overlays in the same source coordinate basis and do not yet follow the skinned body head joint.",
-    "The body diagnostic GLB uses a 51-joint subset with an algebraic rest-pose check, not captured runtime deformation.",
-    "Original PES shader/material parity and boots pairing remain open."
+    "The playersuit body mesh is a generic PES18 X360 playersuit source, not proven as identity-specific geometry for Player Appearance 100117.",
+    "The merged GLB preserves three separate source skin palettes; FACE/HAIR parent attachment and runtime bind-space compatibility are not verified.",
+    "FACE helper-node parent semantics and the full retail renderer hierarchy remain open.",
+    "No GANI animation is included; quaternion basis, translation units/timebase and live animated deformation remain unverified.",
+    "PES Basic_CNSR, face wrinkle, hair and other source shader/material channels are not converted to renderer parity.",
+    "Boots are extracted and audited separately but are not assembled into this diagnostic player model.",
+    "The merged GLB is diagnostic only and must not be assigned to the production player registry."
   ]
 }
