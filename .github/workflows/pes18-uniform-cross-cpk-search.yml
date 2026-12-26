@@ -116,8 +116,129 @@ jobs:
               result["cpks"].append({"inventory":p.name,"entry_count":len(rows),"matches":matches,
                                      "match_count":sum(bool(v) for v in matches.values())})
           out=pathlib.Path("reports/cross-cpk/PES18_UNIFORM_CROSS_CPK_SEARCH.json")
-          out.write_text(json.dumps(result,indent=2)+"\\n")
+          out.write_text(json.dumps(result,indent=2)+"\n")
           print(json.dumps(result,indent=2))
+          PY
+
+      - name: Extract and validate exact character0 uniform model candidates
+        run: |
+          set -euo pipefail
+          mkdir -p reports/cross-cpk/character0-models
+          python - <<'PY'
+          import hashlib, json, pathlib
+          from tools.pes_model.pes18_body_uniform_candidate_extract import decode_asset_container
+          from tools.pes_model.pes18_x360_database_extract import cpk_entry_absolute_range
+          from tools.pes_model.crilayla import extract_cpk_payload
+          from tools.pes_model.pes2018_model_structarray_probe import inspect
+
+          cpk = pathlib.Path("work/cpk/dt35_x36.cpk")
+          inv = json.loads(pathlib.Path("work/inventory/dt35_x36.cpk.inventory.json").read_text())
+          targets = [
+            "common/character0/model/character/uniform/nocloth/sleeve_short_001.model",
+            "common/character0/model/character/uniform/nocloth/sleeve_short_cap_001.model",
+            "common/character0/model/character/uniform/nocloth/sleeve_short_tight_001.model",
+            "common/character0/model/character/uniform/nocloth/sleeve_short_cap_tight_001.model",
+            "common/character0/model/character/uniform/nocloth/sleeve_glove.model",
+          ]
+          entries = inv.get("directory_entries", [])
+          header = inv.get("header_values", {})
+          output = pathlib.Path("reports/cross-cpk/character0-models")
+          results = []
+          total = 0
+          for path in targets:
+              matches = [r for r in entries if r.get("path", "").casefold() == path.casefold()]
+              if len(matches) != 1:
+                  raise SystemExit(f"{path}: expected exactly one CPK entry, got {len(matches)}")
+              entry = matches[0]
+              stored_size = entry.get("file_size")
+              extract_size = entry.get("extract_size")
+              if not isinstance(stored_size, int) or not isinstance(extract_size, int):
+                  raise SystemExit(f"{path}: invalid source sizes")
+              if min(stored_size, extract_size) <= 0 or max(stored_size, extract_size) > 16 * 1024 * 1024:
+                  raise SystemExit(f"{path}: source size exceeds hard bounds")
+              absolute, checked_stored, checked_extract = cpk_entry_absolute_range(header, entry, cpk.stat().st_size)
+              if (checked_stored, checked_extract) != (stored_size, extract_size):
+                  raise SystemExit(f"{path}: bounded offset/size validation mismatch")
+              with cpk.open("rb") as stream:
+                  stream.seek(absolute)
+                  stored = stream.read(stored_size)
+              if len(stored) != stored_size:
+                  raise SystemExit(f"{path}: short source read")
+              cpk_decoded, codec = extract_cpk_payload(
+                  stored, stored_size=stored_size, extract_size=extract_size,
+                  max_output_size=16 * 1024 * 1024
+              )
+              payload, wesys = decode_asset_container(cpk_decoded)
+              if not payload.startswith(b"MODEL"):
+                  raise SystemExit(f"{path}: decoded payload does not start with MODEL")
+              target = output / pathlib.Path(path).name
+              target.write_bytes(payload)
+              row = {
+                "source_cpk": "dt35_x36.cpk",
+                "source_cpk_sha256": "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+                "source_path": path,
+                "cpk_file_id": entry.get("id"),
+                "cpk_absolute_offset": absolute,
+                "stored_bytes": len(stored),
+                "stored_sha256": hashlib.sha256(stored).hexdigest(),
+                "cpk_decoded_bytes": len(cpk_decoded),
+                "cpk_decoded_sha256": hashlib.sha256(cpk_decoded).hexdigest(),
+                "cpk_codec": codec,
+                "wesys": wesys,
+                "decoded_model_bytes": len(payload),
+                "decoded_model_sha256": hashlib.sha256(payload).hexdigest(),
+                "output_file": target.name,
+              }
+              try:
+                  model = inspect(target)
+                  row["structural_validation"] = {
+                    "validated": True,
+                    "model_version": model.get("model_version"),
+                    "bone_name_count": model.get("bone_name_count"),
+                    "bone_names": model.get("bone_names"),
+                    "mesh_count": model.get("mesh_count"),
+                    "geometry_count": model.get("geometry_count"),
+                    "geometries": [{
+                      "vertices": g.get("vertex_count"),
+                      "triangles": g.get("triangle_count"),
+                      "skinning_status": g.get("skinning_descriptor_status"),
+                      "weight_sum_min": g.get("weight_sum_min"),
+                      "weight_sum_max": g.get("weight_sum_max"),
+                    } for g in model.get("geometries", [])],
+                    "meshes": model.get("meshes"),
+                  }
+              except ValueError as exc:
+                  row["structural_validation"] = {
+                    "validated": False,
+                    "status": "strict_model_validator_rejected",
+                    "error": str(exc),
+                    "source_preserved_without_rewrite": True,
+                  }
+              total += len(payload)
+              if total > 64 * 1024 * 1024:
+                  raise SystemExit("extracted model set exceeds aggregate hard cap")
+              results.append(row)
+              print(json.dumps({"path": path, "bytes": len(payload), "sha256": row["decoded_model_sha256"], "validated": row["structural_validation"]["validated"]}))
+          report = {
+            "schema": "keeyx.pes18.character0.uniform.model-extract.v1",
+            "source": {
+              "release": "leeyx-body-v11",
+              "cpk": "dt35_x36.cpk",
+              "bytes": 101075947,
+              "sha256": "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+            },
+            "candidate_count": len(results),
+            "aggregate_decoded_bytes": total,
+            "models": results,
+            "limits": [
+              "These are character0 uniform source candidates; they are not yet assigned to PlayerAppearance 100117.",
+              "No character0-to-character1 bone or bind-pose compatibility is assumed.",
+              "No team kit, UV atlas, material, or uniform-config slot mapping is inferred.",
+              "Raw decoded model source is preserved when strict validation fails.",
+              "Structural model checks are not renderer/runtime validation.",
+            ],
+          }
+          pathlib.Path("reports/cross-cpk/character0-models/EXTRACTION_REPORT.json").write_text(json.dumps(report, indent=2) + "\\n")
           PY
 
       - name: Upload cross-CPK inventory and search report
@@ -126,6 +247,7 @@ jobs:
           name: pes18-uniform-cross-cpk-search
           path: |
             reports/cross-cpk/PES18_UNIFORM_CROSS_CPK_SEARCH.json
+            reports/cross-cpk/character0-models/
             work/inventory/
           if-no-files-found: error
           retention-days: 14
