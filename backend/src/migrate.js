@@ -50,7 +50,8 @@ const migrationFiles = [
   "045_manual_wallet_topups.sql",
   "046_global_chat_indonesia.sql",
   "047_vip_signing_keys.sql",
-  "048_online_queue_liveness.sql"
+  "048_online_queue_liveness.sql",
+  "049_all_rank_covering_order.sql"
 ];
 
 try {
