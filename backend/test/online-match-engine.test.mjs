@@ -56,6 +56,13 @@ test('non-Live server engine rejects incomplete, duplicate or forged rosters and
   const forged = goldenMatch();
   forged.home_team.t.subs[0].in.ca = 200;
   assert.throws(() => simulateOnlineMatch(forged), /non_canonical_match_substitution/);
+
+  const chained = goldenMatch();
+  chained.home_team.t.subs.push({
+    m: 80, out: 'b8', in: { k: 'b9', g: 'FW', ca: 95, n: 'h:Cadangan 9' }
+  });
+  assert.throws(() => simulateOnlineMatch(chained), /invalid_match_substitution_plan/,
+    'Android LocalMatch only permits outgoing players from the original starting XI');
 });
 
 test('non-Live server engine rejects missing or unsafe nonce seeds', () => {
