@@ -51,14 +51,14 @@ jobs:
             tools/pes_model/pes18_player_boots_audit.py \
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
             tools/pes_model/pes18_hair100117_restpose_glb_export.py \
-            tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py
+            tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \\\n            tools/pes_model/pes18_boots100117_static_glb_export.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_playersuit_skin_glb_export \
             tools.pes_model.tests.test_pes18_basic_cnsr_material_convert \
             tools.pes_model.tests.test_pes18_player_boots_audit \
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
-            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb
+            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \\\n            tools.pes_model.tests.test_pes18_boots100117_static_glb_export
 
       - name: Download pinned PES18 source CPKs
         shell: bash
@@ -141,6 +141,7 @@ jobs:
               raise SystemExit("boots mapping audit gate did not pass")
           print("PLAYER_100117_BOOTS_VERIFIED", report["boots_list"]["folder"])
           PY
+          python tools/pes_model/pes18_boots100117_static_glb_export.py \\\n            --model reports/player-100117-boots/decoded/boots.model \\\n            --output-glb reports/boots100117-static-preview.glb \\\n            --output-report reports/boots100117-static-preview.json
 
       - name: Extract exact player 100117 FACE and HAIR source assets from DT36
         run: |
@@ -182,10 +183,12 @@ jobs:
           cp reports/face100117-rest-pose-diagnostic.glb "$dest/models/"
           cp reports/hair100117-rest-pose-diagnostic.glb "$dest/models/"
           cp reports/player100117-body-face-hair-diagnostic.glb "$dest/models/"
+          cp reports/boots100117-static-preview.glb "$dest/models/"
           cp reports/playersuit-rest-pose-diagnostic.json "$dest/reports/"
           cp reports/face100117-rest-pose-diagnostic.json "$dest/reports/"
           cp reports/hair100117-rest-pose-diagnostic.json "$dest/reports/"
           cp reports/player100117-body-face-hair-diagnostic.json "$dest/reports/"
+          cp reports/boots100117-static-preview.json "$dest/reports/"
           cp -a reports/playersuit-source/. "$dest/source/body/"
           cp -a reports/dt36-cpk-map/sample-face-assets/100117/. "$dest/source/dt36/100117/"
           cp -a reports/player-100117-boots/. "$dest/source/boots/"
@@ -220,7 +223,8 @@ jobs:
               "body":"generic playersuit; not identity-specific 100117 geometry",
               "face":"source 100117 FACE high; rest-pose diagnostic only",
               "hair":"source 100117 HAIR high; rest-pose diagnostic only",
-              "assembly":"eight meshes; separate BODY/FACE/HAIR skins; no invented runtime parents"
+              "assembly":"eight meshes; separate BODY/FACE/HAIR skins; no invented runtime parents",
+              "boots":"two static meshes; source skinning retained in audit, not applied to preview"
             },
             "production_gates":{
               "identity_specific_body_verified":False,
