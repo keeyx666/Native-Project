@@ -131,7 +131,7 @@ def validate_dds_mip_chain(data: bytes) -> dict[str, Any]:
     fourcc = data[84:88].decode("ascii", "strict")
     if header_size != 124 or pf_size != 32 or width <= 0 or height <= 0:
         raise BootsAuditError("invalid DDS header constants or dimensions")
-    if fourcc not in ("DXT1", "DXT5"):
+    if fourcc not in ("DXT1", "DXT3", "DXT5"):
         raise BootsAuditError(f"unsupported DDS FourCC {fourcc!r}")
     mip_count = max(1, mip_count)
     block_bytes = 8 if fourcc == "DXT1" else 16

@@ -26,6 +26,21 @@ def make_mtl(code=2011):
     </material></materialset>'''.encode()
 
 
+def make_dxt3_dds(width=4, height=4, mip_count=1):
+    sizes = []
+    w, h = width, height
+    for _ in range(mip_count):
+        sizes.append(max(1, (w + 3) // 4) * max(1, (h + 3) // 4) * 16)
+        w, h = max(1, w // 2), max(1, h // 2)
+    payload = bytes(sum(sizes))
+    header = bytearray(128)
+    struct.pack_into("<7I", header, 4, 124, 0x0002100F, height, width, len(payload), 0, mip_count)
+    struct.pack_into("<I", header, 76, 32)
+    struct.pack_into("<I", header, 80, 4)
+    header[84:88] = b"DXT3"
+    return bytes(header) + payload
+
+
 def make_dxt5_dds(width=4, height=4, mip_count=1):
     sizes = []
     w, h = width, height
@@ -83,6 +98,14 @@ class BootsDdsTests(unittest.TestCase):
     def test_complete_dxt5_mips_valid(self):
         report = validate_dds_mip_chain(make_dxt5_dds(512, 256, 10))
         self.assertEqual(report["fourcc"], "DXT5")
+        self.assertEqual(report["width"], 512)
+        self.assertEqual(report["height"], 256)
+        self.assertEqual(report["mip_count"], 10)
+        self.assertTrue(report["mip_payload_exact"])
+
+    def test_complete_dxt3_mips_valid(self):
+        report = validate_dds_mip_chain(make_dxt3_dds(512, 256, 10))
+        self.assertEqual(report["fourcc"], "DXT3")
         self.assertEqual(report["width"], 512)
         self.assertEqual(report["height"], 256)
         self.assertEqual(report["mip_count"], 10)
