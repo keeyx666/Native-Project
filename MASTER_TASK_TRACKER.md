@@ -37,3 +37,6 @@ F01 / T01 tetap PARTIAL. Baseline: Final 64cf3af219f9db497e763fad73eeaf0b9ba0dce
 
 ### F01 • T01 PARTIAL
 Perbandingan 8de5e4c9 / 64cf3af2 di FEATURE_MATRIX.md. Delta sejak d1cd6485 dokumentasi saja. Review semantik selektif berlanjut, tanpa merge.
+
+### F02 • PARTIAL
+T04 review chat atomik dan proteksi replay. backend/src/global-chat.mjs, server.js dan test/global-chat.test.mjs. node --check dan 8/8 tes chat + cursor lokal lulus (mock DB). Staging, banding, recovery dan gate P0 lain tetap terbuka.

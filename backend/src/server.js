@@ -22,7 +22,7 @@ import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameRepor
 import { createOnlineMatchAttestation, simulateOnlineLiveMatch, verifyOnlineMatchAttestation } from './online-live-engine.mjs';
 import { simulateOnlineMatch } from './online-match-engine.mjs';
 import { loadOnlineResultHmacKeyring } from './online-result-keyring.mjs';
-import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
+import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId, reviewChatReport } from './global-chat.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -870,8 +870,8 @@ async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS || !emailConfi
 setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
 startPromoSync(pool, env.PROMO_JSON_URL, globalThis.fetch, env.PROMO_JSON_TOKEN || ''); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
 
-async function auditAdmin(adminId, action, targetType, targetId, details={}) {
-  await pool.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,$2,$3,$4,$5::jsonb)`, [adminId,action,targetType,targetId,JSON.stringify(details)]);
+async function auditAdmin(adminId, action, targetType, targetId, details={}, db=pool) {
+  await db.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,$2,$3,$4,$5::jsonb)`, [adminId,action,targetType,targetId,JSON.stringify(details)]);
 }
 async function adminStaffList(req,res) {
   const admin=await requireAdmin(req,res,'owner'); if(!admin)return;
@@ -2297,32 +2297,8 @@ async function adminChatReports(req,res) {
 async function reviewAdminChatReport(req,res,reportId) {
   const admin=await requireAdmin(req,res,'operator'); if(!admin) return;
   if(!Number.isSafeInteger(reportId)||reportId<1) return send(res,400,{error:'invalid_report_id'});
-  const input=await body(req), action=input.action || 'resolve';
-  const muteMinutes=input.mute_minutes==null?0:Number(input.mute_minutes);
-  if(!['resolve','dismiss','remove'].includes(action)
-    || !Number.isInteger(muteMinutes)||muteMinutes<0||muteMinutes>10080)
-    return send(res,400,{error:'invalid_moderation_action'});
-  const client=await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const report=await client.query(`SELECT r.id,m.account_id AS message_account_id
-      FROM global_chat_reports r JOIN global_chat_messages m ON m.id=r.message_id
-      WHERE r.id=$1 FOR UPDATE OF r,m`,[reportId]);
-    if(!report.rowCount) { await client.query('ROLLBACK'); return send(res,404,{error:'chat_report_not_found'}); }
-    const status=action==='dismiss'?'dismissed':'resolved';
-    await client.query('UPDATE global_chat_reports SET status=$2 WHERE id=$1',[reportId,status]);
-    if(action==='remove') await client.query('UPDATE global_chat_messages SET deleted_at=COALESCE(deleted_at,now()) WHERE id=(SELECT message_id FROM global_chat_reports WHERE id=$1)',[reportId]);
-    if(muteMinutes>0) await client.query(`INSERT INTO global_chat_mutes(account_id,muted_until,reason)
-      VALUES($1,now()+($2 * interval '1 minute'),'admin_moderation')
-      ON CONFLICT(account_id) DO UPDATE SET muted_until=GREATEST(global_chat_mutes.muted_until,EXCLUDED.muted_until),
-      reason='admin_moderation',created_at=now()`,[report.rows[0].message_account_id,muteMinutes]);
-    await client.query('COMMIT');
-    await auditAdmin(admin.id,'chat.report.reviewed','global_chat_reports',reportId,{action,mute_minutes:muteMinutes});
-    return send(res,200,{reviewed:true,status,removed:action==='remove',muted_minutes:muteMinutes});
-  } catch(error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally { client.release(); }
+  const result=await reviewChatReport(pool,auditAdmin,admin.id,reportId,await body(req));
+  return send(res,result.code,result.payload);
 }
 
 async function chatMessages(req,res) {

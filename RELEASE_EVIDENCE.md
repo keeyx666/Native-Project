@@ -43,3 +43,6 @@ Historical reports (including older release checklists and handoff) are retained
 - Root tree app/backend/.github identik antara audit HEAD 9a14cab623bfe3c35423ff108e2a9b5a0a930c08 dan d1cd6485f6f564dc436144c6de6afa8544a5c26b (dokumen audit baru). Bukti CI lama tetap hanya untuk scope yang diuji.
 - Recursive tree metadata Java, res, app tests, backend dibaca lengkap kedua branch; hash comparison bukan regression test. KeeyXLocale.java dibaca pada keduanya: fallback id, pilihan id/en, tidak memenuhi §8.1. T12 FAIL; tidak ada tes runtime baru.
 - Pekerjaan saat ini dokumentasi dan inventaris saja; tidak ada source port, APK, CI trigger manual, staging/device test, atau klaim rilis. NOT READY FOR RELEASE.
+
+### F02 • PARTIAL
+T04 review chat atomik dan proteksi replay. backend/src/global-chat.mjs, server.js dan test/global-chat.test.mjs. node --check dan 8/8 tes chat + cursor lokal lulus (mock DB). Staging, banding, recovery dan gate P0 lain tetap terbuka.
