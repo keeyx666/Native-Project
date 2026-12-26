@@ -23,7 +23,7 @@ def transform(angle, x, y, z):
 
 class BootsBodyBindCrosswalkTests(unittest.TestCase):
     def test_inverse_is_two_sided_for_affine_translation(self):
-        matrix = translate(2.0, -3.0, 0.5)
+        matrix = transform(0.25, 2.0, -3.0, 0.5)
         inverse = matrix_inverse(matrix)
         identity = matrix_multiply(matrix, inverse)
         self.assertLess(max(abs(identity[r][c] - (1.0 if r == c else 0.0))
@@ -43,8 +43,8 @@ class BootsBodyBindCrosswalkTests(unittest.TestCase):
 
     def test_right_multiplication_reports_one_shared_transform(self):
         body = {
-            "sk_leg_l": translate(0.1, 0.2, 0.3),
-            "sk_foot_l": translate(0.4, 0.5, 0.6),
+            "sk_leg_l": transform(0.2, 0.1, 0.2, 0.3),
+            "sk_foot_l": transform(-0.3, 0.4, 0.5, 0.6),
         }
         shared = transform(0.7, 1.5, -0.7, 2.0)
         boots = {name: matrix_multiply(matrix, shared) for name, matrix in body.items()}
@@ -55,8 +55,8 @@ class BootsBodyBindCrosswalkTests(unittest.TestCase):
 
     def test_unrelated_bone_matrices_do_not_pass_shared_transform_gate(self):
         body = {
-            "sk_leg_l": translate(0.1, 0.2, 0.3),
-            "sk_foot_l": translate(0.4, 0.5, 0.6),
+            "sk_leg_l": transform(0.2, 0.1, 0.2, 0.3),
+            "sk_foot_l": transform(-0.3, 0.4, 0.5, 0.6),
         }
         boots = {
             "sk_leg_l": transform(0.5, 1.0, 2.0, 3.0),
