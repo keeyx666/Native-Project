@@ -54,7 +54,8 @@ const migrationFiles = [
   "049_all_rank_covering_order.sql",
   "050_all_rank_lexicographic_rank_key.sql",
   "051_cloud_career_save_heads.sql",
-  "052_cloud_career_save_head_sync.sql"
+  "052_cloud_career_save_head_sync.sql",
+  "053_cloud_career_save_head_noop_guard.sql"
 ];
 
 try {

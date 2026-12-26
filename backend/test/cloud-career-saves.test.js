@@ -128,6 +128,10 @@ const cloudSaveHeadsMigration = readFileSync(
 const cloudSaveHeadSyncMigration = readFileSync(
   new URL('../migrations/052_cloud_career_save_head_sync.sql', import.meta.url), 'utf8'
 );
+const cloudSaveHeadNoopGuardMigration = readFileSync(
+  new URL('../migrations/053_cloud_career_save_head_noop_guard.sql', import.meta.url), 'utf8'
+);
+const migrationRunnerSource = readFileSync(new URL('../src/migrate.js', import.meta.url), 'utf8');
 
 test('cloud-save uploads use a locked atomic head compare-and-swap plus history insert', () => {
   const start = serverSource.indexOf('async function putCloudCareerSave(');
@@ -162,5 +166,11 @@ test('cloud-save head trigger keeps legacy inserts synchronized with revision he
   assert.match(cloudSaveHeadSyncMigration, /AFTER INSERT ON cloud_career_saves/);
   assert.match(cloudSaveHeadSyncMigration, /GREATEST\(cloud_career_save_heads.revision, EXCLUDED.revision\)/);
   assert.match(cloudSaveHeadSyncMigration, /SELECT account_id, slot_id, MAX\(revision\)/);
-  assert.match(cloudSaveHeadSyncMigration, /WHERE cloud_career_save_heads\.revision < EXCLUDED\.revision/);
+  assert.doesNotMatch(cloudSaveHeadSyncMigration, /WHERE cloud_career_save_heads\.revision < EXCLUDED\.revision/);
+});
+
+test('cloud-save head no-op guard is a forward-only migration after the already applied trigger migration', () => {
+  assert.match(migrationRunnerSource, /"052_cloud_career_save_head_sync\.sql",\s*"053_cloud_career_save_head_noop_guard\.sql"/);
+  assert.match(cloudSaveHeadNoopGuardMigration, /CREATE OR REPLACE FUNCTION sync_cloud_career_save_head/);
+  assert.match(cloudSaveHeadNoopGuardMigration, /WHERE cloud_career_save_heads\.revision < EXCLUDED\.revision/);
 });
