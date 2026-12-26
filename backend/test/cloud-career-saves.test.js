@@ -162,4 +162,5 @@ test('cloud-save head trigger keeps legacy inserts synchronized with revision he
   assert.match(cloudSaveHeadSyncMigration, /AFTER INSERT ON cloud_career_saves/);
   assert.match(cloudSaveHeadSyncMigration, /GREATEST\(cloud_career_save_heads.revision, EXCLUDED.revision\)/);
   assert.match(cloudSaveHeadSyncMigration, /SELECT account_id, slot_id, MAX\(revision\)/);
+  assert.match(cloudSaveHeadSyncMigration, /WHERE cloud_career_save_heads\.revision < EXCLUDED\.revision/);
 });
