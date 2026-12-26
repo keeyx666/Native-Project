@@ -795,7 +795,7 @@ test('logout-all requires an authenticated account and revokes only that account
 });
 
 
-test('Live Match finalization replays server-owned events and ignores client-authored goals', async () => {
+test('both online match modes settle from deterministic server simulations, never client-authored reports', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   const start = source.indexOf('async function onlineMatchResult');
   const end = source.indexOf('async function allRankLeaderboard', start);
@@ -812,20 +812,28 @@ test('Live Match finalization replays server-owned events and ignores client-aut
   assert.ok(livePath.includes('normalizeMatchReport(m, { goals: liveSimulation.goals, cards: [], saves: [] })'));
   assert.ok(!livePath.includes('normalizeMatchReport(m, input)'), 'Live score must not be accepted from the client report');
   assert.ok(livePath.includes('createOnlineMatchAttestation'));
-  assert.ok(nonLivePath.includes('normalizeMatchReport(m, input)'), 'Legacy non-live contract remains explicit');
-  assert.ok(nonLivePath.includes('sameReport(home, away)'));
+  assert.ok(nonLivePath.includes('simulateOnlineMatch(m)'), 'Non-Live MatchEngine must be replayed from the stored server snapshot');
+  assert.ok(nonLivePath.includes('normalizeMatchReport(m, { goals: liveSimulation.goals, cards: [], saves: [] })'));
+  assert.ok(!nonLivePath.includes('normalizeMatchReport(m, input)'), 'Non-Live score must not be accepted from the client report');
+  assert.ok(!nonLivePath.includes('sameReport(home, away)'), 'Two matching client reports are not server authority');
   assert.ok(handler.includes('INSERT INTO online_match_results'));
-  assert.ok(handler.includes('verifyOnlineMatchAttestation'), 'completed Live retries must return only a verified saved receipt');
+  assert.ok(handler.includes('verifyOnlineMatchAttestation'), 'completed retries must return only a verified saved receipt');
   assert.ok(source.includes('ONLINE_RESULT_HMAC_KEYRING'));
   assert.ok(handler.includes('onlineResultHmacKeyring.get(row.signature_key_id)'), 'retry verification must use the key ID stored with the historical receipt');
   assert.ok(handler.includes('signingKeyId: onlineMatchSigningKeyId'), 'new receipts must record the active key ID');
   assert.ok(!source.includes('KeeyX.online-match-result.key.v1|'), 'result signing key must be independent from OTP secret rotation');
 
   const client = await readFile(new URL('../app/src/main/java/com/keey/x/NativeOnlineApiClient.java', root), 'utf8');
+  assert.ok(client.includes('reportServerResult(String token, String matchId)'));
   assert.ok(client.includes('reportLive(String token, String matchId)'));
   const liveUi = await readFile(new URL('../app/src/main/java/com/keey/x/LiveOnlineMatch.java', root), 'utf8');
   assert.ok(liveUi.includes('api.reportLive(token, match.id)'));
   assert.ok(!liveUi.includes('api.report(token, match.id, goals)'), 'Live UI must not submit a client-generated goals array');
+  const screens = await readFile(new URL('../app/src/main/java/com/keey/x/GameScreens.java', root), 'utf8');
+  assert.ok(screens.includes('api.reportServerResult(token,match.id)'), 'All Rank must request a server result');
+  assert.ok(screens.includes('api.reportServerResult(token, match.id)'), 'Online League must request a server result');
+  assert.ok(!screens.includes('api.report(token,match.id,goals)'));
+  assert.ok(screens.includes('applyServerResultReceipt(outcome,receipt)'));
 
   const migration = await readFile(new URL('migrations/056_online_match_server_results.sql', root), 'utf8');
   assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS online_match_results'));
