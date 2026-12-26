@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_PACK_KOMENTATOR = 4108;
     private static final int REQUEST_SAVE_FOLDER = 4109;
     private static final int REQUEST_PES_HYBRID_PREVIEW = 4110;
+    private static final int REQUEST_PES_BOOTS_BODY_PREVIEW = 4111;
 
     private SaveFileCodec.SaveDocument activeSave;
     private volatile SaveFileCodec.SaveDocument pendingCloudRestoreDocument;
@@ -2454,6 +2455,22 @@ public final class MainActivity extends Activity {
                 });
                 form.addView(modelPreviewButton, margin(0, 4, 0, 4));
                 form.addView(text(KxPes18Player100117Preview.uniformStackStatusDescription(),
+                        11, MUTED, false), margin(0, 0, 0, 6));
+
+                Button bootsBodyPreviewButton = actionButton("Impor preview BODY + sepatu PES18");
+                bootsBodyPreviewButton.setOnClickListener(v -> {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("*/*");
+                    picker.putExtra(Intent.EXTRA_MIME_TYPES,
+                            new String[]{"model/gltf-binary", "application/octet-stream"});
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(picker, REQUEST_PES_BOOTS_BODY_PREVIEW);
+                });
+                form.addView(bootsBodyPreviewButton, margin(0, 0, 0, 4));
+                form.addView(text(
+                        "Pilih boots100117-body-boots-restpose-candidate.glb dari artifact CI. " +
+                        "Preview ini hanya untuk pemeriksaan rest-pose; bukan animasi atau aset gameplay produksi.",
                         11, MUTED, false), margin(0, 0, 0, 10));
             }
 
@@ -3172,7 +3189,8 @@ public final class MainActivity extends Activity {
             importLegacyPlaylist(data.getData());
             return;
         }
-        if (requestCode == REQUEST_PES_HYBRID_PREVIEW) {
+        if (requestCode == REQUEST_PES_HYBRID_PREVIEW
+                || requestCode == REQUEST_PES_BOOTS_BODY_PREVIEW) {
             Uri glbUri = data.getData();
             if (glbUri == null) {
                 KxToast.make(this, "File GLB tidak dipilih.", Toast.LENGTH_SHORT).show();
@@ -3181,7 +3199,9 @@ public final class MainActivity extends Activity {
             Intent previewIntent = new Intent(this, KxGlbViewerActivity.class);
             previewIntent.putExtra(KxGlbViewerActivity.EXTRA_CONTENT_URI, glbUri.toString());
             previewIntent.putExtra(KxGlbViewerActivity.EXTRA_TITLE,
-                    "PES 2018 • FACE hybrid 3214 • diagnostik");
+                    requestCode == REQUEST_PES_BOOTS_BODY_PREVIEW
+                            ? "PES 2018 • BODY + BOOTS • rest-pose diagnostik"
+                            : "PES 2018 • FACE hybrid 3214 • diagnostik");
             previewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(previewIntent);
             return;
