@@ -7033,6 +7033,21 @@ public final class GameScreens implements GameShell.Renderer {
             body.addView(volSwitch(vp, "remember_position", "Ingat posisi terakhir", true),
                     ui.margins(0, 8, 0, 0));
 
+            // Expanded panel presets from the KeeyX Floating Volume + Musik reference.
+            body.addView(ui.divider(), ui.margins(0, 12, 0, 8));
+            body.addView(ui.text("Gaya panel expanded", 12, ui.MUTED, false));
+            final String[] panelStyles = {"Modern (Default)", "Glass", "Neon Frame", "Minimal"};
+            int panelStyleIndex = Math.max(0, Math.min(3, vp.getInt("panel_style", 0)));
+            body.addView(chipRow(panelStyles, panelStyles[panelStyleIndex], selected -> {
+                for (int index = 0; index < panelStyles.length; index++) {
+                    if (panelStyles[index].equals(selected)) {
+                        vp.edit().putInt("panel_style", index).apply();
+                        break;
+                    }
+                }
+            }));
+            body.addView(volSlider(vp, "panel_opacity", "Transparansi panel expanded", 40, 100, 96, "%"));
+
             android.content.SharedPreferences musicPrefs =
                     a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
             String[] modelLabels = KxMusicModelView.LABELS;
