@@ -39,6 +39,36 @@ public final class KxBodyAssetsScreen {
                 13, ui.MUTED, false);
         page.addView(intro, margins(0, 0, 0, pad));
 
+        LinearLayout previewCard = new LinearLayout(activity);
+        previewCard.setOrientation(LinearLayout.VERTICAL);
+        previewCard.setPadding(pad, pad, pad, pad);
+        previewCard.setBackground(panel(ui));
+        page.addView(previewCard, margins(0, 0, 0, pad));
+
+        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117", 13, ui.TEXT, true));
+        previewCard.addView(text(activity,
+                "Pratinjau kepala dari FACE + HAIR asli. Unduh file GLB preview KeeyX, lalu pilih file dari perangkat untuk membukanya di renderer 3D.",
+                12, ui.MUTED, false), margins(0, dp(activity, 7), 0, dp(activity, 5)));
+        previewCard.addView(text(activity, KxPes18Player100117Preview.statusDescription(),
+                11, ui.MUTED, false), margins(0, 0, 0, pad / 2));
+
+        Button preview = new Button(activity);
+        preview.setAllCaps(false);
+        preview.setTextSize(14);
+        preview.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        preview.setTextColor(ui.TEXT);
+        preview.setBackground(buttonBg(ui));
+        preview.setPadding(pad, dp(activity, 11), pad, dp(activity, 11));
+        preview.setText(Lang.t("Pilih file GLB • Buka preview 3D"));
+        preview.setOnClickListener(v -> {
+            try {
+                KxPes18Player100117Preview.pickAndPreview(activity);
+            } catch (RuntimeException error) {
+                KxToast.make(activity, "Pemilih GLB tidak tersedia: " + error.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        previewCard.addView(preview, margins(0, 0, 0, 0));
+
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(pad, pad, pad, pad);
