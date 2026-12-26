@@ -19,6 +19,7 @@ import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
+import { createOnlineMatchAttestation, simulateOnlineLiveMatch } from './online-live-engine.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -28,6 +29,9 @@ const required = ['DATABASE_URL'];
 const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
 const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
+const onlineMatchSigningKey = env.OTP_HMAC_SECRET
+  ? createHmac('sha256', otpHmacSecret).update('KeeyX.online-match-result.key.v1\\0', 'utf8').digest()
+  : null;
 if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
 const pool = new Pool({
@@ -2514,14 +2518,59 @@ async function onlineMatchResult(req, res, id) {
     if (!m || (m.home_account !== account.id && m.away_account !== account.id)) { await c.query('ROLLBACK'); return send(res, 404, { error: 'match_not_found' }); }
     if (m.status !== 'pending') { await c.query('COMMIT'); return send(res, 200, { status: m.status }); }
     if (m.live && liveMinute(new Date(m.started_at).getTime(), Date.now(), liveSecPerMin) < 90) { await c.query('ROLLBACK'); return send(res, 409, { error: 'match_not_finished' }); }
-    const report = normalizeMatchReport(m, input);
-    if (!report) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_report' }); }
-    const col = m.home_account === account.id ? 'home_report' : 'away_report';
-    const home = col === 'home_report' ? report : m.home_report, away = col === 'away_report' ? report : m.away_report;
-    await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(report)]);
-    if (!home || !away) { await c.query('COMMIT'); return send(res, 200, { status: 'waiting' }); }
-    if (!sameReport(home, away)) { await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]); await c.query('COMMIT'); return send(res, 200, { status: 'void' }); }
+    let report, liveSimulation = null, liveEventRows = null, resultAttestation = null;
+    if (m.live) {
+      if (!onlineMatchSigningKey) {
+        await c.query('ROLLBACK');
+        return send(res, 503, { error: 'online_result_signing_not_configured' });
+      }
+      const eventQ = await c.query(
+        `SELECT id,minute,side,kind,payload FROM online_live_events WHERE match_id=$1 ORDER BY id`,
+        [id]
+      );
+      liveEventRows = eventQ.rows;
+      try {
+        liveSimulation = simulateOnlineLiveMatch(m, liveEventRows);
+        report = normalizeMatchReport(m, { goals: liveSimulation.goals, cards: [], saves: [] });
+        if (!report) throw new Error('server_generated_report_invalid');
+        resultAttestation = createOnlineMatchAttestation({
+          matchId: id,
+          match: m,
+          eventRows: liveEventRows,
+          result: liveSimulation,
+          signingKey: onlineMatchSigningKey
+        });
+      } catch (error) {
+        console.warn('online_live_result_rejected', { match_id: id, reason: error?.message || 'invalid_live_result' });
+        await c.query('ROLLBACK');
+        return send(res, 409, { error: 'live_result_verification_failed' });
+      }
+    } else {
+      report = normalizeMatchReport(m, input);
+      if (!report) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_report' }); }
+      const col = m.home_account === account.id ? 'home_report' : 'away_report';
+      const home = col === 'home_report' ? report : m.home_report, away = col === 'away_report' ? report : m.away_report;
+      await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(report)]);
+      if (!home || !away) { await c.query('COMMIT'); return send(res, 200, { status: 'waiting' }); }
+      if (!sameReport(home, away)) {
+        await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]);
+        await c.query('COMMIT');
+        return send(res, 200, { status: 'void' });
+      }
+    }
     const fixtureQ=await c.query(`SELECT id,season_id,home_account,away_account FROM online_league_fixtures WHERE match_id=$1 AND status='pending' FOR UPDATE`,[id]);
+    if (resultAttestation) {
+      await c.query(`INSERT INTO online_match_results
+        (match_id,protocol_version,engine_version,seed,home_score,away_score,goals,
+         team_snapshot_sha256,event_log_sha256,payload_canonical,result_sha256,
+         signature_algorithm,signature_key_id,signature_base64)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+        [id,resultAttestation.protocolVersion,resultAttestation.engineVersion,resultAttestation.seed,
+         resultAttestation.homeScore,resultAttestation.awayScore,JSON.stringify(resultAttestation.goals),
+         resultAttestation.teamSnapshotSha256,resultAttestation.eventLogSha256,
+         resultAttestation.payloadCanonical,resultAttestation.resultSha256,
+         resultAttestation.signatureAlgorithm,resultAttestation.signatureKeyId,resultAttestation.signatureBase64]);
+    }
     for (const r of statRows(m, report)) {
       await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum,appearances,clean_sheets,yellow_cards,red_cards,saves) VALUES($1,$2,$3,$4,$5,1,$6,$7,$8,$9,$10,$11)
         ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, appearances=online_player_stats.appearances+EXCLUDED.appearances, clean_sheets=online_player_stats.clean_sheets+EXCLUDED.clean_sheets, yellow_cards=online_player_stats.yellow_cards+EXCLUDED.yellow_cards, red_cards=online_player_stats.red_cards+EXCLUDED.red_cards, saves=online_player_stats.saves+EXCLUDED.saves, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
@@ -2612,7 +2661,19 @@ async function onlineMatchResult(req, res, id) {
     if (fixtureQ.rowCount) await finalizeOnlineLeagueSeason(c, fixtureQ.rows[0].season_id);
     await c.query('COMMIT');
     if (fixtureQ.rowCount) { const scoreText = `${score[0]}-${score[1]}`; void sendPushToAccount(m.home_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); void sendPushToAccount(m.away_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); }
-    send(res, 200, { status: 'done', league_fixture_updated: fixtureQ.rowCount>0 });
+    const response = { status: 'done', league_fixture_updated: fixtureQ.rowCount>0 };
+    if (resultAttestation) {
+      response.live_result = {
+        verified: true,
+        engine_version: resultAttestation.engineVersion,
+        home_score: resultAttestation.homeScore,
+        away_score: resultAttestation.awayScore,
+        result_sha256: resultAttestation.resultSha256,
+        signature_algorithm: resultAttestation.signatureAlgorithm,
+        signature_key_id: resultAttestation.signatureKeyId
+      };
+    }
+    send(res, 200, response);
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }
 
