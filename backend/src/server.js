@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey } from 'node:crypto';
+import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { OAuth2Client, GoogleAuth } from 'google-auth-library';
@@ -36,7 +36,60 @@ const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIA
 let firebaseClientPromise = null;
 const smtpConfigured = ['SMTP_HOST','SMTP_USER','SMTP_PASS','SMTP_FROM'].every(key => !!env[key]);
 const mailer = smtpConfigured ? nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }) : null;
-const vipPrivateKey = env.VIP_RSA_PRIVATE_KEY || (env.VIP_RSA_PRIVATE_KEY_PATH ? await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8') : null);
+let vipPrivateKey = env.VIP_RSA_PRIVATE_KEY || (env.VIP_RSA_PRIVATE_KEY_PATH ? await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8') : null);
+let vipPublicKeyBase64 = vipPrivateKey
+  ? createPublicKey(vipPrivateKey).export({ type: 'spki', format: 'der' }).toString('base64')
+  : null;
+
+if (!vipPrivateKey && env.VIP_RSA_KEY_ENCRYPTION_KEY) {
+  const encryptionKeyHex = env.VIP_RSA_KEY_ENCRYPTION_KEY.trim();
+  const encryptionKey = Buffer.from(encryptionKeyHex, 'hex');
+  if (!/^[0-9a-f]{64}$/i.test(encryptionKeyHex) || encryptionKey.length !== 32)
+    throw new Error('VIP_RSA_KEY_ENCRYPTION_KEY must be 64 hex characters');
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1,$2)', [74111, 1]);
+    let stored = await client.query(
+      'SELECT private_key_ciphertext,private_key_iv,private_key_auth_tag,public_key_spki_base64 FROM keeyx_vip_signing_keys WHERE key_id=1 FOR UPDATE'
+    );
+    if (!stored.rowCount) {
+      const pair = generateKeyPairSync('rsa', {
+        modulusLength: 3072,
+        publicKeyEncoding: { type: 'spki', format: 'der' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+      });
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', encryptionKey, iv);
+      const encrypted = Buffer.concat([cipher.update(pair.privateKey, 'utf8'), cipher.final()]);
+      await client.query(
+        `INSERT INTO keeyx_vip_signing_keys
+          (key_id,algorithm,private_key_ciphertext,private_key_iv,private_key_auth_tag,public_key_spki_base64)
+         VALUES(1,'RSA-SHA256',$1,$2,$3,$4)`,
+        [encrypted, iv, cipher.getAuthTag(), pair.publicKey.toString('base64')]
+      );
+      stored = await client.query(
+        'SELECT private_key_ciphertext,private_key_iv,private_key_auth_tag,public_key_spki_base64 FROM keeyx_vip_signing_keys WHERE key_id=1'
+      );
+    }
+    const row = stored.rows[0];
+    const decipher = createDecipheriv('aes-256-gcm', encryptionKey, row.private_key_iv);
+    decipher.setAuthTag(row.private_key_auth_tag);
+    vipPrivateKey = Buffer.concat([
+      decipher.update(row.private_key_ciphertext),
+      decipher.final()
+    ]).toString('utf8');
+    vipPublicKeyBase64 = row.public_key_spki_base64;
+    await client.query('COMMIT');
+    console.log('VIP RSA signing key loaded from encrypted persistent storage');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 const xsaveSigningPrivateKey = env.XSAVE_ED25519_PRIVATE_KEY_PATH
   ? await readFile(env.XSAVE_ED25519_PRIVATE_KEY_PATH, 'utf8') : null;
 const xsaveSigningKeyId = env.XSAVE_ED25519_KEY_ID || 'keeyx-ed25519-v1';
@@ -65,6 +118,10 @@ async function route(req, res) {
     } catch { send(res, 404, { error: 'not_found' }); return; }
   }
   if (req.method === 'GET' && req.url === '/healthz') { try { await pool.query('SELECT 1'); send(res, 200, { status: 'ok', database: 'ok' }); } catch { send(res, 503, { status: 'unavailable', database: 'unavailable' }); } return; }
+  if (req.method === 'GET' && req.url === '/v1/meta/vip-public-key') {
+    if (!vipPublicKeyBase64) return send(res, 503, { error: 'vip_signing_not_configured' });
+    return send(res, 200, { algorithm: 'RSA-SHA256', format: 'X.509 SPKI DER Base64', public_key_base64: vipPublicKeyBase64 });
+  }
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
