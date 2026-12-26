@@ -50,6 +50,13 @@ test('base capacity workload covers online live sync and mixed backend routes', 
   assert.match(loadTest, /leaderboard/);
 });
 
+test('capacity report captures the All Rank index access plan', () => {
+  assert.match(loadTest, /inspectAllRankRankLookup/);
+  assert.match(loadTest, /EXPLAIN \(ANALYZE, BUFFERS, FORMAT JSON\)/);
+  assert.match(loadTest, /all_rank_monthly_standings_rank_key_idx/);
+  assert.match(loadTest, /usesRankKeyIndex/);
+});
+
 test('extended capacity test performs signed cloud-save upload/download roundtrips', () => {
   assert.match(extendedLoadTest, /signXsaveEnvelope/);
   assert.match(extendedLoadTest, /cloud_save_roundtrip/);
@@ -96,6 +103,9 @@ test('capacity workflow is scoped to the active branch and isolated PostgreSQL 1
   assert.match(workflow, /XSAVE_ED25519_KEY_ID: keeyx-capacity-stage/);
   assert.match(workflow, /capacity-smtp-sink\.mjs/);
   assert.match(workflow, /capacity-extended-loadtest\.mjs/);
+  assert.match(workflow, /continue-on-error: true/);
+  assert.match(workflow, /if: always\(\) && steps\.start-api\.outcome == 'success'/);
+  assert.match(workflow, /Enforce all capacity gates/);
   assert.doesNotMatch(workflow, /secrets\./);
   assert.doesNotMatch(workflow, /^\s*- main\s*$/m);
 });
