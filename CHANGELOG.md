@@ -1,3 +1,16 @@
+## 2026-12-26 — Selective OTP Staging integration into keeyx-gptx
+
+- Integrated the post-baseline backend delta from `KeeyX-Resend-OTP-Staging` into `keeyx-gptx` at file level; no whole-branch merge was performed.
+- Preserved the Gptx website, both language variants, original navy/cyan theme, the `YOUR FOOTBALL SAVE, YOUR CONTROL.` slogan, and the added `Three Worlds, One Universe.` line.
+- Updated the backend's Midtrans notification signature validation to use the dedicated server-side `MIDTRANS_SIGNATURE_SECRET_KEY`; notifications are checked against Midtrans Core API status before settlement.
+- Enforced the approved annual VIP catalog cap of IDR 1,200,000 in the clean-install seed and migration 054.
+- Added All Rank index migrations 049–050 and cloud-save revision-head/backfill/synchronization migrations 051–053, together with corresponding server, migration-runner, and regression-test changes.
+- Updated the Admin console with email OTP request/verification, memory-only session handling, and TOTP MFA setup/confirmation controls. Admin access still requires server-side allowlisting and owner role for MFA enrollment.
+- Imported the isolated PostgreSQL 16 capacity harness, loopback-only SMTP capture sink, OTP/cloud-save extended workload, route-aware capacity gates, and comparison workflow. The Gptx workflow is re-fenced to `keeyx-gptx` and uses disposable test infrastructure only.
+- Android OTP API client and test files were already identical across the two branches and were intentionally not recopied. Gptx Native/PES and website deployment workflows were preserved.
+- Verification on Gptx: backend test suite **SUCCESS**; PostgreSQL 16 clean install through migrations 001–054 **SUCCESS**; Native unit tests, PESDB tooling tests, Debug APK compile, cloud `.Xsave` validation, backend syntax, and All Rank contracts **SUCCESS**. The isolated 10/20 pool capacity comparison is tracked separately in the active checkpoint until the workflow finishes.
+- No Railway production deployment, Midtrans Production activation, or live-money checkout was performed by this source integration.
+
 ## 2026-12-24 — X Universe portal, world separation, and player portrait binding
 - Main KeeyX shell now has one visible **X Universe** button; opening it shows exactly X Legacy, X League and X Majesty.
 - Redesigned world selector with separate identity accents and adaptive portrait/landscape cards. X League and X Majesty use independent headers without the main app dock; X Legacy retains the Master League shell.
