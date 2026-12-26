@@ -38,6 +38,12 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final MaterialInstance[][] appearanceBaseMaterials = new MaterialInstance[PLAYERS][9];
     private final MaterialInstance[][] appearanceCustomMaterials = new MaterialInstance[PLAYERS][9];
     private final int[][] appearanceMaterialColors = new int[PLAYERS][9];
+    // Named atlas material instances are read from the loaded GLB; each player's torso
+    // renderable gets its own binding so the two clubs can render different kits.
+    private final java.util.Map<String, MaterialInstance> pes18KitMaterials = new java.util.HashMap<>();
+    private final MaterialInstance[] activePes18KitMaterials = new MaterialInstance[PLAYERS];
+    private long homeClubId = -1L, awayClubId = -1L;
+    private boolean team0IsHome;
     private final int[] playerInstances = new int[PLAYERS];
     private final int[][] jointInstances = new int[PLAYERS][JOINT_NAMES.length];
     private final int[][] hairStyleInstances = new int[PLAYERS][3];
@@ -169,6 +175,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 appearanceBaseMaterials[i][part] = renderables.getMaterialInstanceAt(renderable, 0);
             }
         }
+        resolvePes18KitMaterials(asset);
         for (int i = 0; i < MatchOfficials.COUNT; i++) {
             String prefix = String.format(java.util.Locale.US, "official_%02d", i);
             int root = asset.getFirstEntityByName(prefix);
@@ -196,6 +203,56 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         ballInstance = tm.getInstance(ball);
         if (ballInstance == 0) throw new IllegalStateException("Ball transform missing");
         ready = true;
+    }
+
+
+    /**
+     * Resolve the six validated PES18 atlas materials embedded by the GLB integrator.
+     * Missing entries are deliberately non-fatal: unsupported clubs keep the original kit.
+     */
+    private void resolvePes18KitMaterials(FilamentAsset asset) {
+        pes18KitMaterials.clear();
+        if (asset == null || asset.getInstance() == null) return;
+        MaterialInstance[] instances = asset.getInstance().getMaterialInstances();
+        if (instances == null) return;
+        for (MaterialInstance material : instances) {
+            if (material == null) continue;
+            String name = material.getName();
+            if (isValidatedPes18KitMaterialName(name)) pes18KitMaterials.put(name, material);
+        }
+    }
+
+    private static boolean isValidatedPes18KitMaterialName(String name) {
+        if (name == null) return false;
+        for (long clubId : new long[]{100L, 101L}) {
+            for (String role : new String[]{"P1", "P2", "G1"}) {
+                if (("KX_PES18_TEAM_" + clubId + "_" + role).equals(name)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The simulation's slot 0 is the user's club; mineIsHome maps it to the real fixture side. */
+    public void setMatchTeams(long homeClubId, long awayClubId, boolean team0IsHome) {
+        this.homeClubId = homeClubId;
+        this.awayClubId = awayClubId;
+        this.team0IsHome = team0IsHome;
+        java.util.Arrays.fill(activePes18KitMaterials, null);
+        if (isReady()) renderSnapshot(0f);
+    }
+
+    /** Apply only to the torso primitive; sleeves, skin, hair, shorts and socks stay untouched. */
+    private void applyPes18KitMaterial(int player, boolean goalkeeper) {
+        if (editorPreview || viewer == null) return;
+        String name = Pes18KitMaterialSelector.materialNameForPlayer(
+                player, homeClubId, awayClubId, team0IsHome, goalkeeper);
+        MaterialInstance selected = name == null ? null : pes18KitMaterials.get(name);
+        if (selected == null) selected = appearanceBaseMaterials[player][0];
+        if (selected == null || activePes18KitMaterials[player] == selected) return;
+        int renderable = appearanceRenderableInstances[player][0];
+        if (renderable == 0) return;
+        viewer.getEngine().getRenderableManager().setMaterialInstanceAt(renderable, 0, selected);
+        activePes18KitMaterials[player] = selected;
     }
 
     private void configureEditorPreview() {
@@ -423,6 +480,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             applyPlayerAppearanceMaterials(i);
             float speed = finite(frame.playerSpeedMetersPerSecond[i], 0f);
             boolean keeper = frame.playerState[i] == MatchWorldFrame.STATE_GOALKEEPER;
+            applyPes18KitMaterial(i, keeper);
             int celebrationRole = 0;
             int scorer = frame.celebrationPlayer;
             if (scorer >= 0 && scorer < PLAYERS && i / 11 == scorer / 11 && !keeper) {
