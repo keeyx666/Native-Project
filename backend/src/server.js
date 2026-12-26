@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey, generateKeyPairSync } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { OAuth2Client, GoogleAuth } from 'google-auth-library';
@@ -2249,7 +2249,7 @@ async function rawBody(req){const chunks=[];let size=0;for await(const chunk of 
 async function body(req){const raw=await rawBody(req);try{return JSON.parse(raw.toString('utf8')||'{}');}catch{return {};}}
 function bearer(req){const h=req.headers.authorization||'';return h.startsWith('Bearer ')?h.slice(7):null;}
 function randomToken(){return randomBytes(32).toString('base64url');}
-function randomUUID(){return randomBytes(16).toString('hex');}
+
 function randomInt(min,max){return randomBytes(4).readUInt32BE(0)%(max-min)+min;}
 function sha(v){return createHash('sha256').update(v).digest('hex');}
 function epoch(){return Math.floor(Date.now()/1000);}
