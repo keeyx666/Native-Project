@@ -1,0 +1,74 @@
+name: Package PES18 Stadium Diagnostic GLBs
+
+on:
+  workflow_run:
+    workflows: ["PES18 Stadium, Pitch and Gameplay Release Asset Audit"]
+    types: [completed]
+    branches: [KeeyX-Final]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package-diagnostic-glbs:
+    if: github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download intermediate stadium extraction report
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: PES18-Stadium-Intermediate-Extraction
+          path: source
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Select only GLBs and reports for stadium diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          python - <<'PY'
+          import json, pathlib, shutil
+          source = pathlib.Path("source")
+          output = pathlib.Path("package")
+          glbs = list(source.rglob("*.glb")) if source.exists() else []
+          reports = [
+              p for p in source.rglob("*.json")
+              if any(term in p.name.lower() for term in (
+                  "static-glb", "stadium-model", "model-headers", "model-bounds",
+                  "model-payload", "structural-probe"
+              ))
+          ] if source.exists() else []
+          for path in glbs + reports:
+              relative = path.relative_to(source)
+              destination = output / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(path, destination)
+          manifest = {
+              "source_workflow_run_id": ${{ github.event.workflow_run.id }},
+              "source_commit": "${{ github.event.workflow_run.head_sha }}",
+              "glb_count": len(glbs),
+              "report_count": len(reports),
+              "diagnostic_only": True,
+              "runtime_ready": False,
+              "files": [p.relative_to(output).as_posix() for p in sorted(output.rglob("*")) if p.is_file()],
+              "limitations": [
+                  "Static geometry preview only; no retail LightMapG3 materials or textures are applied.",
+                  "No skeleton, animation, scoreboard, gameplay logic or Android Filament device validation.",
+                  "These GLBs must not replace the production match scene without separate approval and regression validation."
+              ]
+          }
+          (output / "diagnostic-package-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps({k: manifest[k] for k in ("glb_count","report_count","diagnostic_only","runtime_ready")}))
+          PY
+
+      - name: Upload compact GLB diagnostic package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Stadium-Diagnostic-GLBs
+          path: package/
+          if-no-files-found: warn
+          retention-days: 30
