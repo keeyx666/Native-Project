@@ -51,7 +51,8 @@ const migrationFiles = [
   "046_global_chat_indonesia.sql",
   "047_vip_signing_keys.sql",
   "048_online_queue_liveness.sql",
-  "049_all_rank_covering_order.sql"
+  "049_all_rank_covering_order.sql",
+  "050_all_rank_lexicographic_rank_key.sql"
 ];
 
 try {
