@@ -72,18 +72,30 @@ function summarize(values) {
   };
 }
 
+function parseServerTiming(header) {
+  const timings = {};
+  for (const entry of String(header || '').split(',')) {
+    const match = entry.trim().match(/^([a-z][a-z0-9_-]*);dur=([0-9]+(?:\\.[0-9]+)?)$/i);
+    if (match) timings[match[1]] = Number(match[2]);
+  }
+  return timings;
+}
+
 function makeMetrics() {
   return { requests: 0, failures: 0, latencies: [], statusCounts: {}, routes: {}, errorSamples: [] };
 }
 
-function record(metrics, name, elapsed, status, ok, detail = null) {
+function record(metrics, name, elapsed, status, ok, detail = null, serverTimings = {}) {
   metrics.requests += 1;
   metrics.latencies.push(elapsed);
   const key = String(status);
   metrics.statusCounts[key] = (metrics.statusCounts[key] || 0) + 1;
   const route = metrics.routes[name] || (metrics.routes[name] = {
-    requests: 0, failures: 0, latencies: [], statusCounts: {}
+    requests: 0, failures: 0, latencies: [], statusCounts: {}, serverTimings: {}
   });
+  for (const [phase, duration] of Object.entries(serverTimings)) {
+    if (Number.isFinite(duration)) (route.serverTimings[phase] ||= []).push(duration);
+  }
   route.requests += 1;
   route.latencies.push(elapsed);
   route.statusCounts[key] = (route.statusCounts[key] || 0) + 1;
@@ -105,6 +117,9 @@ function summarizeMetrics(metrics, elapsedMs) {
       failures: value.failures,
       errorRatePercent: value.requests ? Number((value.failures / value.requests * 100).toFixed(3)) : 100,
       latencyMs: summarize(value.latencies),
+      serverTimingMs: Object.fromEntries(Object.entries(value.serverTimings).map(([phase, values]) => [
+        phase, summarize(values)
+      ])),
       statusCounts: value.statusCounts
     }
   ]));
@@ -205,7 +220,9 @@ async function runCloudStage(users, vus, payload, expectedSha256, userOffset = 0
       const body = await response.json().catch(() => ({}));
       const ok = response.status === 200 && body.saved === true && Number(body.revision) === 1
         && body.sha256 === expectedSha256;
-      record(metrics, 'cloud_upload', elapsed, response.status, ok, ok ? null : body.error || 'upload_response_mismatch');
+      record(metrics, 'cloud_upload', elapsed, response.status, ok,
+        ok ? null : body.error || 'upload_response_mismatch',
+        parseServerTiming(response.headers.get('server-timing')));
       if (!ok) return;
     } catch (error) {
       record(metrics, 'cloud_upload', performance.now() - putStarted, 'NETWORK', false, error?.name || 'upload_failed');
