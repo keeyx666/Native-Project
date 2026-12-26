@@ -2081,7 +2081,7 @@ public final class KxMasterLeague {
             row.addView(crest(s.team, 20), cl);
             LinearLayout nm = new LinearLayout(a);
             nm.setOrientation(LinearLayout.VERTICAL);
-            TextView pn = label(a, s.name, 12.5f, TXT, true);
+            TextView pn = label(a, PlayerNames.formatDisplayName(s.name), 12.5f, TXT, true);
             pn.setSingleLine(true);
             pn.setEllipsize(android.text.TextUtils.TruncateAt.END);
             nm.addView(pn);
@@ -2164,7 +2164,7 @@ public final class KxMasterLeague {
                 for (SquadDepth.Entry e : all) {
                     if (shown >= 8) break;
                     boolean nat = ln.natural.contains(e);
-                    TextView t = label(a, KxUi.shortName(e.name) + "  " + e.ovr, 11.5f, e.starter() ? INK : (nat ? TXT : MUT), e.starter());
+                    TextView t = label(a, KxUi.shortName(PlayerNames.formatDisplayName(e.name)) + "  " + e.ovr, 11.5f, e.starter() ? INK : (nat ? TXT : MUT), e.starter());
                     t.setSingleLine(true);
                     t.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
                     t.setBackground(rect(ui, e.starter() ? CARD_HI : KxUi.alpha(TXT, nat ? 0.10f : 0.04f), 3, nat ? 0 : LINE));
@@ -2649,14 +2649,15 @@ public final class KxMasterLeague {
         FrameLayout.LayoutParams psl = new FrameLayout.LayoutParams(-2, -2);
         psl.setMargins(ui.dp(3), ui.dp(15), 0, 0);
         f.addView(ps, psl);
-        TextView nm = label(a, KxUi.shortName(name), 9, TXT, true);
+        String displayName = PlayerNames.formatDisplayName(name);
+        TextView nm = label(a, KxUi.shortName(displayName), 9, TXT, true);
         nm.setGravity(Gravity.CENTER);
         nm.setBackgroundColor(KxUi.alpha(BG_BOT, 0.8f));
         nm.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
         FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2);
         nl.gravity = Gravity.BOTTOM;
         f.addView(nm, nl);
-        f.setContentDescription(name + " " + pos + " " + ovr);
+        f.setContentDescription(displayName + " " + pos + " " + ovr);
         return f;
     }
 
