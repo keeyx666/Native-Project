@@ -6756,16 +6756,16 @@ public final class GameScreens implements GameShell.Renderer {
                     boolean cancelled=onlineCancel;a.runOnUiThread(()->{KxDialog.close(wait);if(!cancelled)toast("Lawan belum tersedia. Tidak ada saldo GM yang dipotong; coba lagi nanti.");});return;}
                 final NativeOnlineApiClient.Match match=found;
                 LocalMatch.Outcome outcome=LocalMatch.resolve(match.home,match.away,match.iAmHome);
-                outcome.verified=true;JSONArray goals=new JSONArray();
-                for(MatchEngine.Goal goal:outcome.result.goals){
-                    JSONObject item=new JSONObject().put("s",goal.side).put("m",goal.minute).put("p",stripSide(goal.scorer));
-                    item.put("a",goal.assist==null?JSONObject.NULL:stripSide(goal.assist));goals.put(item);
-                }
-                String reportStatus=api.report(token,match.id,goals);
+                final int localHome=outcome.result.home, localAway=outcome.result.away;
+                JSONObject receipt=api.reportServerResult(token,match.id);
+                boolean verified=applyServerResultReceipt(outcome,receipt);
+                final boolean scoreMatched=verified&&localHome==outcome.result.home&&localAway==outcome.result.away;
+                final boolean resultVerified=verified;
                 a.runOnUiThread(()->{KxDialog.close(wait);onlineMode=true;
-                    if("done".equals(reportStatus))toast("Hasil All Rank diverifikasi dan poin peringkat diperbarui.");
-                    else toast("Hasil All Rank menunggu laporan lawan untuk verifikasi poin.");
-                    watchLocal(outcome);
+                    if(!resultVerified)toast("Hasil All Rank belum disahkan server. Poin tidak boleh dianggap masuk.");
+                    else if(scoreMatched)toast("✓ Hasil All Rank dihitung server dan poin peringkat diperbarui.");
+                    else toast("✓ Server menetapkan skor berbeda; skor server digunakan untuk peringkat.");
+                    if(resultVerified)watchLocal(outcome);
                 });
             }catch(Exception e){String msg=GameLabels.msg(e);a.runOnUiThread(()->{KxDialog.close(wait);toast("All Rank: "+msg);});}
         },"keeyx-all-rank").start();
@@ -7993,23 +7993,55 @@ public final class GameScreens implements GameShell.Renderer {
                     return;
                 }
                 final LocalMatch.Outcome outcome = LocalMatch.resolve(match.home, match.away, match.iAmHome);
-                outcome.verified = true;
-                final JSONArray goals = new JSONArray();
-                for (MatchEngine.Goal goal : outcome.result.goals) {
-                    JSONObject item = new JSONObject().put("s", goal.side).put("m", goal.minute).put("p", stripSide(goal.scorer));
-                    item.put("a", goal.assist == null ? JSONObject.NULL : stripSide(goal.assist));
-                    goals.put(item);
-                }
-                try { api.report(token, match.id, goals); } catch (Exception ignored) { }
+                final int localHome = outcome.result.home, localAway = outcome.result.away;
+                JSONObject receipt = api.reportServerResult(token, match.id);
+                boolean verified = applyServerResultReceipt(outcome, receipt);
+                final boolean scoreMatched = verified && localHome == outcome.result.home && localAway == outcome.result.away;
+                final boolean resultVerified = verified;
                 a.runOnUiThread(() -> {
                     KxDialog.close(wait);
                     onlineMode = true;
-                    watchLocal(outcome);
+                    if (!resultVerified) toast("Hasil Liga Online belum disahkan server; hasil tidak dihitung.");
+                    else if (!scoreMatched) toast("Skor server berbeda dari tampilan lokal; skor server digunakan.");
+                    if (resultVerified) watchLocal(outcome);
                 });
             } catch (Exception e) {
                 a.runOnUiThread(() -> { KxDialog.close(wait); toast(GameLabels.msg(e)); });
             }
         }, "keeyx-online").start();
+    }
+
+    private static boolean applyServerResultReceipt(LocalMatch.Outcome outcome, JSONObject response) {
+        if (outcome == null || outcome.result == null || response == null ||
+                !"done".equals(response.optString("status"))) return false;
+        JSONObject receipt = response.optJSONObject("server_result");
+        if (receipt == null || !receipt.optBoolean("verified")) return false;
+        JSONArray rows = receipt.optJSONArray("goals");
+        if (rows == null) return false;
+        int home = receipt.optInt("home_score", -1), away = receipt.optInt("away_score", -1);
+        if (home < 0 || home > 90 || away < 0 || away > 90 || rows.length() != home + away) return false;
+        ArrayList<MatchEngine.Goal> goals = new ArrayList<>();
+        try {
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) return false;
+                int side = row.optInt("s", -1), minute = row.optInt("m", -1);
+                String scorer = row.optString("p", "");
+                if ((side != 0 && side != 1) || minute < 1 || minute > 90 || scorer.isEmpty()) return false;
+                String prefix = side == 0 ? "h:" : "a:";
+                String assist = row.isNull("a") ? null : row.optString("a", "");
+                if (assist != null && assist.isEmpty()) return false;
+                goals.add(new MatchEngine.Goal(side, minute, prefix + scorer,
+                        assist == null ? null : prefix + assist));
+            }
+            long seed = Long.parseLong(receipt.optString("seed", String.valueOf(outcome.result.seed)));
+            outcome.result = new MatchEngine.Result(home, away, outcome.result.homeXg,
+                    outcome.result.awayXg, goals, seed);
+            outcome.verified = true;
+            return true;
+        } catch (RuntimeException error) {
+            return false;
+        }
     }
 
     private static String stripSide(String key) {
