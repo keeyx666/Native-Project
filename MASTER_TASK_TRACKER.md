@@ -105,7 +105,7 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 
 ## UI/UX redesign initial implementation • 26 Dec 2026
 **Code/test HEAD validated by CI:** `5598b66009974b416f72eaa5d6f48fef644bfb97`  
-**Current repository HEAD after the docs-only evidence commit:** `61d7e37b1d745058ceae23b06220f2f03a0ecd42`  
+**Documentation status:** subsequent commits after the validated code SHA contain documentation/evidence updates only.  
 **Design source:** `docs/KEEYX_UI_REDESIGN_SPEC.md`  
 **Release state:** **NOT READY**
 

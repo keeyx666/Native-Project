@@ -95,7 +95,7 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 
 
 ## UI redesign checkpoint • 26 Dec 2026
-- Active branch: `keeyx-gptx`. Current repository HEAD: `61d7e37b1d745058ceae23b06220f2f03a0ecd42`; code/test SHA validated by Native CI: `5598b66009974b416f72eaa5d6f48fef644bfb97`.
+- Active branch: `keeyx-gptx`. Code/test SHA validated by Native CI: `5598b66009974b416f72eaa5d6f48fef644bfb97`; later commits in this checkpoint chain only update documentation/evidence.
 - Commit sequence: `7ea8f145` (brand copy, initial squad spotlight, design spec, capacity-test contract alignment) → `e0e1aafa` (remove generic system label, correct workflow test path) → `5598b660` (splash assertion copy alignment).
 - Native run [51980208994](https://github.com/keeyx666/Native-Project/actions/runs/51980208994): SUCCESS at current HEAD. Completed JVM tests, PESDB tooling tests, debug APK compile and identity check, .Xsave validation, backend syntax, All Rank contracts, checkpoint artifact.
 - Backend run [51980141018](https://github.com/keeyx666/Native-Project/actions/runs/51980141018): SUCCESS at `e0e1aafa`; backend paths are unchanged through current HEAD. Both Node suite and isolated PostgreSQL 16 clean-install/concurrency job succeeded.

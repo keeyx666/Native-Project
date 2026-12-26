@@ -155,7 +155,7 @@ Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak 
 - BLOCKED T13. Belum ada bukti izin per berkas untuk keseluruhan payload. Validator paket bukan bukti izin atau penilaian legal.
 
 
-## UI redesign addendum • 26 Dec 2026 • code/test HEAD validated `5598b66009974b416f72eaa5d6f48fef644bfb97` • docs-only checkpoint HEAD `61d7e37b1d745058ceae23b06220f2f03a0ecd42`
+## UI redesign addendum • 26 Dec 2026 • code/test HEAD validated `5598b66009974b416f72eaa5d6f48fef644bfb97` • subsequent commits are documentation/evidence-only
 
 | Area | Current implementation evidence | Status / remaining work |
 |---|---|---|
@@ -166,6 +166,6 @@ Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak 
 | Login / splash | Copy aligned in `KxLoginGate` and `KxSplash`. | Only brand copy/identity changes in this batch; form states, OTP loading/error/recovery and visual QA remain. |
 | Music / floating | Existing `VolumeService`, `KxMusicOverlay`, `KxMusicBubble`, `KxMusicPanelActivity` kept intact. | No service removed. One-visible-control coordination partially exists; exact outside-app Open/Power contract and shared panel actions still need a focused audit and Android 12 regression. |
 | 3D / PES | Existing Filament and photo mapping source retained. | 3D is not used in the new hero. Runtime linkage, deformation, rights and physical-device checks remain NOT TESTED/BLOCKED. |
-| CI evidence | Native 51980208994 SUCCESS at current HEAD; Backend 51980141018 SUCCESS at parent e0e1aafa with backend paths unchanged in current HEAD. | CI source checks pass; this is not device or signed-release evidence. |
+| CI evidence | Native 51980208994 SUCCESS at code/test SHA 5598b660; Backend 51980141018 SUCCESS at parent e0e1aafa with backend paths unchanged in current HEAD. | CI source checks pass; this is not device or signed-release evidence. |
 
 Capacity workflow remains intentionally manual and scoped to `keeyx-gptx`. Previous 1,000-VU success `51974114840` is tied to `e1ab9fa`, not this redesign HEAD.

@@ -177,8 +177,8 @@ P95 unggah pool 20 berjarak 15,1 ms dari batas 3.000 ms. Ukur kembali di staging
 
 ### KeeyX UI redesign batch • 26 Dec 2026
 
-**Current repository HEAD:** `61d7e37b1d745058ceae23b06220f2f03a0ecd42`  
-**Code/test HEAD validated by Native CI:** `5598b66009974b416f72eaa5d6f48fef644bfb97`  
+**Code/test SHA validated by Native CI:** `5598b66009974b416f72eaa5d6f48fef644bfb97`  
+**Documentation status:** subsequent commits in this evidence chain only update documentation.  
 **Product version:** 1.0.0  
 **Release decision:** NOT READY
 
