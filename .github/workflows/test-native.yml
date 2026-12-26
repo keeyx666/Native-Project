@@ -57,6 +57,9 @@ jobs:
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase403_rotation_delta_skinning_evidence -v
       - name: Run PES18 FACE hybrid GANI rig crosswalk tests
         run: python3 -m unittest tools.pes_model.tests.test_pes18_face_hybrid_gani_rig_crosswalk -v
+      - name: Run PES18 DT35 sleeve/collar candidate crosswalk tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_uniform_sleeve_candidate_probe -v
+
       - name: Run PES2018 tangent-vector validation tests
         run: python3 -m unittest tools.pes_model.tests.test_pes2018_model_tangent_gate -v
       - name: Run PES18 player 100117 asset exporter tests
