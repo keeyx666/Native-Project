@@ -9,6 +9,8 @@ import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.text.TextUtils;
@@ -22,8 +24,15 @@ import java.util.Map;
 public final class ExternalMediaSessionListener extends NotificationListenerService {
     private MediaSessionManager sessionManager;
     private ComponentName listenerComponent;
+    private static final long EXTERNAL_IDLE_DEBOUNCE_MS = 2200L;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean reportedExternalActive;
     private final Map<MediaController, MediaController.Callback> callbacks = new HashMap<>();
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsChanged = this::replaceControllers;
+    private final Runnable confirmExternalIdle = () -> {
+        if (hasActiveExternalPlayback()) reportExternalPlayback(true);
+        else reportExternalPlayback(false);
+    };
 
     public static boolean isAccessEnabled(Context context) {
         String enabled = Settings.Secure.getString(context.getContentResolver(),
@@ -89,8 +98,7 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
         refreshExternalPlayback();
     }
 
-    private void refreshExternalPlayback() {
-        boolean active = false;
+    private boolean hasActiveExternalPlayback() {
         for (MediaController controller : new ArrayList<>(callbacks.keySet())) {
             try {
                 PlaybackState state = controller.getPlaybackState();
@@ -98,19 +106,36 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
                 int code = state.getState();
                 if (code == PlaybackState.STATE_PLAYING || code == PlaybackState.STATE_BUFFERING
                         || code == PlaybackState.STATE_FAST_FORWARDING || code == PlaybackState.STATE_REWINDING) {
-                    active = true;
-                    break;
+                    return true;
                 }
             } catch (RuntimeException ignored) { }
         }
+        return false;
+    }
+
+    private void refreshExternalPlayback() {
+        handler.removeCallbacks(confirmExternalIdle);
+        if (hasActiveExternalPlayback()) {
+            // Stop music as soon as another app starts; only the idle transition is debounced.
+            reportExternalPlayback(true);
+        } else {
+            // Players briefly publish STATE_NONE/BUFFERING while switching decoders or tracks.
+            // Do not let that gap make KeeyX steal focus from a video still in progress.
+            handler.postDelayed(confirmExternalIdle, EXTERNAL_IDLE_DEBOUNCE_MS);
+        }
+    }
+
+    private void reportExternalPlayback(boolean active) {
+        if (reportedExternalActive == active) return;
+        reportedExternalActive = active;
         KxMusicAnimationClock.setExternalAudioActive(active);
         MusicPlaybackService.onExternalMediaPlaybackChanged(active);
     }
 
     @Override public void onListenerDisconnected() {
+        handler.removeCallbacks(confirmExternalIdle);
         clearControllers();
-        KxMusicAnimationClock.setExternalAudioActive(false);
-        MusicPlaybackService.onExternalMediaPlaybackChanged(false);
+        // Fail closed: losing Notification Access must never be interpreted as video completion.
         super.onListenerDisconnected();
         if (Build.VERSION.SDK_INT >= 24) {
             try { requestRebind(new ComponentName(this, ExternalMediaSessionListener.class)); }
@@ -130,9 +155,9 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
     }
 
     @Override public void onDestroy() {
+        handler.removeCallbacks(confirmExternalIdle);
         clearControllers();
-        KxMusicAnimationClock.setExternalAudioActive(false);
-        MusicPlaybackService.onExternalMediaPlaybackChanged(false);
+        // Do not resume music merely because Android destroyed the observer service.
         super.onDestroy();
     }
 }
