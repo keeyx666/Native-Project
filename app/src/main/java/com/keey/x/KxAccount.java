@@ -1,6 +1,8 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -162,10 +164,11 @@ public final class KxAccount {
         if (ui != null) ui.styleInput(in);
         in.setSingleLine(true);
         in.setInputType(InputType.TYPE_CLASS_NUMBER);
+        in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
         in.setHint("6 digit");
         new KxDialog(a).setTitle("Masukkan kode")
-                .setMessage("Kode dikirim ke " + email + ". Berlaku beberapa menit. Cek juga folder Spam.")
-                .setView(pad(a, in))
+                .setMessage("Kode dikirim ke " + email + ". Buka Gmail, salin angka kode, lalu tekan Tempel OTP. Berlaku beberapa menit. Cek juga folder Spam.")
+                .setView(padOtp(a, in))
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Masuk", (d, w) -> {
                     final String code = in.getText().toString().trim();
@@ -181,6 +184,56 @@ public final class KxAccount {
                         });
                     });
                 }).show();
+    }
+
+    /** Tempel hanya setelah pengguna menekan tombol; clipboard tidak dibaca di latar belakang. */
+    private static void pasteOtp(Activity a, EditText input) {
+        try {
+            ClipboardManager clipboard = (ClipboardManager) a.getSystemService(Activity.CLIPBOARD_SERVICE);
+            if (clipboard == null || !clipboard.hasPrimaryClip()) {
+                toast(a, "Clipboard kosong. Salin kode OTP dari Gmail terlebih dahulu.");
+                return;
+            }
+            ClipData clip = clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) {
+                toast(a, "Clipboard kosong. Salin kode OTP dari Gmail terlebih dahulu.");
+                return;
+            }
+            CharSequence copied = clip.getItemAt(0).coerceToText(a);
+            java.util.regex.Matcher match = java.util.regex.Pattern
+                    .compile("(?<![0-9])([0-9]{6,8})(?![0-9])")
+                    .matcher(copied == null ? "" : copied);
+            if (!match.find()) {
+                toast(a, "Tidak ditemukan kode 6–8 digit di clipboard.");
+                return;
+            }
+            input.setText(match.group(1));
+            input.setSelection(input.length());
+            toast(a, "Kode OTP ditempel. Periksa lalu tekan Masuk.");
+        } catch (RuntimeException e) {
+            toast(a, "Tidak bisa membaca clipboard. Tempel kode secara manual.");
+        }
+    }
+
+    private static LinearLayout padOtp(Activity a, EditText input) {
+        LinearLayout content = new LinearLayout(a);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int p = Math.round(20 * a.getResources().getDisplayMetrics().density);
+        content.setPadding(p, p / 3, p, 0);
+        content.addView(input, new LinearLayout.LayoutParams(-1, -2));
+
+        KxUi ui = KxUi.current();
+        android.widget.Button paste = ui != null ? ui.button("Tempel OTP", false) : new android.widget.Button(a);
+        if (ui == null) paste.setText("Tempel OTP");
+        paste.setOnClickListener(v -> pasteOtp(a, input));
+
+        LinearLayout actions = new LinearLayout(a);
+        actions.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(-2, -2);
+        buttonLp.topMargin = Math.round(10 * a.getResources().getDisplayMetrics().density);
+        actions.addView(paste, buttonLp);
+        content.addView(actions, new LinearLayout.LayoutParams(-1, -2));
+        return content;
     }
 
     // ------------------------------------------------------------------ Google
