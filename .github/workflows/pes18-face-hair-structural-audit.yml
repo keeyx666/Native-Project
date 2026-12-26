@@ -27,6 +27,8 @@ on:
       - tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
       - tools/pes_model/pes18_hair100117_restpose_glb_export.py
       - tools/pes_model/tests/test_pes18_hair100117_restpose_glb_export.py
+      - tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py
+      - tools/pes_model/tests/test_pes18_merge_player100117_body_face_hair_glb.py
       - tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
 
 permissions:
@@ -64,14 +66,17 @@ jobs:
             tools/pes_model/pes18_playersuit_skin_glb_export.py \
             tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py \
             tools/pes_model/pes18_hair100117_restpose_glb_export.py \
-            tools/pes_model/tests/test_pes18_hair100117_restpose_glb_export.py
+            tools/pes_model/tests/test_pes18_hair100117_restpose_glb_export.py \
+            tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \
+            tools/pes_model/tests/test_pes18_merge_player100117_body_face_hair_glb.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
             tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof \
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_playersuit_skin_glb_export \
-            tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export
+            tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
+            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -218,6 +223,17 @@ jobs:
             --output-glb reports/dt36-cpk-map/face-100117-restpose-diagnostic.glb \
             --output-report reports/dt36-cpk-map/player-100117-face-restpose-glb-report.json
           test -s reports/dt36-cpk-map/face-100117-restpose-diagnostic.glb
+
+      - name: Assemble source-pinned PES18 player 100117 body FACE hair diagnostic GLB
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_merge_player100117_body_face_hair_glb.py \
+            --body reports/dt32-x36/playersuit-rest-pose-diagnostic.glb \
+            --face reports/dt36-cpk-map/face-100117-restpose-diagnostic.glb \
+            --hair reports/dt36-cpk-map/hair-100117-restpose-diagnostic.glb \
+            --output-glb reports/dt36-cpk-map/player-100117-body-face-hair-diagnostic.glb \
+            --output-report reports/dt36-cpk-map/player-100117-body-face-hair-diagnostic.json
+          test -s reports/dt36-cpk-map/player-100117-body-face-hair-diagnostic.glb
 
       - name: Upload face-hair rig correspondence and Phase402 proof
         uses: actions/upload-artifact@v4
