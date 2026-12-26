@@ -30,6 +30,9 @@ class FaceFrigConstraintAuditTests(unittest.TestCase):
         self.assertEqual(result["group_header"]["header_size_bytes"], 32)
         self.assertEqual(result["group_header"]["child_count"], 5)
         self.assertEqual(result["group_header"]["child_offsets_relative"], EXPECTED_CHILD_OFFSETS)
+        self.assertEqual(result["group_header"]["child_offsets_relative"][0],
+                         result["group_header"]["header_size_bytes"] - 4)
+        self.assertEqual(result["children"][0]["name_hash_u32_be"], "0x1e7cbe3d")
         self.assertEqual([child["name"] for child in result["children"]],
                          ["Eye", "Eyelid", "Mouth", "MirrorL", "MirrorR"])
         self.assertEqual(
