@@ -12,6 +12,8 @@ on:
       - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
       - tools/pes_model/pes18_patch_edit_team_emblem_crosswalk.py
       - tools/pes_model/tests/test_pes18_patch_edit_team_emblem_crosswalk.py
+      - tools/pes_model/pes18_mini_patch_team_flag_pack.py
+      - tools/pes_model/tests/test_pes18_mini_patch_team_flag_pack.py
 
 permissions:
   contents: read
@@ -35,6 +37,7 @@ jobs:
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
             tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
             tools.pes_model.tests.test_pes18_patch_edit_team_emblem_crosswalk
+            tools.pes_model.tests.test_pes18_mini_patch_team_flag_pack
 
       - name: Inventory only the MINI patch emblem and kit CPKs
         env:
@@ -383,6 +386,15 @@ jobs:
           python tools/pes_model/pes18_patch_edit_team_emblem_crosswalk.py \
             --source-index reports/mini-patch-logo-kit-source-index.json \
             --output reports/mini-patch-edit-team-emblem-crosswalk.json
+
+      - name: Build compact offline Team-ID flag pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_mini_patch_team_flag_pack.py \
+            --output-zip reports/pes18-team-flag-pack.zip \
+            --output-manifest reports/pes18-team-flag-pack-manifest.json
 
       - name: Upload logo and kit source index
         uses: actions/upload-artifact@v4
