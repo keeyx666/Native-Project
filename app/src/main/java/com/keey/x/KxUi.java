@@ -25,9 +25,9 @@ import android.widget.TextView;
 import java.util.Locale;
 
 /**
- * Kit tampilan KeeyX bergaya broadcast football: panel informasi rapat, daftar seleksi tegas,
- * papan skor dan hierarki menu ala konsol sepak bola. Palet tetap milik tema aktif KeeyX/klub.
- * Di mode ringan semua efek visual berat dimatikan.
+ * Kit tampilan KeeyX "Matchday": suasana stadion malam (biru gelap + cahaya lampu stadion berwarna klub),
+ * kartu bergaya program pertandingan, tag siaran berbentuk pil, papan skor LED, lencana rating bulat.
+ * Desain sendiri, tidak meniru menu game mana pun. Di mode ringan (HP kentang) semua efek dimatikan.
  */
 public final class KxUi {
     public final Activity a;
@@ -166,16 +166,16 @@ public final class KxUi {
         GradientDrawable idle = new GradientDrawable();
         idle.setColor(fill);
         idle.setStroke(dp(1), LINE);
-        idle.setCornerRadius(dp(snapRadius(12)));
+        idle.setCornerRadius(dp(snapRadius(9)));
         GradientDrawable focus = new GradientDrawable();
         focus.setColor(mix(ACCENT, fill, 0.06f));
         focus.setStroke(dp(2), ACCENT);
-        focus.setCornerRadius(dp(snapRadius(12)));
+        focus.setCornerRadius(dp(snapRadius(9)));
         android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_focused}, focus);
         sl.addState(new int[]{}, idle);
         in.setBackground(sl);
-        in.setPadding(dp(12), dp(9), dp(12), dp(9));
+        in.setPadding(dp(10), dp(8), dp(10), dp(8));
     }
 
     /** Tombol kecil di atas lapangan/papan skor: latar gelap transparan, satu baris, tidak menutupi permainan. */
@@ -211,8 +211,8 @@ public final class KxUi {
     public GradientDrawable rect(int fill, float radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        // PES-style surfaces are disciplined and rectangular; preserve a small radius for touch affordance.
-        g.setCornerRadius(dp(Math.max(4f, Math.min(radiusDp, 20f))));
+        // Sudut terukur: kontrol, chip, dan panel tidak berubah menjadi pil yang berlebihan.
+        g.setCornerRadius(dp(Math.max(4f, Math.min(radiusDp, 12f))));
         if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
     }
@@ -226,18 +226,13 @@ public final class KxUi {
         return new RippleDrawable(ColorStateList.valueOf(alpha(0xFFFFFFFF, 0.20f)), content, mask);
     }
 
-    /** Kartu KeeyX neon-glass: gradasi navy, tepi aksen lembut, tetap solid di mode ringan. */
+    /** Kartu solid navy: tanpa kaca/transparansi/gradasi dekoratif, dengan garis pemisah halus. */
     public Drawable card(int fill, float radiusDp) {
-        int top = mix(fill, BG2, lite ? 0f : 0.30f);
-        int bottom = mix(fill, BG, lite ? 0f : 0.10f);
-        GradientDrawable g = lite
-                ? new GradientDrawable()
-                : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{top, fill, bottom});
-        if (lite) g.setColor(fill);
-        g.setCornerRadius(dp(Math.max(10f, Math.min(radiusDp, 18f))));
-        int edge = mix(LINE, alpha(ACCENT, 0.44f), 0.34f);
-        g.setStroke(Math.max(1, dp(1)), edge);
+        // Restrained surface geometry keeps the interface closer to a finished native product.
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 12f))));
+        g.setStroke(Math.max(1, dp(1)), KxUi.mix(LINE, BG, 0.18f));
         return g;
     }
 
@@ -245,11 +240,7 @@ public final class KxUi {
     public Drawable pageBackground() {
         // Samakan kontrol Glass dengan index.html: transparansi = opacity, gelap = campuran hitam.
         android.content.SharedPreferences p = a.getSharedPreferences(GameShell.PREFS, 0);
-        if (!VipStatus.active(a) || !p.getBoolean("glass", false)) {
-            if (lite) return new ColorDrawable(BG);
-            return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{mix(BG2, ACCENT2, 0.10f), BG, mix(BG, BG2, 0.10f)});
-        }
+        if (!VipStatus.active(a) || !p.getBoolean("glass", false)) return new ColorDrawable(BG);
         int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
         int darkness = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
         int base = mix(0xFF000000, BG, darkness / 100f);
@@ -285,8 +276,8 @@ public final class KxUi {
 
     public LinearLayout panel() {
         LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 14));
-        p.setPadding(dp(14), dp(13), dp(14), dp(13));
+        p.setBackground(card(PANEL, 10));
+        p.setPadding(dp(14), dp(14), dp(14), dp(14));
         return p;
     }
 
@@ -302,7 +293,7 @@ public final class KxUi {
         mark.setBackground(rail);
         h.addView(mark, new LinearLayout.LayoutParams(dp(3), dp(13)));
 
-        TextView t = caps(title, 12.5f, BRAND ? LG_RT : ACCENT);
+        TextView t = caps(title, 12.5f, BRAND ? LG_RT : MUTED);
         t.setLetterSpacing(0.09f);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -416,8 +407,8 @@ public final class KxUi {
     /** Kotak statistik: label kecil, angka besar. */
     public LinearLayout stat(String label, String value, int valueColor) {
         LinearLayout s = vbox();
-        s.setBackground(card(PANEL2, 12));
-        s.setPadding(dp(11), dp(9), dp(11), dp(9));
+        s.setBackground(card(PANEL2, 9));
+        s.setPadding(dp(12), dp(10), dp(12), dp(10));
         s.addView(caps(label, 9.5f, MUTED));
         TextView v = num(value, 20, valueColor);
         v.setPadding(0, dp(6), 0, 0);
@@ -440,21 +431,17 @@ public final class KxUi {
         b.setStateListAnimator(null);
         if (primary) {
             // A steady club accent reads more like a polished native action than a loud gradient.
-            android.graphics.drawable.GradientDrawable g = lite
-                    ? new android.graphics.drawable.GradientDrawable()
-                    : new android.graphics.drawable.GradientDrawable(
-                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[]{mix(ACCENT, 0xFFFFFFFF, 0.10f), ACCENT, mix(ACCENT, ACCENT2, 0.42f)});
-            if (lite) g.setColor(ACCENT);
-            g.setCornerRadius(dp(11));
-            g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFFFFFFFF, 0.28f));
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(ACCENT);
+            g.setCornerRadius(dp(10));
+            g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFF000000, 0.18f));
             b.setBackground(g);
-            b.setTextColor(ON_ACCENT);
+            b.setTextColor(0xFFFFFFFF);
         } else {
-            b.setBackground(card(BG2, 11));
+            b.setBackground(card(BG2, 10));
             b.setTextColor(TEXT);
         }
-        b.setBackground(ripple(b.getBackground(), 11));
+        b.setBackground(ripple(b.getBackground(), 10));
         return b;
     }
 

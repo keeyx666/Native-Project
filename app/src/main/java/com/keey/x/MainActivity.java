@@ -289,9 +289,6 @@ public final class MainActivity extends Activity {
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
                 KxLoginGate.show(this, () -> {
-                    // Floating controls stay hidden behind the mandatory login gate.
-                    installFloatingMusicControl();
-                    syncVolumeButton();
                     WhatsNew.showIfNew(this);
                     MusicPlaybackService.autoStartIfEnabled(this);
                     openPendingVolumeMusicPanel();
@@ -375,7 +372,7 @@ public final class MainActivity extends Activity {
             return;
         }
         installFloatingMusicControl();
-        if (musicOverlay != null) musicOverlay.showFullPlayer();
+        if (musicOverlay != null) musicOverlay.show();
         else toggleFloatingMusicPopup();
     }
 
@@ -448,7 +445,7 @@ public final class MainActivity extends Activity {
         String accountInfo = signedIn
                 ? ("ID akun: " + accountId + (accessTokenReady ? "\nSesi akses siap digunakan." : "\nSesi akses akan diperbarui saat diperlukan."))
                 : (authConfig.isAuthConfigured()
-                    ? "Masuk dengan email dan kode OTP. Akun baru dibuat otomatis saat pertama masuk."
+                    ? "Masuk dengan Google atau email OTP. Akun baru dibuat otomatis saat pertama masuk."
                     : "Login belum aktif. Backend HTTPS KeeyX perlu dikonfigurasi terlebih dahulu.");
         accountPanel.addView(text(accountInfo, 12, MUTED, false));
         page.addView(accountPanel, margin(0, 0, 0, 12));
@@ -460,7 +457,9 @@ public final class MainActivity extends Activity {
         vipPanel.addView(text("Status VIP hanya diterima dari Kode VIP sah atau entitlement server yang tanda tangannya valid. Data save tidak dapat mengaktifkannya.", 12, MUTED, false));
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
-        // Login Google dinonaktifkan sementara; autentikasi saat ini hanya melalui Email / OTP.
+        Button google = actionButton("Login dengan Google");
+        google.setOnClickListener(v -> KxAccount.googleLogin(this, () -> { if (shell != null) shell.refresh(); }));
+        page.addView(google, margin(0, 0, 0, 8));
         Button email = actionButton("Login dengan Email / OTP");
         email.setOnClickListener(v -> KxAccount.emailLogin(this, () -> { if (shell != null) shell.refresh(); }));
         page.addView(email, margin(0, 0, 0, 8));
@@ -484,7 +483,7 @@ public final class MainActivity extends Activity {
         }
         page.addView(text(authConfig.isAuthConfigured()
                 ? "Login terhubung ke layanan akun KeeyX. Sesi akses diperbarui secara aman saat diperlukan."
-                : "Untuk mengaktifkan login, konfigurasi backend HTTPS KeeyX dan layanan email OTP.",
+                : "Untuk mengaktifkan login, konfigurasi backend HTTPS KeeyX dan layanan email OTP. Login Google juga memerlukan OAuth Web Client ID.",
                 11, MUTED, false), margin(2, 14, 2, 0));
         setContentView(scroll);
     }
@@ -778,18 +777,13 @@ public final class MainActivity extends Activity {
     private void showAuthNotConfigured() {
         new KxDialog(this)
                 .setTitle("Autentikasi belum dikonfigurasi")
-                .setMessage("Login belum dapat dijalankan. KeeyX memerlukan endpoint backend HTTPS dan layanan verifikasi email OTP. Tidak ada akun atau sesi yang dibuat.")
+                .setMessage("Login belum dapat dijalankan. KeeyX masih memerlukan Google Identity SDK, endpoint backend HTTPS, serta layanan verifikasi email OTP. Tidak ada akun atau sesi yang dibuat oleh tombol ini.")
                 .setPositiveButton("Mengerti", null)
                 .show();
     }
 
     /** Tombol volume melayang: warna ikut tema, logo klub (VIP), hidupkan lagi bila sempat mati. */
     private void syncVolumeButton() {
-        if (KxLoginGate.required(this) || KxLoginGate.showing(this)) {
-            VolumeService.stopNow(this);
-            installFloatingMusicControl();
-            return;
-        }
         try {
             android.content.SharedPreferences vp = getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE);
             KxUi u = KxUi.current();
@@ -810,33 +804,6 @@ public final class MainActivity extends Activity {
     private KxMusicOverlay musicOverlay;
 
     private void installFloatingMusicControl() {
-        // Login gate must be visually clean: no floating music/volume controls above it.
-        if (KxLoginGate.required(this) || KxLoginGate.showing(this)) {
-            VolumeService.stopNow(this);
-            if (floatingMusicPopup != null) {
-                try { floatingMusicPopup.dismiss(); } catch (RuntimeException ignored) { }
-                floatingMusicPopup = null;
-            }
-            stopFloatingDiscAnimation();
-            if (musicOverlay != null) {
-                KxMusicOverlay previous = musicOverlay;
-                musicOverlay = null;
-                try { previous.setActive(false); previous.dispose(); } catch (RuntimeException ignored) { }
-                View old = previous.button();
-                if (old != null && old.getParent() instanceof android.view.ViewGroup)
-                    ((android.view.ViewGroup) old.getParent()).removeView(old);
-            }
-            View old = floatingMusicButton;
-            if (old != null && old.getParent() instanceof android.view.ViewGroup)
-                ((android.view.ViewGroup) old.getParent()).removeView(old);
-            floatingMusicButton = null;
-            floatingMusicTitle = floatingMusicState = floatingMusicPlay = floatingMusicMode = null;
-            floatingMusicArtwork = null;
-            floatingMusicLyric = null;
-            floatingMusicVolume = null;
-            floatingArtShown = null;
-            return;
-        }
         // Kontrol luar aplikasi (overlay/floating) hanya tersedia untuk VIP; pemutar dalam aplikasi tetap tersedia untuk Free.
         if (!VipStatus.active(this)) {
             // Bersihkan seluruh kontrol yang mungkin masih tertinggal setelah VIP berakhir,
@@ -2868,14 +2835,6 @@ public final class MainActivity extends Activity {
         ACCENT2 = p.ac2;
         LINE = p.line;
         KxUi.brandColors = team < 0 || !VipStatus.active(this) ? null : ThemeManager.brandFor(team);
-        // The outside-app floating dock follows the same resolved theme as the native screens.
-        // Preserve explicit user-selected and album-derived colours.
-        android.content.SharedPreferences dockPrefs =
-                getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE);
-        String dockColorMode = dockPrefs.getString("cmode", "app");
-        if ("app".equals(dockColorMode)) {
-            dockPrefs.edit().putInt("c1", ACCENT).putInt("c2", ACCENT2).apply();
-        }
         // Simpan aksen aktif agar splash berikutnya memakai warna terakhir yang terlihat pengguna.
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt("kx_last_splash_accent", ACCENT)

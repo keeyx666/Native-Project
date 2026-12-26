@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS vip_catalog (
 );
 INSERT INTO vip_catalog(plan_id,days,amount) VALUES
  ('vip-7d',7,50000),('vip-14d',14,100000),('vip-30d',30,200000),
- ('vip-90d',90,500000),('vip-120d',120,650000),('vip-180d',180,900000),('vip-365d',365,1200000)
+ ('vip-90d',90,500000),('vip-120d',120,650000),('vip-180d',180,900000),('vip-365d',365,1500000)
 ON CONFLICT(plan_id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS vip_promotions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

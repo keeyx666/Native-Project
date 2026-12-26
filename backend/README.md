@@ -21,12 +21,6 @@ This is a deployable backend foundation, not a live hosted service. It requires 
 
 Tokens are random opaque values; only SHA-256 hashes are stored. Access token default lifetime is 15 minutes; refresh lifetime default is 30 days. The server never sends OTP values back to the client and does not log bearer tokens, OTPs, or email addresses.
 
-## Capacity and connection-pool configuration
-
-The API uses one PostgreSQL pool per Node.js process. Configure `PG_POOL_MAX`, `PG_IDLE_TIMEOUT_MS`, and `PG_CONNECTION_TIMEOUT_MS` per deployment. The default maximum remains 10 connections per process; do not increase it until an isolated staging test measures pool wait time, query latency, and PostgreSQL connection headroom. Sum the pool maximum across all API replicas and reserve connections for migrations, backups, and operations.
-
-`GET /healthz` currently checks PostgreSQL with `SELECT 1`, so it is a database-aware health check rather than a process-only check.
-
 ## Setup
 
 1. Provision PostgreSQL 16 and a domain with HTTPS termination (Caddy, nginx, or a managed load balancer). Do not expose port 8080 directly to the public internet.

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
-import android.media.audiofx.LoudnessEnhancer;
 import android.util.Log;
 
 /** Native Android 5-band equalizer attached to the active MediaPlayer audio session. */
@@ -16,12 +15,9 @@ public final class MusicEqualizer {
     private static final int EFFECT_PRIORITY = 1000;
     private Equalizer equalizer;
     private BassBoost bassBoost;
-    private LoudnessEnhancer loudnessEnhancer;
     private int sessionId = 0;
     private boolean equalizerControl;
     private boolean bassControl;
-    private boolean loudnessControl;
-    private boolean bluetoothSpeakerOutput;
 
     private MusicEqualizer() { }
 
@@ -95,16 +91,7 @@ public final class MusicEqualizer {
             Log.w(TAG, "BassBoost unavailable for session " + sessionId, e);
             m.releaseBassBoost();
         }
-        try {
-            m.loudnessEnhancer = new LoudnessEnhancer(sessionId);
-            m.loudnessControl = m.loudnessEnhancer.hasControl();
-            Log.i(TAG, "LoudnessEnhancer attached; control=" + m.loudnessControl);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "LoudnessEnhancer unavailable for session " + sessionId, e);
-            m.releaseLoudnessEnhancer();
-        }
-        // Modest headroom compensation follows positive EQ peaks (max +3 dB); flat EQ adds
-        // no gain. This keeps the same output policy across phone, BT speakers, TWS and headsets.
+        // No fixed loudness gain: keep output level controlled only by the Android media volume.
         m.apply(c);
         return m;
     }
@@ -118,28 +105,6 @@ public final class MusicEqualizer {
     public void apply(Context c) {
         boolean on = enabled(c);
         String runtimeStatus;
-        int outputBoostMb = AudioOutputDevicePolicy.equalizerMakeupGainMb(on, gains(c), bluetoothSpeakerOutput);
-        // Apply route-uniform loudness compensation before enabling the EQ curve so the
-        // output does not momentarily fall to the unassisted effect level.
-        if (loudnessEnhancer != null) {
-            try {
-                if (!loudnessEnhancer.hasControl()) {
-                    loudnessControl = false;
-                    Log.w(TAG, "LoudnessEnhancer lost control for session " + sessionId);
-                } else {
-                    loudnessControl = true;
-                    loudnessEnhancer.setTargetGain(outputBoostMb);
-                    loudnessEnhancer.setEnabled(outputBoostMb > 0);
-                    if (Math.abs(loudnessEnhancer.getTargetGain() - outputBoostMb) > 1f) {
-                        loudnessControl = false;
-                        Log.w(TAG, "LoudnessEnhancer target was not retained");
-                    }
-                }
-            } catch (RuntimeException e) {
-                loudnessControl = false;
-                Log.w(TAG, "Failed applying EQ make-up gain to session " + sessionId, e);
-            }
-        }
         if (equalizer != null) {
             try {
                 if (!equalizer.hasControl()) {
@@ -192,18 +157,7 @@ public final class MusicEqualizer {
             else if (on && bass(c) > 0 && !bassControl)
                 runtimeStatus += " · Bass Boost tidak mendapat kontrol";
         }
-        if (outputBoostMb > 0) {
-            runtimeStatus += loudnessControl ? " · EQ headroom +" + (outputBoostMb / 100f) + " dB"
-                    : " · EQ loudness: efek gain tidak didukung";
-        }
         publishStatus(c, runtimeStatus);
-    }
-
-    /** Update the output profile when Android routes the active MediaPlayer to another device. */
-    public void setBluetoothSpeakerOutput(Context c, boolean active) {
-        if (bluetoothSpeakerOutput == active) return;
-        bluetoothSpeakerOutput = active;
-        apply(c);
     }
 
     private void releaseEqualizer() {
@@ -225,18 +179,8 @@ public final class MusicEqualizer {
         publishStatus(c, "Menunggu musik diputar");
     }
 
-    private void releaseLoudnessEnhancer() {
-        if (loudnessEnhancer != null) {
-            try { loudnessEnhancer.release(); } catch (RuntimeException ignored) { }
-            loudnessEnhancer = null;
-        }
-        loudnessControl = false;
-    }
-
     public void release() {
         releaseEqualizer();
         releaseBassBoost();
-        releaseLoudnessEnhancer();
-        bluetoothSpeakerOutput = false;
     }
 }

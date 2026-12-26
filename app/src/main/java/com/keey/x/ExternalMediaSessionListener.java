@@ -104,13 +104,11 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
             } catch (RuntimeException ignored) { }
         }
         KxMusicAnimationClock.setExternalAudioActive(active);
-        MusicPlaybackService.onExternalMediaPlaybackChanged(active);
     }
 
     @Override public void onListenerDisconnected() {
         clearControllers();
         KxMusicAnimationClock.setExternalAudioActive(false);
-        MusicPlaybackService.onExternalMediaObserverUnavailable();
         super.onListenerDisconnected();
         if (Build.VERSION.SDK_INT >= 24) {
             try { requestRebind(new ComponentName(this, ExternalMediaSessionListener.class)); }
@@ -132,7 +130,6 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
     @Override public void onDestroy() {
         clearControllers();
         KxMusicAnimationClock.setExternalAudioActive(false);
-        MusicPlaybackService.onExternalMediaObserverUnavailable();
         super.onDestroy();
     }
 }

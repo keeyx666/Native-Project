@@ -162,7 +162,7 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        return rect(ui, PANEL, 6, LINE);
+        return rect(ui, PANEL, 14, LINE);
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
@@ -171,7 +171,7 @@ public final class KxMasterLeague {
         // Match index.html button.pri: solid --ac2, 10dp radius, clean rounded treatment.
         GradientDrawable g = new GradientDrawable();
         g.setColor(strong ? BLUE : PANEL);
-        g.setCornerRadius(ui.dp(5));
+        g.setCornerRadius(ui.dp(10));
         if (!strong) g.setStroke(Math.max(1, ui.dp(1)), LINE);
         b.setTextColor(strong ? ON_BTN : TXT);
         b.setBackground(ui.ripple(g, 10));
@@ -182,7 +182,7 @@ public final class KxMasterLeague {
         TextView b = label(a, s, 14, TXT, true);
         b.setGravity(Gravity.CENTER);
         // Secondary button follows index.html: --card surface, --line border, 10dp radius.
-        b.setBackground(ui.ripple(rect(ui, PANEL, 5, LINE), 5));
+        b.setBackground(ui.ripple(rect(ui, PANEL, 10, LINE), 10));
         return b;
     }
 
@@ -280,8 +280,6 @@ public final class KxMasterLeague {
         void openTab(String tab);
         /** Buka alur pindah klub yang sama dengan dashboard karier, termasuk backup. */
         void showClubSwitch();
-        /** Mulai laga berikutnya dengan kontrol pemain langsung. */
-        default void playMatch() { }
     }
 
     private final Activity a;
@@ -343,7 +341,7 @@ public final class KxMasterLeague {
     LinearLayout pageBox() {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(16));
+        p.setPadding(ui.dp(14), ui.dp(10), ui.dp(18), ui.dp(16));
         return p;
     }
 
@@ -471,7 +469,7 @@ public final class KxMasterLeague {
 
         TextView mode = label(a, "OFFLINE", 9.5f, ON_BTN, true);
         mode.setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5));
-        mode.setBackground(rect(ui, BLUE_DK, 4, BLUE_HI));
+        mode.setBackground(rect(ui, BLUE_DK, 12, BLUE_HI));
         card.addView(mode);
         return card;
     }
@@ -507,7 +505,7 @@ public final class KxMasterLeague {
         mid.addView(ven);
         TextView left = label(a, "Pekan " + m.round + " dari " + sd.rounds(), 11, TXT, true);
         left.setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(3));
-        left.setBackground(rect(ui, KxUi.alpha(TXT, 0.08f), 4, LINE));
+        left.setBackground(rect(ui, KxUi.alpha(TXT, 0.08f), 12, LINE));
         mid.addView(left);
         stage.addView(mid, new LinearLayout.LayoutParams(0, -2,0.9f));
         stage.addView(heroTeam(m.away, me), new LinearLayout.LayoutParams(0, -2, 1f));
@@ -544,28 +542,16 @@ public final class KxMasterLeague {
             if (i > 0) cl.leftMargin = ui.dp(10);
             strip.addView(c, cl);
         }
+        TextView go = label(a, "Lanjut", 13, ON_BTN, true);
+        go.setLetterSpacing(0.1f);
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(ui.dp(18), ui.dp(9), ui.dp(18), ui.dp(9));
+        go.setBackground(ui.ripple(rect(ui, BLUE_HI, 4, 0), 4));
+        go.setOnClickListener(v -> { GameShell sh2 = shellRef; if (sh2 != null && sh2.mlNext != null) sh2.mlNext.run(); });
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, -2);
+        gl.leftMargin = ui.dp(12);
+        strip.addView(go, gl);
         box.addView(strip);
-
-        LinearLayout actions = new LinearLayout(a);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
-        TextView play = blueButton(a, ui, "▶  Mainkan", true);
-        play.setMinHeight(ui.dp(44));
-        play.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
-        play.setOnClickListener(v -> act.playMatch());
-        actions.addView(play, new LinearLayout.LayoutParams(0, ui.dp(44), 1.25f));
-
-        TextView next = whiteButton(a, ui, "Simulasi");
-        next.setMinHeight(ui.dp(44));
-        next.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
-        next.setOnClickListener(v -> {
-            GameShell sh2 = shellRef;
-            if (sh2 != null && sh2.mlNext != null) sh2.mlNext.run();
-        });
-        LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(0, ui.dp(44), 0.85f);
-        nextLp.leftMargin = ui.dp(8);
-        actions.addView(next, nextLp);
-        box.addView(actions);
         return box;
     }
 
@@ -687,7 +673,7 @@ public final class KxMasterLeague {
             LinearLayout chip = new LinearLayout(a);
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setPadding(ui.dp(8), ui.dp(5), ui.dp(10), ui.dp(5));
-            chip.setBackground(rect(ui, PANEL2, 4, 0));
+            chip.setBackground(rect(ui, PANEL2, 16, 0));
             chip.addView(crestSmall(opp));
             TextView ha = label(a, m.home == me ? "K" : "T", 10.5f, TXT, true);
             ha.setPadding(ui.dp(6), 0, ui.dp(6), 0);
@@ -722,14 +708,14 @@ public final class KxMasterLeague {
     private View matchPanel(SeasonData.Match m, long me) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(rect(ui, PANEL, 6, LINE));
+        box.setBackground(rect(ui, PANEL, 14, LINE));
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(4));
         head.addView(label(a, "Pekan " + m.round, 14, TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ha = label(a, m.home == me ? "Kandang" : m.away == me ? "Tandang" : "Liga", 11, INK, true);
         ha.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
-        ha.setBackground(rect(ui, CARD_HI, 4, 0));
+        ha.setBackground(rect(ui, CARD_HI, 10, 0));
         head.addView(ha);
         box.addView(head);
         TextView when = label(a, monthLabel(m.round), 11.5f, MUT, false);
@@ -991,7 +977,7 @@ public final class KxMasterLeague {
         TextView t = label(a, s, 12, on ? INK : TXT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(ui.dp(12), 0, ui.dp(12), 0);
-        t.setBackground(ui.ripple(rect(ui, on ? YEL : panelA(0.7f), 4, on ? 0 : LINE), 4));
+        t.setBackground(ui.ripple(rect(ui, on ? YEL : panelA(0.7f), 14, on ? 0 : LINE), 14));
         if (on) t.setTextColor(ThemeManager.onColor(YEL));
         t.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, ui.dp(30));
@@ -1561,7 +1547,7 @@ public final class KxMasterLeague {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-        box.setBackground(rect(ui, panelA(0.96f), 5, LINE));
+        box.setBackground(rect(ui, panelA(0.96f), 12, LINE));
         TextView heading = label(a, "Agenda Musim", 13, TXT, true);
         box.addView(heading);
         LinearLayout stats = new LinearLayout(a);

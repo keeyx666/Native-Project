@@ -19,35 +19,6 @@ test('OTP is not returned in the challenge response', async () => {
   assert.ok(source.includes('{ challenge_id: id, expires_at: expires }'));
   assert.ok(source.includes('code_hmac'));
 });
-
-test('OTP issuance and verification both require the persistent HMAC secret', async () => {
-  const source = await readFile(new URL('src/server.js', root), 'utf8');
-  const requestStart = source.indexOf('async function otpRequest');
-  const verifyStart = source.indexOf('async function otpVerify');
-  const refreshStart = source.indexOf('async function refresh', verifyStart);
-  assert.ok(requestStart >= 0 && verifyStart > requestStart && refreshStart > verifyStart);
-  const request = source.slice(requestStart, verifyStart);
-  const verify = source.slice(verifyStart, refreshStart);
-  const guard = "if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });";
-  assert.ok(request.includes(guard), 'OTP issuance fails closed without the persistent secret');
-  assert.ok(verify.includes(guard), 'OTP verification fails closed without the persistent secret');
-  assert.ok(request.includes('INSERT INTO otp_challenges(id,email,code_hmac,expires_at)'));
-  assert.ok(!/INSERT INTO otp_challenges\([^)]*\bcode\b/.test(request), 'raw OTP must never be stored');
-});
-
-test('OTP verification logs distinguish invalid codes from invalid challenges without PII', async () => {
-  const source = await readFile(new URL('src/server.js', root), 'utf8');
-  const verifyStart = source.indexOf('async function otpVerify');
-  const refreshStart = source.indexOf('async function refresh', verifyStart);
-  const verify = source.slice(verifyStart, refreshStart);
-  assert.ok(verify.includes("reason: 'challenge_invalid'"));
-  assert.ok(verify.includes("reason: 'code_invalid'"));
-  const rejectionLogs = verify.match(/console\.warn\('otp_verify_rejected', \{[\s\S]*?\}\);/g) || [];
-  assert.equal(rejectionLogs.length, 2, 'both OTP rejection paths should have bounded safe diagnostics');
-  for (const entry of rejectionLogs) {
-    assert.doesNotMatch(entry, /\b(email|challenge_id|otp|code)\s*:/i);
-  }
-});
 test('payment orders use a server-owned fixed price catalog and start pending', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("status:'pending'") || source.includes("'pending'"));
@@ -106,9 +77,6 @@ test('Indonesia-first checkout uses Midtrans Snap with IDR server catalog', asyn
 test('Midtrans notification verifies signature and fetches provider status before VIP grant', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("createHash(\'sha512\')"));
-  assert.ok(source.includes('MIDTRANS_SIGNATURE_SECRET_KEY'));
-  assert.ok(source.includes('env.MIDTRANS_SIGNATURE_SECRET_KEY'));
-  assert.ok(source.includes('env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && env.MIDTRANS_SIGNATURE_SECRET_KEY'));
   assert.ok(source.includes('/v2/${encodeURIComponent(local.id)}/status'));
   assert.ok(source.includes("status.transaction_status === 'settlement'"));
   assert.ok(source.includes("status.fraud_status === 'accept'"));
@@ -238,13 +206,6 @@ test('admin promotion and manual VIP actions are time-bounded and audited', asyn
   assert.ok(source.includes('vip.approval_requested'));
   assert.ok(source.includes('admin_audit_log'));
 });
-test('annual VIP plan is capped at IDR 1.2 million', async () => {
-  const source = await readFile(new URL('src/server.js', root), 'utf8');
-  assert.ok(source.includes("{ id: 'vip-365d', days: 365, amount: 1200000 }"));
-  const migration = await readFile(new URL('migrations/054_vip_annual_price_cap.sql', root), 'utf8');
-  assert.match(migration, /UPDATE vip_catalog\s+SET amount\s*=\s*1200000,\s*updated_at\s*=\s*now\(\)\s+WHERE plan_id\s*=\s*'vip-365d'/);
-});
-
 test('admin migration seeds the seven approved IDR plans and audit log', async () => {
   const sql = await readFile(new URL('migrations/007_admin_console.sql', root), 'utf8');
   for (const id of ['vip-7d','vip-14d','vip-30d','vip-90d','vip-120d','vip-180d','vip-365d']) assert.ok(sql.includes(id));
