@@ -15,9 +15,11 @@ from typing import Any
 try:
     from pes2018_model_structarray_probe import inspect as inspect_model
     from pes18_stadium_static_glb_export import build_glb_document, write_glb, validate_glb
+    from pes18_stadium_materials import parse_model_material_names, parse_mtl_text, embed_diffuse_materials
 except ImportError:
     from tools.pes_model.pes2018_model_structarray_probe import inspect as inspect_model
     from tools.pes_model.pes18_stadium_static_glb_export import build_glb_document, write_glb, validate_glb
+    from tools.pes_model.pes18_stadium_materials import parse_model_material_names, parse_mtl_text, embed_diffuse_materials
 
 CORE_MODEL = re.compile(r"^st_(back|center|front|left|right)[1-3]\.model$", re.IGNORECASE)
 
@@ -67,6 +69,81 @@ def combine_static_models(sources: list[tuple[str, dict[str, Any]]]) -> dict[str
     }
 
 
+
+def _make_dds_texture_loader(stadium_directory: Path, *, max_single_bytes: int = 64 * 1024 * 1024,
+                             max_total_source_bytes: int = 256 * 1024 * 1024):
+    """Return a bounded DDS-to-PNG loader for the material's DiffuseMap."""
+    import hashlib
+    import io
+    from pathlib import PurePosixPath
+
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise RuntimeError("Pillow is required to decode PES DDS DiffuseMap textures") from exc
+
+    root = stadium_directory.resolve()
+    cache: dict[str, bytes] = {}
+    report: dict[str, dict[str, Any]] = {}
+    total_source_bytes = 0
+    total_png_bytes = 0
+
+    def load(raw_path: str) -> bytes:
+        nonlocal total_source_bytes, total_png_bytes
+        if raw_path in cache:
+            return cache[raw_path]
+        normalized = raw_path.replace("\\", "/")
+        if normalized.upper() == "%SYS_ZERO":
+            raise ValueError("%SYS_ZERO is a null texture sentinel")
+        while normalized.startswith("./"):
+            normalized = normalized[2:]
+        relative = PurePosixPath(normalized)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"DiffuseMap path escapes the stadium directory: {raw_path}")
+        candidate = (root / Path(*relative.parts)).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"DiffuseMap path escapes the stadium directory: {raw_path}") from exc
+        if not candidate.is_file():
+            raise ValueError(f"DiffuseMap file is missing: {raw_path}")
+        source_size = candidate.stat().st_size
+        if source_size <= 0 or source_size > max_single_bytes:
+            raise ValueError(f"DiffuseMap exceeds the per-texture size limit: {raw_path}")
+        if total_source_bytes + source_size > max_total_source_bytes:
+            raise ValueError("DiffuseMap source textures exceed the aggregate byte limit")
+        try:
+            with Image.open(candidate) as source_image:
+                source_image.load()
+                width, height = source_image.size
+                if width <= 0 or height <= 0 or width > 8192 or height > 8192:
+                    raise ValueError(f"DiffuseMap dimensions exceed the 8192px guard: {raw_path}")
+                rgba = source_image.convert("RGBA")
+                output = io.BytesIO()
+                rgba.save(output, format="PNG", optimize=True)
+                png_bytes = output.getvalue()
+        except Exception as exc:
+            raise ValueError(f"Could not decode DDS DiffuseMap {raw_path}: {exc}") from exc
+        if total_png_bytes + len(png_bytes) > max_total_source_bytes:
+            raise ValueError("Decoded PNG textures exceed the aggregate byte limit")
+        total_source_bytes += source_size
+        total_png_bytes += len(png_bytes)
+        cache[raw_path] = png_bytes
+        report[raw_path] = {
+            "source_bytes": source_size,
+            "source_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+            "width": width,
+            "height": height,
+            "mode": "RGBA",
+            "png_bytes": len(png_bytes),
+            "png_sha256": hashlib.sha256(png_bytes).hexdigest(),
+        }
+        return png_bytes
+
+    return load, report
+
+
+
 def export_stadium_assembly(
     source_root: Path,
     stadium_id: str,
@@ -113,15 +190,37 @@ def export_stadium_assembly(
         })
 
     combined = combine_static_models(parsed_sources)
+    stadium_directory = source_root / "common/bg/model/bg/stadium" / stadium_id
+    mtl_path = stadium_directory / "st_df.mtl"
+    if not mtl_path.is_file():
+        raise ValueError(f"day/clear stadium material file not found: {mtl_path}")
+    mtl_materials = parse_mtl_text(mtl_path.read_text(encoding="utf-8"))
+    source_material_names: dict[str, list[str | None]] = {}
+    for source_path, parsed in parsed_sources:
+        names = parse_model_material_names((source_root / source_path).read_bytes())
+        if len(names) != len(parsed["meshes"]):
+            raise ValueError(f"{source_path}: material pointer count differs from mesh count")
+        source_material_names[source_path] = names
+    mesh_material_names: list[str | None] = []
+    for mesh in combined["meshes"]:
+        source_path = str(mesh["source_model"])
+        source_mesh_index = int(mesh["source_mesh_index"])
+        mesh_material_names.append(source_material_names[source_path][source_mesh_index])
     source_label = f"common/bg/model/bg/stadium/{stadium_id}/static-stadium-assembly"
     document, binary, report = build_glb_document(combined, source_label)
+    texture_loader, dds_report = _make_dds_texture_loader(stadium_directory)
+    binary, material_report = embed_diffuse_materials(
+        document, binary, mesh_material_names, mtl_materials, texture_loader
+    )
     document["extras"]["stadium_id"] = stadium_id
     document["extras"]["source_models"] = [path for path, _ in parsed_sources]
+    document["extras"]["source_mtl"] = mtl_path.relative_to(source_root).as_posix()
+    document["extras"]["material_status"] = material_report["status"]
     write_glb(document, binary, output_path)
     validation = validate_glb(output_path)
     result = {
-        "format": "keeyx-pes18-static-stadium-assembly-diagnostic-v1",
-        "status": "exported_diagnostic_only",
+        "format": "keeyx-pes18-static-stadium-assembly-diagnostic-v2",
+        "status": "exported_diagnostic_with_diffuse_materials_only",
         "stadium_id": stadium_id,
         "source_model_count": len(parsed_sources),
         "source_models": source_summaries,
@@ -132,7 +231,10 @@ def export_stadium_assembly(
         "triangle_count": report["triangle_count"],
         "bounds_min": report["bounds_min"],
         "bounds_max": report["bounds_max"],
-        "material_status": "unresolved_neutral_placeholder",
+        "material_status": material_report["status"],
+        "mtl_source": mtl_path.relative_to(source_root).as_posix(),
+        "material_mapping": material_report,
+        "diffuse_texture_conversion": dds_report,
         "coordinate_frame_policy": "serialized MODEL positions preserved; no guessed per-component transforms",
         "output_glb": str(output_path),
         "output_bytes": output_path.stat().st_size,
@@ -140,7 +242,8 @@ def export_stadium_assembly(
         "runtime_ready": False,
         "limitations": [
             "Static unskinned geometry only; no skeleton, animation, or runtime deformation.",
-            "PES LightMapG3 material/texture bindings are not converted; one neutral placeholder material is used.",
+            "MTL diffuse DDS textures are converted to embedded PNG for diagnostic preview.",
+            "PES LightMapG3 LightMap and MaskMap/weather composition are not reproduced; appearance and lighting are approximate.",
             "No Android Filament physical-device render regression has been performed.",
             "This diagnostic must not replace the existing native match scene.",
         ],
