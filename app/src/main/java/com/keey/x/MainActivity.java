@@ -1756,7 +1756,7 @@ public final class MainActivity extends Activity {
                         JSONObject player = found.optJSONObject(i);
                         if (player == null) continue;
                         String id = player.optString("world_player_id", "");
-                        String name = player.optString("name", "Pemain");
+                        String name = PlayerNames.formatDisplayName(player.optString("name", "Pemain"));
                         String detail = player.optString("position", "") + " • OVR " + player.optInt("overall", 0)
                                 + " • Klub ID " + player.optLong("club_id", -1);
                         Button item = actionButton(name + " • " + detail);
@@ -1783,7 +1783,7 @@ public final class MainActivity extends Activity {
                         JSONObject player = ownedPlayers.optJSONObject(i);
                         if (player == null) continue;
                         String id = player.optString("world_player_id", "");
-                        String name = player.optString("name", "Pemain");
+                        String name = PlayerNames.formatDisplayName(player.optString("name", "Pemain"));
                         Button sell = actionButton("Jual • " + name + " • "
                                 + player.optString("position", "") + " • OVR "
                                 + player.optInt("overall", 0));
@@ -1805,7 +1805,7 @@ public final class MainActivity extends Activity {
                 JSONObject player = freeAgents.optJSONObject(i);
                 if (player == null) continue;
                 String id = player.optString("world_player_id", "");
-                String name = player.optString("name", "Pemain");
+                String name = PlayerNames.formatDisplayName(player.optString("name", "Pemain"));
                 Button item = actionButton(name + " • " + player.optString("position", "")
                         + " • OVR " + player.optInt("overall", 0) + " • Rekrut");
                 item.setOnClickListener(v -> showTransferCommitDialog(id, name, true));
@@ -1917,7 +1917,7 @@ public final class MainActivity extends Activity {
                 JSONObject item = contracts.optJSONObject(i);
                 if (item == null) continue;
                 JSONObject contract = item.optJSONObject("contract");
-                String name = item.optString("player_name", "Pemain tanpa nama");
+                String name = PlayerNames.formatDisplayName(item.optString("player_name", "Pemain tanpa nama"));
                 String wage = contract != null && contract.has("wage")
                         ? formatAmount(contract.optDouble("wage", 0))
                         : item.isNull("world_wage") ? "Tidak tersedia"
