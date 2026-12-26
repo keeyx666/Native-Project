@@ -56,6 +56,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         }
         info = zipfile.ZipInfo("PATCH/emblema")
         info.file_size = 1024
+        info.CRC = 0
 
         for group in ("emblema", "kit"):
             with self.subTest(group=group):
@@ -87,6 +88,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
     def test_does_not_label_unrelated_cpk_paths_as_visual_patch_index(self):
         info = zipfile.ZipInfo("PATCH/face")
         info.file_size = 128
+        info.CRC = 0
         report = {
             "header_values": {"CpkMode": 1},
             "directory_entry_count": 1,
