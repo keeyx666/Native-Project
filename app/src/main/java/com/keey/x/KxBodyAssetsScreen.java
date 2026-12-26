@@ -45,9 +45,9 @@ public final class KxBodyAssetsScreen {
         previewCard.setBackground(panel(ui));
         page.addView(previewCard, margins(0, 0, 0, pad));
 
-        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117 • RIGGED BODY + FACE PREVIEW", 13, ui.TEXT, true));
+        previewCard.addView(text(activity, "PES 2018 • PLAYER 100117 • RIGGED BODY + ARMS + FACE/HAIR PREVIEW", 13, ui.TEXT, true));
         previewCard.addView(text(activity,
-                "Rakitan diagnostik dari polo_shirt PES18 + FACE/HAIR asli Player Appearance 100117, memakai satu hierarki tulang kandidat. Bukan kit pertandingan; unduh GLB lalu pilih dari perangkat untuk membukanya di renderer 3D.",
+                "Rakitan diagnostik dari polo/body PES18 generik + mesh lengan asli + FACE/HAIR Player Appearance 100117. Ujung lengan berhenti di pergelangan; ini bukan kit pertandingan. Unduh GLB lalu pilih dari perangkat untuk membukanya di renderer 3D.",
                 12, ui.MUTED, false), margins(0, dp(activity, 7), 0, dp(activity, 5)));
         previewCard.addView(text(activity, KxPes18Player100117Preview.statusDescription(),
                 11, ui.MUTED, false), margins(0, 0, 0, pad / 2));
