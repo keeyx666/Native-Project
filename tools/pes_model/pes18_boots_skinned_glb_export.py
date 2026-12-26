@@ -293,6 +293,111 @@ def compare_side_bind_corrections(
     }
 
 
+def validate_skinned_glb_semantics(path: Path) -> dict[str, Any]:
+    """Validate glTF accessor, skin and mesh attribute relationships beyond the GLB container."""
+    raw = path.read_bytes()
+    if len(raw) < 28:
+        raise BootsSkinExportError("GLB is too short for semantic validation")
+    json_length, json_type = struct.unpack_from("<I4s", raw, 12)
+    if json_type != b"JSON":
+        raise BootsSkinExportError("GLB JSON chunk type is invalid")
+    document = json.loads(raw[20:20 + json_length].decode("utf-8"))
+    accessors = document.get("accessors")
+    views = document.get("bufferViews")
+    meshes = document.get("meshes")
+    skins = document.get("skins")
+    nodes = document.get("nodes")
+    buffers = document.get("buffers")
+    if not all(isinstance(value, list) for value in (accessors, views, meshes, skins, nodes, buffers)):
+        raise BootsSkinExportError("GLB misses required buffers, accessors, views, meshes, skins or nodes")
+    if len(buffers) != 1 or len(skins) != 1 or not meshes:
+        raise BootsSkinExportError("GLB diagnostic requires one buffer, one skin and at least one mesh")
+    for accessor_index, accessor in enumerate(accessors):
+        view_index = accessor.get("bufferView")
+        if not isinstance(view_index, int) or not 0 <= view_index < len(views):
+            raise BootsSkinExportError(f"accessor {accessor_index}: bufferView reference is invalid")
+        if int(accessor.get("count", 0)) <= 0:
+            raise BootsSkinExportError(f"accessor {accessor_index}: empty accessor")
+    skin = skins[0]
+    joints = skin.get("joints")
+    ibm_index = skin.get("inverseBindMatrices")
+    if not isinstance(joints, list) or not joints or not isinstance(ibm_index, int):
+        raise BootsSkinExportError("GLB skin is missing joints or inverseBindMatrices")
+    if any(not isinstance(index, int) or index < 0 or index >= len(nodes) for index in joints):
+        raise BootsSkinExportError("GLB skin contains a joint node index outside the node table")
+    ibm = accessors[ibm_index]
+    if ibm.get("type") != "MAT4" or ibm.get("count") != len(joints) or ibm.get("componentType") != 5126:
+        raise BootsSkinExportError("GLB inverseBindMatrices count/type/componentType mismatch")
+
+    primitive_count = 0
+    for mesh_index, mesh in enumerate(meshes):
+        for primitive in mesh.get("primitives", []):
+            primitive_count += 1
+            attrs = primitive.get("attributes", {})
+            for required in ("POSITION", "NORMAL", "JOINTS_0", "WEIGHTS_0"):
+                if required not in attrs:
+                    raise BootsSkinExportError(f"mesh {mesh_index}: required {required} attribute is missing")
+            pos = accessors[attrs["POSITION"]]
+            norm = accessors[attrs["NORMAL"]]
+            joint = accessors[attrs["JOINTS_0"]]
+            weight = accessors[attrs["WEIGHTS_0"]]
+            if pos.get("type") != "VEC3" or norm.get("type") != "VEC3":
+                raise BootsSkinExportError(f"mesh {mesh_index}: POSITION/NORMAL accessor types are invalid")
+            if joint.get("type") != "VEC4" or joint.get("componentType") not in (5121, 5123):
+                raise BootsSkinExportError(f"mesh {mesh_index}: JOINTS_0 accessor is invalid")
+            if weight.get("type") != "VEC4" or weight.get("componentType") != 5126:
+                raise BootsSkinExportError(f"mesh {mesh_index}: WEIGHTS_0 accessor is invalid")
+            count = pos.get("count")
+            if norm.get("count") != count or joint.get("count") != count or weight.get("count") != count:
+                raise BootsSkinExportError(f"mesh {mesh_index}: vertex accessor counts do not match")
+            index_accessor = accessors[primitive["indices"]]
+            if index_accessor.get("type") != "SCALAR" or index_accessor.get("count", 0) % 3:
+                raise BootsSkinExportError(f"mesh {mesh_index}: triangle index accessor is invalid")
+            max_joint = max(
+                int(value)
+                for value in _read_glb_accessor_values(document, raw, attrs["JOINTS_0"])
+            )
+            if max_joint >= len(joints):
+                raise BootsSkinExportError(f"mesh {mesh_index}: JOINTS_0 references a missing skin joint")
+            for node in nodes:
+                if node.get("mesh") == mesh_index and node.get("skin") != 0:
+                    raise BootsSkinExportError(f"mesh node {node.get('name')} does not reference diagnostic skin 0")
+    if primitive_count != sum(len(mesh.get("primitives", [])) for mesh in meshes) or primitive_count == 0:
+        raise BootsSkinExportError("GLB contains no skin-compatible mesh primitives")
+    return {
+        "semantic_valid": True,
+        "mesh_count": len(meshes),
+        "skin_count": len(skins),
+        "joint_count": len(joints),
+        "accessor_count": len(accessors),
+        "buffer_view_count": len(views),
+        "primitive_count": primitive_count,
+    }
+
+
+def _read_glb_accessor_values(document: dict[str, Any], raw: bytes, accessor_index: int) -> list[Any]:
+    json_length, _ = struct.unpack_from("<I4s", raw, 12)
+    bin_length, bin_type = struct.unpack_from("<I4s", raw, 20 + json_length)
+    if bin_type != b"BIN\\x00":
+        raise BootsSkinExportError("GLB BIN chunk type is invalid")
+    binary = raw[28 + json_length:28 + json_length + bin_length]
+    accessor = document["accessors"][accessor_index]
+    view = document["bufferViews"][accessor["bufferView"]]
+    component = accessor["componentType"]
+    fmt = {5121: "B", 5123: "H", 5125: "I", 5126: "f"}.get(component)
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}.get(accessor["type"])
+    if fmt is None or width is None:
+        raise BootsSkinExportError(f"unsupported GLB accessor component/type: {component}/{accessor['type']}")
+    component_bytes = struct.calcsize("<" + fmt)
+    stride = int(view.get("byteStride", width * component_bytes))
+    start = int(view.get("byteOffset", 0)) + int(accessor.get("byteOffset", 0))
+    values = []
+    for index in range(int(accessor["count"])):
+        row = struct.unpack_from("<" + fmt * width, binary, start + index * stride)
+        values.extend(row)
+    return values
+
+
 def build_diagnostic_glb(model: dict[str, Any], output_glb: Path) -> dict[str, Any]:
     """Build a rest-pose GLB with the retail mesh weights and source matrix candidates."""
     if model.get("validated") is not True or model.get("model_version") != 19:
@@ -544,6 +649,8 @@ def build_diagnostic_glb(model: dict[str, Any], output_glb: Path) -> dict[str, A
         "scenes": [{"nodes": scene_roots}],
         "nodes": nodes,
         "meshes": gltf_meshes,
+        "accessors": accessors,
+        "bufferViews": views,
         "skins": [{
             "name": "PES18 boots source palette (diagnostic rest pose)",
             "joints": list(range(len(bone_names))),
@@ -576,6 +683,7 @@ def build_diagnostic_glb(model: dict[str, Any], output_glb: Path) -> dict[str, A
     }
     write_glb(document, binary, output_glb)
     glb_validation = validate_glb_container(output_glb)
+    glb_semantics = validate_skinned_glb_semantics(output_glb)
     if max_rest_pose_error > 1e-4:
         raise BootsSkinExportError(
             f"CPU candidate rest-pose deformation changed source vertices: {max_rest_pose_error}"
@@ -587,6 +695,7 @@ def build_diagnostic_glb(model: dict[str, Any], output_glb: Path) -> dict[str, A
             "bytes": output_glb.stat().st_size,
             "sha256": _sha256_file(output_glb),
             **glb_validation,
+            **glb_semantics,
         },
         "source_model": {
             "version": 19,
