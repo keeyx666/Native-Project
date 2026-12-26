@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Conservative PES 2018 Player/Team/Assignment record parser.
 
-Only PES2018.exe-verified record strides and identity/name offsets are decoded.
+Only PES2018.exe-verified record strides and identity/name offsets are decoded.\nPlayer/team identity words and assignment words are big-endian, cross-checked against\nthe PES18 X360 EDIT identity/team index and the decoded DT10 source.
 Unknown bytes and fields remain opaque. Duplicate identities are reported,
 not discarded: PES18 can legitimately carry multiple records for one ID.
 """
@@ -59,7 +59,7 @@ def parse_player_bin(data: bytes) -> dict:
     missing_names = 0
     utf8_replacements = 0
     for index, row in enumerate(rows):
-        player_id = struct.unpack_from("<I", row, 8)[0]
+        player_id = struct.unpack_from(">I", row, 8)[0]
         if player_id == 0:
             raise Pes18DatabaseError(f"Player.bin record {index} has zero player ID")
         primary, bad_primary = _decode_name(row[144:192])
@@ -77,7 +77,7 @@ def parse_player_bin(data: bytes) -> dict:
         if len(records) > 1
     ][:20]
     return {
-        "record_size": PLAYER_RECORD_SIZE,
+        "record_size": PLAYER_RECORD_SIZE,\n        "id_endianness": "big",
         "record_count": len(rows),
         "unique_id_count": len(set(ids)),
         "id_min": min(ids),
@@ -97,7 +97,7 @@ def parse_team_bin(data: bytes) -> dict:
     missing_names = 0
     utf8_replacements = 0
     for index, row in enumerate(rows):
-        team_id = struct.unpack_from("<I", row, 8)[0]
+        team_id = struct.unpack_from(">I", row, 8)[0]
         if team_id == 0:
             raise Pes18DatabaseError(f"Team.bin record {index} has zero team ID")
         name, bad = _decode_name(row[24:94])
@@ -112,7 +112,7 @@ def parse_team_bin(data: bytes) -> dict:
         if len(records) > 1
     ][:20]
     return {
-        "record_size": TEAM_RECORD_SIZE,
+        "record_size": TEAM_RECORD_SIZE,\n        "id_endianness": "big",
         "record_count": len(rows),
         "unique_id_count": len(set(ids)),
         "id_min": min(ids),
@@ -133,7 +133,7 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
     duplicate_pairs = 0
     duplicate_samples = []
     for index, row in enumerate(rows):
-        _entry_id, player_id, team_id, _flags = struct.unpack("<4I", row)
+        _entry_id, player_id, team_id, _flags = struct.unpack(">4I", row)
         if player_id == 0 or team_id == 0:
             raise Pes18DatabaseError(
                 f"PlayerAssignment.bin record {index} has zero player/team ID"
@@ -161,7 +161,7 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
             f"sample={sorted(missing_teams)[:8]}"
         )
     return {
-        "record_size": ASSIGNMENT_RECORD_SIZE,
+        "record_size": ASSIGNMENT_RECORD_SIZE,\n        "word_endianness": "big",
         "record_count": len(rows),
         "unique_player_count": len({player for player, _team in pairs}),
         "unique_team_count": len({team for _player, team in pairs}),
