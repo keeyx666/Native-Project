@@ -64,6 +64,12 @@ jobs:
           if-no-files-found: ignore
       - name: Compile native debug APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Upload KeeyX debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-PES18-Face-Runtime-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Run cloud .Xsave backend validation tests
         run: node --test backend/test/cloud-career-saves.test.js
       - name: Check backend server syntax
