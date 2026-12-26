@@ -178,7 +178,7 @@ final class KxMlTransferMore {
                 o = pl == null ? null : pl.optJSONObject(source);
             }
             String n = o == null ? "" : o.optString("name", "");
-            if (!n.isEmpty() && !"null".equals(n)) return n;
+            if (!n.isEmpty() && !"null".equals(n)) return PlayerNames.formatDisplayName(n);
         } catch (JSONException ignored) { }
         return "Pemain #" + source;
     }
@@ -311,7 +311,7 @@ final class KxMlTransferMore {
         r.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
         String pos = o.optString("position", "");
         r.addView(posChip(pos), new LinearLayout.LayoutParams(0, -2, 0.7f));
-        r.addView(KxMasterLeague.label(a, o.optString("name", "Pemain"), 13, KxMasterLeague.TXT, true),
+        r.addView(KxMasterLeague.label(a, PlayerNames.formatDisplayName(o.optString("name", "Pemain")), 13, KxMasterLeague.TXT, true),
                 new LinearLayout.LayoutParams(0, -2, 1.9f));
         r.addView(KxMasterLeague.label(a, o.optString("club_name", "-"), 12, KxMasterLeague.MUT, false),
                 new LinearLayout.LayoutParams(0, -2, 1.6f));
