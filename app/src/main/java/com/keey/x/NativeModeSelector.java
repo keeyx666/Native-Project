@@ -61,7 +61,7 @@ public final class NativeModeSelector {
         LinearLayout brandCopy = ds.group();
         brandCopy.setPadding(shared.dp(10), 0, 0, 0);
         brandCopy.addView(ds.eyebrow("KEEYX FOOTBALL SYSTEM"));
-        brandCopy.addView(ds.text("Three Worlds, One Universe", 12, shared.TEXT, true),
+        brandCopy.addView(ds.text("Three Worlds. One Football Universe.", 12, shared.TEXT, true),
                 topMargin(shared, 3));
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(0, -2, 1f);
         brand.addView(brandCopy, copyLp);
@@ -92,7 +92,7 @@ public final class NativeModeSelector {
         hero.addView(headline, titleLp);
         hero.addView(ds.text("Satu gerbang. Tiga cara menjalani sepak bola.", 13,
                 shared.MUTED, false), topMargin(shared, 6));
-        hero.addView(ds.text("Your Football, Your Control.", 11,
+        hero.addView(ds.text("Your Football Career, Your Control.", 11,
                 shared.ACCENT, true), topMargin(shared, 8));
 
         LinearLayout titleRow = ds.group();

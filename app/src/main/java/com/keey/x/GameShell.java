@@ -45,7 +45,7 @@ public final class GameShell {
     /** Pembuat isi tab. Mengembalikan View, atau null bila layar lama memasang dirinya sendiri. */
     public interface Renderer { View render(String section, String tab); }
 
-    private static final String KEEYX_SLOGAN = "Your Football, Your Control.";
+    private static final String KEEYX_SLOGAN = "Your Football Career, Your Control.";
     public static final String PREFS = "keeyx_prefs";
     public static final String PREF_ORIENTATION = "kx_orientation";
     /** Last valid world selection; does not contain or mutate any world data. */
@@ -1014,7 +1014,7 @@ public final class GameShell {
         lockup.addView(appMark, new LinearLayout.LayoutParams(ui.dp(27), ui.dp(27)));
         lockup.addView(logoText(20), new LinearLayout.LayoutParams(-2, -2));
         brand.addView(lockup, new LinearLayout.LayoutParams(-2, -2));
-        TextView tagline = ui.single("Your Football, Your Control.", 8.5f, ui.MUTED, false);
+        TextView tagline = ui.single("Your Football Career, Your Control.", 8.5f, ui.MUTED, false);
         tagline.setLetterSpacing(0.06f);
         brand.addView(tagline, new LinearLayout.LayoutParams(-2, -2));
         top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1082,7 +1082,7 @@ public final class GameShell {
         } else {
             String worldLabel = independentWorld
                     ? ("majesty".equals(section) ? "X MAJESTY · GLOBAL RANKING" : "X LEAGUE · OFFICIAL COMPETITION")
-                    : ("ml".equals(section) ? "X LEGACY · PROFESSIONAL CAREER" : "THREE WORLDS, ONE UNIVERSE");
+                    : ("ml".equals(section) ? "X LEGACY · PROFESSIONAL CAREER" : "THREE WORLDS. ONE FOOTBALL UNIVERSE");
             TextView world = ui.caps(worldLabel, 8.5f,
                     "majesty".equals(section) ? KxUi.GOLD : ui.ACCENT);
             world.setLetterSpacing(0.08f);
@@ -1509,7 +1509,7 @@ public final class GameShell {
     /** {nama klub, "Liga · Musim N"} */
     private String[] clubIdentity() {
         SaveFileCodec.SaveDocument d = host.save();
-        if (d == null) return new String[]{"KeeyX", "Your Football Save, Your Control."};
+        if (d == null) return new String[]{"KeeyX", "Your Football Career, Your Control."};
         try {
             SeasonData sd = SeasonData.of(NativeCareerRepository.of(d));
             String sub = (VipStatus.active(a) ? "VIP · " : "") + sd.myLeagueName() + " · Musim " + sd.season() + " · " + KxUi.money(NativeCareerRepository.of(d).budget());

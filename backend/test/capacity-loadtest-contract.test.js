@@ -133,16 +133,14 @@ test('SMTP capture service binds only to loopback and stores OTP codes in epheme
 
 test('capacity workflow is scoped to the active branch and isolated PostgreSQL 16', () => {
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /push:/);
-  assert.match(workflow, /- keeyx-gptx/);
-  assert.match(workflow, /ref: keeyx-gptx/);
-  assert.match(workflow, /backend\/src\/\*\*/);
-  assert.match(workflow, /backend\/migrations\/\*\*/);
+  assert.doesNotMatch(workflow, /^\s*push:/m);
+  assert.match(workflow, /if: github\.ref_name == 'keeyx-gptx'/);
+  assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
   assert.match(workflow, /backend\/ops\/capacity-\*\.mjs/);
   assert.match(workflow, /postgres:16/);
   assert.match(workflow, /keeyx_capacity_test/);
   assert.match(workflow, /PG_POOL_MAX: "10"/);
-  assert.match(workflow, /inputs\.max_vus \|\| '1000'/);
+  assert.match(workflow, /inputs\.max_vus \|\| '500'/);
   assert.match(workflow, /SMTP_HOST: 127\.0\.0\.1/);
   assert.match(workflow, /XSAVE_ED25519_KEY_ID: keeyx-capacity-stage/);
   assert.match(workflow, /capacity-smtp-sink\.mjs/);

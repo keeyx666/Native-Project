@@ -246,7 +246,7 @@ public final class KxSplash extends View {
         shine.setTextSize(wordSize);
         float tagBaseSize = Math.max(10f, wordSize * 0.15f);
         tag.setTextSize(tagBaseSize);
-        float tagWidth = tag.measureText("Three Worlds, One Universe");
+        float tagWidth = tag.measureText("Three Worlds. One Football Universe.");
         if (tagWidth > w * 0.88f && tagWidth > 0f) {
             tag.setTextSize(Math.max(9f, tagBaseSize * (w * 0.88f / tagWidth)));
         }
@@ -434,9 +434,9 @@ public final class KxSplash extends View {
         float tg = ease(span(t, 1.35f, 1.95f));
         if (tg > 0) {
             tag.setAlpha((int) (255 * tg * fade));
-            c.drawText("Three Worlds, One Universe", textCenter, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            c.drawText("Three Worlds. One Football Universe.", textCenter, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
             subTag.setAlpha((int) (220 * tg * fade));
-            c.drawText("Your Football, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
+            c.drawText("Your Football Career, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
         }
 
         // Pertahankan fokus pada wordmark dan atmosfer stadion; tidak memakai ilustrasi bola generik besar.

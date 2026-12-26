@@ -70,9 +70,9 @@ public final class KxLoginGate {
         brand.addView(mark, new LinearLayout.LayoutParams(markSize, markSize));
         brand.addView(design.single("KeeyX", wide ? 30 : 28, design.TEXT, true),
                 new LinearLayout.LayoutParams(-2, -2));
-        brand.addView(design.text("Three Worlds, One Universe", 11, design.TEXT, true),
+        brand.addView(design.text("Three Worlds. One Football Universe.", 11, design.TEXT, true),
                 topMargin(design, 5));
-        brand.addView(design.text("Your Football, Your Control.", 10, design.ACCENT, true),
+        brand.addView(design.text("Your Football Career, Your Control.", 10, design.ACCENT, true),
                 topMargin(design, 3));
 
         LinearLayout card = design.design().card();

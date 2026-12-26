@@ -121,6 +121,8 @@ public final class GameScreens implements GameShell.Renderer {
     private final HashMap<String, String> playerPhotoIds = new HashMap<>();
     private String playerFilter = "Semua", playerSort = "Squad", contractSort = "Habis", playerQuery = "";
     private String gameSort = "Slot";
+    /** Selected dashboard spotlight player, persisted by stable internal card ID across refreshes. */
+    private String featuredHeroCard = "";
     private Boolean gameSortDesc = null;
     private Boolean playerDesc = null;
     private int fixtureRound = -1, euroMd = -1;
@@ -453,12 +455,17 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout copy = ui.vbox();
         copy.setPadding(ui.dp(12), 0, 0, 0);
         copy.addView(ui.caps("X UNIVERSE", 9.5f, ui.ACCENT));
-        copy.addView(ui.single("Three Worlds, One Universe", 16, ui.TEXT, true),
+        copy.addView(ui.single("Three Worlds. One Football Universe.", 14.5f, ui.TEXT, true),
                 ui.margins(0, 3, 0, 0));
-        copy.addView(ui.single("Your Football, Your Control.", 9.5f, ui.MUTED, false),
+        copy.addView(ui.single("Your Football Career, Your Control.", 9.5f, ui.MUTED, false),
                 ui.margins(0, 3, 0, 0));
         identity.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
         panel.addView(identity, ui.margins(0, 0, 0, 14));
+
+        if (!showCareerActions) {
+            View spotlight = featuredPlayerHero();
+            if (spotlight != null) panel.addView(spotlight, ui.margins(0, 0, 0, 14));
+        }
 
         View legacy = qaTile("trophy", "X Legacy", "Karier profesional · Offline",
                 v -> shell.open("ml", "Menu"));
@@ -481,10 +488,106 @@ public final class GameScreens implements GameShell.Renderer {
         return panel;
     }
 
+    /**
+     * Three-player spotlight from the active career roster. It uses the existing
+     * internal-card/PESDB identity path and keeps PlayerPhotoView's safe fallback.
+     * Filament is deliberately not invoked on the dashboard until device runtime passes.
+     */
+    private View featuredPlayerHero() {
+        if (repo == null || repo.playerCount() < 3) return null;
+        try {
+            LinkedHashSet<Integer> unique = new LinkedHashSet<>();
+            NativeCareerRepository.SquadView squad = repo.squad();
+            for (int slot = 0; slot < MatchDay.STARTER_SLOTS; slot++) {
+                int listIndex = squad.listIndexOfSlot(slot);
+                if (listIndex < 0) continue;
+                int index = repo.indexOfCard(squad.cardOf(listIndex));
+                if (index >= 0) unique.add(index);
+            }
+            for (int i = 0; i < repo.playerCount(); i++) unique.add(i);
+            List<Integer> candidates = new ArrayList<>(unique);
+            Collections.sort(candidates, (left, right) -> {
+                try {
+                    return Integer.compare(repo.playerView(right).optInt("_overall", 0),
+                            repo.playerView(left).optInt("_overall", 0));
+                } catch (Exception ignored) {
+                    return Integer.compare(left, right);
+                }
+            });
+            if (!featuredHeroCard.isEmpty()) {
+                for (int i = 0; i < candidates.size(); i++) {
+                    if (featuredHeroCard.equals(repo.cardAt(candidates.get(i)))) {
+                        Integer selected = candidates.remove(i);
+                        candidates.add(0, selected);
+                        break;
+                    }
+                }
+            }
+            if (candidates.size() < 3) return null;
+
+            LinearLayout hero = ui.vbox();
+            hero.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+            hero.setBackground(ui.design().surface(ui.PANEL2, 18, KxUi.alpha(ui.ACCENT, 0.52f)));
+            LinearLayout heading = ui.hbox();
+            heading.addView(ui.caps("SQUAD SPOTLIGHT", 9.5f, ui.ACCENT),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            heading.addView(ui.text("PILIH PEMAIN", 9, ui.MUTED, true));
+            hero.addView(heading, ui.margins(0, 0, 0, 10));
+
+            LinearLayout row = ui.hbox();
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            int portraitSize = land ? 88 : 72;
+            for (int slot = 0; slot < 3; slot++) {
+                final int index = candidates.get(slot);
+                final String cardId = repo.cardAt(index);
+                final JSONObject profile = repo.playerView(index);
+                final String name = repo.displayName(index);
+                final String role = GameData.positionName(NativeCareerRepository.param(profile, 0));
+                final int rating = profile.optInt("_overall", 0);
+                final boolean focused = slot == 0;
+
+                LinearLayout tile = ui.vbox();
+                tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                FrameLayout plate = new FrameLayout(a);
+                plate.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, focused ? 0.20f : 0.07f),
+                        15, KxUi.alpha(ui.ACCENT, focused ? 0.88f : 0.24f)));
+                plate.addView(avatar(cardId, name, role, portraitSize),
+                        new FrameLayout.LayoutParams(ui.dp(portraitSize), ui.dp(portraitSize), Gravity.CENTER));
+                tile.addView(plate, new LinearLayout.LayoutParams(
+                        ui.dp(portraitSize + 10), ui.dp(portraitSize + 10)));
+
+                TextView playerName = ui.text(name, 10.5f, focused ? ui.TEXT : ui.MUTED, true);
+                playerName.setGravity(Gravity.CENTER);
+                playerName.setSingleLine(true);
+                playerName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                tile.addView(playerName, ui.margins(0, 6, 0, 0));
+                TextView detail = ui.single(role + (rating > 0 ? " · " + rating : ""),
+                        9, focused ? ui.ACCENT : ui.MUTED, false);
+                detail.setGravity(Gravity.CENTER);
+                tile.addView(detail, ui.margins(0, 2, 0, 0));
+
+                tile.setContentDescription(name + ", " + role + (rating > 0 ? ", OVR " + rating : ""));
+                tile.setFocusable(true);
+                tile.setClickable(true);
+                tile.setOnClickListener(v -> {
+                    if (!cardId.equals(featuredHeroCard)) {
+                        featuredHeroCard = cardId;
+                        shell.refresh();
+                    }
+                });
+                row.addView(tile, ui.weight(1f, slot == 0 ? 0 : 8));
+            }
+            hero.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            return hero;
+        } catch (Exception unavailable) {
+            return null;
+        }
+    }
+
     private View welcome() {
         LinearLayout page = newPage();
         page.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(20));
-        addPageIntro(page, "KEEYX FOOTBALL PLATFORM",
+        addPageIntro(page, "X UNIVERSE",
                 "Selamat datang di KeeyX",
                 "Pilih dunia permainan atau buka database dan aset sepak bola.",
                 null);
