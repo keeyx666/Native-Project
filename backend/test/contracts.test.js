@@ -19,6 +19,35 @@ test('OTP is not returned in the challenge response', async () => {
   assert.ok(source.includes('{ challenge_id: id, expires_at: expires }'));
   assert.ok(source.includes('code_hmac'));
 });
+
+test('OTP issuance and verification both require the persistent HMAC secret', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  const requestStart = source.indexOf('async function otpRequest');
+  const verifyStart = source.indexOf('async function otpVerify');
+  const refreshStart = source.indexOf('async function refresh', verifyStart);
+  assert.ok(requestStart >= 0 && verifyStart > requestStart && refreshStart > verifyStart);
+  const request = source.slice(requestStart, verifyStart);
+  const verify = source.slice(verifyStart, refreshStart);
+  const guard = "if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });";
+  assert.ok(request.includes(guard), 'OTP issuance fails closed without the persistent secret');
+  assert.ok(verify.includes(guard), 'OTP verification fails closed without the persistent secret');
+  assert.ok(request.includes('INSERT INTO otp_challenges(id,email,code_hmac,expires_at)'));
+  assert.ok(!/INSERT INTO otp_challenges\\([^)]*\\bcode\\b/.test(request), 'raw OTP must never be stored');
+});
+
+test('OTP verification logs distinguish invalid codes from invalid challenges without PII', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  const verifyStart = source.indexOf('async function otpVerify');
+  const refreshStart = source.indexOf('async function refresh', verifyStart);
+  const verify = source.slice(verifyStart, refreshStart);
+  assert.ok(verify.includes("reason: 'challenge_invalid'"));
+  assert.ok(verify.includes("reason: 'code_invalid'"));
+  const rejectionLogs = verify.match(/console\\.warn\\('otp_verify_rejected', \\{[\\s\\S]*?\\}\\);/g) || [];
+  assert.equal(rejectionLogs.length, 2, 'both OTP rejection paths should have bounded safe diagnostics');
+  for (const entry of rejectionLogs) {
+    assert.doesNotMatch(entry, /\\b(email|challenge_id|otp|code)\\s*:/i);
+  }
+});
 test('payment orders use a server-owned fixed price catalog and start pending', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("status:'pending'") || source.includes("'pending'"));
