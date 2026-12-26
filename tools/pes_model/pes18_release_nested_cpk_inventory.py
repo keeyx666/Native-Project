@@ -85,6 +85,28 @@ def _summary_from_cpk_report(
                 "id": row.get("id"),
                 "crc": row.get("crc"),
             })
+    visual_group = ""
+    visual_directory_entries = []
+    # Preserve the complete metadata-only TOC path census for the MINI patch's
+    # emblem and kit archives. These are source indexes, not extracted assets
+    # and not a claim that club/kit mappings or runtime compatibility are proven.
+    inner_basename = display_name.rsplit("::", 1)[-1].casefold()
+    if inner_basename in {"emblema.cpk", "kit.cpk"}:
+        visual_group = inner_basename.removesuffix(".cpk")
+        for row in directory_entries:
+            if not isinstance(row, dict):
+                continue
+            asset_path = str(row.get("path", ""))
+            visual_directory_entries.append({
+                "path": asset_path,
+                "extension": Path(asset_path).suffix.casefold() or "<no-extension>",
+                "file_size": row.get("file_size"),
+                "extract_size": row.get("extract_size"),
+                "file_offset": row.get("file_offset"),
+                "id": row.get("id"),
+                "crc": row.get("crc"),
+            })
+
     result = {
         "member": display_name,
         "size_bytes": info.file_size,
@@ -98,6 +120,9 @@ def _summary_from_cpk_report(
         "database_path_candidate_count": report.get("database_path_candidate_count", 0),
         "database_path_candidates": report.get("database_path_candidates", []),
         "directory_extension_counts": dict(sorted(extension_counts.items())),
+        "visual_source_group": visual_group or None,
+        "visual_asset_directory_entry_count": len(visual_directory_entries),
+        "visual_asset_directory_entries": visual_directory_entries,
         "animation_skeleton_asset_candidate_count": len(asset_candidates),
         "animation_skeleton_asset_candidates": asset_candidates[:2000],
         "packet_summary": report.get("packets", []),
