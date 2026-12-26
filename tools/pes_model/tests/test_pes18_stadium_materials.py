@@ -19,6 +19,7 @@ class Pes18StadiumMaterialsTests(unittest.TestCase):
             <sampler name="DiffuseMap" path="./texture/common/dm00.dds" srgb="1" uaddr="wrap" vaddr="wrap" />
             <sampler name="LightMap" path="./texture/df/lm00.dds" srgb="0" />
             <sampler name="MaskMap" path="./texture/common/weather_lbm_lm.dds" srgb="0" />
+            <sampler name="DecalMap" path="./texture/common/line_alp.dds" srgb="0" />
             <state name="alphablend" value="0" />
             <state name="alphatest" value="0" />
             <state name="twosided" value="0" />
@@ -74,7 +75,12 @@ class Pes18StadiumMaterialsTests(unittest.TestCase):
         self.assertEqual(document["meshes"][0]["primitives"][0]["extras"]["source_material_name"], "opaque")
         self.assertEqual(len(document["images"]), 2)
         self.assertEqual(len(document["textures"]), 2)
-        self.assertIn("LightMapG3", document["extras"]["limitations"][-1])
+        self.assertEqual(
+            document["materials"][0]["extras"]["source_other_maps"]["DecalMap"],
+            "./texture/common/line_alp.dds",
+        )
+        self.assertIn("DecalMap", report["materials"][0]["other_maps"])
+        self.assertIn("DecalMap", document["extras"]["limitations"][-1])
 
     def test_rejects_missing_material_assignments(self):
         with self.assertRaisesRegex(ValueError, "unresolved MTL materials"):
