@@ -59,11 +59,46 @@ public class NewCareerTest {
             int expectedRounds = 2 * (n - 1);
             for (int round = 0; round < expectedRounds; round++) {
                 assertEquals(round + 1, MatchDay.nextRound(r));
-                MatchDay.playNextRound(r, null, null);
+                MatchDay.Report report = MatchDay.playNextRound(r, null, null);
+                assertEquals(round + 1 == expectedRounds, report.seasonFinished);
             }
-            // Jangan panggil nextRound() setelah pekan terakhir: method itu memang
-            // otomatis memulai rollover musim berikutnya ketika musim sudah selesai.
-            assertEquals(n, SeasonData.of(r).standings(SeasonData.of(r).myState(), sd.competition()).size());
+            // Read before nextRound(), which retries a failed automatic rollover.
+            assertEquals(2, r.summary().getInt("season"));
+            JSONObject active = r.metaObject("my_league_state_v1");
+            assertEquals(2, active.getInt("season"));
+            assertEquals(0, active.getJSONObject("played").length());
+            assertEquals(expectedRounds, active.getJSONArray("schedule_v2").length());
+            JSONObject archive = r.metaObject("my_league_history_1");
+            assertTrue(archive.getBoolean("archived"));
+            JSONObject played = archive.getJSONObject("played");
+            assertEquals(expectedRounds, played.length());
+            for (int round = 1; round <= expectedRounds; round++) {
+                JSONObject entry = played.getJSONObject(String.valueOf(round));
+                assertEquals(n / 2, entry.getJSONArray("matches").length());
+                JSONObject snapshot = MatchStatsSnapshot.parse(entry.getJSONObject("match_stats_v1"));
+                assertTrue(snapshot.getString("match_id").startsWith(
+                        "season-1:comp-" + sd.competition() + ":round-" + round + ":"));
+            }
+            assertEquals(n, SeasonData.of(r).standings(archive, sd.competition()).size());
+            assertEquals(0, MatchDay.rolloverCompletedSeason(r));
+            assertEquals(1, MatchDay.nextRound(r));
+            MatchDay.playNextRound(r, null, null);
+            assertEquals(1, r.metaObject("my_league_state_v1").getJSONObject("played").length());
+            assertEquals(expectedRounds, r.metaObject("my_league_history_1").getJSONObject("played").length());
+        }
+    }
+
+    @Test public void rolloverRejectsRepeatedHomeLegEvenWhenPairCountIsCorrect() throws Exception {
+        java.util.List<Long> clubs = java.util.Arrays.asList(101L, 102L);
+        JSONArray schedule = NewCareer.schedule(clubs, new java.util.Random(42L));
+        MatchDay.validateNextSeasonSchedule(schedule, clubs);
+        JSONObject first = schedule.getJSONObject(0).getJSONArray("match_list").getJSONObject(0);
+        schedule.getJSONObject(1).getJSONArray("match_list").put(0, new JSONObject(first.toString()));
+        try {
+            MatchDay.validateNextSeasonSchedule(schedule, clubs);
+            fail("The second fixture must reverse the first fixture's home and away clubs");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("kandang/tandang"));
         }
     }
 

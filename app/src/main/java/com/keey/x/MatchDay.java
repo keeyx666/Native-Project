@@ -751,7 +751,7 @@ public final class MatchDay {
         int expectedRounds = (n % 2 == 0 ? 2 * (n - 1) : 2 * n);
         if (schedule.length() != expectedRounds)
             throw new IllegalStateException("Jumlah pekan jadwal musim baru tidak sesuai.");
-        java.util.HashMap<String, Integer> pairCounts = new java.util.HashMap<>();
+        java.util.HashSet<String> fixtures = new java.util.HashSet<>();
         for (int r = 0; r < schedule.length(); r++) {
             JSONObject round = schedule.optJSONObject(r);
             JSONArray matches = round == null ? null : round.optJSONArray("match_list");
@@ -765,16 +765,13 @@ public final class MatchDay {
                 if (!memberSet.contains(home) || !memberSet.contains(away) || home == away
                         || !used.add(home) || !used.add(away))
                     throw new IllegalStateException("Pertandingan pekan " + (r + 1) + " tidak valid.");
-                long low = Math.min(home, away), high = Math.max(home, away);
-                String pair = low + ":" + high;
-                pairCounts.put(pair, pairCounts.containsKey(pair) ? pairCounts.get(pair) + 1 : 1);
+                // Each directed pairing must occur once. Two home legs are not a return fixture.
+                if (!fixtures.add(home + ":" + away))
+                    throw new IllegalStateException("Jadwal kandang/tandang duplikat pada pekan " + (r + 1) + ".");
             }
         }
-        int expectedPairs = n * (n - 1) / 2;
-        if (pairCounts.size() != expectedPairs)
-            throw new IllegalStateException("Jadwal tidak mencakup semua pasangan klub.");
-        for (Integer count : pairCounts.values()) if (count == null || count != 2)
-            throw new IllegalStateException("Setiap pasangan klub harus bertemu dua kali.");
+        if (fixtures.size() != n * (n - 1))
+            throw new IllegalStateException("Jadwal tidak mencakup semua laga kandang dan tandang.");
     }
 
     static String nextSeasonDate(String date) {

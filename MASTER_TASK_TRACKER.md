@@ -67,3 +67,6 @@ T04 port selektif KxWorldChatScreen dan NativeWorldChatApiClient, GameScreens On
 
 ### F02 T04 • PARTIAL
 Banding pembatasan chat per akun dan peninjauan independen. Migrasi 058, chat-appeals, global-chat, server, World Chat Java dan resource ID/EN. Lokal 12/12 termasuk PostgreSQL 16 dengan dua pengajuan paralel dan dua pembatasan. Hentikan penulis lama saat cutover staging untuk menjaga konsistensi dengan tabel lama. CI PENDING. Sanksi di luar chat belum tercakup.
+
+### F03 T09 • PARTIAL
+Validasi kandang dan tandang terarah di MatchDay. NewCareerTest memeriksa rollover otomatis, arsip setiap pekan, pengulangan dan musim kedua. CI PENDING. Uji perangkat masih dibutuhkan.
