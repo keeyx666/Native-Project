@@ -117,29 +117,28 @@ public final class MusicEqualizer {
 
     public void apply(Context c) {
         boolean on = enabled(c);
-        String runtimeStatus;
+        boolean equalizerApplied = false;
         int outputBoostMb = AudioOutputDevicePolicy.equalizerMakeupGainMb(on, gains(c), bluetoothSpeakerOutput);
-        // Apply route-uniform loudness compensation before enabling the EQ curve so the
-        // output does not momentarily fall to the unassisted effect level.
+
+        // Apply only to this player's Android audio session, then read back the effect state.
         if (loudnessEnhancer != null) {
             try {
                 if (!loudnessEnhancer.hasControl()) {
                     loudnessControl = false;
                     Log.w(TAG, "LoudnessEnhancer lost control for session " + sessionId);
                 } else {
-                    loudnessControl = true;
                     loudnessEnhancer.setTargetGain(outputBoostMb);
                     loudnessEnhancer.setEnabled(outputBoostMb > 0);
-                    if (Math.abs(loudnessEnhancer.getTargetGain() - outputBoostMb) > 1f) {
-                        loudnessControl = false;
-                        Log.w(TAG, "LoudnessEnhancer target was not retained");
-                    }
+                    loudnessControl = Math.abs(loudnessEnhancer.getTargetGain() - outputBoostMb) <= 1f
+                            && loudnessEnhancer.getEnabled() == (outputBoostMb > 0);
+                    if (!loudnessControl) Log.w(TAG, "LoudnessEnhancer did not retain requested gain/state");
                 }
             } catch (RuntimeException e) {
                 loudnessControl = false;
                 Log.w(TAG, "Failed applying EQ make-up gain to session " + sessionId, e);
             }
         }
+
         if (equalizer != null) {
             try {
                 if (!equalizer.hasControl()) {
@@ -153,47 +152,62 @@ public final class MusicEqualizer {
                     for (short i = 0; i < count; i++)
                         centers[i] = equalizer.getCenterFreq(i) / 1000;
                     int[] mapped = EqPresets.toDevice(centers, gains(c));
+                    boolean bandsRetained = true;
                     for (short i = 0; i < count; i++) {
                         int level = Math.max(range[0], Math.min(range[1], mapped[i] * 100));
                         equalizer.setBandLevel(i, (short) level);
+                        if (equalizer.getBandLevel(i) != (short) level) bandsRetained = false;
                     }
                     equalizer.setEnabled(on);
+                    equalizerApplied = bandsRetained && equalizer.getEnabled() == on;
+                    if (!equalizerApplied)
+                        Log.w(TAG, "Equalizer band/state read-back did not match requested profile");
                 }
             } catch (RuntimeException e) {
                 equalizerControl = false;
+                equalizerApplied = false;
                 Log.e(TAG, "Failed applying EQ to session " + sessionId, e);
             }
         }
+
         if (bassBoost != null) {
             try {
                 if (!bassBoost.hasControl()) {
                     bassControl = false;
                     Log.w(TAG, "BassBoost lost control for session " + sessionId);
                 } else {
-                    bassControl = true;
                     int strength = bass(c);
-                    if (bassBoost.getStrengthSupported())
-                        bassBoost.setStrength((short) strength);
-                    bassBoost.setEnabled(on && strength > 0);
+                    boolean bassShouldBeEnabled = on && strength > 0;
+                    if (bassBoost.getStrengthSupported()) bassBoost.setStrength((short) strength);
+                    bassBoost.setEnabled(bassShouldBeEnabled);
+                    bassControl = bassBoost.getEnabled() == bassShouldBeEnabled
+                            && (!bassBoost.getStrengthSupported()
+                            || bassBoost.getRoundedStrength() == (short) strength);
+                    if (!bassControl) Log.w(TAG, "BassBoost did not retain requested strength/state");
                 }
             } catch (RuntimeException e) {
                 bassControl = false;
                 Log.e(TAG, "Failed applying BassBoost to session " + sessionId, e);
             }
         }
+
+        String runtimeStatus;
         if (equalizer == null) {
             runtimeStatus = "Equalizer tidak didukung perangkat";
         } else if (!equalizerControl) {
             runtimeStatus = "Efek audio tidak mendapat kontrol";
+        } else if (!equalizerApplied) {
+            runtimeStatus = "Equalizer gagal diterapkan";
         } else {
             runtimeStatus = on ? "Equalizer aktif" : "Equalizer nonaktif";
             if (on && bass(c) > 0 && bassBoost == null)
                 runtimeStatus += " · Bass Boost tidak tersedia";
             else if (on && bass(c) > 0 && !bassControl)
-                runtimeStatus += " · Bass Boost tidak mendapat kontrol";
+                runtimeStatus += " · Bass Boost gagal diterapkan";
         }
         if (outputBoostMb > 0) {
-            runtimeStatus += loudnessControl ? " · EQ loudness +" + (outputBoostMb / 100f) + " dB"
+            runtimeStatus += loudnessControl ? " · EQ loudness +"
+                    + (outputBoostMb / 100f) + " dB"
                     : " · EQ loudness: efek gain tidak didukung";
         }
         publishStatus(c, runtimeStatus);
