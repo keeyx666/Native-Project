@@ -1042,8 +1042,10 @@ public final class KxMusicOverlay {
         ctaLp.topMargin = dp(8);
         card.addView(openMusic, ctaLp);
 
-        layer.addView(card);
         ViewGroup d = decor();
+        int layerW = Math.max(dp(1), d.getWidth());
+        int cardW = Math.max(dp(180), Math.min(dp(320), layerW - dp(24)));
+        layer.addView(card, new FrameLayout.LayoutParams(cardW, -2));
         d.addView(layer, new ViewGroup.LayoutParams(-1, -1));
         inlineDockPanel = layer;
         card.post(() -> {
@@ -1052,8 +1054,7 @@ public final class KxMusicOverlay {
             int[] decorPos = new int[2];
             dockRoot.getLocationOnScreen(dockPos);
             d.getLocationOnScreen(decorPos);
-            int layerW = d.getWidth(), layerH = d.getHeight();
-            int cardW = Math.min(dp(320), Math.max(dp(220), layerW - dp(24)));
+            int layerH = d.getHeight();
             int cardH = card.getMeasuredHeight();
             FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(cardW, -2);
             boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
@@ -1063,7 +1064,8 @@ public final class KxMusicOverlay {
             int dockTop = dockPos[1] - decorPos[1];
             int above = dockTop - cardH - dp(10);
             int below = dockTop + dockRoot.getHeight() + dp(10);
-            cp.topMargin = above >= dp(8) ? above : Math.min(Math.max(dp(8), below), Math.max(dp(8), layerH - cardH - dp(8)));
+            cp.topMargin = above >= dp(8) ? above
+                    : Math.min(Math.max(dp(8), below), Math.max(dp(8), layerH - cardH - dp(8)));
             card.setLayoutParams(cp);
         });
         return;
