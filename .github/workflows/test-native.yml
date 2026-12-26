@@ -1,6 +1,6 @@
 on:
   push:
-    branches: [main, KeeyX-Update, KeeyX-PES-New, KeeyX-Duel, KeeyX-UI-Reference-Audit, KeeyX-Resend-OTP]
+    branches: [main, KeeyX-Update, KeeyX-PES-New, KeeyX-Final]
   pull_request:
     branches: [main]
 
@@ -11,15 +11,15 @@ concurrency:
   group: native-unit-tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  KEEYX_API_BASE_URL: ${{ vars.KEEYX_API_BASE_URL }}
+  KEEYX_VIP_PUBLIC_KEY_BASE64: ${{ vars.KEEYX_VIP_PUBLIC_KEY_BASE64 }}
+  KEEYX_GOOGLE_WEB_CLIENT_ID: ${{ vars.KEEYX_GOOGLE_WEB_CLIENT_ID }}
+
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    # Public client configuration is injected at build time; private server secrets stay on the API host.
-    env:
-      KEEYX_API_BASE_URL: ${{ vars.KEEYX_API_BASE_URL }}
-      KEEYX_VIP_PUBLIC_KEY_BASE64: ${{ vars.KEEYX_VIP_PUBLIC_KEY_BASE64 }}
-      KEEYX_GOOGLE_WEB_CLIENT_ID: ${{ vars.KEEYX_GOOGLE_WEB_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -44,6 +44,89 @@ jobs:
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_dt13_face_audit -v
       - name: Run PES18 X360 PHASE400 source extraction tests
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_source_extract -v
+      - name: Run PES18 X360 PHASE400 raw Face GANI audit parser tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_gani_audit -v
+      - name: Run PES18 X360 PHASE400 vector semantics diagnostic tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_vector_semantics -v
+      - name: Run PES18 X360 PHASE400 paired ASK layout tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_ask_layout -v
+      - name: Run PES18 X360 face FRIG parent graph tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_face_frig_graph -v
+      - name: Run PES18 X360 FRIG constraint-mask audit tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_frig_constraint_audit -v
+      - name: Run PES18 X360 FRIG/GANI mask activity cross-check tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_frig_mask_gani_crosswalk -v
+      - name: Run PES18 X360 Word16-BE quaternion tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_gani_pose_decode -v
+      - name: Run PES18 X360 PHASE403 rotation-delta evidence tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase403_rotation_delta_skinning_evidence -v
+      - name: Run PES18 FACE hybrid GANI rig crosswalk tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_face_hybrid_gani_rig_crosswalk -v
+      - name: Run PES18 DT35 sleeve/collar candidate crosswalk tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_uniform_sleeve_candidate_probe -v
+
+      - name: Run PES2018 tangent-vector validation tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes2018_model_tangent_gate -v
+      - name: Run PES18 player 100117 asset exporter tests
+        run: |
+          python3 -m unittest -v \
+            tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
+            tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
+            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
+            tools.pes_model.tests.test_pes18_boots100117_static_glb_export \
+            tools.pes_model.tests.test_pes18_dt33_boots_catalog_extract \
+            tools.pes_model.tests.test_pes18_dt32_body_candidate_pack \
+            tools.pes_model.tests.test_pes18_player100117_asset_contract \
+            tools.pes_model.tests.test_pes18_player100117_frig_parent_candidate \
+            tools.pes_model.tests.test_pes18_boots_body_bind_crosswalk \
+            tools.pes_model.tests.test_pes18_boots_skinned_glb_export \
+            tools.pes_model.tests.test_pes18_boots_body_glb_retarget_audit \
+            tools.pes_model.tests.test_pes18_boots_body_glb_retarget_export
+      - name: Run PES18 player 100117 boots-to-BODY matrix crosswalk
+        run: |
+          python3 tools/pes_model/pes18_boots_body_bind_crosswalk.py \
+            --body-model app/src/main/assets/asset-packs/pes18-player100117/source/body/playersuit.model \
+            --boots-model app/src/main/assets/asset-packs/pes18-player100117/source/boots/decoded/boots.model \
+            --body-skl app/src/main/assets/asset-packs/pes18-player100117/source/boots/source-wesys/body.skl.wesys \
+            --output /tmp/boots100117-body-bind-crosswalk.json
+      - name: Upload boots-to-BODY matrix crosswalk report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Player100117-Boots-Body-Bind-Crosswalk
+          path: /tmp/boots100117-body-bind-crosswalk.json
+          if-no-files-found: ignore
+      - name: Audit PES18 boots BODY GLB rest-frame retarget candidate
+        run: |
+          python3 tools/pes_model/pes18_boots_body_glb_retarget_audit.py \
+            --boot-model app/src/main/assets/asset-packs/pes18-player100117/source/boots/decoded/boots.model \
+            --body-skl app/src/main/assets/asset-packs/pes18-player100117/source/boots/source-wesys/body.skl.wesys \
+            --body-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-body-face-hair-diagnostic.glb \
+            --output /tmp/boots100117-body-glb-retarget-audit.json
+      - name: Upload boots BODY GLB retarget audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Player100117-Boots-BODY-GLB-Retarget-Audit
+          path: /tmp/boots100117-body-glb-retarget-audit.json
+          if-no-files-found: ignore
+      - name: Export combined PES18 BODY boots rest-pose diagnostic GLB
+        run: |
+          python3 tools/pes_model/pes18_boots_body_glb_retarget_export.py \
+            --boot-model app/src/main/assets/asset-packs/pes18-player100117/source/boots/decoded/boots.model \
+            --body-skl app/src/main/assets/asset-packs/pes18-player100117/source/boots/source-wesys/body.skl.wesys \
+            --body-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-body-face-hair-diagnostic.glb \
+            --output-glb /tmp/boots100117-body-boots-restpose-candidate.glb \
+            --output-report /tmp/boots100117-body-boots-restpose-candidate.json
+      - name: Upload combined BODY boots rest-pose diagnostic GLB
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Player100117-BODY-Boots-RestPose-Diagnostic
+          path: |
+            /tmp/boots100117-body-boots-restpose-candidate.glb
+            /tmp/boots100117-body-boots-restpose-candidate.json
+          if-no-files-found: ignore
       - name: Upload native unit test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,24 +135,18 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
       - name: Compile native debug APK
+        if: github.ref != 'refs/heads/KeeyX-Final'
         run: gradle --no-daemon :app:assembleDebug
+      - name: Upload KeeyX debug APK
+        if: github.ref != 'refs/heads/KeeyX-Final'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-PES18-Face-Runtime-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Run cloud .Xsave backend validation tests
         run: node --test backend/test/cloud-career-saves.test.js
       - name: Check backend server syntax
         run: node --check backend/src/server.js
       - name: Run All Rank leaderboard contract tests
         run: node --test backend/test/all-rank-leaderboard.test.mjs
-      - name: Report optional live World Chat backend configuration
-        run: |
-          if [[ -z "${KEEYX_API_BASE_URL}" || "${KEEYX_API_BASE_URL}" != https://* ]]; then
-            echo "::notice::KEEYX_API_BASE_URL is not configured. Native UI tests and debug APK build remain valid; live online features will stay unavailable until the correct HTTPS API origin is supplied."
-          else
-            echo "KeeyX HTTPS API origin is configured."
-          fi
-      - name: Upload native debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: keeyx-world-chat-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
