@@ -1,5 +1,5 @@
 name: PES18 DT32 Body and Uniform Candidate Extraction
-run-name: PES18 source body/uniform extraction on \${{ github.ref_name }}
+run-name: PES18 source body/uniform extraction on ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pes18-body-uniform-candidate-\${{ github.ref }}
+  group: pes18-body-uniform-candidate-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -37,25 +37,25 @@ jobs:
       - name: Compile and test bounded extractor
         run: |
           set -euo pipefail
-          python -m py_compile \\
-            tools/pes_model/pes18_body_uniform_candidate_extract.py \\
-            tools/pes_model/cpk_utf_inventory.py \\
-            tools/pes_model/pes18_x360_database_extract.py \\
-            tools/pes_model/crilayla.py \\
+          python -m py_compile \
+            tools/pes_model/pes18_body_uniform_candidate_extract.py \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/crilayla.py \
             tools/pes_model/pes2018_model_structarray_probe.py
           python -m unittest -v tools.pes_model.tests.test_pes18_body_uniform_candidate_extract
 
       - name: Resolve pinned DT32 Release source
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p work
-          curl --fail --location --retry 3 \\
-            --header "Accept: application/vnd.github+json" \\
-            --header "Authorization: Bearer $GH_TOKEN" \\
-            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \\
+          curl --fail --location --retry 3 \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
             -o work/release.json
           python - <<'PY'
           import json,pathlib
@@ -75,13 +75,13 @@ jobs:
       - name: Download and verify exact DT32 source
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \\
-            --retry-max-time 1800 --connect-timeout 60 \\
-            --header "Accept: application/octet-stream" \\
-            --header "Authorization: Bearer $GH_TOKEN" \\
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 \
+            --header "Accept: application/octet-stream" \
+            --header "Authorization: Bearer $GH_TOKEN" \
             "$(cat work/dt32-asset-url.txt)" -o work/dt32_x36.cpk
           python - <<'PY'
           import hashlib,pathlib
@@ -100,13 +100,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/inventory reports/body-uniform
-          python tools/pes_model/cpk_utf_inventory.py \\
-            work/dt32_x36.cpk \\
-            --output work/inventory/dt32_x36.cpk.inventory.json \\
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/dt32_x36.cpk \
+            --output work/inventory/dt32_x36.cpk.inventory.json \
             --scan-mb 64
-          python tools/pes_model/pes18_body_uniform_candidate_extract.py \\
-            work/dt32_x36.cpk \\
-            work/inventory/dt32_x36.cpk.inventory.json \\
+          python tools/pes_model/pes18_body_uniform_candidate_extract.py \
+            work/dt32_x36.cpk \
+            work/inventory/dt32_x36.cpk.inventory.json \
             --output-dir reports/body-uniform/source
 
       - name: Upload exact PES18 body and uniform source candidates
