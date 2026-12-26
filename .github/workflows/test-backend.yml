@@ -12,23 +12,63 @@ on:
       - ".github/workflows/test-backend.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_name == 'keeyx-gptx' }}
+
 jobs:
   node-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Cache npm downloads (no lockfile currently)
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node20-npm-${{ hashFiles('backend/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node20-npm-
       - name: Install backend dependencies
         working-directory: backend
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --prefer-offline
       - name: Run backend test suite
         working-directory: backend
         run: npm test
 
+      - name: Record Backend unit CI checkpoint
+        if: always()
+        env:
+          CI_STATUS: ${{ job.status }}
+        run: |
+          {
+            printf '# Backend unit CI checkpoint\n\n'
+            printf -- '- Branch: %s\n- Tested SHA: %s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA"
+            printf -- '- Run: %s/%s/actions/runs/%s (attempt %s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf -- '- Job: %s\n- Status before artifact upload: %s\n' "$GITHUB_JOB" "$CI_STATUS"
+            printf '\nScope: automated CI only. Physical devices, asset rights, staging and signed release remain separate gates. See final Actions job conclusion; this report never marks release ready.\n'
+          } > ci-checkpoint.md
+          cat ci-checkpoint.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload CI checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-checkpoint-${{ github.job }}
+          path: ci-checkpoint.md
+          if-no-files-found: warn
+          retention-days: 14
+
   postgres16-clean-install:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -45,12 +85,21 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Cache npm downloads (no lockfile currently)
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node20-npm-${{ hashFiles('backend/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node20-npm-
       - name: Install backend dependencies
         working-directory: backend
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --prefer-offline
       - name: Apply complete migration chain to an empty PostgreSQL 16 database
         working-directory: backend
         env:
@@ -127,3 +176,25 @@ jobs:
             await pool.end();
           }
           NODE
+
+      - name: Record Backend PostgreSQL CI checkpoint
+        if: always()
+        env:
+          CI_STATUS: ${{ job.status }}
+        run: |
+          {
+            printf '# Backend PostgreSQL CI checkpoint\n\n'
+            printf -- '- Branch: %s\n- Tested SHA: %s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA"
+            printf -- '- Run: %s/%s/actions/runs/%s (attempt %s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf -- '- Job: %s\n- Status before artifact upload: %s\n' "$GITHUB_JOB" "$CI_STATUS"
+            printf '\nScope: automated CI only. Physical devices, asset rights, staging and signed release remain separate gates. See final Actions job conclusion; this report never marks release ready.\n'
+          } > ci-checkpoint.md
+          cat ci-checkpoint.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload CI checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-checkpoint-${{ github.job }}
+          path: ci-checkpoint.md
+          if-no-files-found: warn
+          retention-days: 14

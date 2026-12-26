@@ -84,3 +84,11 @@ Tambahkan pemeriksaan fixture APK dan tes integrasi banding PostgreSQL ke test-n
 
 ### F02 T05 • PARTIAL
 Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan server.js dan admin-mfa.mjs, 4/4 tes admin-mfa lokal lulus. CI PENDING. Uji perangkat MFA owner dan staging belum dilakukan.
+
+### F06 • Fast-track CI • PARTIAL / PENDING
+- Audit workflow at source e1ab9fa9770ddc7cbf540c6a96548cf3aad2337e: 52 workflow files; prior source had successful Native run 51974114817, Backend 51974114810 and isolated capacity 51974114840 (workflow conclusions, not a replacement for physical evidence).
+- Reuse test-native.yml and test-backend.yml. Native CI ignores checkpoint-only edits and cancels superseded GPTX runs; Gradle dependency cache may write on GPTX. Backend jobs have bounded timeouts, read-only repository token and npm download cache (package.json key; no lockfile, no npm ci). Existing tests and temporary PostgreSQL retained.
+- Native debug compilation verifies package com.keey.x and versionName 1.0.0. No signing, APK publication, soundtrack download or production secrets for GPTX. Release workflow explicitly blocked on GPTX pending final gate. Debug APK is not uploaded while asset distribution rights remain unverified.
+- Capacity workflow remains existing manual workflow, default 500 VU with 100/300/1000 selectable; checks out the exact run SHA and only runs on GPTX. It is deliberately not triggered on every backend push; rerun it for substantial backend changes before declaring capacity evidence current. No staging/production deployment.
+- Every CI job writes its SHA, run URL, job and observed status to Actions Summary and checkpoint artifact (14 days); Native retains existing JVM test report. No bot commits or self-trigger loops. Use final job conclusion to update tracker, retain prior evidence; expired artifact or skipped/cancelled job is not success. Manual dispatch depends on the workflow registration/default-branch trigger; push remains automatic for normal CI. No paid AI.
+- Result for updated configuration: PENDING until Actions completes. T14/T15 remain PARTIAL/NOT TESTED as applicable. Physical devices, staging, full feature verification, rights and release approval remain blockers. NOT READY FOR RELEASE.

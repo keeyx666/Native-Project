@@ -46,6 +46,8 @@ permissions:
 
 jobs:
   build:
+    # Integration branch stays on debug CI until directive release gates are approved.
+    if: github.ref_name != 'keeyx-gptx'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

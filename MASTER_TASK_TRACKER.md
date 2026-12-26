@@ -98,3 +98,6 @@ Tambahkan pemeriksaan fixture APK dan tes integrasi banding PostgreSQL ke test-n
 
 ### F02 T05 • PARTIAL
 Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan server.js dan admin-mfa.mjs, 4/4 tes admin-mfa lokal lulus. CI PENDING. Uji perangkat MFA owner dan staging belum dilakukan.
+
+### F06 — Fast-track CI (PARTIAL)
+Reuse existing CI for automatic tests and debug compilation; evidence artifacts link SHA/run/job. Capacity remains opt-in, test APK distribution and release gated. Updated configuration PENDING; no task marked PASS or release-ready. See DEVELOPMENT_CHECKPOINT.md.
