@@ -167,9 +167,23 @@ public final class KxAccount {
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
         in.setHint("6 digit");
         new KxDialog(a).setTitle("Masukkan kode")
-                .setMessage("Kode dikirim ke " + email + ". Buka Gmail, salin angka kode, lalu tekan Tempel OTP. Berlaku beberapa menit. Cek juga folder Spam.")
+                .setMessage("Kode dikirim ke " + email + ". Gunakan kode paling baru, salin angka dari Gmail, lalu tekan Tempel OTP. Kode berlaku 5 menit.")
                 .setView(padOtp(a, in))
                 .setNegativeButton("Batal", null)
+                .setNeutralButton("Kirim ulang kode", (d, w) -> {
+                    final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+                    BG.execute(() -> {
+                        NativeEmailOtpApiClient.Challenge next = null;
+                        try { next = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCode(email); }
+                        catch (RuntimeException ignored) { }
+                        final NativeEmailOtpApiClient.Challenge renewed = next;
+                        MAIN.post(() -> {
+                            if (!KxDialog.alive(a)) return;
+                            if (renewed == null) toast(a, "Kode baru belum terkirim. Tunggu sebentar lalu coba lagi.");
+                            else askCode(a, email, renewed.challengeId, done);
+                        });
+                    });
+                })
                 .setPositiveButton("Masuk", (d, w) -> {
                     final String code = in.getText().toString().trim();
                     final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
@@ -179,7 +193,7 @@ public final class KxAccount {
                         catch (RuntimeException ignored) { }
                         final NativeAccountAuthCoordinator.SessionGrant grant = g;
                         MAIN.post(() -> {
-                            if (grant == null) toast(a, "Kode salah atau sudah kedaluwarsa.");
+                            if (grant == null) toast(a, "Kode tidak cocok atau kedaluwarsa. Periksa kode terbaru, atau tekan Kirim ulang kode.");
                             else onLoggedIn(a, grant, done);
                         });
                     });
