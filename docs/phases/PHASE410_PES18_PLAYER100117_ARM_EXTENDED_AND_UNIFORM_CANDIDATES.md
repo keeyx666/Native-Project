@@ -42,23 +42,24 @@ Cross-CPK source search examined hash-pinned CPKs from release `leeyx-body-v11`:
 
 Five source models were found in DT35 under `common/character0/model/character/uniform/nocloth/` and decoded/extracted without source rewriting:
 
-| Model | Vertices | Triangles | Bone palette | Weight validation |
-|---|---:|---:|---:|---|
-| `sleeve_short_001.model` | 533 | 858 | 15 | complete; sum 1.0 |
-| `sleeve_short_cap_001.model` | 676 | 992 | 15 | complete; 0.999861–1.0 |
-| `sleeve_short_tight_001.model` | 567 | 858 | 15 | complete; 0.999914–1.0 |
-| `sleeve_short_cap_tight_001.model` | 633 | 932 | 15 | complete; 0.999874–1.0 |
-| `sleeve_glove.model` | 772 | 1,376 | 26 | complete; 0.999848–1.0 |
+| Model | Vertices | Triangles | Bone palette | Weight validation | Decoded MODEL SHA-256 |
+|---|---:|---:|---:|---|---|
+| `sleeve_short_001.model` | 533 | 858 | 15 | complete; sum 1.0 | `cba8f647cb359d6e5ddca795888470611c1232fa527028226542386215c34a3f` |
+| `sleeve_short_cap_001.model` | 676 | 992 | 15 | complete; 0.999861–1.0 | `ca9b7381f26cf73cbd1a257445c3255328e0f766b9f40da7709aacb2d24ed301` |
+| `sleeve_short_tight_001.model` | 567 | 858 | 15 | complete; 0.999914–1.0 | `57dcfd82f38c1006c6d1147781e41a49a76aea85308355ec6e9ef738dae23416` |
+| `sleeve_short_cap_tight_001.model` | 633 | 932 | 15 | complete; 0.999874–1.0 | `5331d806b2198d257b3fc00506c25cba75630086744f347798633401b7bc1b82` |
+| `sleeve_glove.model` | 772 | 1,376 | 26 | complete; 0.999848–1.0 | `6a7ceb9adcbc49ed5729049ad40af2d3b2b68d47b3d2c17965933fa467c76e1f`
 
 All five pass the strict PES MODEL v19 structural validator. The glove palette includes `sk_hand_l`, `sk_wrist_l`, and forearm/upper-arm bones. This is evidence of rig references, not proof that the mesh contains complete palms/fingers.
 
 ### Compatibility gate — keep these as candidates
 
-The five meshes are in the `character0` path. The Polo body currently used in the diagnostic is in `character1`. A shared-name inverse-bind comparison against the available DT32 Polo/body rig shows:
-- Short-sleeve variants: 13 common palette names; 11/13 within (5\times10^{-5}). The two `dsk_deltoid_l/r` entries differ by approximately 0.0090 / 0.00898.
-- Glove variant: 16 common palette names; 14/16 within (5\times10^{-5}). The same deltoid entries are the material outliers (approximately 0.0090 / 0.00898).
+The five meshes are in the `character0` path. The Polo body currently used in the diagnostic is in `character1`. A shared-name inverse-bind comparison was run both against inverse transforms from DT32 `body.skl` and against the active Polo MODEL inverse-bind matrices:
 
-Therefore none of these `character0` parts is merged into the `character1` body assembly yet. No matrices are overwritten to hide the mismatch. Each original candidate is preserved for further body/rig matching.
+- Against `body.skl`: the short-sleeve variants have 13 common palette names, with 11/13 within a max-absolute tolerance of \(5\times10^{-5}\); the glove variant has 16 common names, with 14/16 within tolerance. The two `dsk_deltoid_l/r` differences to `body.skl` are approximately 0.009000 / 0.008979.
+- Against the active Polo MODEL: those same two deltoid matrices differ by approximately 0.406461 / 0.406445. This is a material bind mismatch for a shared skin skeleton, even though all five files pass structural MODEL v19 validation.
+
+Therefore none of these `character0` parts is merged into the current Polo assembly. They must retain their original matrices; overwriting them to match the Polo model would falsify source bind data. A separate character0 body/rig crosswalk is required. Numeric details are recorded in `BIND_COMPATIBILITY_AUDIT.json` alongside the extracted model candidates.
 
 The exact literal names `pants.model`, `collar.model`, `sleeve.model`, and `referee_collar.model` were not found by basename in the inspected DT13/30/33/34/35 inventories. DT35 does contain numbered families such as `pants_001…017.model` and `collar_001…116.model`, plus sleeve variants; those still need mapping to the uniform configuration IDs. They are not automatically substitutes for the unresolved DT32 paths.
 
