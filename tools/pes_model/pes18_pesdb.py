@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Conservative PES 2018 Player/Team/Assignment record parser.
 
-Only PES2018.exe-verified record strides and identity/name offsets are decoded.\nPlayer/team identity words and assignment words are big-endian, cross-checked against\nthe PES18 X360 EDIT identity/team index and the decoded DT10 source.
+Only PES2018.exe-verified record strides and identity/name offsets are decoded.
+Player/team identity words and assignment words are big-endian, cross-checked against
+the PES18 X360 EDIT identity/team index and the decoded DT10 source.
 Unknown bytes and fields remain opaque. Duplicate identities are reported,
 not discarded: PES18 can legitimately carry multiple records for one ID.
 """
@@ -77,7 +79,8 @@ def parse_player_bin(data: bytes) -> dict:
         if len(records) > 1
     ][:20]
     return {
-        "record_size": PLAYER_RECORD_SIZE,\n        "id_endianness": "big",
+        "record_size": PLAYER_RECORD_SIZE,
+        "id_endianness": "big",
         "record_count": len(rows),
         "unique_id_count": len(set(ids)),
         "id_min": min(ids),
@@ -112,7 +115,8 @@ def parse_team_bin(data: bytes) -> dict:
         if len(records) > 1
     ][:20]
     return {
-        "record_size": TEAM_RECORD_SIZE,\n        "id_endianness": "big",
+        "record_size": TEAM_RECORD_SIZE,
+        "id_endianness": "big",
         "record_count": len(rows),
         "unique_id_count": len(set(ids)),
         "id_min": min(ids),
@@ -161,7 +165,9 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
             f"sample={sorted(missing_teams)[:8]}"
         )
     return {
-        "record_size": ASSIGNMENT_RECORD_SIZE,\n        "word_endianness": "big",
+        "record_size": ASSIGNMENT_RECORD_SIZE,
+        "word_endianness": "big",
+        "word_endianness": "big",
         "record_count": len(rows),
         "unique_player_count": len({player for player, _team in pairs}),
         "unique_team_count": len({team for _player, team in pairs}),
@@ -208,7 +214,8 @@ def main() -> int:
     args = parser.parse_args()
     report = validate_database(args.player, args.assignment, args.team)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "
+", encoding="utf-8")
     print(json.dumps({
         "status": report["status"],
         "tables": {
