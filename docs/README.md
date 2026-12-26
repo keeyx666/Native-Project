@@ -1,5 +1,7 @@
 # Dokumentasi KeeyX
 
+**Standar kerja dan final release gate:** [KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md](KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md). Dokumen ini menjadi acuan lintas UI, backend, gameplay, PES2018, keamanan, VIP, dan rilis.
+
 | Folder | Isi |
 |---|---|
 | `phases/` | Catatan per fase (PHASE*.md); lihat `phases/INDEX.md` |
