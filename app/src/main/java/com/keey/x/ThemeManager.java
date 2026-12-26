@@ -75,8 +75,8 @@ public final class ThemeManager {
         p.tx = 0xFFF2F7FF;
         p.mut = 0xFF9AA9BC;
         p.tagc = 0xFFD7E9FF;
-        p.ac = 0xFF679CC7;
-        p.ac2 = 0xFF315E8B;
+        p.ac = 0xFF5689B5;
+        p.ac2 = 0xFF294F78;
         p.kit1 = p.ac2;
         p.kit2 = p.bg;
         p.kitt = 0xFFFFFFFF;
