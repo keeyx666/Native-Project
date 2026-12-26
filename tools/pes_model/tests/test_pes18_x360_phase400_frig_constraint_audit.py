@@ -9,7 +9,7 @@ from tools.pes_model.pes18_x360_phase400_frig_constraint_audit import (
 def make_frig():
     data = bytearray(2200)
     block = memoryview(data)[1200:1948]
-    struct.pack_into(">8I", block, 0, 32, 5, *EXPECTED_CHILD_OFFSETS, 0x1E7CBE3D)
+    struct.pack_into(">7I", block, 0, 32, 5, *EXPECTED_CHILD_OFFSETS)
     for index, relative in enumerate(EXPECTED_CHILD_OFFSETS):
         finish = EXPECTED_CHILD_OFFSETS[index + 1] if index + 1 < len(EXPECTED_CHILD_OFFSETS) else 748
         name = list(EXPECTED_GROUPS)[index]
