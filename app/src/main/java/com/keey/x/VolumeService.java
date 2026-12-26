@@ -82,6 +82,7 @@ public class VolumeService extends Service {
     };
     private boolean open = false;
     private boolean ready = false;
+    private static volatile boolean accessibilitySuppressed = false;
     private int lastWidth = 0, lastHeight = 0;
     private final SharedPreferences.OnSharedPreferenceChangeListener listener =
             new SharedPreferences.OnSharedPreferenceChangeListener() {
@@ -138,6 +139,13 @@ public class VolumeService extends Service {
     static boolean wanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("enabled", false)
                 && Settings.canDrawOverlays(c) && VipStatus.active(c);
+    }
+
+    /** Apply optional dialog suppression without overriding the user's visibility preference. */
+    static void setAccessibilitySuppressed(boolean suppressed) {
+        accessibilitySuppressed = suppressed;
+        VolumeService current = instance;
+        if (current != null && current.ready) current.applyStyle();
     }
 
     /** Matikan layanan tombol saat pengguna memilih keluar penuh. Penutupan Activity/task biasa tidak memanggil fungsi ini. */
@@ -668,7 +676,7 @@ public class VolumeService extends Service {
 
     private void applyStyle() {
         if (!ready) return;
-        root.setVisibility(prefs.getBoolean("visible", true) ? View.VISIBLE : View.GONE);
+        root.setVisibility(prefs.getBoolean("visible", true) && !accessibilitySuppressed ? View.VISIBLE : View.GONE);
         int width = screenWidth(), height = screenHeight();
         if (width != lastWidth || height != lastHeight) {
             lp.x = rightSide() ? Math.max(0, width - expandedWidth()) : 0;

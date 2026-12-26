@@ -27,6 +27,19 @@
         android:theme="@style/KeeyXTheme"
         android:supportsRtl="true">
         <service android:name=".MusicPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- Optional helper, enabled explicitly by the user in Android Accessibility settings. -->
+        <service
+            android:name=".VolumeOverlayAccessibilityService"
+            android:label="@string/keeyx_auto_restore_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/keeyx_auto_restore_accessibility" />
+        </service>
         <!-- Opt-in: Android displays this service in Notification Access settings. -->
         <service
             android:name=".ExternalMediaSessionListener"

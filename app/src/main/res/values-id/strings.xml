@@ -151,4 +151,6 @@
  <string name="music_mode_normal">Normal</string>
  <string name="music_mode_summary">Mode putar: %1$s</string>
  <string name="music_playlist_fallback">Daftar putar KeeyX</string>
+    <string name="keeyx_auto_restore_accessibility_label">KeeyX Auto Restore Floating Music</string>
+    <string name="keeyx_auto_restore_accessibility_description">Mendeteksi jendela dialog konfirmasi aplikasi lain agar kontrol musik KeeyX disembunyikan sementara dan muncul kembali setelah dialog ditutup. Tidak membaca teks, kata sandi, atau isi halaman.</string>
 </resources>
