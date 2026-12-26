@@ -393,7 +393,7 @@ def integrate_match_glb(match_glb: Path, source_shirt_glb: Path, texture_paths: 
             "The shirt-out geometry replaces the existing four torso mesh variants; each player retains the existing torso transform and deterministic animation updates.",
             "This is rigid torso-segment animation, not vertex skinning or cloth simulation.",
             "Automatic club materials are embedded for Team IDs 100 and 101 (P1, P2, G1); other clubs retain their current fallback material until their atlas is validated.",
-            "Current runtime defaults to P1 for outfield players and G1 for goalkeepers; P2 material is embedded but not auto-selected yet.",
+            "Runtime selects P1 for home outfield players, P2 for away outfield players, and G1 for either goalkeeper when the corresponding Team ID is one of the validated clubs 100 or 101.",
         ],
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
