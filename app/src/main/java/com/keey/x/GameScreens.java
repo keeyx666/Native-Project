@@ -2643,7 +2643,7 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private View playerRosterRow(int index, JSONObject player, String pos, int number,
-            String card, boolean selected) {
+            String card, boolean selected) throws JSONException {
         LinearLayout row = ui.hbox();
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.dp(6), ui.dp(5), ui.dp(6), ui.dp(5));
@@ -2675,7 +2675,7 @@ public final class GameScreens implements GameShell.Renderer {
         return row;
     }
 
-    private View playerProfilePanel(Object[] focus) {
+    private View playerProfilePanel(Object[] focus) throws JSONException {
         LinearLayout content = ui.vbox();
         content.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         content.setBackground(ui.rect(ui.PANEL, 10, ui.LINE));
