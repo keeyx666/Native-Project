@@ -71,6 +71,7 @@ jobs:
             reports/mini-patch-selected-payloads.json
             reports/mini-patch-selected-payloads/kit-team-*.bin
             reports/mini-patch-selected-payloads/kit-texture-*.dds
+            reports/mini-patch-selected-payloads/kit-texture-*.wesys
           if-no-files-found: error
           retention-days: 14
 
@@ -347,11 +348,35 @@ jobs:
                   }
               if row["role"] == "uniform-kit-texture-sample":
                   if not data.startswith(b"DDS ") or len(data) < 128:
-                      raise SystemExit(f"Selected uniform DDS is invalid: {row['cpk_entry']} size={len(data)} prefix={data[:32].hex()} format_probe={row.get('format_probe')}")
+                      raise SystemExit(f"Selected uniform DDS is invalid after WESYS decode: {row['cpk_entry']} size={len(data)} prefix={data[:32].hex()} format_probe={row.get('format_probe')}")
+                  dds_header_size = struct.unpack_from("<I", data, 4)[0]
+                  height, width, linear_size = struct.unpack_from("<3I", data, 12)
+                  pixel_format_size, pixel_format_flags, fourcc = struct.unpack_from("<3I", data, 76)
+                  fourcc_text = fourcc.to_bytes(4, "little").decode("ascii", "replace")
+                  block_bytes = {"DXT1": 8, "DXT3": 16, "DXT5": 16}.get(fourcc_text)
+                  expected_payload_bytes = ((width + 3) // 4) * ((height + 3) // 4) * block_bytes if block_bytes else -1
+                  texture_decode = row.get("texture_decode") or {}
+                  if (
+                      dds_header_size != 124
+                      or pixel_format_size != 32
+                      or not (pixel_format_flags & 0x4)
+                      or width <= 0 or height <= 0
+                      or len(data) != 128 + expected_payload_bytes
+                      or linear_size not in (0, expected_payload_bytes)
+                      or texture_decode.get("status") != "decoded_and_validated"
+                      or texture_decode.get("dds", {}).get("sha256") != hashlib.sha256(data).hexdigest()
+                  ):
+                      raise SystemExit(f"Selected uniform DDS header/payload validation failed: {row['cpk_entry']} size={len(data)} dimensions={width}x{height} fourcc={fourcc_text} payload={expected_payload_bytes} texture_decode={texture_decode}")
                   sample["dds"] = {
-                      "height": struct.unpack_from("<I", data, 12)[0],
-                      "width": struct.unpack_from("<I", data, 16)[0],
-                      "pixel_format_flags": struct.unpack_from("<I", data, 80)[0],
+                      "height": height,
+                      "width": width,
+                      "mip_count": struct.unpack_from("<I", data, 28)[0],
+                      "fourcc": fourcc_text,
+                      "pixel_format_flags": pixel_format_flags,
+                      "linear_size": linear_size,
+                      "payload_bytes": len(data) - 128,
+                      "source_wrapper": texture_decode.get("wrapper"),
+                      "source_wrapper_sha256": texture_decode.get("wrapper_sha256"),
                   }
               samples.append(sample)
 
