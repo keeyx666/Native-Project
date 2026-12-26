@@ -313,10 +313,18 @@ export function createOnlineMatchAttestation({ matchId, match, eventRows, result
     signatureBase64: signature
   };
 }
-export function verifyOnlineMatchAttestation(attestation, signingKey) {
+export function verifyOnlineMatchAttestation(attestation, signingKey, expectedKeyId = null) {
   if (!attestation || typeof attestation.payloadCanonical !== 'string' ||
       typeof attestation.signatureBase64 !== 'string' ||
       !Buffer.isBuffer(signingKey) || signingKey.length < 32) return false;
+  let payload;
+  try {
+    payload = JSON.parse(attestation.payloadCanonical);
+  } catch {
+    return false;
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  if (expectedKeyId !== null && payload.signature_key_id !== expectedKeyId) return false;
   const expected = createHmac('sha256', signingKey).update(DOMAIN).update(attestation.payloadCanonical, 'utf8').digest();
   const supplied = Buffer.from(attestation.signatureBase64, 'base64');
   return supplied.length === expected.length && timingSafeEqual(supplied, expected) &&
