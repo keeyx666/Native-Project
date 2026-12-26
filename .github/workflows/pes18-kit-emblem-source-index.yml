@@ -278,21 +278,21 @@ jobs:
                   "common/character0/model/character/uniform/team/101/101_CL_GK1st_realUni.bin"
               },
               "uniform-kit-texture-sample": {
-                  "common/character0/model/character/uniform/texture/EPL_bla_back.dds,
-                  "common/character0/model/character/uniform/texture/EPL_bla_leg.dds,
-                  "common/character0/model/character/uniform/texture/EPL_bla_name.dds,
-                  "common/character0/model/character/uniform/texture/EPL_blu_back.dds,
-                  "common/character0/model/character/uniform/texture/EPL_blu_leg.dds,
-                  "common/character0/model/character/uniform/texture/EPL_blu_name.dds,
-                  "common/character0/model/character/uniform/texture/EPL_navy_back.dds,
-                  "common/character0/model/character/uniform/texture/EPL_navy_leg.dds,
-                  "common/character0/model/character/uniform/texture/EPL_navy_name.dds,
-                  "common/character0/model/character/uniform/texture/EPL_red_back.dds,
-                  "common/character0/model/character/uniform/texture/EPL_red_leg.dds,
-                  "common/character0/model/character/uniform/texture/EPL_red_name.dds,
-                  "common/character0/model/character/uniform/texture/EPL_whi_back.dds,
-                  "common/character0/model/character/uniform/texture/EPL_whi_leg.dds,
-                  "common/character0/model/character/uniform/texture/EPL_whi_name.dds
+                  "common/character0/model/character/uniform/texture/EPL_bla_back.dds",
+                  "common/character0/model/character/uniform/texture/EPL_bla_leg.dds",
+                  "common/character0/model/character/uniform/texture/EPL_bla_name.dds",
+                  "common/character0/model/character/uniform/texture/EPL_blu_back.dds",
+                  "common/character0/model/character/uniform/texture/EPL_blu_leg.dds",
+                  "common/character0/model/character/uniform/texture/EPL_blu_name.dds",
+                  "common/character0/model/character/uniform/texture/EPL_navy_back.dds",
+                  "common/character0/model/character/uniform/texture/EPL_navy_leg.dds",
+                  "common/character0/model/character/uniform/texture/EPL_navy_name.dds",
+                  "common/character0/model/character/uniform/texture/EPL_red_back.dds",
+                  "common/character0/model/character/uniform/texture/EPL_red_leg.dds",
+                  "common/character0/model/character/uniform/texture/EPL_red_name.dds",
+                  "common/character0/model/character/uniform/texture/EPL_whi_back.dds",
+                  "common/character0/model/character/uniform/texture/EPL_whi_leg.dds",
+                  "common/character0/model/character/uniform/texture/EPL_whi_name.dds"
               },
               "emblem-lc-payload-sample": {
                   "common/render/symbol/emblemLc/emb_0001.png"
