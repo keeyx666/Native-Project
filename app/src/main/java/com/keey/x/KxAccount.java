@@ -14,10 +14,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Login akun KeeyX (Email OTP + Google) dan VIP dari server.
+ * Login akun KeeyX melalui Email OTP dan VIP dari server.
  *
  * - Email: masukkan email → server mengirim kode 6 digit → masukkan kode → sesi tersimpan terenkripsi.
- * - Google: Credential Manager menampilkan pilihan akun Google di HP → ID token diverifikasi server.
  * - VIP dari server (pembayaran otomatis) dipasang ke VipStatus lewat NativeAccountVipRuntime.
  * Tanpa KEEYX_API_BASE_URL semua tombol menjelaskan bahwa server belum dikonfigurasi.
  */
@@ -147,11 +146,18 @@ public final class KxAccount {
                     final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
                     BG.execute(() -> {
                         NativeEmailOtpApiClient.Challenge ch = null;
-                        try { ch = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCode(email); }
-                        catch (RuntimeException ignored) { }
+                        String requestError = null;
+                        try { ch = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCodeOrThrow(email); }
+                        catch (NativeEmailOtpApiClient.OtpHttpException failure) { requestError = failure.userMessage(); }
+                        catch (Exception failure) {
+                            requestError = failure.getMessage() == null
+                                    ? "Tidak dapat menghubungi server OTP. Periksa koneksi internet lalu coba lagi."
+                                    : failure.getMessage();
+                        }
                         final NativeEmailOtpApiClient.Challenge c = ch;
+                        final String safeError = requestError;
                         MAIN.post(() -> {
-                            if (c == null) toast(a, "Kode tidak terkirim. Cek alamat email, atau tunggu sebentar lalu coba lagi.");
+                            if (c == null) toast(a, safeError == null ? "Kode tidak terkirim. Periksa alamat email dan koneksi internet." : safeError);
                             else askCode(a, email, c.challengeId, done);
                         });
                     });
@@ -174,12 +180,19 @@ public final class KxAccount {
                     final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
                     BG.execute(() -> {
                         NativeEmailOtpApiClient.Challenge next = null;
-                        try { next = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCode(email); }
-                        catch (RuntimeException ignored) { }
+                        String requestError = null;
+                        try { next = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCodeOrThrow(email); }
+                        catch (NativeEmailOtpApiClient.OtpHttpException failure) { requestError = failure.userMessage(); }
+                        catch (Exception failure) {
+                            requestError = failure.getMessage() == null
+                                    ? "Tidak dapat menghubungi server OTP. Periksa koneksi internet lalu coba lagi."
+                                    : failure.getMessage();
+                        }
                         final NativeEmailOtpApiClient.Challenge renewed = next;
+                        final String safeError = requestError;
                         MAIN.post(() -> {
                             if (!KxDialog.alive(a)) return;
-                            if (renewed == null) toast(a, "Kode baru belum terkirim. Tunggu sebentar lalu coba lagi.");
+                            if (renewed == null) toast(a, safeError == null ? "Kode baru belum terkirim." : safeError);
                             else askCode(a, email, renewed.challengeId, done);
                         });
                     });
