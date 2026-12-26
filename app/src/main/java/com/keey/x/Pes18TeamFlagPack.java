@@ -45,6 +45,16 @@ public final class Pes18TeamFlagPack {
 
     private Pes18TeamFlagPack() { }
 
+    /** Cheap existence check used to prioritize an embedded patch over stale remote crest caches. */
+    public static boolean hasEmbeddedPack(Context context) {
+        if (context == null) return false;
+        try (InputStream ignored = context.getApplicationContext().getAssets().open(ASSET_PATH)) {
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     /** Returns a full-size PNG for the PES team ID, or null when this patch has no matching crest. */
     public static File find(Context context, long teamId) {
         if (context == null || teamId <= 0) return null;
