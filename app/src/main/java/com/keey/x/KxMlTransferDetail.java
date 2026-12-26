@@ -36,7 +36,7 @@ final class KxMlTransferDetail {
     }
 
     View view(JSONObject o, boolean mine) {
-        String name = o.optString("name", "Pemain"), pos = o.optString("position", "");
+        String name = PlayerNames.formatDisplayName(o.optString("name", "Pemain")), pos = o.optString("position", "");
         long club = o.optLong("club_id", -1);
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
