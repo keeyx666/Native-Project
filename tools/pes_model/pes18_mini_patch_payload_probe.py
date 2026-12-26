@@ -273,6 +273,84 @@ def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int
         raise ProbeError(str(exc)) from exc
 
 
+def validate_database_variant_tables(database_payloads: list[dict], output_dir: Path) -> dict:
+    """Validate decoded Player/Team tables and, where present, assignment cross-references."""
+    try:
+        from .pes18_pesdb import (
+            parse_player_bin, parse_team_bin, parse_player_assignment_bin,
+        )
+    except ImportError:
+        from pes18_pesdb import (
+            parse_player_bin, parse_team_bin, parse_player_assignment_bin,
+        )
+
+    grouped: dict[str, dict[str, Path]] = {}
+    duplicate_keys: dict[str, list[str]] = {}
+    for row in database_payloads:
+        member = str(row.get("zip_member") or "")
+        logical_key = str(row.get("database_logical_key") or "")
+        output_name = str(row.get("output_file") or "")
+        if not member or not logical_key or not output_name or Path(output_name).name != output_name:
+            continue
+        variant = grouped.setdefault(member, {})
+        if logical_key in variant:
+            duplicate_keys.setdefault(member, []).append(logical_key)
+        else:
+            variant[logical_key] = output_dir / output_name
+
+    reports: dict[str, dict[str, Any]] = {}
+    for member, variant in sorted(grouped.items()):
+        row: dict[str, Any] = {
+            "status": "partial",
+            "available_tables": sorted(variant),
+            "duplicate_table_keys": sorted(set(duplicate_keys.get(member, []))),
+        }
+        try:
+            player_path = variant.get("Player.bin")
+            team_path = variant.get("Team.bin")
+            if player_path is None or team_path is None:
+                raise ProbeError("Player.bin and Team.bin are both required for primary schema validation")
+            players = parse_player_bin(player_path.read_bytes())
+            teams = parse_team_bin(team_path.read_bytes())
+            row["player_table"] = {
+                key: value for key, value in players.items() if key != "ids"
+            }
+            row["team_table"] = {
+                key: value for key, value in teams.items() if key != "ids"
+            }
+            assignment_path = variant.get("PlayerAssignment.bin")
+            if assignment_path is not None:
+                assignments = parse_player_assignment_bin(
+                    assignment_path.read_bytes(), players["ids"], teams["ids"]
+                )
+                row["player_assignment_table"] = assignments
+                row["assignment_cross_reference_status"] = "valid"
+            else:
+                row["assignment_cross_reference_status"] = "not_present_in_this_patch_group"
+            row["status"] = (
+                "schema_validated"
+                if not row["duplicate_table_keys"]
+                else "partial_duplicate_table_keys"
+            )
+        except Exception as exc:
+            row["status"] = "schema_validation_failed"
+            row["error"] = str(exc)[:1200]
+        reports[member] = row
+
+    return {
+        "status": "complete" if reports and all(
+            row.get("status") in {"schema_validated", "partial_duplicate_table_keys"}
+            for row in reports.values()
+        ) else "partial",
+        "variant_count": len(reports),
+        "variants": reports,
+        "limitations": [
+            "The PES18 Player.bin, Team.bin and PlayerAssignment.bin parsers validate only fields/strides already established by the project.",
+            "SpecialPlayerAssignment.bin, Stadium.bin and stadium ordering tables remain separately classified; their record schemas are not inferred here.",
+        ],
+    }
+
+
 def probe_payload_signature(payload: bytes) -> dict:
     """Use the shared strict WESYS decoder before classifying a decoded sample."""
     result = {
@@ -1007,6 +1085,9 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
             }
             for key, rows in sorted(database_groups.items())
         }
+        database_schema_validation = validate_database_variant_tables(
+            database_payloads, output_dir
+        )
         report = {
             "format": "keeyx-pes18-mini-patch-payload-probe-v1",
             "status": evidence["status"],
@@ -1015,6 +1096,7 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
             "database_payload_count": len(database_payloads),
             "database_payloads": database_payloads,
             "database_variant_comparison": database_variant_comparison,
+            "database_schema_validation": database_schema_validation,
             "source_asset": RELEASE_ASSET,
             "release_tag": manifest.get("tag_name"),
             "release_asset_size": asset_size,
