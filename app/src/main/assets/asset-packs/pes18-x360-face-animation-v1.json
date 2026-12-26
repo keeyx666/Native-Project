@@ -550,6 +550,23 @@
     "source_archive_downloadable": true,
     "sha256_verified_before_acceptance": true,
     "clip_catalog_bundled": true,
-    "channel_crosswalk_bundled": true
+    "channel_crosswalk_bundled": true,
+    "runtime_pack_downloadable": true,
+    "runtime_pack_sha256_verified_before_acceptance": true
+  },
+  "runtime_archive": {
+    "release_tag": "leeyx-body-v11",
+    "release_asset": "pes18-x360-face-animation-source-v1.zip",
+    "github_asset_id": 943953373,
+    "bytes": 1958880,
+    "sha256": "77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303",
+    "download_url": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/pes18-x360-face-animation-source-v1.zip",
+    "contents": {
+      "gani_clips": 181,
+      "base_clips": 166,
+      "add_clips": 15,
+      "ask_files": 2,
+      "frig_files": 1
+    }
   }
 }
