@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - KeeyX-Update
+      - KeeyX-Resend-OTP
       - feature/online-music-keyboard-layout
       - fix/nonvip-soundtrack-resume
     paths:
@@ -104,7 +105,7 @@ jobs:
 
       - name: Atur versi aplikasi
         env:
-          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '1.0.0' }}
+          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '1.0.1' }}
         run: |
           VERSION_NAME="$(printf '%s' "$VERSI_INPUT" | xargs)"
           if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._+-]{0,30}$'; then
@@ -115,7 +116,8 @@ jobs:
           echo "VERSION_FILE=$VERSION_FILE" >> "$GITHUB_ENV"
           # Gradle membaca ORG_GRADLE_PROJECT_* sebagai project property (dipakai app/build.gradle).
           echo "ORG_GRADLE_PROJECT_appVersionName=$VERSION_NAME" >> "$GITHUB_ENV"
-          echo "Versi APK: $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "ORG_GRADLE_PROJECT_appVersionCode=10009" >> "$GITHUB_ENV"
+          echo "Versi APK: $VERSION_NAME (versionCode 10009)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validasi varian APK
         env:
