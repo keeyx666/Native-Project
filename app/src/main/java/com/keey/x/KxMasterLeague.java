@@ -455,8 +455,11 @@ public final class KxMasterLeague {
         side.addView(recent(me));
         try { side.addView(new KxMlFans(this, a, ui, repo, sd, act).card(), margins(0, 10, 0, 0)); }
         catch (RuntimeException ignored) { }
-        if (land()) {
-            // Lanskap: dashboard dua kolom agar laga utama dan ringkasan tetap sejajar.
+        boolean wideDashboard = MusicPanelLayoutPolicy.useWideDashboardColumns(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
+        if (wideDashboard) {
+            // Tablet / workspace lebar: dua kolom hanya saat kartu utama dan panel samping tetap lega.
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.TOP);
             r.addView(main, new LinearLayout.LayoutParams(0, -2, 2.1f));
@@ -660,9 +663,10 @@ public final class KxMasterLeague {
                 statTile("finance", KxUi.money(repo.budget()), "Dana klub", RED),
                 statTile("person", String.valueOf(repo.playerCount()), "Pemain", 0xFF3D9BFF),
                 statTile("calendar", String.valueOf(Math.max(0, sd.rounds() - cur + 1)), "Laga tersisa", 0xFFB06BFF)};
-        // Portrait: two columns keep labels and values legible on narrow phones.
-        // Landscape retains the denser three-column dashboard.
-        int cols = land() ? 3 : 2;
+        // Three columns only when the Master League dashboard's wider split breakpoint fits.
+        int cols = MusicPanelLayoutPolicy.useWideDashboardColumns(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density) ? 3 : 2;
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = null;

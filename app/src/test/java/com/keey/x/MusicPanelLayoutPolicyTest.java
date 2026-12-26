@@ -40,6 +40,14 @@ public class MusicPanelLayoutPolicyTest {
         assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(0, 800, 2f));
     }
 
+    @Test public void masterLeagueDashboardNeedsWideViewportForSplitColumns() {
+        assertFalse(MusicPanelLayoutPolicy.useWideDashboardColumns(1058, 476, 2.268f));
+        assertFalse(MusicPanelLayoutPolicy.useWideDashboardColumns(1680, 1080, 2.4f));
+        assertTrue(MusicPanelLayoutPolicy.useWideDashboardColumns(1920, 1080, 2.4f));
+        assertFalse(MusicPanelLayoutPolicy.useWideDashboardColumns(1400, 2304, 2f));
+        assertFalse(MusicPanelLayoutPolicy.useWideDashboardColumns(0, 800, 2f));
+    }
+
     @Test public void invalidDimensionsOrDensityFailClosed() {
         assertFalse(MusicPanelLayoutPolicy.useLandscapeColumns(0, 100, 2f));
         assertFalse(MusicPanelLayoutPolicy.useMusicSideColumns(100, 50, 0f));

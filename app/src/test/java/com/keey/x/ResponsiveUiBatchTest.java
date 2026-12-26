@@ -45,6 +45,14 @@ public class ResponsiveUiBatchTest {
         assertTrue(volume.contains("setOpen(false)"));
     }
 
+    @Test public void legacyDashboardOnlyUsesBalancedColumnsOnWideViewport() throws Exception {
+        String ml = source("src/main/java/com/keey/x/KxMasterLeague.java");
+        assertTrue(ml.contains("MusicPanelLayoutPolicy.useWideDashboardColumns("));
+        assertTrue(ml.contains("if (wideDashboard)"));
+        assertTrue(ml.contains(") ? 3 : 2;"));
+        assertFalse(ml.contains("int cols = land() ? 3 : 2;"));
+    }
+
     @Test public void legacyStandingsUsesWideSidePanelBreakpoint() throws Exception {
         String ml = source("src/main/java/com/keey/x/KxMasterLeague.java");
         assertTrue(ml.contains("MusicPanelLayoutPolicy.useStandingsSidePanel("));

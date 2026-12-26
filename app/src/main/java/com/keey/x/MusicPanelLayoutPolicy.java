@@ -8,6 +8,8 @@ public final class MusicPanelLayoutPolicy {
     public static final float MIN_MUSIC_SIDE_COLUMN_WIDTH_DP = 440f;
     /** Minimum usable content width for standings table plus fixed 250dp side panel. */
     public static final float MIN_STANDINGS_SIDE_PANEL_WIDTH_DP = 900f;
+    /** Master League dashboard needs two balanced columns, not a phone-width split. */
+    public static final float MIN_WIDE_DASHBOARD_WIDTH_DP = 760f;
 
     private MusicPanelLayoutPolicy() { }
 
@@ -32,5 +34,10 @@ public final class MusicPanelLayoutPolicy {
     /** Standings needs room for its wide table and fixed matchday side panel simultaneously. */
     public static boolean useStandingsSidePanel(int widthPx, int heightPx, float density) {
         return isLandscape(widthPx, heightPx, density, MIN_STANDINGS_SIDE_PANEL_WIDTH_DP);
+    }
+
+    /** Master League dashboard keeps its match/recent panels stacked until both columns fit. */
+    public static boolean useWideDashboardColumns(int widthPx, int heightPx, float density) {
+        return isLandscape(widthPx, heightPx, density, MIN_WIDE_DASHBOARD_WIDTH_DP);
     }
 }
