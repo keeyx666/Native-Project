@@ -65,7 +65,7 @@ final class LiveOnlineMatch {
             clubs[s] = teams[s].optString("club", s == 0 ? "Tuan rumah" : "Tamu");
             xi[s].addAll(LocalMatch.players(teams[s], pre, names));
             JSONArray b = teams[s].optJSONArray("bench");
-            for (int i = 0; b != null && i < b.length() && bench[s].size() < 12; i++) {
+            for (int i = 0; b != null && i < b.length() && bench[s].size() < 13; i++) {
                 JSONObject p = b.optJSONObject(i);
                 if (p == null) continue;
                 String g = p.optString("g", "MF");
