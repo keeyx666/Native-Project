@@ -86,6 +86,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_PACK_DATA = 4107;
     private static final int REQUEST_PACK_KOMENTATOR = 4108;
     private static final int REQUEST_SAVE_FOLDER = 4109;
+    private static final int REQUEST_PES_GLB_PREVIEW = 4132;
 
     private KxDesignSystem designSystem;
     private SaveFileCodec.SaveDocument activeSave;
@@ -2591,6 +2592,10 @@ public final class MainActivity extends Activity {
         Button openAssets = actionButton("Kelola Aset Release v11");
         openAssets.setOnClickListener(v -> showReleaseAssetsScreen());
         assetsBox.addView(openAssets, matchWrap());
+        assetsBox.addView(text("Preview file GLB lokal untuk memeriksa hasil konversi aset PES. File diagnostik tidak otomatis menjadi model pemain pertandingan.", 12, MUTED, false), margin(0, 10, 0, 6));
+        Button previewPesGlb = actionButton("Preview GLB PES 2018");
+        previewPesGlb.setOnClickListener(v -> openPesGlbPicker());
+        assetsBox.addView(previewPesGlb, matchWrap());
         page.addView(assetsBox, margin(0, 0, 0, 12));
 
 
@@ -2802,6 +2807,15 @@ public final class MainActivity extends Activity {
         startActivityForResult(intent, REQUEST_EXPORT_SAVE);
     }
 
+    private void openPesGlbPicker() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"model/gltf-binary", "application/octet-stream"});
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(picker, REQUEST_PES_GLB_PREVIEW);
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (MusicPlaylistBackup.handleActivityResult(this, requestCode, resultCode, data)) return;
@@ -2841,6 +2855,13 @@ public final class MainActivity extends Activity {
         }
         if (data.getData() == null) return;
         Uri uri = data.getData();
+        if (requestCode == REQUEST_PES_GLB_PREVIEW) {
+            Intent preview = new Intent(this, KxGlbViewerActivity.class);
+            preview.putExtra(KxGlbViewerActivity.EXTRA_URI, uri.toString());
+            preview.addFlags(data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(preview);
+            return;
+        }
         if (requestCode == REQUEST_SAVE_FOLDER) {
             try {
                 getContentResolver().takePersistableUriPermission(uri, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
