@@ -46,6 +46,7 @@ class FrigMaskGaniCrosswalkTests(unittest.TestCase):
 
     def test_glabella_vector_is_reported_outside_named_masks(self):
         masks = {
+            "Eye": {3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18},
             "Eyelid": {9, 10, 15, 16, 17, 18},
             "Mouth": {2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30},
             "MirrorL": {3, 5, 7, 10, 11, 16, 18, 20, 22, 24, 26, 29},
