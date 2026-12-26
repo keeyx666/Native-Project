@@ -62,6 +62,18 @@ jobs:
             --output-dir reports/mini-patch-selected-payloads \
             --output-report reports/mini-patch-selected-payloads.json
 
+      - name: Upload extracted uniform kit samples for audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Uniform-Kit-Samples
+          path: |
+            reports/mini-patch-selected-payloads.json
+            reports/mini-patch-selected-payloads/kit-team-*.bin
+            reports/mini-patch-selected-payloads/kit-texture-*.dds
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build compact logo and kit source index
         run: |
           python - <<'PY'
@@ -335,7 +347,7 @@ jobs:
                   }
               if row["role"] == "uniform-kit-texture-sample":
                   if not data.startswith(b"DDS ") or len(data) < 128:
-                      raise SystemExit(f"Selected uniform DDS is invalid: {row['cpk_entry']}")
+                      raise SystemExit(f"Selected uniform DDS is invalid: {row['cpk_entry']} size={len(data)} prefix={data[:32].hex()} format_probe={row.get('format_probe')}")
                   sample["dds"] = {
                       "height": struct.unpack_from("<I", data, 12)[0],
                       "width": struct.unpack_from("<I", data, 16)[0],
