@@ -4,14 +4,20 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 
-/** Opens a user-downloaded PES18 generic polo body and source arm geometry with PlayerAppearance 100117 FACE+HAIR skinned diagnostic assembly in native Filament. */
+/** Opens a user-downloaded PES18 uniform shirt/shorts/base-pants/socks assembly and source arm geometry with PlayerAppearance 100117 FACE+HAIR skinned diagnostic assembly in native Filament. */
 public final class KxPes18Player100117Preview {
     public static final int REQUEST_CODE = 4110;
-    public static final String FILE_NAME = "pes18-player-100117-polo-face-hair-with-arms-diagnostic.glb";
+    public static final String FILE_NAME = "pes18-player-100117-uniform-stack-pantsbase-face-hair-diagnostic.glb";
     public static final String PLAYER_ID = "100117";
-    public static final String FORMAT = "polo-arms-face-hair-skinned-diagnostic-v2";
-    public static final String SOURCE_POLO_SHA256 =
-            "c1f7e680dddaa4a4f9c97835e991aa30bcc27780e4bfbc751252d3c867be8c75";
+    public static final String FORMAT = "uniform-pantsbase-face-hair-skinned-diagnostic-v3";
+    public static final String SOURCE_SHIRT_SHA256 =
+            "03e97c501c10d52e38d869107834014c93c52f5a56ae295141b31294d9a4c564";
+    public static final String SOURCE_PANTS_BASE_SHA256 =
+            "620fad7071a1fc5268ef1ed37a2e02bfcc5a5f774b6e93584fa4e03acd8b24fc";
+    public static final String SOURCE_PANTS_SUB_SHA256 =
+            "4e38ac433d7c623499d84810520892a65afc11780c9cbc31754d7b2310554207";
+    public static final String SOURCE_SOCKS_SHA256 =
+            "59f62394114b57ab7f3ec3d08f09e9c4e29c5f299602c820f079fc9a174cf23a";
     public static final String SOURCE_ARM_SHA256 =
             "cf39acedbcdb2cb55182dd30c467c740ea0d5fb971bd9ebb602e476af80e578b";
     public static final String SOURCE_SKIN_DIFFUSE_SHA256 =
@@ -21,7 +27,7 @@ public final class KxPes18Player100117Preview {
     public static final String SOURCE_HAIR_SHA256 =
             "8ed8e801db641084cf6f5c215860d136776d67d913a597a4b2ed4c66d0baea5d";
     public static final String PREVIEW_SHA256 =
-            "0d3a8a7de86947979101bfa1c6168fa4e920bfb3b33c7d8a8fece0190efc38f9";
+            "c6a0735e90410e1cf4405351f8345a87d642820f1ed7f2f1cdd5bca1622602a0";
 
     private KxPes18Player100117Preview() { }
 
@@ -46,10 +52,10 @@ public final class KxPes18Player100117Preview {
                 .setDataAndType(uri, "model/gltf-binary")
                 .putExtra(KxGlbViewerActivity.EXTRA_DOCUMENT_URI, uri.toString())
                 .putExtra(KxGlbViewerActivity.EXTRA_LABEL,
-                        "PES 2018 • Polo/body + arms + FACE/HAIR 100117 • skinned diagnostic preview");
+                        "PES 2018 • Uniform stack + body arms + FACE/HAIR 100117 • skinned diagnostic preview");
     }
 
     public static String statusDescription() {
-        return "Preview diagnostik: polo/body PES18 generik + mesh lengan bawah asli + FACE/HAIR dari Player Appearance 100117. 9 mesh, 9.144 vertex, 13.037 segitiga; lengan memakai skin map sumber. Ujung mesh berhenti di pergelangan dan belum memiliki telapak/jari. Ini bukan body identitas khusus 100117 atau kit pertandingan; boots/aksesori belum dipasangkan dan animasi GANI belum divalidasi.";
+        return "Preview diagnostik: shirt_in DT32 + pants_014 DT35 sebagai celana dasar + pants_in_sub + socks_long + mesh lengan badan + FACE/HAIR Player Appearance 100117. Total 12 mesh, 12.077 vertex, 15.202 segitiga dan 7 skin palette. pants_014 dan pants_in_sub cocok pada 9 tulang bersama (delta inverse-bind maksimum 1,04e-7). Warna jersey/celana masih placeholder tanpa atlas klub; model badan/seragam generik, bukan identitas tubuh 100117. Lengan berhenti di pergelangan; boots dan aksesori belum ada; GANI belum divalidasi.";
     }
 }
