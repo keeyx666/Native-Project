@@ -327,20 +327,34 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
 
         if relative.lower().endswith(".model"):
             model_path = out_path
-            model = inspect_model(model_path, allow_incomplete_skinning=True)
-            row["model_v19"] = {
-                "validated": bool(model.get("validated")),
-                "version": model.get("model_version"),
-                "bone_count": model.get("bone_name_count"),
-                "geometry_count": model.get("geometry_count"),
-                "mesh_count": model.get("mesh_count"),
-                "vertices": sum(int(g.get("vertex_count", 0)) for g in model.get("geometries", [])),
-                "triangles": sum(int(g.get("triangle_count", 0)) for g in model.get("geometries", [])),
-                "skinning_statuses": [g.get("skinning_descriptor_status") for g in model.get("geometries", [])],
-                "bone_names": model.get("bone_names", []),
-                "materials": model.get("materials", []),
-                "meshes": model.get("meshes", []),
-            }
+            try:
+                model = inspect_model(model_path, allow_incomplete_skinning=True)
+            except ValueError as exc:
+                reason = str(exc)
+                if "non-unit normal/tangent vector in field 16" not in reason:
+                    raise
+                # Preserve the untouched source candidate and record the exact
+                # strict-validator rejection. Never normalize/rewrite tangent data.
+                row["model_v19"] = {
+                    "validated": False,
+                    "validation_status": "rejected_strict_vector_magnitude_gate",
+                    "validation_error": reason,
+                    "source_preserved_without_rewrite": True,
+                }
+            else:
+                row["model_v19"] = {
+                    "validated": bool(model.get("validated")),
+                    "version": model.get("model_version"),
+                    "bone_count": model.get("bone_name_count"),
+                    "geometry_count": model.get("geometry_count"),
+                    "mesh_count": model.get("mesh_count"),
+                    "vertices": sum(int(g.get("vertex_count", 0)) for g in model.get("geometries", [])),
+                    "triangles": sum(int(g.get("triangle_count", 0)) for g in model.get("geometries", [])),
+                    "skinning_statuses": [g.get("skinning_descriptor_status") for g in model.get("geometries", [])],
+                    "bone_names": model.get("bone_names", []),
+                    "materials": model.get("materials", []),
+                    "meshes": model.get("meshes", []),
+                }
 
         rows.append(row)
 
