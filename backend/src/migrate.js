@@ -53,7 +53,8 @@ const migrationFiles = [
   "048_online_queue_liveness.sql",
   "049_all_rank_covering_order.sql",
   "050_all_rank_lexicographic_rank_key.sql",
-  "051_cloud_career_save_heads.sql"
+  "051_cloud_career_save_heads.sql",
+  "052_cloud_career_save_head_sync.sql"
 ];
 
 try {
