@@ -20,7 +20,7 @@ public class Pes18BootCatalogRepositoryTest {
         assertEquals(6, model.editTexturePaths.size());
         assertTrue(model.thumbnailLeft.endsWith("k2011_l.dds"));
         assertTrue(catalog.getBrands().contains("Mizuno"));
-        assertTrue(catalog.getSeries("Nike").contains("Mercurial"));
+        assertTrue(catalog.getSeries("Nike").contains("Magista"));
         assertEquals(1, catalog.getModels("Nike", "Magista").size());
         assertEquals("Laser Orange", catalog.getColorways("Nike", "Magista", "Magista Obra II").get(0));
     }
