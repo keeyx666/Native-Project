@@ -183,3 +183,18 @@ Capacity workflow remains intentionally manual and scoped to `keeyx-gptx`. Previ
 | Three worlds | X LEGACY blue, X LEAGUE cyan, X MAJESTY gold in native selector. | No default purple; device contrast/crop QA remains. |
 
 Release remains NOT READY. No signed APK, rollout or production deployment.
+
+
+## Responsive UI follow-up • code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`
+
+| Area | Implementation | Validation / remaining |
+|---|---|---|
+| Dashboard grids | Measured content width/density controls summary, action and player-stat columns; narrow portrait cards no longer compress into two columns. | Breakpoint unit tests + Native CI 51985107148 SUCCESS. Physical screenshot review remains open. |
+| Shared data tables | Optional landscape-only columns appear only when the usable viewport is wide enough. | Source regression + Native CI passed. Real-device visual overflow audit remains open. |
+| Career editor forms | Landscape columns use the shared usable-width breakpoint; narrow landscape remains stacked. | Source regression + Native CI passed. Touch/keyboard/IME QA remains open. |
+| X LEGACY standings | Fixed side panel is shown beside the table only at 900dp; otherwise table scrolls horizontally and matchday content stacks below. | Dedicated policy tests + Native CI passed; device verification remains open. |
+| X LEGACY dashboard | Main/side split requires 760dp; stat tiles use two columns on phone landscape. | Dedicated policy tests + Native CI passed; screenshot QA remains open. |
+
+**Evidence:** code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`, Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148) — **SUCCESS**.
+
+This does not establish physical-device QA, Filament 3D runtime, asset-rights approval, signed release or deployment. Release remains **NOT READY**.

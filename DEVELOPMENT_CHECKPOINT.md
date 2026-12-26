@@ -120,3 +120,14 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - A stale regression test that expected the old horizontal slider/icon layout was updated to assert the new meter/gesture contract; the final complete CI rerun passed.
 - Shared native tokens refined; selector accent order is blue/cyan/gold. Backend sources are unchanged since successful backend run 51980141018 at e0e1aafa; capacity remains manual and was not rerun.
 - Physical-device QA, Android 12 audio/overlay lifecycle, Bluetooth/TWS route tests, 3D runtime, asset rights and release gates remain open. No signing or deployment. NOT READY.
+
+
+## Responsive UI follow-up • code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`
+
+- Branch: `keeyx-gptx`; latest validated code/test SHA: `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`.
+- Measured-width grid logic now controls dashboard actions, summary stats and player stats; compact phone portrait no longer forces two compressed tiles per row.
+- Shared native data tables gate optional landscape columns on the usable-width breakpoint. Career editor field rows use that same viewport policy, not orientation alone.
+- X LEGACY standings use a dedicated 900dp wide-side-panel policy; narrower landscape keeps a horizontally scrollable standings table with matchday content below.
+- X LEGACY home uses a 760dp split-dashboard threshold; phone landscape remains stacked and stat tiles use two columns until the wider threshold is met.
+- Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148): **SUCCESS** at this code/test SHA. JVM tests, source/rights fixtures, PESDB tooling, debug APK compile/identity, .Xsave validation, backend syntax and All Rank tests passed.
+- No physical-device screenshot or Android 12 interaction validation is implied by CI. Filament 3D hero, rights, device performance/accessibility and other release gates remain open. No signed APK, deployment or release approval; **NOT READY**.

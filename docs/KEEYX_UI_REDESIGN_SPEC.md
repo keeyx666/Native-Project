@@ -186,3 +186,18 @@ At code/test SHA `38d2754b4f4de266a48a97a0332d536b3299358e`, the single combined
 Common native page/control tokens were refined for consistent spacing and touch targets. The native selector accents are X LEGACY electric blue, X LEAGUE cyan, and X MAJESTY gold. Default UI avoids purple.
 
 Native CI [51982551225](https://github.com/keeyx666/Native-Project/actions/runs/51982551225) passed on this code/test SHA, including all JVM tests, PESDB tooling, debug APK compilation/identity, .Xsave checks and All Rank contracts. CI is not a substitute for Android 12 physical-device, audio-routing, accessibility, screenshot or 3D runtime verification. Release remains NOT READY.
+
+
+## Follow-up — Responsive viewport and narrow-landscape fixes
+
+At code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`, viewport-driven layout fixes now cover the compact phone and landscape cases found in the source audit:
+
+- Dashboard action cards, summary stats and player stats derive their column count from measured content width and density. Compact portrait widths keep a single column; two columns appear only when the minimum card width fits.
+- Shared native data tables hide optional `landOnly` columns until the content viewport meets the shared landscape-width breakpoint.
+- Career editor form fields use the shared usable-width landscape breakpoint rather than switching to columns merely because width exceeds height.
+- X LEGACY standings use a dedicated 900dp threshold for the standings table plus its fixed 250dp matchday panel. Below it, the table retains horizontal scrolling and the matchday panel sits below.
+- X LEGACY dashboard main/side split uses a 760dp threshold; narrower phone landscape stays vertically stacked, and stat tiles remain two columns.
+
+Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148) passed on this code/test SHA, including source hygiene, fixture checks, JVM tests, PESDB tooling, debug APK compilation/identity, .Xsave validation, backend syntax and All Rank contract tests.
+
+Physical-device screenshots, real Android 12 visual/interaction/accessibility checks, 3D renderer validation and release gates remain open. This batch does not approve signing, deployment or release. Release remains **NOT READY**.

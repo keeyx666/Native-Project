@@ -132,3 +132,12 @@ Reuse existing CI for automatic tests and debug compilation; evidence artifacts 
 - Native CI [51982551225](https://github.com/keeyx666/Native-Project/actions/runs/51982551225): **SUCCESS** at `38d2754b4f4de266a48a97a0332d536b3299358e`. Repository/source hygiene, synthetic asset checks, all JVM tests, PESDB tooling, debug APK build/identity, .Xsave, backend syntax and All Rank contracts passed.
 - Common native design tokens were refined; world selector accents are X LEGACY blue, X LEAGUE cyan, X MAJESTY gold. Default UI remains navy/blue/cyan without purple.
 - Device-specific Android 12 overlay/audio/Bluetooth/accessibility, screenshot QA, 3D deformation, asset-rights approval and signed release remain unverified. Release remains NOT READY.
+
+
+## Responsive native UI batch • code/test SHA `0c29d0f8d6ef0f9f33d6068ffd1c46eae026efb0`
+
+- Added measured viewport breakpoints for compact phone portrait, narrow landscape and tablet layouts. Dashboard grids and shared table columns no longer rely on orientation alone.
+- Career editor forms stay stacked where usable landscape width is insufficient.
+- X LEGACY dashboard requires 760dp before a main/side split; standings requires 900dp before showing the fixed matchday side panel beside its table. Narrower screens stack those surfaces and preserve horizontal table scrolling.
+- Native CI [51985107148](https://github.com/keeyx666/Native-Project/actions/runs/51985107148): **SUCCESS** at this code/test SHA. Full native unit/contract suite and debug compile/identity passed.
+- Screenshot-based portrait/landscape QA, Android 12 runtime, physical-device accessibility/performance, 3D runtime and asset-rights sign-off remain unverified. Release remains NOT READY.
