@@ -1,42 +1,50 @@
-# ACTIVE CONTINUATION — 26 Desember 2026 (Asia/Jakarta): Gptx selective backend integration
+# ACTIVE CONTINUATION — 26 Desember 2026 (Asia/Jakarta): Gptx selective Staging integration
 
-> **This is the active checkpoint.** Entries below this heading are historical checkpoints from earlier work/branches; do not treat their old branch names as the current working branch.
+> This is the active checkpoint for current work. Checkpoints below the divider are retained as historical records; their old branch names are not active branch instructions.
 
 - **Repository:** `keeyx666/Native-Project`
-- **Active integration branch:** `keeyx-gptx`
-- **Integration source:** `KeeyX-Resend-OTP-Staging` — imported selectively at file level, not merged as a whole branch.
-- **Source checkpoint reviewed:** `352fc7e94660bc690d27bbd58c8197af85f56771`.
-- **Gptx source integration snapshot before this checkpoint update:** `9d09fa833ba8a67e7814e90e852f05db2190f85f`.
-- **Protected boundaries:** do not modify `main`; do not deploy or edit production backend branch `KeeyX-Resend-OTP` (owned by the OTP agent); do not move this work to `KeeyX-Final`.
-- **Product/release directive:** `docs/KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md` is the governing work specification. Keep app version at **1.0.0** unless explicitly authorized.
+- **Active integration/working branch:** `keeyx-gptx`
+- **Staging source reviewed:** `KeeyX-Resend-OTP-Staging` at `352fc7e94660bc690d27bbd58c8197af85f56771`; the source branch itself was not modified by this integration.
+- **Current Gptx source HEAD before this documentation refresh:** `6bea67b95e822c9594a01dac19b47ad58298eaec`.
+- **Branch boundaries:** do not modify `main`; do not modify or deploy production OTP branch `KeeyX-Resend-OTP` (owned by the OTP agent); do not move this work to `KeeyX-Final`.
+- **Governing document:** `docs/KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md` (24 sections / final release gates).
+- **App version:** keep `1.0.0`; do not produce a release APK or claim READY FOR RELEASE before all critical gates and device/signing checks pass.
 
-## Selective integration completed on `keeyx-gptx`
+## Selective integration completed on Gptx
 
-- Updated backend server/auth/payment code from Staging, retaining the existing Gptx account/session, wallet, league, chat, and backup context.
-- Midtrans notification validation now uses the dedicated server-side `MIDTRANS_SIGNATURE_SECRET_KEY`; the webhook verifies the SHA-512 notification signature and re-queries the Midtrans Core API before settlement.
-- Annual `vip-365d` catalog amount is capped at **IDR 1,200,000**, both in the clean-install seed and migration `054_vip_annual_price_cap.sql`.
-- Added/registered migrations `049`–`054`: All Rank covering and lexicographic indexes; cloud-save revision-head table/backfill; writer synchronization trigger; no-op trigger guard; annual VIP price correction.
-- Imported the latest cloud-save compare-and-swap/revision-head implementation, route-aware capacity gate evaluator, load-test harness, extended cloud-save/OTP workload, and loopback-only SMTP capture sink.
-- Admin console now provides email OTP request/verification, keeps the resulting access token in page memory only, and exposes authenticator MFA setup/confirmation. Admin access remains protected by server-side email allowlisting and roles; MFA enrollment is **not** complete until the owner activates it with an authenticator.
-- Backend Dockerfile already matched the Staging image contract (copies `ops/` and `admin/`, applies migrations before starting API); it was not needlessly recopied.
+No whole-branch merge was performed because Gptx and Staging have divergent histories and Gptx contains substantial independent Native/PES and website work. Backend, migrations, tests and capacity tooling were selectively integrated. Gptx's website, UI, Native/PES source and workflows were preserved.
+
+- **Midtrans:** `MIDTRANS_SIGNATURE_SECRET_KEY` is distinct from the Server Key. Webhook validation uses SHA-512 with the signature secret and re-queries Midtrans Core API before order settlement. Sandbox remains the default environment.
+- **VIP annual price ceiling:** `vip-365d` is capped at **IDR 1,200,000** at Admin catalog update, public catalog response, shared checkout/Wallet lookup, migration 054 data correction, and migration 055 PostgreSQL CHECK constraint. The clean-install seed also uses IDR 1,200,000.
+- **Migrations:** ordered runner now registers migrations 001–055. 049–050 are All Rank indexes; 051–053 cover cloud-save revision heads/backfill/legacy-writer synchronization/no-op guard; 054 corrects annual VIP price; 055 enforces the database constraint.
+- **Cloud save:** revision-head/CAS implementation, legacy writer synchronization and conflict responses are included with regression coverage.
+- **Admin:** email OTP request/verification, memory-only bearer session, and owner-only authenticator setup/confirmation are included. Server-side allowlist and role map remain authoritative. MFA enrollment is not complete until an owner activates it with an authenticator.
+- **Capacity harness:** isolated PostgreSQL 16 + loopback SMTP sink; mixed backend, live sync, cloud-save and OTP workloads; route-aware gates and comparison of `PG_POOL_MAX=10` vs `20`. The Gptx workflow is scoped to `keeyx-gptx`; no production deployment is involved.
 - Android `NativeEmailOtpApiClient.java` and its test were already identical between Gptx and Staging and were deliberately not recopied.
-- Gptx's website, ID/EN versions, original navy/cyan style, navigation, Telegram support, VIP preview, and both hero slogans remain intact. Native/PES-specific workflows and source files were preserved instead of copied from the smaller Staging tree.
+- Gptx website ID/EN, navy/cyan theme, navigation, Telegram support, VIP preview, and both slogans remain intact. Gptx Native/PES workflows, manual Release workflow, and version 1.0.0 remain unchanged.
 
-## Verification on Gptx HEAD `a03b7b83cbdca86d8ed404206a1171b108669e8c`
+## Verified CI / benchmark evidence
 
-- **Backend tests — SUCCESS:** run [51948593473](https://github.com/keeyx666/Native-Project/actions/runs/51948593473), including the Node backend suite and PostgreSQL 16 clean-install schema checks.
-- **Migration chain — SUCCESS:** the clean PostgreSQL 16 job applied the ordered migration runner through `054_vip_annual_price_cap.sql` and verified critical schema contracts.
-- **Native unit tests — SUCCESS:** run [51948593428](https://github.com/keeyx666/Native-Project/actions/runs/51948593428): repository hygiene audit, JVM tests, PESDB tooling tests, Debug APK compilation, cloud `.Xsave` validation, backend syntax, and All Rank contract checks passed.
-- **Capacity workflow — IN PROGRESS at checkpoint creation:** run [51948593438](https://github.com/keeyx666/Native-Project/actions/runs/51948593438). The disposable PostgreSQL 16 database, ephemeral Xsave key, loopback SMTP sink, API startup, backend suite, migrations, pool-10 live-sync/mixed workload, and pool-10 cloud-save/OTP workload passed. Pool-20 live-sync/mixed workload was still running; pool-20 cloud-save/OTP and final 10-vs-20 gate comparison had not yet completed. Do not call the 1,000-VU capacity gate PASS until the workflow completes successfully.
-- These load tests use synthetic users and a localhost SMTP sink; they are not proof of delivery to a real inbox or a physical-device login test.
+- **Backend tests + PostgreSQL 16 clean install — SUCCESS:** run [51950526931](https://github.com/keeyx666/Native-Project/actions/runs/51950526931), on code HEAD `6bea67b95e822c9594a01dac19b47ad58298eaec`. The backend test suite passed; the empty PostgreSQL 16 database applied migrations through 055; schema tests confirmed the annual cap constraint rejects an attempted update to IDR 1,200,001.
+- **Native unit tests — SUCCESS:** run [51950527004](https://github.com/keeyx666/Native-Project/actions/runs/51950527004), on the same HEAD. Repository hygiene audit, JVM tests, PESDB tooling tests, Debug APK compilation, cloud `.Xsave` validation, backend syntax, and All Rank contract checks passed.
+- **Capacity comparison — SUCCESS:** run [51950368888](https://github.com/keeyx666/Native-Project/actions/runs/51950368888), using the capacity-affecting code present on Gptx (the later difference from current HEAD is a documentation-only comment in `.env.example`). All capacity/integrity gates completed and synthetic load was tested at 100, 300, 500 and 1,000 VUs.
+  - At 1,000 VUs with pool 20: live-sync p95 **381.1 ms**; mixed-backend p95 **653 ms**; cloud-save round-trip p95 **2,451 ms**; OTP full-flow p95 **2,929.6 ms**; no request failures.
+  - Pool 10: OTP full-flow p95 **3,449.4 ms**, above the 3,000 ms gate, although no request failures occurred. Pool 20 was the only configuration that passed every gate.
+  - Cloud-save concurrency: 24 simultaneous attempts, 1 winner and 23 expected revision conflicts; no unexpected responses. Legacy/new writer synchronization and head backfill tests passed.
+  - **Capacity result:** pool 20 is the recommended benchmark profile only when real PostgreSQL connection headroom supports it. The application's source default remains 10; no Railway or production pool variable was changed by this source integration.
+  - This is a synthetic isolated PostgreSQL 16 benchmark using a localhost SMTP sink. It is not proof of real inbox delivery, physical-device sign-in, production Railway capacity, or a 300–500 user production SLO.
 
-## Remaining verification / release boundaries
+## Active release gaps / next work
 
-1. Finish run `51948593438`; inspect the uploaded per-pool reports and final gate comparison. Keep the result in this checkpoint accurate.
-2. Verify the Admin email OTP flow against the real Staging inbox and have the account owner complete MFA enrollment. Never request OTPs, TOTP codes, secrets, or access tokens in chat.
-3. Complete Midtrans Sandbox checkout and webhook scenarios (settlement, pending, expire, cancel, duplicate notification) before claiming end-to-end payment PASS. No real-money or Production transaction was performed by this integration.
-4. Continue the remaining directive work: full feature/device regression; online/backend abuse and recovery checks; PESDB → Mapping → Validation → Release Data Pack → Synchronization evidence; anti-cheat/moderation; backup restore drill; and release readiness.
-5. Do not create a Release APK or claim READY FOR RELEASE until all critical gates, signing, and physical-device tests are proven.
+1. Complete a real Staging email OTP delivery/verification and have the owner activate TOTP MFA. Never ask the user to send OTPs, TOTP codes, secrets or access tokens in chat.
+2. Complete Midtrans Sandbox checkout and webhook tests for settlement, pending, expire, cancel, duplicate notifications and status-refresh reconciliation. No Production activation or real-money transaction was done.
+3. Continue the full directive's feature/device regression; no physical Android-device verification is claimed.
+4. PESDB Release Data Pack 0.3.0 mapping release and Android validation path are documented/CI-tested; physical-device pack install/refresh remains outstanding. DT10 identity tables (Player/Team/Assignment) are validated, while seven remaining DT10 tables and detailed player-attribute semantics remain unvalidated.
+5. PHASE399 source animation inventory is documented; production face deformation remains blocked. PHASE400 remains **PARTIAL**: 3D bind/ASK semantics, seven priority transforms, real-GANI-driven 2,258-vertex deformation and mesh-boundary continuity are not proven. Do not promote candidate assets to production.
+6. Complete anti-cheat/moderation abuse tests, backup/restore drill, gameplay/physics/AI review, full bilingual coverage and device-level regression before any READY FOR RELEASE declaration.
+7. Do not perform a whole-branch merge, release build, production deployment or modification of protected branches as part of this checkpoint.
+
+**Production safety:** this work changed source on `keeyx-gptx` only. `main`, `KeeyX-Resend-OTP`, `KeeyX-Resend-OTP-Staging`, and `KeeyX-Final` were not changed by this integration batch.
 
 ---
 
