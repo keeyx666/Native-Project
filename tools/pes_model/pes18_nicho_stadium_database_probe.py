@@ -89,42 +89,145 @@ def select_target_rows(directory_entries: list[dict[str, Any]]) -> list[tuple[st
     return selected
 
 
+def _selected_entry_offset_candidates(
+    header_values: dict[str, Any],
+    row: dict[str, Any],
+    cpk_size: int,
+) -> list[tuple[str, int, int, int]]:
+    """Enumerate bounded CPK offset interpretations without assuming TOC/content order."""
+    content_offset = header_values.get("ContentOffset")
+    toc_offset = header_values.get("TocOffset")
+    relative_offset = row.get("file_offset")
+    stored_size = row.get("file_size")
+    extract_size = row.get("extract_size")
+    if not all(isinstance(value, int) for value in (
+        content_offset, toc_offset, relative_offset, stored_size, extract_size
+    )):
+        raise StadiumDatabaseProbeError(
+            "CPK header/TOC offsets and entry sizes must be integers"
+        )
+    if not (0 <= content_offset < cpk_size and 0 <= toc_offset < cpk_size):
+        raise StadiumDatabaseProbeError(
+            "CPK ContentOffset/TocOffset outside CPK bounds: "
+            f"ContentOffset={content_offset}, TocOffset={toc_offset}, size={cpk_size}"
+        )
+    if relative_offset < 0 or stored_size <= 0 or extract_size <= 0:
+        raise StadiumDatabaseProbeError("CPK entry has invalid offset or size")
+
+    raw_candidates = (
+        ("content_offset_plus_file_offset", content_offset + relative_offset),
+        ("file_offset_absolute", relative_offset),
+        ("file_offset_minus_content_offset", relative_offset - content_offset),
+    )
+    output: list[tuple[str, int, int, int]] = []
+    seen: set[int] = set()
+    for basis, absolute in raw_candidates:
+        if absolute in seen:
+            continue
+        seen.add(absolute)
+        if absolute < 0 or absolute + stored_size > cpk_size:
+            continue
+        output.append((basis, absolute, stored_size, extract_size))
+    if not output:
+        raise StadiumDatabaseProbeError(
+            "no CPK entry offset interpretation fits file bounds: "
+            f"ContentOffset={content_offset}, TocOffset={toc_offset}, "
+            f"FileOffset={relative_offset}, FileSize={stored_size}, CPKSize={cpk_size}"
+        )
+    return output
+
+
 def decode_selected_entry(
     read_at: Callable[[int, int], bytes],
     cpk_size: int,
     header_values: dict[str, Any],
     row: dict[str, Any],
 ) -> dict[str, Any]:
-    """Read and decode one CPK entry at the CPK spec-defined content-relative offset."""
-    candidates = cpk_entry_offset_candidates(header_values, row, cpk_size)
-    specified = [
-        item for item in candidates
-        if item[0] == "content_offset_plus_file_offset"
-    ]
-    if len(specified) != 1:
-        raise StadiumDatabaseProbeError(
-            "expected exactly one CPK ContentOffset + FileOffset interpretation"
-        )
-    basis, absolute_offset, stored_size, extract_size = specified[0]
-    if stored_size > MAX_SELECTED_ENTRY_BYTES or extract_size > MAX_SELECTED_ENTRY_BYTES:
-        raise StadiumDatabaseProbeError("entry exceeds selected payload size cap")
-    stored = read_at(absolute_offset, stored_size)
-    if len(stored) != stored_size:
-        raise StadiumDatabaseProbeError("short read for selected CPK entry")
-    try:
-        cpk_decoded, compression = extract_cpk_payload(
-            stored,
-            stored_size=stored_size,
-            extract_size=extract_size,
+    """Select a unique bounded CPK range that passes CPK and WESYS decoding."""
+    candidates = _selected_entry_offset_candidates(header_values, row, cpk_size)
+    candidate_checks: list[dict[str, Any]] = []
+    valid_candidates: list[dict[str, Any]] = []
+
+    for basis, absolute_offset, stored_size, extract_size in candidates:
+        if stored_size > MAX_SELECTED_ENTRY_BYTES or extract_size > MAX_SELECTED_ENTRY_BYTES:
+            raise StadiumDatabaseProbeError("entry exceeds selected payload size cap")
+        stored = read_at(absolute_offset, stored_size)
+        if len(stored) != stored_size:
+            candidate_checks.append({
+                "basis": basis,
+                "absolute_offset": absolute_offset,
+                "status": "short_read",
+                "actual_bytes": len(stored),
+            })
+            continue
+        try:
+            cpk_decoded, compression = extract_cpk_payload(
+                stored,
+                stored_size=stored_size,
+                extract_size=extract_size,
+                max_output_size=MAX_SELECTED_ENTRY_BYTES,
+            )
+        except (CrilaylaError, ValueError) as exc:
+            candidate_checks.append({
+                "basis": basis,
+                "absolute_offset": absolute_offset,
+                "status": "cpk_decode_rejected",
+                "error": str(exc)[:500],
+                "stored_prefix_hex": stored[:24].hex(),
+            })
+            continue
+
+        wesys_decoded, wesys_info = decode_wesys_payload(
+            cpk_decoded,
             max_output_size=MAX_SELECTED_ENTRY_BYTES,
         )
-    except (CrilaylaError, ValueError) as exc:
-        raise StadiumDatabaseProbeError(f"CPK payload decode rejected: {exc}") from exc
+        if not bool(wesys_info.get("is_wesys")):
+            candidate_checks.append({
+                "basis": basis,
+                "absolute_offset": absolute_offset,
+                "status": "not_a_valid_wesys_database_payload",
+                "compression": compression,
+                "cpk_prefix_hex": cpk_decoded[:24].hex(),
+                "wesys": wesys_info,
+            })
+            continue
 
-    wesys_decoded, wesys_info = decode_wesys_payload(
-        cpk_decoded,
-        max_output_size=MAX_SELECTED_ENTRY_BYTES,
-    )
+        check = {
+            "basis": basis,
+            "absolute_offset": absolute_offset,
+            "stored_size": stored_size,
+            "extract_size": extract_size,
+            "compression": compression,
+            "stored_sha256": hashlib.sha256(stored).hexdigest(),
+            "cpk_decoded_sha256": hashlib.sha256(cpk_decoded).hexdigest(),
+            "wesys": wesys_info,
+            "decoded_sha256": hashlib.sha256(wesys_decoded).hexdigest(),
+        }
+        candidate_checks.append({
+            **check,
+            "status": "valid_wesys_database_payload",
+        })
+        valid_candidates.append({
+            **check,
+            "_stored": stored,
+            "_cpk_decoded": cpk_decoded,
+            "_decoded": wesys_decoded,
+        })
+
+    if len(valid_candidates) != 1:
+        raise StadiumDatabaseProbeError(
+            "expected exactly one offset candidate with a valid WESYS payload, "
+            f"found {len(valid_candidates)}; "
+            f"ContentOffset={header_values.get('ContentOffset')}, "
+            f"TocOffset={header_values.get('TocOffset')}, "
+            f"FileOffset={row.get('file_offset')}, "
+            f"checks={json.dumps(candidate_checks, ensure_ascii=False)[:3500]}"
+        )
+
+    selected = valid_candidates[0]
+    stored = selected.pop("_stored")
+    cpk_decoded = selected.pop("_cpk_decoded")
+    decoded = selected.pop("_decoded")
     crc_enabled = bool(header_values.get("EnableFileCrc"))
     toc_crc = row.get("crc")
     crc_result: dict[str, Any] = {
@@ -144,21 +247,14 @@ def decode_selected_entry(
         })
         if not crc_result["verified"]:
             raise StadiumDatabaseProbeError(
-                f"CRI CPK FileSize-seeded CRC mismatch for selected entry: "
+                f"CRI CPK FileSize-seeded CRC mismatch: "
                 f"TOC={toc_crc:08X}, computed={actual_crc:08X}"
             )
     return {
-        "offset_basis": basis,
-        "absolute_offset": absolute_offset,
-        "stored_size": stored_size,
-        "extract_size": extract_size,
-        "compression": compression,
-        "stored_sha256": hashlib.sha256(stored).hexdigest(),
-        "cpk_decoded_sha256": hashlib.sha256(cpk_decoded).hexdigest(),
-        "wesys": wesys_info,
-        "decoded": wesys_decoded,
-        "decoded_sha256": hashlib.sha256(wesys_decoded).hexdigest(),
+        **selected,
+        "decoded": decoded,
         "crc": crc_result,
+        "offset_candidate_checks": candidate_checks,
     }
 
 
@@ -314,7 +410,7 @@ def extract_nicho_stadium_database(output_dir: Path) -> dict[str, Any]:
                 "runtime_ready": False,
                 "limitations": [
                     "Only the four exact CPK TOC database paths are read; no other payload in the 941 MiB inner CPK is extracted.",
-                    "Every selected CPK range uses the CPK ContentOffset + FileOffset interpretation.",
+                    "Candidate ranges are bounded against the CPK size; exactly one must pass CPK decoding and the WESYS database wrapper before extraction.",
                     "STFS data-block SHA-1 values are checked on every touched block; the inner CPK is fully read and SHA-256 pinned before extraction.",
                     "Database record schemas and stadium ID semantics are not inferred by this extraction step.",
                     "Extracted files remain diagnostic research evidence and are not copied into Android production assets.",
