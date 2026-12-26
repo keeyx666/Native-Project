@@ -4,7 +4,7 @@ import { canonicalJson } from './xsave-signature.mjs';
 const U64_GAMMA = 0x9E3779B97F4A7C15n;
 const U64_M1 = 0xBF58476D1CE4E5B9n;
 const U64_M2 = 0x94D049BB133111EBn;
-const DOMAIN = Buffer.from('KeeyX.OnlineMatchResult.v1\\0', 'utf8');
+const DOMAIN = Buffer.from('KeeyX.OnlineMatchResult.v1|', 'utf8');
 const FORMATIONS = new Set(['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-3-2', '4-5-1']);
 const STYLES = new Set(['Seimbang', 'Menyerang', 'Bertahan', 'Serang balik', 'Penguasaan bola']);
 const GROUPS = new Set(['GK', 'DF', 'MF', 'FW']);
