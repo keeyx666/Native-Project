@@ -7,7 +7,7 @@ Base HEAD: c39a8c1f8dccc578cf8aa8e64907343010b22003
 
 ## Result
 
-**Word16-BE quaternion stream: PASS across all 181 source clips. Candidate render-hierarchy rotation-only CPU skin: PLAUSIBLE, NOT ACCEPTED FOR PRODUCTION. The app playback gate remains closed.**
+**Word16-BE quaternion and Vector3 streams: PASS across all 181 source clips. Candidate render-hierarchy rotation-only CPU skin: PLAUSIBLE, NOT ACCEPTED FOR PRODUCTION. Vector-to-render transform mapping: UNRESOLVED. The app playback gate remains closed.**
 
 This phase corrects the invalid CPU-deformation figures previously recorded in PHASE402. Those figures used the old LSB-per-byte quaternion reader and remain withdrawn. The current decoder reads low-to-high bits within consecutive big-endian 16-bit words.
 
@@ -73,7 +73,7 @@ These magnitudes are much more plausible than the withdrawn 0.20–0.36 m excurs
 
 In add_eyeblink_single.gani, upper-right and upper-left eyelid quaternion tracks both close toward approximately 25 degrees from their base-normal values and reopen over the 9 evaluated frames. The maximum right/left curve difference is 2.20 degrees for upper lids and 0.57 degrees for lower lids. This is a useful near-symmetry sanity check for the decoded tracks and FRIG unit mapping.
 
-It does not validate final mesh-space closure or eye-surface contact. The blink clip also has dynamic 14-byte VECTOR3 channels on the two orbicularis units (9 and 10). Those vectors were deliberately omitted because their record timing and scale remain unresolved; this is therefore not a complete rendering of the blink clip.
+It does not validate final mesh-space closure or eye-surface contact. The blink clip also has dynamic Vector3 tracks on the two orbicularis units (9 and 10). Their Word16-BE payloads now decode through the exact final frame, but they remain omitted from mesh deformation because the source-to-render coordinate basis and physical scale are not proven; this is therefore still not a complete rendering of the blink clip.
 
 ## Exact sample clip hashes
 
@@ -85,7 +85,7 @@ It does not validate final mesh-space closure or eye-surface contact. The blink 
 
 ## Remaining blockers
 
-1. X360 Face vector records still have unresolved layout, timing and scale; they are not applied. This especially limits mouth, cheek and brow animation, and also omits orbicularis vector motion from the blink clip.
+1. X360 Face Vector3 layout and frame domain are now decoded: 3×BE16 binary16 components and an 8-bit delta read from the same Word16-BE bitstream. All 4,042 dynamic Vector3 tracks across the 181 source clips end exactly at frameCount. What remains unresolved is their source-to-render axis basis, physical scale, and exact bind/local-space composition. Raw or naively scaled offsets cause large displacement and do not close the seam, so no Vector3 is applied to the candidate skin.
 2. The 32×4 ASK block remains opaque and is not used.
 3. NMdriverB has no proven matching FACE v19 skin bone. skf_lip_volume and skf_doublechin are model-only bones without direct named GANI tracks.
 4. The candidate render hierarchy and the two translation-only eye helper positions are not independently certified as the game's animation-to-render retarget map.
@@ -98,3 +98,20 @@ It does not validate final mesh-space closure or eye-surface contact. The blink 
 **Keep playback_ready=false.** Retain this as corrected candidate evidence only. Do not enable live rendering or promote it to a production asset until vector semantics, local transform composition, helper/driver mapping and in-game pose parity are independently validated.
 
 No production GLB/APK renderer, roster, XSave, or main branch was modified by this phase.
+
+
+## Word16-BE Vector3 stream validation (2026-12-26)
+
+The earlier byte-aligned vector parser was incorrect and is superseded. Vector3 components and their 8-bit frame deltas are packed into the same LSB-first, big-endian 16-bit word stream as the quaternion keys; a delta is not a byte at a fixed offset after each 6-byte vector. Each Vector3 key consists of three big-endian IEEE-754 binary16 components.
+
+The corrected decoder was added to the bounded pose decoder and is run against the pinned Face source pack in the PHASE400 source workflow. The runner reports:
+
+- 181/181 GANI clips decoded; zero decode errors.
+- Rotation: 4,871 dynamic + 921 static tracks; 134,437 keys. Every dynamic rotation track ends exactly at frameCount.
+- Vector3: 4,042 dynamic + 845 static tracks; 211,671 keys. Every dynamic Vector3 track ends exactly at frameCount.
+- No non-finite Vector3 samples. The raw maximum absolute component is 128.0 and comes from the unmatched helper track; values are source units, not metres.
+- Example blink orbicularis Vector3 tracks (FRIG units 9 and 10) each contain two keys over the 8-frame clip. The lower-lip vector in base_g_head_kutiake contains 40 keys over 48 frames.
+
+This closes the stream layout and frame-domain uncertainty. It does not determine whether these values are offsets, absolute local positions, or require an animation-to-render basis conversion. Direct raw-unit offsets into the FACE v19 candidate hierarchy cause large neutral/rest displacement; small arbitrary scales do not consistently close the 31 shared seam vertices. The previous byte-aligned vector outliers and any displacement measurements derived from them are withdrawn.
+
+The Source CI now runs the combined rotation and Vector3 decoder and the FRIG/GANI activity cross-check. Translation application remains explicitly disabled.
