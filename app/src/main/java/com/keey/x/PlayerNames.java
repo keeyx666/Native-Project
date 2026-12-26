@@ -63,8 +63,8 @@ public final class PlayerNames {
                 capitalizeNext = false;
             } else {
                 out.appendCodePoint(codePoint);
-                if (Character.isWhitespace(codePoint) || codePoint == '-' || codePoint == '\\''
-                        || codePoint == '\\u2019' || codePoint == '.') {
+                if (Character.isWhitespace(codePoint) || codePoint == '-' || codePoint == 39
+                        || codePoint == 0x2019 || codePoint == '.') {
                     capitalizeNext = true;
                 }
             }
