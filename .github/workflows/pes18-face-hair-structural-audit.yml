@@ -256,6 +256,10 @@ jobs:
             reports/dt32-x36/playersuit-rest-pose-diagnostic.json
             reports/dt36-cpk-map/face-100117-restpose-diagnostic.glb
             reports/dt36-cpk-map/player-100117-face-restpose-glb-report.json
+            reports/dt36-cpk-map/hair-100117-restpose-diagnostic.glb
+            reports/dt36-cpk-map/hair-100117-restpose-diagnostic.json
+            reports/dt36-cpk-map/player-100117-body-face-hair-diagnostic.glb
+            reports/dt36-cpk-map/player-100117-body-face-hair-diagnostic.json
           if-no-files-found: error
           retention-days: 14
 
