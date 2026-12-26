@@ -1087,7 +1087,8 @@ public final class GameScreens implements GameShell.Renderer {
             attachCornerLogo(logoLayer, me, sd.clubName(me), 0.66f, 0.09f, 0.06f, 0.30f, ui.dp(16));
         }
         summaryCard.addView(summaryContent, new FrameLayout.LayoutParams(-1, -2));
-        View managerNav = managerNavigationCard();\n        View quick = quickCard();
+        View managerNav = managerNavigationCard();
+        View quick = quickCard();
 
         // ---- Match: kartu laga berikutnya seperti Master League (logo, kekuatan, performa, peluang)
         LinearLayout match = idxCard("Match");
