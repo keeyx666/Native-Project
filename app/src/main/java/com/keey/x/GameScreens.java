@@ -5175,12 +5175,9 @@ public final class GameScreens implements GameShell.Renderer {
                 : "Server KeeyX belum diatur di build ini, jadi login belum bisa dipakai.", 12, ui.MUTED, false));
         Runnable after = () -> shell.refresh();
         if (!signedIn) {
-            android.widget.Button g = ui.accentButton("Login dengan Google");
-            g.setOnClickListener(v -> KxAccount.googleLogin(a, after));
-            acc.addView(g, ui.margins(0, 12, 0, 8));
-            android.widget.Button em = ui.button("Login dengan Email / OTP", false);
+            android.widget.Button em = ui.accentButton("Login dengan Email / OTP");
             em.setOnClickListener(v -> KxAccount.emailLogin(a, after));
-            acc.addView(em, ui.margins(0, 0, 0, 0));
+            acc.addView(em, ui.margins(0, 12, 0, 0));
         } else {
             android.widget.Button out = ui.button("Keluar dari akun ini", false);
             out.setOnClickListener(v -> new KxDialog(a)
