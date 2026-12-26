@@ -256,7 +256,7 @@ jobs:
           console.log(JSON.stringify({ profile: 'pg_pool_comparison', ...comparison }));
           if (!recommended) process.exitCode = 1;
           NODE
-      - name: Enforce capacity and selected pool gates
+      - name: Enforce all capacity gates
         if: always() && steps.start-api.outcome == 'success'
         env:
           BASE_CAPACITY_OUTCOME: ${{ steps.base-capacity.outcome }}
