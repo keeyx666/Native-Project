@@ -79,6 +79,7 @@ public final class KxMusicOverlay {
     private boolean open;
     private boolean standalone;
     private boolean compactPanel;
+    private boolean immersivePlayer;
     private Runnable onClose; // panel dibuka dari luar aplikasi
     private KxUi ui;
 
@@ -291,7 +292,7 @@ public final class KxMusicOverlay {
         disc.setContentDescription("Vinyl KeeyX. Ketuk untuk putar atau jeda, tahan untuk membuka pemutar musik, geser untuk memindahkan dock.");
         dockMusicButton = dockActionButton("music", "Buka panel musik KeeyX", () -> {
             closeInlineDockPanel();
-            show();
+            showFullPlayer();
         });
 
         dockRoot.addView(dockVolumeButton, new LinearLayout.LayoutParams(dp(34), dp(34)));
@@ -420,7 +421,7 @@ public final class KxMusicOverlay {
             held = true;
             KxHaptics.tick(disc);
             closeInlineDockPanel();
-            show();
+            showFullPlayer();
         };
 
         @Override public boolean onTouch(View v, MotionEvent e) {
@@ -771,7 +772,13 @@ public final class KxMusicOverlay {
 
     public void toggle() { if (open) close(); else show(); }
 
-    /** Open the full music panel without toggling it closed when the request is repeated. */
+    /** Open the premium full-screen Audio Studio from the compact dock. */
+    public void showFullPlayer() {
+        immersivePlayer = true;
+        show();
+    }
+
+    /** Open the music panel without toggling it closed when the request is repeated. */
     public void show() {
         if (!open) openPanel();
     }
@@ -1131,7 +1138,7 @@ public final class KxMusicOverlay {
         ViewGroup d = decor();
         int w = d.getWidth(), hgt = d.getHeight();
         boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(w, hgt, den);
-        boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity;
+        boolean fullScreenPlayer = standalone || immersivePlayer || a instanceof KxMusicPanelActivity;
         int[] in = insets();
 
         scrim = new FrameLayout(a);
@@ -1202,30 +1209,33 @@ public final class KxMusicOverlay {
         if (land) {
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(dp(196), dp(196)));
+            int artSize = fullScreenPlayer ? 232 : 196;
+            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(dp(artSize), dp(artSize)));
 
             View separator = new View(a);
-            separator.setBackgroundColor(ui.LINE);
-            hero.addView(separator, lp(Math.max(1, dp(1)), dp(172), 10, 0, 10, 0));
+            separator.setBackgroundColor(KxUi.alpha(artworkAccent, 0.40f));
+            hero.addView(separator, lp(Math.max(1, dp(1)), dp(artSize - 18), 12, 0, 12, 0));
 
             LinearLayout playerControls = col();
-            playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
-            playerControls.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 5));
-            playerControls.addView(seekRow(), lp(-1, -2, 0, 0, 0, 2));
-            playerControls.addView(controls(), lp(-1, dp(44), 0, 0, 0, 0));
-            playerControls.addView(volumeRow(), lp(-1, -2, 0, 3, 0, 0));
+            playerControls.addView(nowRow(fullScreenPlayer), lp(-1, -2, 0, 0, 0, 5));
+            playerControls.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
+            if (fullScreenPlayer) playerControls.addView(quickActionStrip(), lp(-1, dp(66), 0, 0, 0, 7));
+            playerControls.addView(seekRow(), lp(-1, -2, 0, 0, 0, 4));
+            playerControls.addView(controls(), lp(-1, dp(56), 0, 0, 0, 2));
+            playerControls.addView(volumeRow(), lp(-1, -2, 0, 2, 0, 0));
             hero.addView(playerControls, new LinearLayout.LayoutParams(0, -2, 1f));
-            top.addView(hero, lp(-1, -2, 0, 2, 0, 6));
-            top.addView(outputStatusRow(), lp(-1, -2, 0, 6, 0, 2));
+            top.addView(hero, lp(-1, -2, 0, 4, 0, 8));
+            top.addView(outputStatusRow(), lp(-1, -2, 0, 0, 0, 7));
             top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         } else {
-            top.addView(playerArtwork(), lp(-1, dp(164), 0, 2, 0, 6));
-            top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
-            top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
-            top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
-            top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
-            top.addView(volumeRow(), lp(-1, -2, 0, 4, 0, 0));
-            top.addView(outputStatusRow(), lp(-1, -2, 0, 8, 0, 2));
+            top.addView(playerArtwork(), lp(-1, dp(fullScreenPlayer ? 238 : 164), 0, 4, 0, 8));
+            top.addView(nowRow(fullScreenPlayer), lp(-1, -2, 0, 0, 0, 6));
+            top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 7));
+            if (fullScreenPlayer) top.addView(quickActionStrip(), lp(-1, dp(66), 0, 0, 0, 8));
+            top.addView(seekRow(), lp(-1, -2, 0, 0, 0, 4));
+            top.addView(controls(), lp(-1, dp(56), 0, 0, 0, 4));
+            top.addView(volumeRow(), lp(-1, -2, 0, 0, 0, 5));
+            top.addView(outputStatusRow(), lp(-1, -2, 0, 0, 0, 7));
             top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         }
         main.addView(top);
