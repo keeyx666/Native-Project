@@ -11,7 +11,7 @@ import java.util.*;
 /** Verified on-demand downloader for the 34 catalogued assets in Release leeyx-body-v11. */
 public final class ReleaseAssetManager {
  public static final String RELEASE_TAG="leeyx-body-v11";
- public static final long TOTAL_BYTES=8951693503L;
+ public static final long TOTAL_BYTES=10039807224L;
  private static final List<Asset> ASSETS=Collections.unmodifiableList(Arrays.asList(
         new Asset(1, "COACH-MANAGER.MASTERLEAGUE.zip", 237506420L, "ac97cc961bef71db2f12835555c2e25b482d53a815e26ff9d82a2d3ae9e49398", 898474431L),
         new Asset(2, "dt32_x36.cpk", 267567962L, "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b", 939779253L),
@@ -46,7 +46,13 @@ public final class ReleaseAssetManager {
         new Asset(32, "dt19_x36.cpk", 1258570L, "967c5c39531ded4b74e5265687f8ffbf845a5c28bc4fba1e5415f533609021c5", 939774214L),
         new Asset(33, "dt20_bra_x36.cpk", 443143L, "6c7046150dba25ca22be77c3e8aa2c32d54088c7c86b4eebe966645670928e84", 939774487L),
         new Asset(34, "dt20_use_x36.cpk", 439047L, "b7b8312108cb3e79c56f30ac9f110c3129a1d2240c48152c378410ef6c455975", 939774673L),
-        new Asset(35, "dt30_x36.cpk", 292232034L, "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46", 939774783L)
+        new Asset(35, "dt30_x36.cpk", 292232034L, "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46", 939774783L),
+        new Asset(36, "GRAFICOS.cpk", 213413888L, "86e97e77f387cefb3fb047a9648d93ca2954db3f94088f6e9a28732df495a133", 940185947L),
+        new Asset(37, "GRAMADOS.zip", 23939184L, "4736c3f27c54f83eb4ebf800f406d91c04616328b8e6cb4cdfd6acb681dda0a5", 940188696L),
+        new Asset(38, "KeeyX-NonVIP-Soundtrack-Pack.zip", 40367204L, "b8479104fff4e1cad41a284d4066474f6d80eab343a47840adc298204fb455ab", 910989527L),
+        new Asset(39, "bahasa_indo.zip", 442197L, "38823c4d46f95286823ba593c384045533b9e254fe149c54f64a98f9fff0c07a", 926668361L),
+        new Asset(40, "pes18-x360-face-animation-source-v1.zip", 1958880L, "77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303", 943953373L),
+        new Asset(41, "pes18_elitevippatch_upd2627_callname.1.zip", 807992368L, "d837a165edfe96986b4586605269c99205b3000b6be66971ad28e0a35b9cb4ab", 926657623L)
  ));
  public static final class Asset {
   public final int id; public final String name; public final long size; public final String sha256; public final long githubAssetId;
