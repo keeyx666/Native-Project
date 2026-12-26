@@ -776,6 +776,7 @@ public final class KxMusicOverlay {
 
     public void close() {
         open = false;
+        closeInlineDockPanel();
         try { decor().getViewTreeObserver().removeOnGlobalLayoutListener(imeWatch); } catch (RuntimeException ignored) { }
         try {
             if (search != null) {
@@ -790,8 +791,286 @@ public final class KxMusicOverlay {
         scrim = null;
         art = null; list = null; search = null;
         listKey = ""; artKey = "";
-        if (disc != null) place();
+        if (dockRoot != null) {
+            dockRoot.setVisibility(discWanted() ? View.VISIBLE : View.GONE);
+            place();
+        }
         if (onClose != null) onClose.run();
+    }
+
+    private void toggleDockPlayback() {
+        if (activeQueueSize() <= 0) {
+            if ("online".equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
+            else host.addSongs();
+            return;
+        }
+        boolean playing = MusicPlaybackService.isPlaying();
+        MusicPlaybackService.command(a, playing
+                ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
+        h.postDelayed(this::update, 180L);
+    }
+
+    private int dockAccent() {
+        return artworkAccent == 0 ? (ui == null ? 0xFF5AA2FF : ui.ACCENT) : artworkAccent;
+    }
+
+    private GradientDrawable expandedDockPanelBackground() {
+        SharedPreferences sp = a.getSharedPreferences(VolumeService.PREFS, Context.MODE_PRIVATE);
+        int style = Math.max(0, Math.min(3, sp.getInt("panel_style", 0)));
+        int accent = dockAccent();
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(style == 3 ? 8 : 14));
+        switch (style) {
+            case 1: // Glass
+                bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+                bg.setColors(new int[]{0xCC24364D, 0xC90D1728});
+                bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(0xFFDDEBFF, 0.46f));
+                break;
+            case 2: // Neon Frame
+                bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+                bg.setColors(new int[]{0xF51A2B46, 0xF5071020});
+                bg.setStroke(dp(2), KxUi.alpha(accent, 0.98f));
+                break;
+            case 3: // Minimal
+                bg.setColor(0xF5101724);
+                bg.setStroke(Math.max(1, dp(1)), 0x995E7898);
+                break;
+            default: // Modern
+                bg.setOrientation(GradientDrawable.Orientation.TL_BR);
+                bg.setColors(new int[]{0xF51B3150, 0xF5091426});
+                bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(accent, 0.86f));
+                break;
+        }
+        return bg;
+    }
+
+    private void toggleInlineDockPanel() {
+        if (inlineDockPanel != null) closeInlineDockPanel();
+        else openInlineDockPanel();
+    }
+
+    /** Compact dock's expanded control panel: minus / system volume / plus / mute + full player action. */
+    private void openInlineDockPanel() {
+        if (dockRoot == null || dockRoot.getParent() == null || open) return;
+        closeInlineDockPanel();
+
+        final android.media.AudioManager audio =
+                (android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) return;
+        final int stream = android.media.AudioManager.STREAM_MUSIC;
+        final SharedPreferences volumePrefs =
+                a.getSharedPreferences(VolumeService.PREFS, Context.MODE_PRIVATE);
+
+        FrameLayout layer = new FrameLayout(a);
+        layer.setClickable(true);
+        layer.setFocusable(false);
+        layer.setBackgroundColor(Color.TRANSPARENT);
+        layer.setOnClickListener(v -> closeInlineDockPanel());
+
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(expandedDockPanelBackground());
+        card.setElevation(dp(14));
+        card.setOnClickListener(v -> { /* consume taps inside the expanded panel */ });
+
+        LinearLayout heading = new LinearLayout(a);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand = new TextView(a);
+        brand.setText("KeeyX");
+        brand.setTextColor(0xFFF2F7FF);
+        brand.setTextSize(14);
+        brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        heading.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView wave = new TextView(a);
+        wave.setText("▥");
+        wave.setTextColor(dockAccent());
+        wave.setTextSize(18);
+        wave.setGravity(Gravity.CENTER);
+        heading.addView(wave, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        TextView close = new TextView(a);
+        close.setText("×");
+        close.setTextColor(0xFFF2F7FF);
+        close.setTextSize(23);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("Tutup kontrol volume dan musik");
+        close.setOnClickListener(v -> closeInlineDockPanel());
+        heading.addView(close, new LinearLayout.LayoutParams(dp(30), dp(28)));
+        card.addView(heading);
+
+        LinearLayout controlsRow = new LinearLayout(a);
+        controlsRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView minus = new TextView(a);
+        minus.setText("−");
+        minus.setTextColor(0xFFF2F7FF);
+        minus.setTextSize(22);
+        minus.setGravity(Gravity.CENTER);
+        controlsRow.addView(minus, new LinearLayout.LayoutParams(dp(34), dp(42)));
+        android.widget.SeekBar slider = new android.widget.SeekBar(a);
+        int maxVolume = Math.max(1, audio.getStreamMaxVolume(stream));
+        slider.setMax(maxVolume);
+        slider.setProgress(audio.getStreamVolume(stream));
+        android.content.res.ColorStateList accentTint =
+                android.content.res.ColorStateList.valueOf(dockAccent());
+        slider.setProgressTintList(accentTint);
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFF3F7FF));
+        slider.setProgressBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(KxUi.alpha(dockAccent(), 0.28f)));
+        controlsRow.addView(slider, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        TextView plus = new TextView(a);
+        plus.setText("+");
+        plus.setTextColor(0xFFF2F7FF);
+        plus.setTextSize(21);
+        plus.setGravity(Gravity.CENTER);
+        controlsRow.addView(plus, new LinearLayout.LayoutParams(dp(34), dp(42)));
+
+        FrameLayout mute = new FrameLayout(a);
+        GradientDrawable muteBg = new GradientDrawable();
+        muteBg.setShape(GradientDrawable.RECTANGLE);
+        muteBg.setCornerRadius(dp(9));
+        muteBg.setColor(KxUi.alpha(dockAccent(), 0.15f));
+        muteBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(dockAccent(), 0.75f));
+        mute.setBackground(muteBg);
+        KxIconView muteGlyph = new KxIconView(a,
+                audio.isStreamMute(stream) || audio.getStreamVolume(stream) == 0 ? "volmute" : "vol",
+                0xFFF2F7FF);
+        mute.addView(muteGlyph, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        mute.setContentDescription("Mute atau nyalakan suara");
+        LinearLayout.LayoutParams muteLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        muteLp.leftMargin = dp(5);
+        controlsRow.addView(mute, muteLp);
+        card.addView(controlsRow, new LinearLayout.LayoutParams(-1, dp(42)));
+
+        TextView value = new TextView(a);
+        value.setTextColor(0xFFB9C7D9);
+        value.setTextSize(10);
+        value.setGravity(Gravity.END);
+        card.addView(value);
+        Runnable updateValue = () -> {
+            int current = audio.getStreamVolume(stream);
+            boolean muted = android.os.Build.VERSION.SDK_INT >= 23
+                    ? audio.isStreamMute(stream) : current == 0;
+            value.setText(muted ? "Muted" : Math.round(current * 100f / maxVolume) + "%");
+            muteGlyph.setIcon(muted ? "volmute" : "vol");
+            muteGlyph.setColor(muted ? 0xFFFF8A8A : 0xFFF2F7FF);
+            mute.setContentDescription(muted ? "Suarakan suara" : "Bisukan suara");
+        };
+        minus.setOnClickListener(v -> {
+            audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_LOWER, 0);
+            slider.setProgress(audio.getStreamVolume(stream));
+            updateValue.run();
+        });
+        plus.setOnClickListener(v -> {
+            audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_RAISE, 0);
+            slider.setProgress(audio.getStreamVolume(stream));
+            updateValue.run();
+        });
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                audio.setStreamVolume(stream, progress, 0);
+                updateValue.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) { }
+            @Override public void onStopTrackingTouch(SeekBar seek) { }
+        });
+        mute.setOnClickListener(v -> {
+            int current = audio.getStreamVolume(stream);
+            boolean muted = android.os.Build.VERSION.SDK_INT >= 23
+                    ? audio.isStreamMute(stream) : current == 0;
+            if (!muted) {
+                if (current > 0) volumePrefs.edit().putInt("last_unmuted_volume", current).apply();
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    try { audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_MUTE, 0); }
+                    catch (RuntimeException ignored) { audio.setStreamVolume(stream, 0, 0); }
+                } else audio.setStreamVolume(stream, 0, 0);
+            } else {
+                int restore = Math.max(1, Math.min(maxVolume,
+                        volumePrefs.getInt("last_unmuted_volume", Math.max(1, maxVolume * 2 / 3))));
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    try { audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_UNMUTE, 0); }
+                    catch (RuntimeException ignored) { }
+                }
+                if (audio.getStreamVolume(stream) == 0) audio.setStreamVolume(stream, restore, 0);
+            }
+            slider.setProgress(audio.getStreamVolume(stream));
+            updateValue.run();
+        });
+        updateValue.run();
+
+        FrameLayout openMusic = new FrameLayout(a);
+        GradientDrawable ctaBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{KxUi.mix(dockAccent(), 0xFF0A1830, 0.28f), 0xFF0B1528});
+        ctaBg.setCornerRadius(dp(11));
+        ctaBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(dockAccent(), 0.92f));
+        openMusic.setBackground(ctaBg);
+        LinearLayout cta = new LinearLayout(a);
+        cta.setGravity(Gravity.CENTER);
+        KxIconView musicGlyph = new KxIconView(a, "music", 0xFFF2F7FF);
+        cta.addView(musicGlyph, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        TextView ctaText = new TextView(a);
+        ctaText.setText("BUKA PANEL MUSIK");
+        ctaText.setTextColor(0xFFF2F7FF);
+        ctaText.setTextSize(11);
+        ctaText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams ctaTextLp = new LinearLayout.LayoutParams(-2, -2);
+        ctaTextLp.leftMargin = dp(8);
+        cta.addView(ctaText, ctaTextLp);
+        openMusic.addView(cta, new FrameLayout.LayoutParams(-1, -1));
+        openMusic.setOnClickListener(v -> {
+            closeInlineDockPanel();
+            show();
+        });
+        LinearLayout.LayoutParams ctaLp = new LinearLayout.LayoutParams(-1, dp(42));
+        ctaLp.topMargin = dp(8);
+        card.addView(openMusic, ctaLp);
+
+        layer.addView(card);
+        ViewGroup d = decor();
+        d.addView(layer, new ViewGroup.LayoutParams(-1, -1));
+        inlineDockPanel = layer;
+        card.post(() -> {
+            if (inlineDockPanel != layer || dockRoot == null) return;
+            int[] dockPos = new int[2];
+            int[] decorPos = new int[2];
+            dockRoot.getLocationOnScreen(dockPos);
+            d.getLocationOnScreen(decorPos);
+            int layerW = d.getWidth(), layerH = d.getHeight();
+            int cardW = Math.min(dp(320), Math.max(dp(220), layerW - dp(24)));
+            int cardH = card.getMeasuredHeight();
+            FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(cardW, -2);
+            boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
+            cp.gravity = Gravity.TOP | (right ? Gravity.RIGHT : Gravity.LEFT);
+            cp.leftMargin = right ? 0 : dp(12);
+            cp.rightMargin = right ? dp(12) : 0;
+            int dockTop = dockPos[1] - decorPos[1];
+            int above = dockTop - cardH - dp(10);
+            int below = dockTop + dockRoot.getHeight() + dp(10);
+            cp.topMargin = above >= dp(8) ? above : Math.min(Math.max(dp(8), below), Math.max(dp(8), layerH - cardH - dp(8)));
+            card.setLayoutParams(cp);
+        });
+        return;
+    }
+
+    private void closeInlineDockPanel() {
+        FrameLayout panel = inlineDockPanel;
+        inlineDockPanel = null;
+        if (panel != null && panel.getParent() instanceof ViewGroup) {
+            try { ((ViewGroup) panel.getParent()).removeView(panel); }
+            catch (RuntimeException ignored) { }
+        }
+    }
+
+    private void toggleDockPlayback() {
+        if (activeQueueSize() == 0) {
+            if ("online".equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
+            else host.addSongs();
+            return;
+        }
+        boolean playing = MusicPlaybackService.isPlaying();
+        MusicPlaybackService.command(a, playing
+                ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
     }
 
     /** Panel yang sama tanpa piringan, untuk KxMusicPanelActivity. */
@@ -807,6 +1086,7 @@ public final class KxMusicOverlay {
 
     void dispose() {
         onClose = null;
+        closeInlineDockPanel();
         if (open) close();
         h.removeCallbacksAndMessages(null);
         MusicPlaybackService.removePlaybackStateListener(playbackStateListener);
@@ -1024,7 +1304,7 @@ public final class KxMusicOverlay {
         });
         d.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         // Jangan biarkan tombol piringan ikut tampil di atas panel penuh.
-        if (disc != null) disc.setVisibility(View.GONE);
+        if (dockRoot != null) dockRoot.setVisibility(View.GONE);
         cardView = card;
         panelLandscape = land;
         imeShown = -1;
@@ -1158,7 +1438,7 @@ public final class KxMusicOverlay {
                 playlistScroll.setLayoutParams(lp);
             }
             if (topPart != null) topPart.setVisibility(View.GONE);
-            if (disc != null) disc.setVisibility(View.INVISIBLE);
+            if (dockRoot != null) dockRoot.setVisibility(View.INVISIBLE);
         } else {
             cl.gravity = hor | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM);
             cl.bottomMargin = in[3] + dp(land ? 10 : 28);
@@ -1182,7 +1462,7 @@ public final class KxMusicOverlay {
                 playlistScroll.setLayoutParams(lp);
             }
             if (topPart != null) topPart.setVisibility(View.VISIBLE);
-            if (disc != null) disc.setVisibility(View.VISIBLE);
+            if (dockRoot != null) dockRoot.setVisibility(View.VISIBLE);
         }
         cardView.setLayoutParams(cl);
     }
