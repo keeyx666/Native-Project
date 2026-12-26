@@ -2083,7 +2083,10 @@ async function putCloudCareerSave(req, res, slot) {
       WITH advanced AS (
         INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
         SELECT $1,$2,1
-        WHERE $3=0
+        WHERE $3=0 OR EXISTS (
+          SELECT 1 FROM cloud_career_save_heads current_head
+          WHERE current_head.account_id=$1 AND current_head.slot_id=$2
+        )
         ON CONFLICT (account_id,slot_id) DO UPDATE
           SET revision=cloud_career_save_heads.revision+1,updated_at=now()
           WHERE cloud_career_save_heads.revision=$3
