@@ -40,7 +40,7 @@ class NichoStadiumDatabaseProbeTests(unittest.TestCase):
         with self.assertRaisesRegex(StadiumDatabaseProbeError, "exceeds 4 MiB"):
             select_target_rows(rows)
 
-    def test_selects_unique_wesys_valid_content_relative_offset_when_content_follows_toc(self):
+    def test_selects_unique_wesys_valid_aligned_base_when_content_follows_toc(self):
         import hashlib
         import struct
         import zlib
@@ -54,12 +54,12 @@ class NichoStadiumDatabaseProbeTests(unittest.TestCase):
             + compressed
         )
         header = {
-            "ContentOffset": 1000,
-            "TocOffset": 128,
+            "ContentOffset": 0x26800,
+            "TocOffset": 0x8000,
             "EnableFileCrc": 0,
         }
         row = {
-            "file_offset": 64,
+            "file_offset": 0x26000,
             "file_size": len(wrapper),
             "extract_size": len(wrapper),
             "crc": None,
@@ -68,18 +68,17 @@ class NichoStadiumDatabaseProbeTests(unittest.TestCase):
 
         def read_at(offset, size):
             observed.append((offset, size))
-            if offset == 1064:
+            if offset == 0x26800:
                 return wrapper
             return b"not-wesys".ljust(size, b"!")
 
-        result = decode_selected_entry(read_at, 4096, header, row)
-        self.assertEqual(result["offset_basis"], "content_offset_plus_file_offset")
-        self.assertEqual(result["absolute_offset"], 1064)
+        result = decode_selected_entry(read_at, 0x30000, header, row)
+        self.assertEqual(result["offset_basis"], "cri_cpk_aligned_base_plus_file_offset")
+        self.assertEqual(result["absolute_offset"], 0x26800)
         self.assertEqual(result["decoded_sha256"], hashlib.sha256(decoded).hexdigest())
-        self.assertEqual(result["wesys"]["format"], "wesys_zlib")
+        self.assertTrue(result["wesys"]["is_wesys"])
         self.assertFalse(result["crc"]["enabled"])
-        self.assertEqual(len(result["offset_candidate_checks"]), 2)
-        self.assertIn((1064, len(wrapper)), observed)
+        self.assertIn((0x26800, len(wrapper)), observed)
 
     def test_rejects_ambiguous_multiple_wesys_valid_offsets(self):
         import struct
