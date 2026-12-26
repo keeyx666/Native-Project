@@ -24,7 +24,7 @@
 - It replays from the locked server roster/nonce snapshot, neutral server-side player profiles, formation/style and canonical substitution plan. Client-authored goals/cards/saves are ignored; there is no longer a pairwise `sameReport()` settlement.
 - Android All Rank and Online League call `reportServerResult()` without sending local goals. `applyServerResultReceipt()` validates score, per-side goal counts, minute ordering, scorer/assist identities, roster membership and seed; it replaces the local result with the server result before displaying the final match.
 - Android `LocalMatch` now accepts and simulates all 13 canonical substitutes (matching the server 11+13 roster contract). Server roster sanitization and the non-Live engine require substitutions to come from the original starting XI, matching `LocalMatch.tacticsOf()`.
-- Backend golden vector for this mode: seed `6622148385680841576`, xG home `1.532124576198`, away `1.187291993088`, score 1–2, with three exact scorer/assist/minute events. A matching Native `LocalMatch.resolve()` test has been added to compare actual Android Java behavior to the backend vector.
+- Backend and Android golden vector for this mode: seed `6622148385680841576`, xG home `1.532124576198`, away `1.187291993088`, score 1–2, with three exact scorer/assist/minute events. Native CI runs the same fixture through the actual Java `LocalMatch.resolve()` / `MatchEngine.play()` implementation and verifies that the 13th canonical substitute is available to the simulator.
 - The first authenticated participant to request finalization triggers the deterministic server settlement once; subsequent requests verify and return the same stored receipt. Historical/completed matches are not re-settled.
 
 ### Shared result integrity and key rotation
@@ -37,13 +37,13 @@
 
 - **Backend tests — SUCCESS:** run `51963670958`; Node test suite includes Live/non-Live golden replay, roster/event forgery rejection, keyring rotation/parser tests and cross-layer contracts.
 - **PostgreSQL 16 clean-install — SUCCESS:** same run `51963670958`; the complete migration chain through `056_online_match_server_results.sql` applied to an empty database.
-- **Native unit tests:** run `51963670978` is pending/in progress as of this documentation update. It includes the new Native Java golden vector and 13-player bench validation; do not claim PASS until the job completes.
+- **Native unit tests — SUCCESS:** run `51963670978`. Repository hygiene, JVM tests (including the actual Java non-Live golden vector), PESDB tooling, Debug APK compile, cloud Xsave validation, backend syntax and All Rank contract tests all passed.
 - **Isolated capacity staging:** run `51963670962` is in progress. It uses disposable PostgreSQL 16 and localhost SMTP sink; do not claim a new capacity PASS until both pool profiles and all gates finish.
 - **Physical-device/two-authenticated-device Live and non-Live E2E:** NOT TESTED. Source and CI evidence does not prove two-device clocks, real network reconnects, result display or settlement under real sessions.
 
 ### Remaining PHASE401 release blockers
 
-1. Complete the current Native CI and isolated capacity run; investigate any failures.
+1. Complete the current isolated capacity run for the combined server-authoritative Live + non-Live code; investigate any failed gate.
 2. Execute authenticated two-device E2E for both Live and non-Live against a test deployment with a configured persistent result keyring; do not deploy to Production for this test.
 3. Competitive-save remains fail-closed because `serverVerifiedRoster=false`; trusted Xsave parsing, roster identity and editor-lineage verification remain incomplete.
 4. Chat report/block/remove/mute exists, but full account warning/restriction/suspension/ban, session revocation, ban history, independent review and player appeal are not implemented.
