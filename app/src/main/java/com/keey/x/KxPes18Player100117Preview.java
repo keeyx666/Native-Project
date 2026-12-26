@@ -46,7 +46,7 @@ public final class KxPes18Player100117Preview {
                 .setDataAndType(uri, "model/gltf-binary")
                 .putExtra(KxGlbViewerActivity.EXTRA_DOCUMENT_URI, uri.toString())
                 .putExtra(KxGlbViewerActivity.EXTRA_LABEL,
-                        "PES 2018 • Polo body + FACE/HAIR 100117 • skinned diagnostic preview");
+                        "PES 2018 • Polo/body + arms + FACE/HAIR 100117 • skinned diagnostic preview");
     }
 
     public static String statusDescription() {
