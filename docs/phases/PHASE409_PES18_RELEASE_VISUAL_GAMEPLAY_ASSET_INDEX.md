@@ -56,3 +56,8 @@ The completed broad nested-CPK census from the earlier stadium/gameplay audit is
 ## PHASE409 follow-up — corrected WESYS and path selection
 
 A direct PES18 `.model` header sample showed the WESYS size words in little-endian order. The decoder now identifies either little- or big-endian fields only when the compressed-size word matches the exact physical payload length; the cumulative decode budget uses that detected byte order too. The dt30 extraction filter is now restricted to `common/bg/model/bg/stadium/`, `pitch/`, and `goal/`, preventing `st001` tokens in audio/cheer paths from consuming the extraction budget. Decoded stadium models receive bounded header/boundary/payload and generic structural probes, but none is promoted to GLB/runtime until geometry layout is independently understood. `dt10` stadium database records are separately extracted under hash/offset/size limits.
+
+
+## PHASE409 follow-up — static MODEL v19 diagnostic GLB
+
+A bounded exporter now emits one static GLB per matching unskinned MODEL v19 source file from the st001 stand, pitch and goal directories. Every export re-runs the structural parser with vertex buffers enabled, rejects any bone/weight/index skin streams, checks finite positions/normals/UVs and index bounds, and validates the GLB 2.0 JSON/BIN container after writing. Reports include vertex/triangle counts, bounds, source path and material status. The neutral PBR material is diagnostic only; original LightMapG3 and material-pointer semantics remain open. These GLBs are never installed as production match-scene assets.
