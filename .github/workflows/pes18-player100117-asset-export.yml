@@ -328,6 +328,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/src/main/assets/asset-packs/pes18-player100117
+          git add app/src/main/assets/asset-packs/pes18-shared/dt32-full-body-rig-candidates
           if git diff --cached --quiet; then
             echo "Asset pack is already current; no commit required."
           else
