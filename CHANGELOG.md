@@ -1,3 +1,13 @@
+## 2026-12-26 — PHASE401 Live Match server-authoritative result replay
+
+- Added deterministic server-side Live Match replay (`keeyx-live-poisson-v1`) from the locked, server-canonicalized team snapshots, nonce seed, and ordered `online_live_events`. For `m.live=true`, the result endpoint ignores client-authored goals/cards/saves; statistics, GM rewards, standings, and All Rank use the server-generated report inside the existing settlement transaction.
+- Persisted a versioned HMAC-SHA256 result attestation in `online_match_results` through migration 056. The receipt binds the match ID, engine version, seed, team snapshot digest, event-log digest, score, and goal events. A stable domain-derived key comes from `OTP_HMAC_SECRET`; Live settlement fails closed if it is not configured.
+- Added completed-result retry handling: the server reloads and verifies the persisted HMAC receipt and returns it without settling rewards or statistics again.
+- Android Live Match finalization now requests server settlement without sending a goals array and displays the server receipt as the authoritative score. Receipt-driven UI changes are posted on the Android main thread.
+- Added Java golden-vector, deterministic replay, roster/event forgery rejection, attestation verification, and backend↔Android settlement contract tests. Fixed the player-name sanitizer after CI caught a double-escaped control-character regex.
+- Backend test suite and PostgreSQL 16 clean-install migration chain through 056: **SUCCESS** on the verification run before the final documentation-only updates. Native unit tests and isolated capacity 10/20 comparison remained in progress at the time of this entry.
+- Scope remains partial: `live=false` still uses two-client report agreement; competitive-save stays fail-closed; player account ban/suspension/session revocation/appeal is not implemented; no two-device Live Match E2E or physical-device test has been performed.
+- Work is confined to `keeyx-gptx`. No `main`, Production OTP, OTP Staging, Railway Production, or Midtrans Production changes were made. Application version remains `1.0.0`.
 ## 2026-12-26 — PHASE401 online result authority and moderation audit
 
 - Added `docs/phases/PHASE401_ONLINE_RESULT_AUTHORITY_ANTI_CHEAT_AND_MODERATION_AUDIT.md` and indexed it in `docs/phases/INDEX.md`.
