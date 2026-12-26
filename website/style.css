@@ -105,3 +105,56 @@ body{background:radial-gradient(ellipse at 82% -8%,#12345a55 0,transparent 34%),
   .hero-visual { min-height: 390px; }
   .hero-ball { width: min(100%, 390px); }
 }
+
+
+/* KeeyX lightweight hero composition — final responsive override */
+.nav { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.hero { position:relative; min-height:590px; overflow:hidden; }
+.hero-copy { max-width:760px; }
+.hero:after { box-shadow:none; border-color:#16a6c11a; opacity:.7; }
+.hero-visual {
+  position:absolute; z-index:0; right:3%; top:50%; transform:translateY(-50%);
+  width:min(42vw,440px); height:auto; min-height:0; opacity:.82;
+  margin:0; pointer-events:none;
+}
+.hero-ball { display:block; width:100%; max-height:none; filter:none; animation:none; }
+.stadium-lights { display:none; }
+.stadium-ring { width:90%; box-shadow:none; opacity:.45; }
+.visual-caption { display:none; }
+.hero-copy { z-index:2; }
+@media(max-width:760px) {
+  .hero {
+    display:block; min-height:0; padding:58px 22px 48px;
+    background:linear-gradient(110deg,#07101e 0%,#091629 65%,#09182a 100%);
+  }
+  .hero:after {
+    width:70vw; right:-38%; top:12%; border-color:#16a6c117; opacity:.55;
+  }
+  .hero-copy { max-width:620px; }
+  .hero .eyebrow { font-size:10px; line-height:1.55; letter-spacing:.19em; }
+  .hero .universe-tagline { margin-top:6px; }
+  .hero h1 {
+    max-width:600px; margin:20px 0 16px;
+    font-size:clamp(42px,9.4vw,58px); line-height:1.02; letter-spacing:-.06em;
+  }
+  .hero p { max-width:560px; margin:0; font-size:15px; line-height:1.7; }
+  .hero-actions { margin-top:23px; gap:10px; }
+  .hero-actions .button { min-height:46px; padding:11px 16px; }
+  .hero-note { margin-top:20px; font-size:11px; }
+  .hero-visual {
+    top:48%; right:-62px; transform:translateY(-50%);
+    width:230px; height:230px; min-height:0; opacity:.19;
+  }
+  .hero-ball { width:100%; max-height:230px; }
+  .stadium-ring { width:100%; opacity:.22; }
+  .section { padding:58px 22px; }
+}
+@media(max-width:420px) {
+  .hero { padding:48px 19px 40px; }
+  .hero h1 { font-size:clamp(40px,10.3vw,49px); }
+  .hero p { font-size:14px; }
+  .hero-visual { width:190px; height:190px; right:-54px; top:47%; }
+  .hero-ball { max-height:190px; }
+  .hero-actions .button { padding-inline:14px; font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) { .hero-ball { animation:none; } }
