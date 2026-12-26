@@ -441,7 +441,8 @@ def build_audit(
             "boots_edit_palette_contains_all_ancestors": edit_hierarchy["all_model_palette_parent_ancestors_present"],
             "boots_edit_weight_descriptors_resolved": edit_hierarchy["all_skinning_descriptors_resolved"],
             "boots_edit_inverse_body_reference_candidate": (
-                edit_hierarchy["model_vs_inverse_body_skl_matrix_crosswalk"]["all_compared_bones_within_tolerance"]
+                edit_hierarchy.get("model_vs_inverse_body_skl_matrix_crosswalk", {})
+                .get("all_compared_bones_within_tolerance", False)
             ),
             "boots_shader_equivalent_filament_material_verified": False,
             "original_animation_deformation_verified": False,
