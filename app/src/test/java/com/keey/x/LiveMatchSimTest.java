@@ -30,6 +30,23 @@ public class LiveMatchSimTest {
         }
     }
 
+    @Test public void playerNamesUseNormalCaseInMatchPresentation() {
+        List<MatchEngine.Player> home = team("h", 150);
+        List<MatchEngine.Player> away = team("a", 150);
+        MatchEngine.Result result = MatchEngine.play(home, away, 42L);
+        HashMap<String, String> names = new HashMap<>();
+        names.put("h0", "LIONEL MESSI");
+        names.put("h1", "Joško Gvardiol");
+        names.put("h2", "A. HUGHES");
+        LiveMatchSim sim = new LiveMatchSim(home, away, result, names);
+
+        assertEquals("Lionel Messi", sim.nameOf(0));
+        assertEquals("Joško Gvardiol", sim.nameOf(1));
+        assertEquals("A. Hughes", sim.nameOf(2));
+        assertEquals("Messi", LiveMatchSim.shortName(sim.nameOf(0)));
+        assertEquals("Hughes", LiveMatchSim.shortName("A. HUGHES"));
+    }
+
     @Test public void sameSeedSameMovement() {
         MatchEngine.Result r = MatchEngine.play(team("h", 150), team("a", 150), 42L);
         LiveMatchSim a = new LiveMatchSim(team("h", 150), team("a", 150), r, new HashMap<>());
