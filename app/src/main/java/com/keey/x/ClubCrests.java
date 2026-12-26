@@ -207,7 +207,7 @@ public final class ClubCrests {
 
     // ------------------------------------------------------------------ pemuatan
 
-    /** Pasang logo ke view: cache memori → cache disk → unduh FootyLogos. */
+    /** Pasang logo: cache memori → disk → paket PES18 offline → FootyLogos fallback. */
     public void bind(CrestView view, long clubId, String name) {
         view.setClub(clubId, name);
         if (clubId <= 0) return;
@@ -229,6 +229,9 @@ public final class ClubCrests {
             Bitmap b = null;
             try {
                 b = readDisk(clubId, target);
+                if (b == null && override(clubId).isEmpty()) {
+                    b = readTeamFlagPack(clubId, target, requestGeneration);
+                }
                 if (b == null && network && !recentlyMissed(clubId)) {
                     b = download(clubId, name, requestGeneration);
                     if (b == null) prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
@@ -283,6 +286,9 @@ public final class ClubCrests {
             Bitmap b = null;
             try {
                 b = readDisk(clubId, TARGET_PX / 2);
+                if (b == null && override(clubId).isEmpty()) {
+                    b = readTeamFlagPack(clubId, TARGET_PX / 2, requestGeneration);
+                }
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
                     b = download(clubId, name, requestGeneration);
                     if (b == null) {
@@ -342,32 +348,33 @@ public final class ClubCrests {
     }
 
     private Bitmap readDisk(long clubId, int target) {
-        File f = cacheFile(clubId);
-        if (!f.isFile()) return null;
+        return readBitmapFile(cacheFile(clubId), target);
+    }
+
+    /** Membaca lambang PES18 berdasarkan ID tim, lalu menyalinnya ke cache crest standar. */
+    private Bitmap readTeamFlagPack(long clubId, int target, long requestGeneration) {
+        File flag = Pes18TeamFlagPack.find(app, clubId);
+        if (flag == null || !flag.isFile()) return null;
+        Bitmap decoded = readBitmapFile(flag, target);
+        if (decoded != null) writeCacheIfCurrent(clubId, requestGeneration, decoded);
+        return decoded;
+    }
+
+    private Bitmap readBitmapFile(File f, int target) {
+        if (f == null || !f.isFile()) return null;
         long length = f.length();
         if (length <= 0 || length > MAX_BYTES) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
             return null;
         }
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
-        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
-            return null;
-        }
+        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) return null;
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = sample;
-        Bitmap decoded = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
-        if (decoded == null) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
-        }
-        return decoded;
+        return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
     }
 
     /** Urutan slug yang dicoba: manual → tabel terverifikasi → turunan nama klub. */
