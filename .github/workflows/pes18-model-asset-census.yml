@@ -4,7 +4,7 @@ run-name: PES18 path-agnostic model census (dt32 + dt34)
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-PES-New]
+    branches: [KeeyX-PES-New, KeeyX-Final]
     paths:
       - .github/workflows/pes18-model-asset-census.yml
       - tools/pes_model/cpk_model_asset_census.py

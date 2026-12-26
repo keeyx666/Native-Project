@@ -55,6 +55,13 @@ jobs:
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_gani_pose_decode -v
       - name: Run PES18 X360 PHASE403 rotation-delta evidence tests
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase403_rotation_delta_skinning_evidence -v
+      - name: Run PES18 player 100117 asset exporter tests
+        run: |
+          python3 -m unittest -v \
+            tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
+            tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
+            tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
+            tools.pes_model.tests.test_pes18_dt13_ask_rest_offset_probe
       - name: Upload native unit test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -63,8 +70,10 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
       - name: Compile native debug APK
+        if: github.ref != 'refs/heads/KeeyX-Final'
         run: gradle --no-daemon :app:assembleDebug
       - name: Upload KeeyX debug APK
+        if: github.ref != 'refs/heads/KeeyX-Final'
         uses: actions/upload-artifact@v4
         with:
           name: KeeyX-PES18-Face-Runtime-debug-apk

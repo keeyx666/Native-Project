@@ -191,7 +191,7 @@ def validate_glb(path: Path) -> dict[str,Any]:
     doc = json.loads(data[20:20+jlen].decode("utf-8"))
     off = 20+jlen
     blen,btype = struct.unpack_from("<I4s",data,off)
-    if btype != b"BIN\\x00" or off+8+blen != len(data):
+    if btype != b"BIN\x00" or off+8+blen != len(data):
         raise ExportError("GLB BIN chunk bounds invalid")
     if doc.get("asset",{}).get("version") != "2.0":
         raise ExportError("GLB asset version is not 2.0")

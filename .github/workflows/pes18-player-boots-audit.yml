@@ -3,7 +3,7 @@ name: PES18 Player 100117 Boots Mapping and Rig Audit
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-PES-New]
+    branches: [KeeyX-PES-New, KeeyX-Final]
     paths:
       - .github/workflows/pes18-player-boots-audit.yml
       - tools/pes_model/pes18_player_boots_audit.py
