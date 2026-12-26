@@ -180,6 +180,16 @@ volume_ok = (
     and "up.setOnTouchListener" in volume_source
     and "down.setOnTouchListener" in volume_source
     and "adjustStreamVolume(AudioManager.STREAM_MUSIC" in volume_source
+    # Temporary visual-only level indicator reads the actual Android media stream.
+    and "private VolumeMeterView volumeMeter;" in volume_source
+    and "volumeMeter = new VolumeMeterView(this);" in volume_source
+    and "volumeMeter.setLevel(current, max);" in volume_source
+    and "h.postDelayed(hideVolumeMeter, 1800L);" in volume_source
+    and "volumeMeter.animate().alpha(0f)" in volume_source
+    and "private final class VolumeMeterView extends View" in volume_source
+    and "canvas.drawRoundRect(bounds, radius, radius, fillPaint);" in volume_source
+    and "volumeValue" not in volume_source
+    and '"/15"' not in volume_source
     # Orientation-specific layout: portrait stacks vertically, landscape lays controls out horizontally.
     and "root.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL)" in volume_source
     and "root.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL)" in volume_source

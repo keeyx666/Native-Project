@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import org.json.JSONArray;
 
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashSet;

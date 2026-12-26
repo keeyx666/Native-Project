@@ -63,13 +63,23 @@ public class VolumeService extends Service {
     private LinearLayout root;
     private View ball;
     private TextView up, down, musicGlyph;
-    private TextView musicButton, muteButton, closeButton, volumeValue;
-    private LinearLayout controlRow, actionRow, volumeMeter;
+    private TextView musicButton, muteButton, closeButton;
+    private LinearLayout controlRow, actionRow;
+    private VolumeMeterView volumeMeter;
     private SeekBar volumeSlider;
     private int lastAudibleVolume = -1;
     private WindowManager.LayoutParams lp;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
+    private final Runnable hideVolumeMeter = new Runnable() {
+        @Override public void run() {
+            if (volumeMeter == null || volumeMeter.getVisibility() != View.VISIBLE) return;
+            volumeMeter.animate().cancel();
+            volumeMeter.animate().alpha(0f).setDuration(animMs(180)).withEndAction(() -> {
+                if (volumeMeter != null) volumeMeter.setVisibility(View.GONE);
+            }).start();
+        }
+    };
     private boolean open = false;
     private boolean ready = false;
     private int lastWidth = 0, lastHeight = 0;
@@ -261,18 +271,29 @@ public class VolumeService extends Service {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
-        // The center music glyph is the only primary trigger. Album artwork remains
-        // underneath it; the glyph itself stays white for consistent contrast.
+        // The center music glyph remains the primary trigger and follows the active accent.
+        // A temporary visual meter sits inside the orb, so it never changes overlay geometry.
         android.widget.FrameLayout orb = new android.widget.FrameLayout(this);
         ball = orb;
         ball.setClickable(true);
         ball.setContentDescription("Kontrol musik KeeyX: ketuk untuk menampilkan volume, ketuk dua kali untuk membuka panel musik, geser untuk memindahkan tombol");
         musicGlyph = label("♫");
-        musicGlyph.setTextColor(Color.WHITE);
+        musicGlyph.setTextColor(colorA());
         musicGlyph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         musicGlyph.setGravity(Gravity.CENTER);
         musicGlyph.setContentDescription("Ikon musik KeeyX");
         orb.addView(musicGlyph, new android.widget.FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+
+        volumeMeter = new VolumeMeterView(this);
+        volumeMeter.setContentDescription("Indikator level volume media");
+        volumeMeter.setAccent(colorA());
+        volumeMeter.setVisibility(View.GONE);
+        android.widget.FrameLayout.LayoutParams meterLp =
+                new android.widget.FrameLayout.LayoutParams(
+                        Math.max(dp(28), Math.round(controlSizePx() * 0.58f)), dp(4),
+                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        meterLp.bottomMargin = Math.max(dp(7), Math.round(controlSizePx() * 0.13f));
+        orb.addView(volumeMeter, meterLp);
         ball.setOnClickListener(v -> setOpen(!open));
         ball.setOnTouchListener(new CombinedTouch());
 
@@ -481,11 +502,6 @@ public class VolumeService extends Service {
         int safeCurrent = Math.min(max, current);
         volumeSlider.setMax(max);
         volumeSlider.setProgress(safeCurrent);
-        int hudLevel = AudioVolumePolicy.hudLevel(safeCurrent, max);
-        if (volumeValue != null) {
-            volumeValue.setText(hudLevel + "/15");
-            volumeValue.setContentDescription("Level volume " + hudLevel + " dari 15");
-        }
         int accent = colorA();
         volumeSlider.setProgressTintList(ColorStateList.valueOf(accent));
         volumeSlider.setThumbTintList(ColorStateList.valueOf(accent));
@@ -520,7 +536,67 @@ public class VolumeService extends Service {
         if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
         updateVolumeSlider();
         updateMuteAppearance();
+        showVolumeMeter();
         armCollapse();
+    }
+
+    /** Show the current Android media-stream level as a temporary bar, never as text. */
+    private void showVolumeMeter() {
+        if (!ready || volumeMeter == null || audio == null) return;
+        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        int current = Math.max(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        boolean alreadyVisible = volumeMeter.getVisibility() == View.VISIBLE;
+        volumeMeter.setLevel(current, max);
+        volumeMeter.setAccent(colorA());
+        h.removeCallbacks(hideVolumeMeter);
+        volumeMeter.animate().cancel();
+        if (!alreadyVisible) {
+            volumeMeter.setAlpha(0f);
+            volumeMeter.setVisibility(View.VISIBLE);
+            volumeMeter.animate().alpha(1f).setStartDelay(0).setDuration(animMs(140)).start();
+        } else {
+            volumeMeter.setAlpha(1f);
+        }
+        h.postDelayed(hideVolumeMeter, 1800L);
+    }
+
+    /** Rounded, artwork-accented progress bar embedded in the floating music button. */
+    private final class VolumeMeterView extends View {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bounds = new RectF();
+        private float level = 0f;
+        private int accent = DEF_C1;
+
+        VolumeMeterView(Context context) { super(context); }
+
+        void setLevel(int current, int max) {
+            level = max <= 0 ? 0f : Math.max(0f, Math.min(1f, current / (float) max));
+            invalidate();
+        }
+
+        void setAccent(int color) {
+            accent = color;
+            fillPaint.setColor(accent);
+            trackPaint.setColor(KxUi.mix(accent, 0xFF0B1220, 0.78f));
+            trackPaint.setAlpha(210);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float width = getWidth();
+            float height = getHeight();
+            if (width <= 0f || height <= 0f) return;
+            float radius = height * 0.5f;
+            bounds.set(0f, 0f, width, height);
+            canvas.drawRoundRect(bounds, radius, radius, trackPaint);
+            float filled = width * level;
+            if (filled > 0f) {
+                bounds.set(0f, 0f, Math.max(height, filled), height);
+                canvas.drawRoundRect(bounds, radius, radius, fillPaint);
+            }
+        }
     }
 
     // ---------- ukuran & posisi ----------
@@ -621,6 +697,15 @@ public class VolumeService extends Service {
         musicGlyph.setTextColor(colorA());
         musicGlyph.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.46f);
         musicGlyph.setGravity(Gravity.CENTER);
+        if (volumeMeter != null) {
+            volumeMeter.setAccent(colorA());
+            android.widget.FrameLayout.LayoutParams meterLp =
+                    (android.widget.FrameLayout.LayoutParams) volumeMeter.getLayoutParams();
+            meterLp.width = Math.max(dp(28), Math.round(s * 0.58f));
+            meterLp.height = dp(4);
+            meterLp.bottomMargin = Math.max(dp(7), Math.round(s * 0.13f));
+            volumeMeter.setLayoutParams(meterLp);
+        }
 
         root.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         root.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
