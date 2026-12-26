@@ -8021,20 +8021,30 @@ public final class GameScreens implements GameShell.Renderer {
         int home = receipt.optInt("home_score", -1), away = receipt.optInt("away_score", -1);
         if (home < 0 || home > 90 || away < 0 || away > 90 || rows.length() != home + away) return false;
         ArrayList<MatchEngine.Goal> goals = new ArrayList<>();
+        int[] sideCounts = new int[2];
+        int previousMinute = 0;
         try {
             for (int i = 0; i < rows.length(); i++) {
                 JSONObject row = rows.optJSONObject(i);
                 if (row == null) return false;
                 int side = row.optInt("s", -1), minute = row.optInt("m", -1);
                 String scorer = row.optString("p", "");
-                if ((side != 0 && side != 1) || minute < 1 || minute > 90 || scorer.isEmpty()) return false;
+                if ((side != 0 && side != 1) || minute < 1 || minute > 90 ||
+                        minute < previousMinute || scorer.isEmpty()) return false;
+                previousMinute = minute;
                 String prefix = side == 0 ? "h:" : "a:";
+                String scorerKey = prefix + scorer;
+                if (!outcome.names.containsKey(scorerKey)) return false;
+                sideCounts[side]++;
                 String assist = row.isNull("a") ? null : row.optString("a", "");
-                if (assist != null && assist.isEmpty()) return false;
-                goals.add(new MatchEngine.Goal(side, minute, prefix + scorer,
+                if (assist != null && (assist.isEmpty() ||
+                        !outcome.names.containsKey(prefix + assist) || assist.equals(scorer))) return false;
+                goals.add(new MatchEngine.Goal(side, minute, scorerKey,
                         assist == null ? null : prefix + assist));
             }
-            long seed = Long.parseLong(receipt.optString("seed", String.valueOf(outcome.result.seed)));
+            if (sideCounts[0] != home || sideCounts[1] != away) return false;
+            long seed = Long.parseLong(receipt.optString("seed", ""));
+            if (seed != outcome.result.seed) return false;
             outcome.result = new MatchEngine.Result(home, away, outcome.result.homeXg,
                     outcome.result.awayXg, goals, seed);
             outcome.verified = true;
