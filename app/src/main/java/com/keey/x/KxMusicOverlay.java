@@ -2480,23 +2480,28 @@ public final class KxMusicOverlay {
 
     private LinearLayout playlist(boolean land) {
         LinearLayout p = col();
+        p.setPadding(dp(12), dp(12), dp(12), dp(12));
+        p.setBackground(ui.rect(ui.PANEL2, 14, ui.LINE));
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout libraryTitle = col();
+        libraryTitle.addView(ui.text("YOUR LIBRARY", 8.5f, artworkAccent, true));
+        libraryTitle.addView(ui.text("Playlist & Queue", 15, ui.TEXT, true));
+        hdr.addView(libraryTitle, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView onlineList = smallBtn("Daftar Online");
         onlineList.setOnClickListener(v -> showOnlineQueue());
         hdr.addView(onlineList, wrapLp(dp(76), 5));
         TextView online = smallBtn("Cari Online");
         online.setOnClickListener(v -> showOnlineMusic());
         hdr.addView(online, wrapLp(dp(72), 5));
-        count = ui.single("0 lokal · 0 online", 10.5f, ui.MUTED, false);
+        count = ui.single("0 lokal · 0 online", 9.5f, ui.MUTED, true);
         hdr.addView(count, wrapLp(-2, 8));
         p.addView(hdr);
         LinearLayout sr = row();
         search = new EditText(a);
         ui.styleInput(search);
         search.setSingleLine(true);
-        search.setHint("Cari lagu…");
+        search.setHint("Cari koleksi musik…");
         search.setTextSize(13);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setOnEditorActionListener((v, act, ev) -> {
@@ -2519,8 +2524,9 @@ public final class KxMusicOverlay {
         playlistScroll = new ScrollView(a);
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
+        int portraitQueueHeight = immersivePlayer ? 252 : (standalone ? 220 : 200);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
-                : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 200)));
+                : new LinearLayout.LayoutParams(-1, dp(portraitQueueHeight)));
         // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
         // playlist lokal. Floating activity / fallback di luar aplikasi adalah remote-only:
         // jangan tampilkan aksi Tambah Lagu maupun Kosongkan Playlist di sana.
@@ -2529,10 +2535,10 @@ public final class KxMusicOverlay {
                 && !standalone && onClose == null;
         if (canManageLocalQueue) {
             LinearLayout br = row();
-            TextView add = smallBtn("＋ Tambah lagu dari HP");
+            TextView add = smallBtn("＋ Tambah Lagu");
             add.setOnClickListener(v -> host.addSongs());
             br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
-            TextView clr = smallBtn("Kosongkan playlist");
+            TextView clr = smallBtn("Kosongkan");
             clr.setOnClickListener(v -> clearQueue());
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
             cl.leftMargin = dp(6);
