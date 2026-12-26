@@ -34,7 +34,7 @@ The API uses one PostgreSQL pool per Node.js process. Configure `PG_POOL_MAX`, `
 2. Create a Google OAuth **Web application** client. Set `GOOGLE_WEB_CLIENT_ID` to its client ID; do not put a client secret in the APK.
 3. Generate a 2048-bit-or-stronger RSA key pair. Keep the private key in a secret manager / mounted secret file. Configure the matching public key (X.509 SubjectPublicKeyInfo DER, Base64) in Android build property `KEEYX_VIP_PUBLIC_KEY_BASE64`.
 4. Copy `.env.example` to `.env` and set every required value. Generate `OTP_HMAC_SECRET` from a cryptographically secure random source (at least 32 bytes). Configure a real SMTP sender.
-5. Apply the complete ordered migration chain using `npm run migrate` with a migration-capable database role. The current runner registers migrations 001–055 and tracks applied files in `keeyx_schema_migrations`; do not apply only the first two files or replay migrations manually. The runtime DB role should have only the permissions required by the schema.
+5. Apply the complete ordered migration chain using `npm run migrate` with a migration-capable database role. The current runner registers migrations 001–056 and tracks applied files in `keeyx_schema_migrations`; do not apply only the first two files or replay migrations manually. The runtime DB role should have only the permissions required by the schema.
 6. Install dependencies with `npm ci` after creating and committing a lockfile in your deployment repository; run `npm test`, then `npm start` behind HTTPS.
 7. Configure Android build with the public API origin only: `-PkeeyxApiBaseUrl=https://api.your-domain.example` and `-PkeeyxVipPublicKeyBase64="$KEEYX_VIP_PUBLIC_KEY_BASE64"`.
 
@@ -72,6 +72,16 @@ Configure `MIDTRANS_ENV=sandbox`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, 
 Migration `004_midtrans.sql` adds the Midtrans order reference. Apply migrations in order using `node src/migrate.js`. Do not expose Server Key or Client Key in the Android APK. For production, configure the notification URL in the Midtrans dashboard to the HTTPS endpoint above, enable only merchant-approved methods, and test success/pending/expire/cancel/duplicate callbacks in Sandbox. Refunds, chargebacks, and settlement reconciliation remain production launch requirements.
 
 The previous PayPal implementation remains optional legacy/international code; the default checkout path is now Midtrans IDR. Do not activate PayPal for Indonesia unless a separate international pricing and merchant review is completed.
+
+## Server-authoritative Live Match results (PHASE401 partial)
+
+For online matches whose stored `live` flag is `true`, `POST /v1/online/matches/{id}/result` ignores client-authored goals/cards/saves. The API reads the immutable server-canonicalized home/away roster snapshots, the server-generated nonce seed and the ordered `online_live_events` rows, then runs the deterministic `keeyx-live-poisson-v1` replay in `src/online-live-engine.mjs`. The resulting goals feed the existing player-statistics, GM reward, league-table and All Rank settlement transaction.
+
+The API stores a versioned HMAC-SHA256 attestation in `online_match_results` (migration `056_online_match_server_results.sql`). It binds the match ID, engine version, seed, team-snapshot digest, event-log digest, score and goal events. The signing key is domain-derived from the stable server-side `OTP_HMAC_SECRET`; do not use a random fallback for persisted result signing. If that secret is unavailable, Live result finalization fails closed. A retry for an already-settled Live match verifies and returns the stored receipt rather than settling twice.
+
+The Android Live Match UI calls `NativeOnlineApiClient.reportLive()` without sending a goals array, then displays the server receipt as authoritative. Automated coverage includes the Java golden vector, deterministic replay, roster/event tampering, HMAC verification and a cross-layer source contract. PostgreSQL 16 clean-install CI applies migration 056.
+
+**Scope and release limits:** this implementation covers `live=true` only. The `live=false` matchmaking result path still uses the legacy two-participant report agreement and is not server-authoritative. A physical two-device Live Match end-to-end session has not yet been completed. Do not claim all online match modes or anti-cheat are complete.
 
 ## Admin API foundation (Phase 47)
 Set `ADMIN_EMAILS` as a comma-separated server-side allowlist of verified operator account emails. Admin requests use a normal authenticated KeeyX bearer session and are rejected unless the account email matches the allowlist. Apply migrations with `node src/migrate.js`; the runner includes `006_wallet_vip_purchase.sql` and `007_admin_console.sql`.
