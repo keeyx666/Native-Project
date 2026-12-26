@@ -242,7 +242,7 @@ test('annual VIP plan is capped at IDR 1.2 million', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("{ id: 'vip-365d', days: 365, amount: 1200000 }"));
   const migration = await readFile(new URL('migrations/054_vip_annual_price_cap.sql', root), 'utf8');
-  assert.match(migration, /UPDATE vip_catalog\\s+SET amount=1200000\\s+WHERE plan_id='vip-365d'/);
+  assert.match(migration, /UPDATE vip_catalog\s+SET amount\s*=\s*1200000\s+WHERE plan_id\s*=\s*'vip-365d'/);
 });
 
 test('admin migration seeds the seven approved IDR plans and audit log', async () => {
