@@ -199,6 +199,9 @@ def validate_glb(path: Path) -> dict[str,Any]:
         raise ExportError("GLB hair skin does not retain the six-entry source palette")
     if len(doc.get("meshes",[])) != 2:
         raise ExportError("GLB must contain two fully skinned hair meshes; the source slot-0 rigid candidate is excluded")
+    for node in doc.get("nodes",[]):
+        if "mesh" in node and not (0 <= node["mesh"] < len(doc["meshes"])):
+            raise ExportError("hair node references a non-existent output mesh index")
     if len(doc.get("accessors",[])) < 1:
         raise ExportError("GLB accessors missing")
     return {"valid":True,"bytes":len(data),"nodes":len(doc.get("nodes",[])),
@@ -297,9 +300,8 @@ def export_hair(wrapper_path: Path, output_glb: Path, output_report: Path) -> di
         meshes_json.append({"name":f"PES18_HAIR_GEOMETRY_{gi}_MESH_{mesh_index}",
             "primitives":[{"attributes":{**attributes,"JOINTS_0":ja,"WEIGHTS_0":wa},
                           "indices":ia,"material":material_index,"mode":4}]})
-        mesh_node = 39+mesh_index
-        nodes.append({"name":f"PES18_FACE_GEOMETRY_{gi}_MESH_{mesh_index}",
-                      "mesh":mesh_index,"skin":0,
+        nodes.append({"name":f"PES18_HAIR_GEOMETRY_{gi}_MESH_{mesh_index}",
+                      "mesh":len(meshes_json)-1,"skin":0,
                       "extras":{"source_geometry_index":gi,"source_mesh_index":mesh_index,
                                 "source_bone_group_global_ids":group}})
         tri = len(indices)//3
