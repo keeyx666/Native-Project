@@ -4,6 +4,7 @@ from pathlib import Path
 
 from tools.pes_model.pes18_boots_body_glb_retarget_audit import RetargetAuditError
 from tools.pes_model.pes18_boots_body_glb_retarget_export import (
+    BootsBodyGlbExportError,
     export_combined_diagnostic_glb,
     read_glb,
 )
@@ -146,7 +147,7 @@ class BootsBodyGlbRetargetExportTests(unittest.TestCase):
             body = Path(temp) / "body.glb"
             output = Path(temp) / "body-boots-diagnostic.glb"
             write_body_glb(body)
-            with self.assertRaises(RetargetAuditError):
+            with self.assertRaises(BootsBodyGlbExportError):
                 export_combined_diagnostic_glb(
                     model, skeleton_records(), body, output, pin_body_source=False
                 )
