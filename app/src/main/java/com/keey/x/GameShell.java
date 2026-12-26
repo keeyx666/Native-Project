@@ -57,7 +57,7 @@ public final class GameShell {
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
             {"chat", "World Chat", "home"},
-            {"more", "Lainnya", "grid"},
+            {"more", "Lainnya", "menu"},
             {"players", "Pemain", "person"},
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
@@ -77,11 +77,11 @@ public final class GameShell {
             {"ml", "X Legacy", "trophy"},
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
-            {"more", "Lainnya", "grid"},
             {"players", "Pemain", "person"},
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
             {"tactics", "Taktik", "pitch"},
+            {"more", "Lainnya", "menu"},
             {"settings", "Pengaturan", "settings"}};
     /** Enam tujuan inti di dock potret; tiga dunia tersedia dari kartu Beranda. */
     private static final String[][] PORTRAIT_NAV = {
@@ -1440,7 +1440,7 @@ public final class GameShell {
             for (int i = 0; i < items.getChildCount(); i++) {
                 View child = items.getChildAt(i);
                 LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
-                int wanted = baseWidth + (fits && i == NAV.length - 1 ? remainder : 0);
+                int wanted = baseWidth + (fits && i == navItems.length - 1 ? remainder : 0);
                 if (lp.width != wanted) {
                     lp.width = wanted;
                     child.setLayoutParams(lp);

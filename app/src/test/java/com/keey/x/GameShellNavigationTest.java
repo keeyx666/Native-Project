@@ -56,7 +56,7 @@ public class GameShellNavigationTest {
 
     @Test public void landscapeNavigationExposesTenPagesIncludingMore() {
         org.junit.Assert.assertArrayEquals(
-                new String[]{"home", "ml", "league", "majesty", "more", "players", "database", "mods", "tactics", "settings"},
+                new String[]{"home", "ml", "league", "majesty", "players", "database", "mods", "tactics", "more", "settings"},
                 GameShell.primaryNavigationKeys());
     }
 
@@ -66,6 +66,17 @@ public class GameShellNavigationTest {
                 GameShell.portraitNavigationKeys());
         assertEquals("Lainnya", GameShell.defaultTab("more"));
         org.junit.Assert.assertArrayEquals(new String[]{"Lainnya"}, GameShell.tabs("more"));
+    }
+
+    @Test public void everyMoreMenuTilePointsToARealTabRoute() {
+        for (String route : KxMoreMenu.routes()) {
+            String[] parts = route.split("/", 2);
+            org.junit.Assert.assertEquals("Route harus section/tab", 2, parts.length);
+            org.junit.Assert.assertTrue("Section tidak dikenal: " + route,
+                    java.util.Arrays.asList(GameShell.SECTIONS).stream().anyMatch(x -> x[0].equals(parts[0])));
+            org.junit.Assert.assertTrue("Tab tidak dikenal: " + route,
+                    java.util.Arrays.asList(GameShell.tabs(parts[0])).contains(parts[1]));
+        }
     }
 
     @Test public void worldChatRemainsAvailableAlongsideTheNewMoreRoute() {
