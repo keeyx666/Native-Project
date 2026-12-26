@@ -97,7 +97,7 @@ jobs:
             reports/dt30-stadium-wesys-decoded \
             --output-directory reports/dt30-stadium-static-glb \
             --report reports/dt30-stadium-static-glb-report.json \
-            --match-regex '^common/bg/model/bg/(stadium/st001/model/st_(back|center|front|left|right)[1-3]\\.model|pitch/st001/model/pitch\\.model|goal/model/goal[LR]\\.model)
+            --match-regex '^common/bg/model/bg/(stadium/st001/model/st_(back|center|front|left|right)[1-3]\.model|pitch/st001/model/pitch\.model|goal/model/goal[LR]\.model)$' \
         run: |
           python tools/pes_model/pes2018_model_header_inventory.py \
             reports/dt30-stadium-wesys-decoded --output reports/dt30-stadium-model-headers.json
@@ -211,7 +211,9 @@ jobs:
             reports/dt30_x36.stadium-inventory.json
             reports/dt10_x36.stadium-database-inventory.json
             reports/dt10-stadium-database-raw-candidates/
-            reports/dt30-stadium-static-glb/\n            reports/dt30-stadium-static-glb-report.json\n            reports/dt30-stadium-model-headers.json
+            reports/dt30-stadium-static-glb/
+            reports/dt30-stadium-static-glb-report.json
+            reports/dt30-stadium-model-headers.json
             reports/dt30-stadium-model-bounds.json
             reports/dt30-stadium-model-payload-probe.json
             reports/dt30-stadium-model-structural-probe.json
