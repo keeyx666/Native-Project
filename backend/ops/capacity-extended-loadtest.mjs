@@ -222,6 +222,151 @@ async function runCloudStage(users, vus, payload, expectedSha256, userOffset = 0
   return summarizeMetrics(metrics, performance.now() - startedAt);
 }
 
+async function runCloudSaveConcurrency(user, payload, expectedSha256, attempts = 24) {
+  const slot = 'capacity-conflict-check';
+  const path = baseUrl + '/v1/cloud/saves/' + slot;
+  const started = performance.now();
+  const outcomes = await Promise.all(Array.from({ length: attempts }, async () => {
+    const requestStarted = performance.now();
+    try {
+      const response = await fetch(path, {
+        method: 'PUT',
+        headers: {
+          authorization: 'Bearer ' + user.accessToken,
+          accept: 'application/json',
+          'content-type': 'application/gzip',
+          'x-keeyx-expected-revision': '0',
+          'cache-control': 'no-cache'
+        },
+        body: payload,
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      const body = await response.json().catch(() => ({}));
+      return {
+        status: response.status,
+        body,
+        latencyMs: performance.now() - requestStarted
+      };
+    } catch (error) {
+      return {
+        status: 'NETWORK',
+        body: { error: error?.name || 'upload_failed' },
+        latencyMs: performance.now() - requestStarted
+      };
+    }
+  }));
+
+  const winners = outcomes.filter(item => item.status === 200
+    && item.body.saved === true && Number(item.body.revision) === 1
+    && item.body.sha256 === expectedSha256);
+  const conflicts = outcomes.filter(item => item.status === 409
+    && item.body.error === 'cloud_save_revision_conflict'
+    && Number(item.body.current_revision) === 1);
+  const unexpected = outcomes.filter(item => !winners.includes(item) && !conflicts.includes(item));
+  const historyResponse = await fetch(path + '/revisions', {
+    headers: { authorization: 'Bearer ' + user.accessToken, accept: 'application/json', 'cache-control': 'no-cache' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const history = await historyResponse.json().catch(() => ({}));
+  const downloadResponse = await fetch(path, {
+    headers: { authorization: 'Bearer ' + user.accessToken, accept: 'application/gzip', 'cache-control': 'no-cache' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const downloaded = Buffer.from(await downloadResponse.arrayBuffer());
+  const digestMatches = downloadResponse.status === 200
+    && downloaded.length === payload.length
+    && sha(downloaded) === expectedSha256
+    && downloadResponse.headers.get('x-keeyx-sha256') === expectedSha256;
+  const pass = winners.length === 1
+    && conflicts.length === attempts - 1
+    && unexpected.length === 0
+    && historyResponse.status === 200
+    && Array.isArray(history.revisions)
+    && history.revisions.length === 1
+    && Number(history.revisions[0]?.revision) === 1
+    && history.has_more === false
+    && digestMatches;
+  return {
+    attempts,
+    successes: winners.length,
+    expectedConflicts: conflicts.length,
+    unexpectedResponses: unexpected.map(item => ({
+      status: item.status,
+      error: item.body?.error || null,
+      currentRevision: item.body?.current_revision ?? null
+    })),
+    latencyMs: summarize(outcomes.map(item => item.latencyMs)),
+    historyRevisionCount: history.revisions?.length ?? null,
+    latestRevision: Number(history.revisions?.[0]?.revision || 0),
+    downloadDigestMatches: digestMatches,
+    durationMs: Number((performance.now() - started).toFixed(1)),
+    pass
+  };
+}
+
+async function runLegacyCloudSaveHeadSync(pool, user, payload, expectedSha256) {
+  const slot = 'capacity-legacy-sync';
+  await pool.query(
+    `INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+     VALUES($1,$2,7,$3,$4,$5)`,
+    [user.id, slot, payload, expectedSha256, payload.length]
+  );
+  const head = await pool.query(
+    'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2',
+    [user.id, slot]
+  );
+  const triggerAdvancedHead = Number(head.rows[0]?.revision || 0) === 7;
+  const path = baseUrl + '/v1/cloud/saves/' + slot;
+  const response = await fetch(path, {
+    method: 'PUT',
+    headers: {
+      authorization: 'Bearer ' + user.accessToken,
+      accept: 'application/json',
+      'content-type': 'application/gzip',
+      'x-keeyx-expected-revision': '7',
+      'cache-control': 'no-cache'
+    },
+    body: payload,
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const body = await response.json().catch(() => ({}));
+  const historyResponse = await fetch(path + '/revisions', {
+    headers: { authorization: 'Bearer ' + user.accessToken, accept: 'application/json', 'cache-control': 'no-cache' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const history = await historyResponse.json().catch(() => ({}));
+  const downloadResponse = await fetch(path, {
+    headers: { authorization: 'Bearer ' + user.accessToken, accept: 'application/gzip', 'cache-control': 'no-cache' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const downloaded = Buffer.from(await downloadResponse.arrayBuffer());
+  const digestMatches = downloadResponse.status === 200
+    && downloaded.length === payload.length
+    && sha(downloaded) === expectedSha256
+    && downloadResponse.headers.get('x-keeyx-sha256') === expectedSha256;
+  const revisions = Array.isArray(history.revisions)
+    ? history.revisions.map(item => Number(item.revision)) : [];
+  const pass = triggerAdvancedHead
+    && response.status === 200
+    && body.saved === true
+    && Number(body.revision) === 8
+    && historyResponse.status === 200
+    && revisions.length === 2
+    && revisions[0] === 8
+    && revisions[1] === 7
+    && history.has_more === false
+    && digestMatches;
+  return {
+    seededLegacyRevision: 7,
+    triggerAdvancedHead,
+    uploadStatus: response.status,
+    newRevision: Number(body.revision || 0),
+    historyRevisions: revisions,
+    downloadDigestMatches: digestMatches,
+    pass
+  };
+}
+
 async function readDeliveredCode(email) {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
@@ -329,7 +474,7 @@ async function main() {
       maxErrorRatePercent: maxErrorPercent,
       note: 'Extended staging gates only; localhost SMTP sink and disposable PostgreSQL do not represent production email delivery or Railway capacity.'
     },
-    profiles: { cloud_save_roundtrip: [], otp_email_verify: [] }
+    profiles: { cloud_save_roundtrip: [], cloud_save_concurrency: null, cloud_save_legacy_sync: null, otp_email_verify: [] }
   };
 
   let exitCode = 0;
@@ -356,6 +501,28 @@ async function main() {
       cloudUserOffset += vus;
       if (!result.pass) exitCode = 1;
     }
+
+    // Exercise same-account, same-slot uploads with one shared expected revision.
+    // Exactly one writer may advance revision 0 -> 1; all other writers must conflict.
+    const validationUsers = await seedAuthenticatedUsers(pool, 1);
+    const concurrency = await runCloudSaveConcurrency(validationUsers[0], payload, digest);
+    report.profiles.cloud_save_concurrency = concurrency;
+    console.log(JSON.stringify({
+      profile: 'cloud_save_concurrency',
+      attempts: concurrency.attempts,
+      successes: concurrency.successes,
+      expectedConflicts: concurrency.expectedConflicts,
+      unexpectedResponses: concurrency.unexpectedResponses.length,
+      pass: concurrency.pass
+    }));
+    if (!concurrency.pass) exitCode = 1;
+
+    // Simulate a legacy writer inserting into history directly. Migration 052's
+    // trigger must advance the revision head so the new CAS writer can continue at revision 8.
+    const legacySync = await runLegacyCloudSaveHeadSync(pool, validationUsers[0], payload, digest);
+    report.profiles.cloud_save_legacy_sync = legacySync;
+    console.log(JSON.stringify({ profile: 'cloud_save_legacy_sync', ...legacySync }));
+    if (!legacySync.pass) exitCode = 1;
 
     for (const vus of stages) {
       const result = await runOtpStage(users, vus);
