@@ -22,21 +22,26 @@ public class ResponsiveUiBatchTest {
         assertFalse(panel.contains("window.getInsetsController()"));
     }
 
-    @Test public void floatingVolumeHudUsesHorizontalSliderAndCompactIconActions() throws Exception {
+    @Test public void floatingVolumeHudUsesOneCompactOrbAndNormalizedVolumeMeter() throws Exception {
         String volume = source("src/main/java/com/keey/x/VolumeService.java");
         assertTrue(volume.contains("controlRow.setOrientation(LinearLayout.HORIZONTAL)"));
-        assertTrue(volume.contains("controlRow.addView(volumeSlider);"));
+        assertTrue(volume.contains("controlRow.addView(volumeMeter);"));
+        assertTrue(volume.contains("volumeMeter.addView(volumeSlider,"));
         assertTrue(volume.contains("volumeSlider.setOnSeekBarChangeListener"));
+        assertTrue(volume.contains("volumeValue.setText(hudLevel + \"/15\")"));
+        assertTrue(volume.contains("AudioVolumePolicy.hudLevel(safeCurrent, max)"));
         assertTrue(volume.contains("controlRow.addView(muteButton);"));
-        assertTrue(volume.contains("musicButton = label(\"♫\")"));
+        assertTrue(volume.contains("musicButton = label(\"BUKA PANEL MUSIK\")"));
         assertTrue(volume.contains("closeButton = label(\"×\")"));
-        assertFalse(volume.contains("volumeLevel"));
-        assertFalse(volume.contains("1/15"));
-        assertFalse(volume.contains("PANEL MUSIK"));
         assertTrue(volume.contains("toggleMute()"));
+        assertTrue(volume.contains("openMusicOnHold"));
+        assertTrue(volume.contains("h.postDelayed(openMusicOnHold, 520L)"));
+        assertTrue(volume.contains("openMusicOverlay();"));
+        assertTrue(volume.contains("new CombinedTouch()"));
         assertTrue(volume.contains("controlSizePx()"));
         assertTrue(volume.contains("sliderMinimum = dp(88)"));
         assertTrue(volume.contains("Math.min(screenWidth(), s * 3 + dp(88) + gap * 3)"));
+        assertTrue(volume.contains("musicActionWidth = Math.max(dp(96), expandedWidth() - s - gap)"));
         assertTrue(volume.contains("setOpen(false)"));
     }
 
