@@ -1,7 +1,7 @@
 name: Deploy KeeyX Website
 on:
   push:
-    branches: [KeeyX-Resend-OTP]
+    branches: [KeeyX-Resend-OTP, KeeyX-Resend-OTP-Staging]
     paths:
       - "website/**"
       - ".github/workflows/website-pages.yml"
