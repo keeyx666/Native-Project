@@ -123,6 +123,80 @@ def parse_boots_mtl(data: bytes, expected_code: int) -> dict[str, Any]:
     }
 
 
+def parse_boots_edit_mtl(data: bytes, expected_code: int) -> dict[str, Any]:
+    """Validate EDIT shader material names and all six ek#### DDS references."""
+    try:
+        root = ET.fromstring(data.decode("utf-8", "strict"))
+    except (UnicodeDecodeError, ET.ParseError) as exc:
+        raise BootsAuditError(f"invalid boots EDIT MTL XML: {exc}") from exc
+    if root.tag != "materialset":
+        raise BootsAuditError(f"unexpected boots EDIT MTL root: {root.tag!r}")
+
+    expected_materials = {
+        "Boots_Edit_mat": "base",
+        "Boots_Inner_Edit_mat": "inner",
+        "Boots_Edit_Alpha_mat": "base",
+    }
+    observed: dict[str, dict[str, Any]] = {}
+    for material in root.findall("material"):
+        name = material.get("name", "")
+        if name not in expected_materials or name in observed:
+            raise BootsAuditError(f"unexpected or duplicate boots EDIT material: {name!r}")
+        if material.get("shader") != "Boots":
+            raise BootsAuditError(f"unsupported boots EDIT shader: {material.get('shader')!r}")
+        samplers: dict[str, dict[str, str]] = {}
+        for sampler in material.findall("sampler"):
+            sampler_name, path = sampler.get("name"), sampler.get("path")
+            if not sampler_name or not path or sampler_name in samplers:
+                raise BootsAuditError(f"invalid or duplicate boots EDIT sampler: {sampler_name!r}")
+            samplers[sampler_name] = dict(sampler.attrib)
+        for role in EXPECTED_ROLES:
+            if role not in samplers:
+                raise BootsAuditError(f"{name} missing {role}")
+        variant = expected_materials[name]
+        prefix = f"ek{expected_code:04d}" + ("i" if variant == "inner" else "")
+        expected_paths = {
+            "DiffuseMap": f"./{prefix}_c.dds",
+            "NormalMap": f"./{prefix}_n.dds",
+            "SpecularMap": f"./{prefix}_sr.dds",
+        }
+        for role, expected_path in expected_paths.items():
+            observed_path = samplers[role].get("path")
+            if observed_path != expected_path:
+                raise BootsAuditError(
+                    f"{name} {role} points to {observed_path!r}, expected {expected_path!r}"
+                )
+            if samplers[role].get("srgb") not in ("0", "1"):
+                raise BootsAuditError(f"{name} {role} has invalid sRGB flag")
+        observed[name] = {
+            "shader": material.get("shader"),
+            "samplers": samplers,
+            "states": {s.get("name"): s.get("value") for s in material.findall("state")},
+            "expected_local_texture_paths": expected_paths,
+        }
+
+    required = set(expected_materials)
+    if set(observed) != required:
+        raise BootsAuditError(
+            f"boots EDIT material variants mismatch: missing={sorted(required-set(observed))}, "
+            f"unexpected={sorted(set(observed)-required)}"
+        )
+    texture_paths = sorted({
+        item["path"]
+        for material in observed.values()
+        for role, item in material["samplers"].items()
+        if role in EXPECTED_ROLES
+    })
+    if len(texture_paths) != 6:
+        raise BootsAuditError(f"expected six unique boots EDIT texture paths, found {len(texture_paths)}")
+    return {
+        "material_count": len(observed),
+        "materials": observed,
+        "material_variants_present": True,
+        "expected_texture_paths": texture_paths,
+    }
+
+
 def validate_dds_mip_chain(data: bytes) -> dict[str, Any]:
     if len(data) < 128 or data[:4] != b"DDS ":
         raise BootsAuditError("DDS signature/header missing")
@@ -188,6 +262,29 @@ def summarize_edit_boot_model(model: dict[str, Any], skeleton: dict[str, Any]) -
 
     geometries = model.get("geometries", [])
     meshes = model.get("meshes", [])
+    geometry_rows = []
+    for index, row in enumerate(geometries):
+        positions = row.get("_positions")
+        bounds = None
+        if isinstance(positions, list) and positions:
+            minimum = [min(float(point[axis]) for point in positions) for axis in range(3)]
+            maximum = [max(float(point[axis]) for point in positions) for axis in range(3)]
+            bounds = {
+                "min": minimum,
+                "max": maximum,
+                "center": [(minimum[axis] + maximum[axis]) * 0.5 for axis in range(3)],
+                "extent": [maximum[axis] - minimum[axis] for axis in range(3)],
+            }
+        geometry_rows.append({
+            "geometry_index": index,
+            "vertex_count": row.get("vertex_count"),
+            "triangle_count": row.get("triangle_count"),
+            "skinning_present": row.get("skinning_present"),
+            "skinning_descriptor_status": row.get("skinning_descriptor_status", "unknown"),
+            "weight_sum_min": row.get("weight_sum_min"),
+            "weight_sum_max": row.get("weight_sum_max"),
+            "position_bounds": bounds,
+        })
     descriptor_statuses = [
         str(row.get("skinning_descriptor_status", "unknown"))
         for row in geometries if isinstance(row, dict)
@@ -210,18 +307,7 @@ def summarize_edit_boot_model(model: dict[str, Any], skeleton: dict[str, Any]) -
         "bone_matrix_count": int(model.get("bone_matrix_count", 0)),
         "geometry_count": int(model.get("geometry_count", len(geometries))),
         "mesh_count": int(model.get("mesh_count", len(meshes))),
-        "geometries": [
-            {
-                "geometry_index": index,
-                "vertex_count": row.get("vertex_count"),
-                "triangle_count": row.get("triangle_count"),
-                "skinning_present": row.get("skinning_present"),
-                "skinning_descriptor_status": row.get("skinning_descriptor_status", "unknown"),
-                "weight_sum_min": row.get("weight_sum_min"),
-                "weight_sum_max": row.get("weight_sum_max"),
-            }
-            for index, row in enumerate(geometries)
-        ],
+        "geometries": geometry_rows,
         "meshes": [
             {
                 "mesh_index": index,
@@ -326,6 +412,7 @@ def build_audit(
     edit_mtl_info = _save_source(
         output_dir, "boots_edit.mtl.wesys", boots_edit_mtl_raw, boots_edit_mtl_decoded
     )
+    parsed_edit_mtl = parse_boots_edit_mtl(boots_edit_mtl_decoded, code)
 
     texture_files = {
         f"k{code:04d}_c.dds": f"{BOOT_ROOT}/{folder}/k{code:04d}_c.dds",
@@ -339,6 +426,25 @@ def build_audit(
             raise BootsAuditError(f"{path}: WESYS wrapper and extracted DDS disagree")
         _save_source(output_dir, filename + ".wesys", raw, decoded)
         textures[filename] = {
+            "source_path": path, "source": source,
+            **validate_dds_mip_chain(decoded),
+        }
+
+    edit_texture_files = {
+        f"ek{code:04d}_c.dds": f"{BOOT_ROOT}/{folder}/ek{code:04d}_c.dds",
+        f"ek{code:04d}_n.dds": f"{BOOT_ROOT}/{folder}/ek{code:04d}_n.dds",
+        f"ek{code:04d}_sr.dds": f"{BOOT_ROOT}/{folder}/ek{code:04d}_sr.dds",
+        f"ek{code:04d}i_c.dds": f"{BOOT_ROOT}/{folder}/ek{code:04d}i_c.dds",
+        f"ek{code:04d}i_n.dds": f"{BOOT_ROOT}/{folder}/ek{code:04d}i_n.dds",
+        f"ek{code:04d}i_sr.dds": f"{BOOT_ROOT}/{folder}/ek{code:04d}i_sr.dds",
+    }
+    edit_textures = {}
+    for filename, path in edit_texture_files.items():
+        decoded, source, raw = _extract(dt33_cpk, dt33_inv, path)
+        if decode_wesys(raw, path) != decoded:
+            raise BootsAuditError(f"{path}: WESYS wrapper and extracted EDIT DDS disagree")
+        _save_source(output_dir, filename + ".wesys", raw, decoded)
+        edit_textures[filename] = {
             "source_path": path, "source": source,
             **validate_dds_mip_chain(decoded),
         }
@@ -373,7 +479,9 @@ def build_audit(
 
     temp_edit_model = output_dir / "decoded" / "boots_edit.model"
     temp_edit_model.write_bytes(boots_edit_decoded)
-    edit_model_data = inspect_model(temp_edit_model, allow_incomplete_skinning=True)
+    edit_model_data = inspect_model(
+        temp_edit_model, include_buffers=True, allow_incomplete_skinning=True
+    )
     edit_hierarchy = summarize_edit_boot_model(edit_model_data, body_skl_report)
 
     report = {
@@ -409,10 +517,12 @@ def build_audit(
             "source_path": edit_mtl_path,
             "source": boots_edit_mtl_source,
             **edit_mtl_info,
+            **parsed_edit_mtl,
             "decoded_sha256": sha256(boots_edit_mtl_decoded),
             "decoded_bytes": len(boots_edit_mtl_decoded),
         },
         "boots_textures": textures,
+        "boots_edit_textures": edit_textures,
         "shared_stain_texture": shared_stain,
         "body_skeleton": {
             "source_path": BODY_SKL, "source": body_source,

@@ -127,6 +127,38 @@ class BootsMaterialTests(unittest.TestCase):
             parse_boots_mtl(make_mtl(4011), 2011)
 
 
+def make_edit_mtl(code=2011):
+    base = f"ek{code:04d}"
+    inner = f"ek{code:04d}i"
+    def material(name, prefix, alpha=False):
+        return f'''<material name="{name}" shader="Boots">
+        <sampler name="DiffuseMap" path="./{prefix}_c.dds" srgb="1"/>
+        <sampler name="NormalMap" path="./{prefix}_n.dds" srgb="0"/>
+        <sampler name="SpecularMap" path="./{prefix}_sr.dds" srgb="1"/>
+        <state name="alphablend" value="{1 if alpha else 0}"/>
+        <state name="twosided" value="{1 if alpha else 0}"/>
+        </material>'''
+    return ("<materialset>"
+            + material("Boots_Edit_mat", base)
+            + material("Boots_Inner_Edit_mat", inner)
+            + material("Boots_Edit_Alpha_mat", base, True)
+            + "</materialset>").encode("utf-8")
+
+
+class BootsEditMaterialTests(unittest.TestCase):
+    def test_edit_material_references_all_six_original_texture_roles(self):
+        report = parse_boots_edit_mtl(make_edit_mtl(), 2011)
+        self.assertTrue(report["material_variants_present"])
+        self.assertEqual(report["material_count"], 3)
+        self.assertEqual(len(report["expected_texture_paths"]), 6)
+        self.assertIn("./ek2011i_n.dds", report["expected_texture_paths"])
+        self.assertIn("./ek2011_sr.dds", report["expected_texture_paths"])
+
+    def test_edit_material_rejects_wrong_runtime_id_texture(self):
+        with self.assertRaisesRegex(BootsAuditError, "expected"):
+            parse_boots_edit_mtl(make_edit_mtl(4011), 2011)
+
+
 class BootsDdsTests(unittest.TestCase):
     def test_complete_dxt5_mips_valid(self):
         report = validate_dds_mip_chain(make_dxt5_dds(512, 256, 10))
