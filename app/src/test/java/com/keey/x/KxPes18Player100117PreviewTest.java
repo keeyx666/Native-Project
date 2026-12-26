@@ -21,6 +21,6 @@ public class KxPes18Player100117PreviewTest {
         assertEquals("individual_player_glb_not_yet_verified", assignment.status);
         assertFalse(assignment.identityMatched);
         assertEquals(4110, KxPes18Player100117Preview.REQUEST_CODE);
-        assertTrue(KxPes18Player100117Preview.statusDescription().contains("tanpa skinning"));
+        assertTrue(KxPes18Player100117Preview.statusDescription().contains("tidak memuat skinning"));
     }
 }
