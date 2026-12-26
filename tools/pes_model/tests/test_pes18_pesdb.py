@@ -14,24 +14,24 @@ from tools.pes_model.pes18_pesdb import (
 
 def player(pid: int, name: str) -> bytes:
     row = bytearray(192)
-    struct.pack_into("<I", row, 8, pid)
+    struct.pack_into(">I", row, 8, pid)
     row[144:144 + len(name)] = name.encode("utf-8")
     return bytes(row)
 
 
 def team(tid: int, name: str) -> bytes:
     row = bytearray(1400)
-    struct.pack_into("<I", row, 8, tid)
+    struct.pack_into(">I", row, 8, tid)
     row[24:24 + len(name)] = name.encode("utf-8")
     return bytes(row)
 
 
 class Pes18DatabaseTests(unittest.TestCase):
-    def test_player_stride_and_identity(self):
+    def test_player_stride_and_big_endian_identity(self):
         result = parse_player_bin(player(101, "Test Player") + player(102, "Second Player"))
         self.assertEqual(result["record_count"], 2)
         self.assertEqual(result["unique_id_count"], 2)
-        self.assertEqual(result["id_min"], 101)
+        self.assertEqual(result["id_min"], 101)\n        self.assertEqual(result["id_endianness"], "big")
 
     def test_reports_duplicate_player_ids(self):
         result = parse_player_bin(
@@ -44,7 +44,7 @@ class Pes18DatabaseTests(unittest.TestCase):
     def test_team_stride_and_identity(self):
         result = parse_team_bin(team(200, "Test FC"))
         self.assertEqual(result["record_count"], 1)
-        self.assertEqual(result["id_min"], 200)
+        self.assertEqual(result["id_min"], 200)\n        self.assertEqual(result["id_endianness"], "big")
 
     def test_reports_duplicate_team_ids(self):
         result = parse_team_bin(team(200, "First FC") + team(200, "Second FC"))
@@ -52,22 +52,22 @@ class Pes18DatabaseTests(unittest.TestCase):
         self.assertEqual(result["duplicate_record_count"], 1)
 
     def test_assignment_cross_references(self):
-        result = parse_player_assignment_bin(struct.pack("<4I", 1, 101, 200, 0), {101}, {200})
+        result = parse_player_assignment_bin(struct.pack(">4I", 1, 101, 200, 0), {101}, {200})
         self.assertEqual(result["record_count"], 1)
         self.assertEqual(result["unique_player_team_links"], 1)
 
     def test_rejects_missing_player_reference(self):
         with self.assertRaises(Pes18DatabaseError):
-            parse_player_assignment_bin(struct.pack("<4I", 1, 999, 200, 0), {101}, {200})
+            parse_player_assignment_bin(struct.pack(">4I", 1, 999, 200, 0), {101}, {200})
 
     def test_rejects_missing_team_reference(self):
         with self.assertRaises(Pes18DatabaseError):
-            parse_player_assignment_bin(struct.pack("<4I", 1, 101, 999, 0), {101}, {200})
+            parse_player_assignment_bin(struct.pack(">4I", 1, 101, 999, 0), {101}, {200})
 
     def test_reports_duplicate_player_team_link(self):
-        row = struct.pack("<4I", 1, 101, 200, 0)
+        row = struct.pack(">4I", 1, 101, 200, 0)
         result = parse_player_assignment_bin(
-            row + struct.pack("<4I", 2, 101, 200, 0), {101}, {200}
+            row + struct.pack(">4I", 2, 101, 200, 0), {101}, {200}
         )
         self.assertEqual(result["duplicate_player_team_link_count"], 1)
 
@@ -84,7 +84,7 @@ class Pes18DatabaseTests(unittest.TestCase):
             assignment_path = root / "PlayerAssignment.bin"
             team_path = root / "Team.bin"
             player_path.write_bytes(player(101, "Test Player"))
-            assignment_path.write_bytes(struct.pack("<4I", 1, 101, 200, 0))
+            assignment_path.write_bytes(struct.pack(">4I", 1, 101, 200, 0))
             team_path.write_bytes(team(200, "Test FC"))
             result = validate_database(player_path, assignment_path, team_path)
             self.assertEqual(result["status"], "schema_validated")
