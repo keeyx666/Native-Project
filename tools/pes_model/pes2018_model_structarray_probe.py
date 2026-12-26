@@ -35,7 +35,16 @@ def select_bone_index_lanes(index_bytes, weight_slot_count):
         raise ValueError(f"unsupported influence slot count: {weight_slot_count}")
     return tuple(index_bytes[4-weight_slot_count:])
 
-def inspect(p, *, include_buffers=False, allow_incomplete_skinning=False):
+def validate_vector_magnitudes(field_type, magnitudes, *, allow_nonunit_tangents=False):
+    """Keep surface normals strict; optionally allow source tangent length in field 16."""
+    if not all(math.isfinite(float(value)) for value in magnitudes):
+        raise ValueError(f"non-finite vector data in field {field_type}")
+    require_unit = field_type == 3 or (field_type == 16 and not allow_nonunit_tangents)
+    if require_unit and any(abs(float(magnitude) - 1.0) > 0.002 for magnitude in magnitudes):
+        raise ValueError(f"non-unit normal/tangent vector in field {field_type}")
+
+
+def inspect(p, *, include_buffers=False, allow_incomplete_skinning=False, allow_nonunit_tangents=False):
     d=p.read_bytes()
     if len(d)<36 or d[:8]!=b"MODEL\0\0\0": raise ValueError("invalid MODEL header")
     toc=u32(d,8); unknown,version,unknown2,flags=struct.unpack_from(">HHII",d,12)
@@ -102,8 +111,7 @@ def inspect(p, *, include_buffers=False, allow_incomplete_skinning=False):
                 if typ==2: positions=[list(v) for v in triples]
                 elif typ==3: normals=[list(v) for v in triples]
                 mags=[math.sqrt(sum(v*v for v in xyz)) for xyz in triples]
-                if typ in (3,16) and any(abs(m-1.0)>0.002 for m in mags):
-                    raise ValueError(f"non-unit normal/tangent vector in field {typ}")
+                validate_vector_magnitudes(typ, mags, allow_nonunit_tangents=allow_nonunit_tangents)
                 vector_stats[str(typ)]={"min":[round(min(v[j] for v in triples),6) for j in range(3)],
                     "max":[round(max(v[j] for v in triples),6) for j in range(3)],
                     "magnitude_min":round(min(mags),6),"magnitude_max":round(max(mags),6)}
