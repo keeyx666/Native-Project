@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { OAuth2Client, GoogleAuth } from 'google-auth-library';
@@ -19,21 +19,89 @@ import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
+import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
 const { Pool } = pg;
-const required = ['DATABASE_URL', 'GOOGLE_WEB_CLIENT_ID', 'OTP_HMAC_SECRET', 'VIP_RSA_PRIVATE_KEY_PATH', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
+const required = ['DATABASE_URL'];
 const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
-if (Buffer.from(env.OTP_HMAC_SECRET).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
+const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
+if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
-const pool = new Pool({ connectionString: env.DATABASE_URL, ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true }, max: 10, idleTimeoutMillis: 30000 });
-const google = new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID);
+const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true },
+  // Limits are per API process. Keep defaults conservative until staging measurements justify a change.
+  max: clampInt(env.PG_POOL_MAX, 10, 1, 50),
+  idleTimeoutMillis: clampInt(env.PG_IDLE_TIMEOUT_MS, 30000, 5000, 120000),
+  connectionTimeoutMillis: clampInt(env.PG_CONNECTION_TIMEOUT_MS, 5000, 1000, 30000)
+});
+pool.on('error', (error) => {
+  console.error('postgres_idle_client_error', { name: error?.name || 'Error' });
+});
+const google = env.GOOGLE_WEB_CLIENT_ID ? new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID) : null;
 const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIALS ? new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/firebase.messaging'] }) : null;
 let firebaseClientPromise = null;
-const mailer = nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } });
-const vipPrivateKey = await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8');
+const smtpConfigured = ['SMTP_HOST','SMTP_USER','SMTP_PASS','SMTP_FROM'].every(key => !!env[key]);
+const mailer = smtpConfigured ? nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }) : null;
+const emailConfigured = Boolean(env.RESEND_API_KEY || mailer);
+const emailFrom = env.RESEND_FROM || env.SMTP_FROM || 'onboarding@resend.dev';
+let vipPrivateKey = env.VIP_RSA_PRIVATE_KEY || (env.VIP_RSA_PRIVATE_KEY_PATH ? await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8') : null);
+let vipPublicKeyBase64 = vipPrivateKey
+  ? createPublicKey(vipPrivateKey).export({ type: 'spki', format: 'der' }).toString('base64')
+  : null;
+
+if (!vipPrivateKey && env.VIP_RSA_KEY_ENCRYPTION_KEY) {
+  const encryptionKeyHex = env.VIP_RSA_KEY_ENCRYPTION_KEY.trim();
+  const encryptionKey = Buffer.from(encryptionKeyHex, 'hex');
+  if (!/^[0-9a-f]{64}$/i.test(encryptionKeyHex) || encryptionKey.length !== 32)
+    throw new Error('VIP_RSA_KEY_ENCRYPTION_KEY must be 64 hex characters');
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1,$2)', [74111, 1]);
+    let stored = await client.query(
+      'SELECT private_key_ciphertext,private_key_iv,private_key_auth_tag,public_key_spki_base64 FROM keeyx_vip_signing_keys WHERE key_id=1 FOR UPDATE'
+    );
+    if (!stored.rowCount) {
+      const pair = generateKeyPairSync('rsa', {
+        modulusLength: 3072,
+        publicKeyEncoding: { type: 'spki', format: 'der' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+      });
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', encryptionKey, iv);
+      const encrypted = Buffer.concat([cipher.update(pair.privateKey, 'utf8'), cipher.final()]);
+      await client.query(
+        `INSERT INTO keeyx_vip_signing_keys
+          (key_id,algorithm,private_key_ciphertext,private_key_iv,private_key_auth_tag,public_key_spki_base64)
+         VALUES(1,'RSA-SHA256',$1,$2,$3,$4)`,
+        [encrypted, iv, cipher.getAuthTag(), pair.publicKey.toString('base64')]
+      );
+      stored = await client.query(
+        'SELECT private_key_ciphertext,private_key_iv,private_key_auth_tag,public_key_spki_base64 FROM keeyx_vip_signing_keys WHERE key_id=1'
+      );
+    }
+    const row = stored.rows[0];
+    const decipher = createDecipheriv('aes-256-gcm', encryptionKey, row.private_key_iv);
+    decipher.setAuthTag(row.private_key_auth_tag);
+    vipPrivateKey = Buffer.concat([
+      decipher.update(row.private_key_ciphertext),
+      decipher.final()
+    ]).toString('utf8');
+    vipPublicKeyBase64 = row.public_key_spki_base64;
+    await client.query('COMMIT');
+    console.log('VIP RSA signing key loaded from encrypted persistent storage');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 const xsaveSigningPrivateKey = env.XSAVE_ED25519_PRIVATE_KEY_PATH
   ? await readFile(env.XSAVE_ED25519_PRIVATE_KEY_PATH, 'utf8') : null;
 const xsaveSigningKeyId = env.XSAVE_ED25519_KEY_ID || 'keeyx-ed25519-v1';
@@ -61,10 +129,39 @@ async function route(req, res) {
       res.writeHead(200).end(content); return;
     } catch { send(res, 404, { error: 'not_found' }); return; }
   }
-  if (req.method === 'GET' && req.url === '/healthz') { send(res, 200, { status: 'ok' }); return; }
+  if (req.method === 'GET' && req.url === '/healthz') { try { await pool.query('SELECT 1'); send(res, 200, { status: 'ok', database: 'ok' }); } catch { send(res, 503, { status: 'unavailable', database: 'unavailable' }); } return; }
+  if (req.method === 'GET' && req.url === '/v1/meta/vip-public-key') {
+    if (!vipPublicKeyBase64) return send(res, 503, { error: 'vip_signing_not_configured' });
+    return send(res, 200, { algorithm: 'RSA-SHA256', format: 'X.509 SPKI DER Base64', public_key_base64: vipPublicKeyBase64 });
+  }
+  if (req.method === 'GET' && req.url === '/v1/meta/capabilities') {
+    return send(res, 200, {
+      google_login: Boolean(google),
+      email_otp: Boolean(emailConfigured && env.OTP_HMAC_SECRET),
+      vip_signing: Boolean(vipPrivateKey && vipPublicKeyBase64),
+      midtrans_checkout: midtransConfigured(),
+      midtrans_environment: midtransConfigured() ? (env.MIDTRANS_ENV || 'sandbox') : null,
+      paypal_checkout: paypalConfigured(),
+      push_notifications: Boolean(firebaseAuth && env.FIREBASE_PROJECT_ID),
+      admin_allowlist: Boolean((env.ADMIN_EMAILS || '').trim()),
+      admin_mfa_encryption: Boolean(env.ADMIN_MFA_ENCRYPTION_KEY)
+    });
+  }
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
+  if (req.method === 'GET' && (req.url === '/v1/admin/chat/reports' || req.url.startsWith('/v1/admin/chat/reports?'))) return await adminChatReports(req,res);
+  const adminChatReviewParts = req.method === 'POST' ? req.url.split('/') : [];
+  const adminChatReviewId = Number(adminChatReviewParts[5]);
+  if (adminChatReviewParts.length === 7
+      && adminChatReviewParts[1] === 'v1'
+      && adminChatReviewParts[2] === 'admin'
+      && adminChatReviewParts[3] === 'chat'
+      && adminChatReviewParts[4] === 'reports'
+      && /^[0-9]+$/.test(adminChatReviewParts[5] || '')
+      && Number.isSafeInteger(adminChatReviewId) && adminChatReviewId > 0
+      && adminChatReviewParts[6] === 'review')
+    return await reviewAdminChatReport(req,res,adminChatReviewId);
   if (req.method === 'GET' && req.url.startsWith('/v1/admin/wallet/topups')) return await adminWalletTopups(req, res);
   const manualWalletReviewMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/wallet\/topups\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (manualWalletReviewMatch) return await reviewManualWalletTopup(req,res,manualWalletReviewMatch[1],manualWalletReviewMatch[2].toLowerCase());
@@ -133,6 +230,10 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
+    if (req.method === 'GET' && (req.url === '/v1/chat/messages' || req.url.startsWith('/v1/chat/messages?'))) return await chatMessages(req,res);
+    if (req.method === 'POST' && req.url === '/v1/chat/messages') return await chatSend(req,res);
+    if (req.method === 'POST' && req.url === '/v1/chat/reports') return await chatReport(req,res);
+    if (req.method === 'POST' && req.url === '/v1/chat/blocks') return await chatBlock(req,res);
     if (req.method === 'GET' && req.url === '/v1/online/catalog/clubs') return await onlineCatalogClubs(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/catalog/players')) return await onlineCatalogPlayers(req,res);
     if (req.method === 'GET' && req.url === '/v1/online/all-rank/profile') return await getAllRankProfile(req,res);
@@ -182,7 +283,7 @@ const PAYMENT_PLANS = Object.freeze([
   { id: 'vip-90d', days: 90, amount: 500000 },
   { id: 'vip-120d', days: 120, amount: 650000 },
   { id: 'vip-180d', days: 180, amount: 900000 },
-  { id: 'vip-365d', days: 365, amount: 1500000 }
+  { id: 'vip-365d', days: 365, amount: 1200000 }
 ]);
 function paypalConfigured() {
   return !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_WEBHOOK_ID &&
@@ -194,7 +295,7 @@ function paypalBaseUrl() {
 }
 function paypalPrice(plan) { return env[`PAYPAL_PRICE_${plan.id.replaceAll('-', '_').toUpperCase()}`]; }
 function midtransConfigured() {
-  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
+  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && env.MIDTRANS_SIGNATURE_SECRET_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
 }
 function midtransSnapBaseUrl() {
   return env.MIDTRANS_ENV === 'production' ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
@@ -246,9 +347,9 @@ async function midtransWebhook(req, res) {
   if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured' });
   const b = await body(req);
   if (!isString(b.order_id, 64) || !isString(b.status_code, 8) || !isString(b.gross_amount, 32) || !isString(b.signature_key, 256)) return send(res, 400, { error: 'invalid_notification' });
-  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`).digest('hex');
-  const supplied = Buffer.from(b.signature_key, 'hex'); const wanted = Buffer.from(expected, 'hex');
-  if (supplied.length !== wanted.length || !timingSafeEqual(supplied, wanted)) return send(res, 401, { error: 'invalid_notification_signature' });
+  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SIGNATURE_SECRET_KEY}`).digest();
+  const supplied = Buffer.from(b.signature_key, 'hex');
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return send(res, 401, { error: 'invalid_notification_signature' });
   const walletQ = await pool.query(`SELECT id,amount,currency,status,provider_order_id FROM wallet_topups WHERE provider_order_id=$1 AND provider='midtrans'`, [b.order_id]);
   if (walletQ.rows[0]) return await settleWalletTopupFromProvider(walletQ.rows[0], res);
   const localQ = await pool.query(`SELECT id,amount,currency,status,provider FROM payment_orders WHERE id=$1 AND provider='midtrans'`, [b.order_id]);
@@ -626,7 +727,7 @@ async function paymentWebhook(req, res) {
 
 async function requireAdmin(req, res, minimumRole='viewer', allowMfaSetup=false) {
   const ip = String(req.socket?.remoteAddress || 'unknown').slice(0,128);
-  const ipKey = createHmac('sha256', env.OTP_HMAC_SECRET).update(ip).digest('hex');
+  const ipKey = createHmac('sha256', otpHmacSecret).update(ip).digest('hex');
   const rate = await pool.query(`INSERT INTO admin_rate_limits(bucket_key,window_started,count) VALUES($1,date_trunc('minute',now()),1) ON CONFLICT(bucket_key) DO UPDATE SET count=CASE WHEN admin_rate_limits.window_started < date_trunc('minute',now()) THEN 1 ELSE admin_rate_limits.count+1 END,window_started=CASE WHEN admin_rate_limits.window_started < date_trunc('minute',now()) THEN date_trunc('minute',now()) ELSE admin_rate_limits.window_started END RETURNING count`, [ipKey]);
   if (Number(rate.rows[0]?.count || 0) > 60) { await recordSecurityEvent(null,'admin.rate_limited','warning',ipKey,{}); send(res,429,{error:'admin_rate_limited',retry_after_seconds:60}); return null; }
   const account = await authenticatedAccount(req); if (!account) { await recordSecurityEvent(null,'admin.auth_failed','warning',ipKey,{}); send(res, 401, { error: 'unauthorized' }); return null; }
@@ -728,7 +829,7 @@ async function adminSecurityAlerts(req,res){const admin=await requireAdmin(req,r
 async function updateAdminSecurityAlertConfig(req,res){const admin=await requireAdmin(req,res,'owner');if(!admin)return;const b=await body(req);if(!Array.isArray(b.rules)||b.rules.length!==2)return send(res,400,{error:'two_severity_rules_required'});for(const r of b.rules){if(!['warning','critical'].includes(r.severity)||!Number.isInteger(r.threshold)||r.threshold<2||r.threshold>1000||!Number.isInteger(r.window_minutes)||r.window_minutes<1||r.window_minutes>1440||typeof r.enabled!=='boolean')return send(res,400,{error:'invalid_alert_rule'});}const c=await pool.connect();try{await c.query('BEGIN');for(const r of b.rules)await c.query(`INSERT INTO admin_alert_config(severity,threshold,window_minutes,enabled,updated_by,updated_at) VALUES($1,$2,$3,$4,$5,now()) ON CONFLICT(severity) DO UPDATE SET threshold=EXCLUDED.threshold,window_minutes=EXCLUDED.window_minutes,enabled=EXCLUDED.enabled,updated_by=EXCLUDED.updated_by,updated_at=now()`,[r.severity,r.threshold,r.window_minutes,r.enabled,admin.id]);await c.query('COMMIT');await auditAdmin(admin.id,'security.alert_config.updated','security',null,{rules:b.rules});send(res,200,{updated:true});}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
 async function adminSecurityIncidents(req,res){const admin=await requireAdmin(req,res,'auditor');if(!admin)return;const q=await pool.query(`SELECT i.*,a.email AS acknowledged_by_email FROM admin_security_incidents i LEFT JOIN accounts a ON a.id=i.acknowledged_by ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END,i.last_event_at DESC LIMIT 100`);send(res,200,{incidents:q.rows});}
 async function updateAdminSecurityIncident(req,res,id,action){const admin=await requireAdmin(req,res,'operator');if(!admin)return;const status=action==='acknowledge'?'acknowledged':'resolved';const q=await pool.query(`UPDATE admin_security_incidents SET status=$2,acknowledged_by=CASE WHEN $2='acknowledged' THEN $3 ELSE acknowledged_by END,acknowledged_at=CASE WHEN $2='acknowledged' THEN now() ELSE acknowledged_at END,resolved_by=CASE WHEN $2='resolved' THEN $3 ELSE resolved_by END,resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,updated_at=now() WHERE id=$1 AND status<> 'resolved' RETURNING id,status`,[id,status,admin.id]);if(!q.rowCount)return send(res,404,{error:'incident_not_found_or_resolved'});await auditAdmin(admin.id,`security.incident.${action}`,'security_incident',String(id),{});send(res,200,{incident:q.rows[0]});}
-async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
+async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS || !emailConfigured)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await sendEmail({to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
 setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
 startPromoSync(pool, env.PROMO_JSON_URL, globalThis.fetch, env.PROMO_JSON_TOKEN || ''); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
 
@@ -906,6 +1007,7 @@ async function approveAdminAction(req,res,approvalId) {
 
 
 async function googleSession(req, res) {
+  if (!google) return send(res, 503, { error: 'google_auth_not_configured' });
   const b = await body(req); if (b.provider !== 'google' || !isString(b.identity_token, 16000)) return send(res, 400, { error: 'invalid_request' });
   let ticket; try { ticket = await google.verifyIdToken({ idToken: b.identity_token, audience: env.GOOGLE_WEB_CLIENT_ID }); } catch { return send(res, 401, { error: 'identity_rejected' }); }
   const p = ticket.getPayload(); if (!p?.sub || !p.email || p.email_verified !== true) return send(res, 401, { error: 'identity_rejected' });
@@ -914,25 +1016,126 @@ async function googleSession(req, res) {
     const grant = await issueSession(c, q.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
+async function sendEmail({to,subject,text,html}) {
+  if (env.RESEND_API_KEY) {
+    const response = await globalThis.fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: emailFrom, to: [to], subject, text, ...(html ? { html } : {}) })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      console.error('resend_delivery_failed', response.status, detail.slice(0, 300));
+      throw new Error('email_delivery_failed');
+    }
+    return response.json();
+  }
+  if (mailer) return mailer.sendMail({ from: emailFrom, to, subject, text, ...(html ? { html } : {}) });
+  throw new Error('email_delivery_not_configured');
+}
 async function otpRequest(req, res) {
+  if (!emailConfigured) return send(res, 503, { error: 'email_auth_not_configured' });
+  // OTP HMAC must use a stable Railway secret; never issue a code signed with a
+  // per-process random fallback that could change across restart or replicas.
+  if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });
   const b = await body(req); const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!validEmail(email)) return send(res, 400, { error: 'invalid_email' });
-  const recent = await pool.query(`SELECT count(*)::int AS n FROM otp_challenges WHERE email=$1 AND created_at > now()-interval '1 hour'`, [email]);
-  if (recent.rows[0].n >= 5) return send(res, 429, { error: 'rate_limited' });
-  const code = String(randomInt(0, 1000000)).padStart(6, '0'); const id = randomUUID(); const expires = epoch() + otpTtl;
+  const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  const id = randomUUID();
+  const expires = epoch() + otpTtl;
   const digest = otpDigest(id, email, code);
-  await pool.query('INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)', [id, email, digest, expires]);
-  try { await mailer.sendMail({ from: env.SMTP_FROM, to: email, subject: 'Kode verifikasi KeeyX', text: `Kode verifikasi KeeyX: ${code}\nBerlaku ${Math.floor(otpTtl/60)} menit. Jangan bagikan kode ini.` }); }
+
+  // Serialize the per-email count-and-insert across every API replica.
+  const otpClient = await pool.connect();
+  try {
+    await otpClient.query('BEGIN');
+    await otpClient.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['otp-request:' + email]);
+    const recent = await otpClient.query(
+      `SELECT count(*)::int AS n FROM otp_challenges
+       WHERE email=$1 AND created_at > now()-interval '1 hour'`,
+      [email]
+    );
+    if (Number(recent.rows[0]?.n || 0) >= 5) {
+      await otpClient.query('ROLLBACK');
+      return send(res, 429, { error: 'rate_limited' });
+    }
+    await otpClient.query(
+      'INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)',
+      [id, email, digest, expires]
+    );
+    await otpClient.query('COMMIT');
+  } catch (error) {
+    await otpClient.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    otpClient.release();
+  }
+  const minutes = Math.max(1, Math.floor(otpTtl / 60));
+  const text = [
+    'VERIFIKASI AKUN KEEYX',
+    '',
+    code,
+    '',
+    `Kode berlaku ${minutes} menit.`,
+    'Di Gmail, tekan dan tahan angka kode di atas lalu pilih Salin.',
+    'Kembali ke aplikasi KeeyX dan tekan tombol Tempel OTP.',
+    '',
+    'Jangan bagikan kode ini kepada siapa pun. Tim KeeyX tidak akan meminta kode OTP Anda.'
+  ].join('\n');
+  const html = `<!doctype html>
+<html lang="id">
+  <body style="margin:0;padding:24px 12px;background:#120d0f;color:#f8eeee;font-family:Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Kode verifikasi akun KeeyX Anda. Berlaku ${minutes} menit.</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;margin:0 auto;background:#211719;border:1px solid #563039;border-radius:16px;">
+      <tr><td style="padding:28px 26px 10px;text-align:center;">
+        <div style="font-size:12px;font-weight:bold;letter-spacing:3px;color:#e4a0a8;">KEEYX</div>
+        <h1 style="margin:14px 0 8px;font-size:24px;line-height:1.25;color:#fff4f4;">Verifikasi akun</h1>
+        <p style="margin:0;color:#d7c5c8;font-size:14px;line-height:1.6;">Gunakan kode berikut untuk masuk ke akun KeeyX.</p>
+      </td></tr>
+      <tr><td style="padding:22px 26px 14px;text-align:center;">
+        <div style="display:inline-block;padding:18px 20px;background:#160f11;border:1px solid #8a3c49;border-radius:12px;color:#fff;font-family:Consolas,monospace;font-size:34px;font-weight:bold;letter-spacing:8px;line-height:1.2;">${code}</div>
+        <p style="margin:14px 0 0;color:#e8b7bd;font-size:13px;">Berlaku selama <strong>${minutes} menit</strong>.</p>
+      </td></tr>
+      <tr><td style="padding:14px 26px 24px;">
+        <div style="padding:16px;background:#2b1d20;border-radius:10px;color:#eadde0;font-size:13px;line-height:1.7;">
+          <strong style="color:#fff;">Cara menyalin kode</strong><br>
+          1. Di Gmail, tekan dan tahan angka kode di atas, lalu pilih <strong>Salin</strong>.<br>
+          2. Kembali ke aplikasi KeeyX, lalu tekan <strong>Tempel OTP</strong>.
+        </div>
+        <p style="margin:18px 0 0;color:#b9a6aa;font-size:12px;line-height:1.6;">Demi keamanan, jangan bagikan kode ini kepada siapa pun. Tim KeeyX tidak akan pernah meminta kode OTP Anda.</p>
+      </td></tr>
+    </table>
+    <p style="max-width:560px;margin:16px auto 0;text-align:center;color:#806f73;font-size:11px;">Email otomatis KeeyX. Abaikan pesan ini bila Anda tidak meminta kode masuk.</p>
+  </body>
+</html>`;
+  try { await sendEmail({ to: email, subject: 'Kode verifikasi KeeyX', text, html }); }
   catch { await pool.query('DELETE FROM otp_challenges WHERE id=$1', [id]); return send(res, 503, { error: 'delivery_unavailable' }); }
   send(res, 200, { challenge_id: id, expires_at: expires });
 }
 async function otpVerify(req, res) {
+  if (!env.OTP_HMAC_SECRET) return send(res, 503, { error: 'otp_secret_not_configured' });
   const b = await body(req); if (!isString(b.challenge_id, 256) || !/^\d{6,8}$/.test(b.code || '')) return send(res, 400, { error: 'invalid_request' });
   const c = await pool.connect(); try { await c.query('BEGIN');
     const q = await c.query('SELECT * FROM otp_challenges WHERE id=$1 FOR UPDATE', [b.challenge_id]); const ch = q.rows[0];
-    if (!ch || ch.consumed_at || Number(ch.expires_at) < epoch() || ch.attempts >= otpMax) { await c.query('ROLLBACK'); return send(res, 401, { error: 'challenge_invalid' }); }
-    const expected = Buffer.from(ch.code_hmac); const actual = Buffer.from(otpDigest(ch.id, ch.email, b.code));
-    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) { await c.query('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=$1', [ch.id]); await c.query('COMMIT'); return send(res, 401, { error: 'code_invalid' }); }
+    if (!ch || ch.consumed_at || Number(ch.expires_at) < epoch() || ch.attempts >= otpMax) {
+      await c.query('ROLLBACK');
+      console.warn('otp_verify_rejected', {
+        reason: 'challenge_invalid',
+        found: Boolean(ch),
+        consumed: Boolean(ch?.consumed_at),
+        expired: Boolean(ch && Number(ch.expires_at) < epoch()),
+        attempts_exhausted: Boolean(ch && ch.attempts >= otpMax)
+      });
+      return send(res, 401, { error: 'challenge_invalid' });
+    }
+    const expected = Buffer.from(ch.code_hmac);
+    const actual = Buffer.from(otpDigest(ch.id, ch.email, b.code));
+    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+      await c.query('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=$1', [ch.id]);
+      await c.query('COMMIT');
+      console.warn('otp_verify_rejected', { reason: 'code_invalid', attempts: Number(ch.attempts) + 1 });
+      return send(res, 401, { error: 'code_invalid' });
+    }
     await c.query('UPDATE otp_challenges SET consumed_at=now() WHERE id=$1', [ch.id]);
     const a = await c.query('INSERT INTO accounts(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET email=EXCLUDED.email RETURNING id', [ch.email]);
     const grant = await issueSession(c, a.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
@@ -1849,7 +2052,21 @@ async function signCareerXsave(req, res) {
 }
 
 async function putCloudCareerSave(req, res, slot) {
+  const diagnosticsStarted = performance.now();
+  const timings = env.CLOUD_SAVE_DIAGNOSTICS === 'true' ? {} : null;
+  const recordTiming = (name, started) => {
+    if (timings) timings[name] = Number((performance.now() - started).toFixed(2));
+  };
+  const writeTimingHeader = () => {
+    if (!timings) return;
+    timings.total = Number((performance.now() - diagnosticsStarted).toFixed(2));
+    res.setHeader('Server-Timing', Object.entries(timings)
+      .map(([name, duration]) => `${name};dur=${duration}`).join(', '));
+  };
+
+  let phaseStarted = performance.now();
   const account = await authenticatedAccount(req);
+  recordTiming('auth', phaseStarted);
   if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
   const expectedRaw = req.headers['x-keeyx-expected-revision'];
@@ -1860,31 +2077,85 @@ async function putCloudCareerSave(req, res, slot) {
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
   if (!contentType.startsWith('application/gzip') && !contentType.startsWith('application/octet-stream'))
     return send(res, 415, { error: 'unsupported_media_type' });
+
   let payload;
+  phaseStarted = performance.now();
   try { payload = await rawBodyLimit(req, 70 * 1024 * 1024); }
-  catch { return send(res, 413, { error: 'cloud_save_too_large' }); }
+  catch {
+    writeTimingHeader();
+    return send(res, 413, { error: 'cloud_save_too_large' });
+  }
+  recordTiming('body_read', phaseStarted);
+
   let inspected;
-  try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
-  catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
-  const client = await pool.connect();
+  phaseStarted = performance.now();
   try {
-    await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [account.id + ':' + slot]);
-    const latest = await client.query('SELECT COALESCE(MAX(revision),0)::bigint AS revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2', [account.id, slot]);
-    const currentRevision = Number(latest.rows[0]?.revision || 0);
-    if (currentRevision !== expectedRevision) {
-      await client.query('ROLLBACK');
-      return send(res, 409, { error: 'cloud_save_revision_conflict', current_revision: currentRevision });
-    }
-    const nextRevision = currentRevision + 1;
-    await client.query(`INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
-      VALUES($1,$2,$3,$4,$5,$6)`, [account.id, slot, nextRevision, payload, inspected.sha256, inspected.bytes]);
-    await client.query('COMMIT');
-    return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
+    inspected = inspectCloudSave(payload, {
+      requireSignature: true,
+      publicKeys: xsaveSigningPublicKeys,
+      ...(timings ? { onTiming: (name, duration) => {
+        timings[name] = Number(duration.toFixed(2));
+      } } : {})
+    });
   } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally { client.release(); }
+    recordTiming('inspect_total', phaseStarted);
+    writeTimingHeader();
+    return send(res, 400, { error: error?.message || 'cloud_save_invalid' });
+  }
+  recordTiming('inspect_total', phaseStarted);
+
+  // Use the same transaction-level advisory lock key as older replicas, but acquire it
+  // inside the write statement to avoid separate lock/unlock database round-trips.
+  // Both versions therefore serialize on accountId:slot during a rolling deployment.
+  const lockKey = account.id + ':' + slot;
+  phaseStarted = performance.now();
+  const client = await pool.connect();
+  recordTiming('pool_wait', phaseStarted);
+  try {
+    phaseStarted = performance.now();
+    const saved = await client.query(`
+      WITH slot_lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(hashtextextended($1,0))
+      ),
+      advanced AS (
+        INSERT INTO cloud_career_save_heads(account_id,slot_id,revision)
+        SELECT $2,$3::varchar(48),1
+        FROM slot_lock
+        WHERE $4=0 OR EXISTS (
+          SELECT 1 FROM cloud_career_save_heads current_head
+          WHERE current_head.account_id=$2 AND current_head.slot_id=$3::varchar(48)
+        )
+        ON CONFLICT (account_id,slot_id) DO UPDATE
+          SET revision=cloud_career_save_heads.revision+1,updated_at=now()
+          WHERE cloud_career_save_heads.revision=$4
+        RETURNING revision
+      )
+      INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+      SELECT $2,$3::varchar(48),advanced.revision,$5,$6,$7
+      FROM advanced
+      RETURNING revision
+    `, [lockKey, account.id, slot, expectedRevision, payload, inspected.sha256, inspected.bytes]);
+    recordTiming('db_write', phaseStarted);
+    if (!saved.rowCount) {
+      // Conflict is an exceptional path; fetch the current revision only when needed.
+      phaseStarted = performance.now();
+      const latest = await client.query(
+        'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2 LIMIT 1',
+        [account.id, slot]
+      );
+      recordTiming('db_conflict_read', phaseStarted);
+      writeTimingHeader();
+      return send(res, 409, {
+        error: 'cloud_save_revision_conflict',
+        current_revision: Number(latest.rows[0]?.revision || 0)
+      });
+    }
+    const nextRevision = Number(saved.rows[0].revision);
+    writeTimingHeader();
+    return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
+  } finally {
+    client.release();
+  }
 }
 
 async function rawBodyLimit(req, maxBytes) {
@@ -1911,6 +2182,7 @@ async function validateCompetitiveSave(req, res) {
 }
 
 async function entitlement(req, res) {
+  if (!vipPrivateKey) return send(res, 503, { error: 'vip_signing_not_configured' });
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const q = await pool.query('SELECT vip_active,vip_expires_at FROM accounts WHERE id=$1', [account.id]); const row = q.rows[0];
   const active = !!row?.vip_active && Number(row.vip_expires_at) > epoch(); const expiry = Math.max(1, Number(row?.vip_expires_at || 1));
@@ -1965,6 +2237,124 @@ async function unregisterPushDevice(req,res) {
   return send(res,200,{unregistered:true});
 }
 
+async function adminChatReports(req,res) {
+  const admin=await requireAdmin(req,res,'auditor'); if(!admin) return;
+  const url=new URL(req.url,'http://localhost');
+  const status=url.searchParams.get('status') || 'open';
+  if(!['open','reviewing','resolved','dismissed','all'].includes(status))
+    return send(res,400,{error:'invalid_report_status'});
+  const q=await pool.query(`SELECT r.id,r.reason,r.details,r.status,r.created_at,m.id AS message_id,m.room_key,m.body,m.deleted_at,
+    'Player-'||upper(substr(replace(m.account_id::text,'-',''),1,6)) AS author_name,
+    'Player-'||upper(substr(replace(r.reporter_account_id::text,'-',''),1,6)) AS reporter_name
+    FROM global_chat_reports r JOIN global_chat_messages m ON m.id=r.message_id
+    WHERE ($1='all' OR r.status=$1) ORDER BY r.created_at ASC LIMIT 100`,[status]);
+  await auditAdmin(admin.id,'chat.reports.viewed','global_chat_reports',null,{count:q.rowCount,status});
+  return send(res,200,{reports:q.rows});
+}
+
+async function reviewAdminChatReport(req,res,reportId) {
+  const admin=await requireAdmin(req,res,'operator'); if(!admin) return;
+  if(!Number.isSafeInteger(reportId)||reportId<1) return send(res,400,{error:'invalid_report_id'});
+  const input=await body(req), action=input.action || 'resolve';
+  const muteMinutes=input.mute_minutes==null?0:Number(input.mute_minutes);
+  if(!['resolve','dismiss','remove'].includes(action)
+    || !Number.isInteger(muteMinutes)||muteMinutes<0||muteMinutes>10080)
+    return send(res,400,{error:'invalid_moderation_action'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const report=await client.query(`SELECT r.id,m.account_id AS message_account_id
+      FROM global_chat_reports r JOIN global_chat_messages m ON m.id=r.message_id
+      WHERE r.id=$1 FOR UPDATE OF r,m`,[reportId]);
+    if(!report.rowCount) { await client.query('ROLLBACK'); return send(res,404,{error:'chat_report_not_found'}); }
+    const status=action==='dismiss'?'dismissed':'resolved';
+    await client.query('UPDATE global_chat_reports SET status=$2 WHERE id=$1',[reportId,status]);
+    if(action==='remove') await client.query('UPDATE global_chat_messages SET deleted_at=COALESCE(deleted_at,now()) WHERE id=(SELECT message_id FROM global_chat_reports WHERE id=$1)',[reportId]);
+    if(muteMinutes>0) await client.query(`INSERT INTO global_chat_mutes(account_id,muted_until,reason)
+      VALUES($1,now()+($2 * interval '1 minute'),'admin_moderation')
+      ON CONFLICT(account_id) DO UPDATE SET muted_until=GREATEST(global_chat_mutes.muted_until,EXCLUDED.muted_until),
+      reason='admin_moderation',created_at=now()`,[report.rows[0].message_account_id,muteMinutes]);
+    await client.query('COMMIT');
+    await auditAdmin(admin.id,'chat.report.reviewed','global_chat_reports',reportId,{action,mute_minutes:muteMinutes});
+    return send(res,200,{reviewed:true,status,removed:action==='remove',muted_minutes:muteMinutes});
+  } catch(error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
+
+async function chatMessages(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost');
+  const room=normalizeChatRoom(url.searchParams.get('room') || 'global');
+  if(!room) return send(res,400,{error:'invalid_chat_room'});
+  const afterRaw=url.searchParams.get('after_id') || '0';
+  if(!/^\d{1,15}$/.test(afterRaw)) return send(res,400,{error:'invalid_chat_cursor'});
+  const afterId=Number(afterRaw);
+  const limit=clampInt(url.searchParams.get('limit'),50,1,100);
+  const fields=`m.id,m.account_id AS author_account_id,m.room_key,m.body,m.created_at,
+    'Player-'||upper(substr(replace(m.account_id::text,'-',''),1,6)) AS author_name`;
+  const visibility=`m.room_key=$1 AND m.deleted_at IS NULL
+    AND NOT EXISTS(SELECT 1 FROM global_chat_blocks b WHERE b.account_id=$2 AND b.blocked_account_id=m.account_id)`;
+  const q=afterId>0
+    ? await pool.query(`SELECT ${fields} FROM global_chat_messages m WHERE ${visibility} AND m.id>$3 ORDER BY m.id ASC LIMIT $4`,[room,account.id,afterId,limit])
+    : await pool.query(`SELECT * FROM (SELECT ${fields} FROM global_chat_messages m WHERE ${visibility} ORDER BY m.id DESC LIMIT $3) latest ORDER BY id ASC`,[room,account.id,limit]);
+  return send(res,200,{room,messages:q.rows,server_time:new Date().toISOString()});
+}
+
+async function chatSend(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const input=await body(req), room=normalizeChatRoom(input.room || 'global'), message=normalizeChatBody(input.body);
+  if(!room) return send(res,400,{error:'invalid_chat_room'});
+  if(!message) return send(res,400,{error:'invalid_chat_message'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[account.id]);
+    const muted=await client.query('SELECT muted_until FROM global_chat_mutes WHERE account_id=$1 AND muted_until>now()',[account.id]);
+    if(muted.rowCount) { await client.query('ROLLBACK'); return send(res,403,{error:'chat_muted',muted_until:muted.rows[0].muted_until}); }
+    const recent=await client.query(`SELECT count(*)::int AS count FROM global_chat_messages
+      WHERE account_id=$1 AND created_at>now()-interval '10 seconds'`,[account.id]);
+    if(Number(recent.rows[0]?.count||0)>=4) {
+      await client.query('ROLLBACK');
+      return send(res,429,{error:'chat_rate_limited',retry_after_seconds:10});
+    }
+    const inserted=await client.query(`INSERT INTO global_chat_messages(account_id,room_key,body)
+      VALUES($1,$2,$3) RETURNING id,account_id AS author_account_id,room_key,body,created_at,
+      'Player-'||upper(substr(replace(account_id::text,'-',''),1,6)) AS author_name`,[account.id,room,message]);
+    await client.query('COMMIT');
+    return send(res,201,{message:inserted.rows[0]});
+  } catch(error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
+
+async function chatReport(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const input=await body(req), messageId=Number(input.message_id), reason=normalizeChatReport(input.reason);
+  const details=typeof input.details==='string'?input.details.trim():'';
+  if(!Number.isSafeInteger(messageId)||messageId<1||!reason||details.length>300)
+    return send(res,400,{error:'invalid_chat_report'});
+  const message=await pool.query('SELECT account_id FROM global_chat_messages WHERE id=$1 AND deleted_at IS NULL',[messageId]);
+  if(!message.rowCount) return send(res,404,{error:'message_not_found'});
+  if(message.rows[0].account_id===account.id) return send(res,400,{error:'cannot_report_own_message'});
+  const reported=await pool.query(`INSERT INTO global_chat_reports(reporter_account_id,message_id,reason,details)
+    VALUES($1,$2,$3,$4) ON CONFLICT(reporter_account_id,message_id) DO NOTHING RETURNING id`,
+    [account.id,messageId,reason,details]);
+  if(!reported.rowCount) return send(res,409,{error:'already_reported'});
+  return send(res,201,{reported:true,report_id:reported.rows[0].id});
+}
+
+async function chatBlock(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const input=await body(req), target=input.blocked_account_id;
+  if(!isChatAccountId(target)||target===account.id) return send(res,400,{error:'invalid_chat_block'});
+  await pool.query(`INSERT INTO global_chat_blocks(account_id,blocked_account_id)
+    VALUES($1,$2) ON CONFLICT(account_id,blocked_account_id) DO NOTHING`,[account.id,target]);
+  return send(res,200,{blocked:true});
+}
+
 async function authenticatedAccount(req) {
   const token = bearer(req); if (!token || token.length > 8192) return null;
   const q = await pool.query(`SELECT a.id FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.access_hash=$1 AND s.revoked_at IS NULL AND s.access_expires_at>$2 LIMIT 1`, [sha(token), epoch()]);
@@ -1975,14 +2365,14 @@ async function issueSession(client, accountId) {
   await client.query(`INSERT INTO sessions(account_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at) VALUES($1,$2,$3,$4,$5)`, [accountId, sha(access), sha(refreshToken), expires, refreshExpiry]);
   return { account_id: accountId, access_token: access, refresh_token: refreshToken, expires_at: expires };
 }
-function otpDigest(id,email,code){return createHmac('sha256',env.OTP_HMAC_SECRET).update(`${id}\n${email}\n${code}`).digest('hex');}
+function otpDigest(id,email,code){return createHmac('sha256',otpHmacSecret).update(`${id}\n${email}\n${code}`).digest('hex');}
 function setHeaders(res){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Vary','Origin');}
 function send(res,status,obj){res.writeHead(status).end(JSON.stringify(obj));}
 async function rawBody(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>20000)throw new Error('body too large');chunks.push(chunk);}return Buffer.concat(chunks);}
 async function body(req){const raw=await rawBody(req);try{return JSON.parse(raw.toString('utf8')||'{}');}catch{return {};}}
 function bearer(req){const h=req.headers.authorization||'';return h.startsWith('Bearer ')?h.slice(7):null;}
 function randomToken(){return randomBytes(32).toString('base64url');}
-function randomUUID(){return randomBytes(16).toString('hex');}
+
 function randomInt(min,max){return randomBytes(4).readUInt32BE(0)%(max-min)+min;}
 function sha(v){return createHash('sha256').update(v).digest('hex');}
 function epoch(){return Math.floor(Date.now()/1000);}
@@ -2015,7 +2405,7 @@ async function onlineQueueJoin(req, res) {
     if(!canonical.eligible) { await c.query('ROLLBACK'); return send(res,400,{error:canonical.reason}); }
     const team=sanitizeTeam(canonical.team);
     if(!team || team.xi.length!==11 || team.bench.length!==13) { await c.query('ROLLBACK'); return send(res,400,{error:'official_team_invalid'}); }
-    await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`,[account.id]);
+    await c.query(`DELETE FROM online_queue WHERE last_seen_at < now() - interval '45 seconds' OR account_id=$1`,[account.id]);
     const opp=await c.query(`SELECT q.account_id,q.team FROM online_queue q
       WHERE q.account_id<>$1 AND q.live=$2 AND q.queue_mode=$3
         AND (SELECT count(*) FROM online_matches pm WHERE pm.status<>'void' AND pm.created_at>now()-interval '24 hours'
@@ -2072,7 +2462,9 @@ async function onlineQueuePoll(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const m = await pool.query(`UPDATE online_matches SET home_seen=true WHERE id=(SELECT id FROM online_matches WHERE home_account=$1 AND home_seen=false AND status='pending' AND created_at > now() - interval '2 minutes' ORDER BY created_at DESC LIMIT 1) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [account.id]);
   if (m.rows[0]) return send(res, 200, { status: 'matched', match: onlineMatchView(m.rows[0], account.id) });
-  await pool.query(`UPDATE online_queue SET created_at=now() WHERE account_id=$1`, [account.id]);
+  // Refresh liveness at most once every 10 seconds; preserve created_at as FIFO order.
+  await pool.query(`UPDATE online_queue SET last_seen_at=now()
+    WHERE account_id=$1 AND last_seen_at < now() - interval '10 seconds'`, [account.id]);
   send(res, 200, { status: 'waiting' });
 }
 async function onlineQueueLeave(req, res) {
@@ -2194,31 +2586,74 @@ async function onlineMatchResult(req, res, id) {
 }
 
 async function allRankLeaderboard(req,res) {
-  const account = await authenticatedAccount(req); if (!account) return send(res,401,{error:'unauthorized'});
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res,401,{error:'unauthorized'});
   const params = new URL(req.url,'http://localhost').searchParams;
   const requested = params.get('month') || '';
-  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)) return send(res,400,{error:'invalid_month'});
-  const periodQ = requested
-    ? await pool.query(`SELECT to_date($1 || '-01','YYYY-MM-DD')::date AS period_start`,[requested])
-    : await pool.query(`SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
-  const periodStart = periodQ.rows[0].period_start;
-  const rows = await pool.query(`SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
-      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,
-      account_id,club_name,played,won,drawn,lost,goals_for,goals_against,
-      (goals_for-goals_against)::int AS goal_difference,points
-    FROM all_rank_monthly_standings WHERE period_start=$1
-    ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,won DESC,club_name ASC,account_id ASC
-    LIMIT 100`,[periodStart]);
-  const mine = await pool.query(`SELECT rank,account_id,club_name,played,won,drawn,lost,goals_for,goals_against,
-      (goals_for-goals_against)::int AS goal_difference,points FROM (
-      SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
-        goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,* FROM all_rank_monthly_standings WHERE period_start=$1
-    ) ranked WHERE account_id=$2 LIMIT 1`,[periodStart,account.id]);
-  const resetQ = await pool.query(`SELECT ((date_trunc('month', $1::date::timestamp) + interval '1 month') AT TIME ZONE 'Asia/Jakarta') AS next_reset_at`,[periodStart]);
-  return send(res,200,{period: String(periodStart).slice(0,7),timezone:'Asia/Jakarta',
-    next_reset_at:resetQ.rows[0].next_reset_at,points_policy:{win:3,draw:1,loss:0},
-    leaderboard:rows.rows.map(row=>({...row,is_me:row.account_id===account.id})),
-    me:mine.rows[0]||null});
+  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested))
+    return send(res,400,{error:'invalid_month'});
+
+  // Resolve period, top 100, current account rank and reset date in one DB round-trip.
+  const query = [
+    "WITH period AS (",
+    "  SELECT CASE WHEN $1='' THEN date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date",
+    "    ELSE to_date($1 || '-01','YYYY-MM-DD') END AS period_start",
+    "), top_rows AS (",
+    "  SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,",
+    "      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,",
+    "    ranked.account_id,ranked.club_name,ranked.played,ranked.won,ranked.drawn,ranked.lost,",
+    "    ranked.goals_for,ranked.goals_against,(ranked.goals_for-ranked.goals_against)::int AS goal_difference,",
+    "    ranked.points",
+    "  FROM (",
+    "    SELECT s.account_id,s.club_name,s.played,s.won,s.drawn,s.lost,s.goals_for,s.goals_against,s.points",
+    "    FROM all_rank_monthly_standings s",
+    "    WHERE s.period_start=(SELECT period_start FROM period)",
+    "    ORDER BY s.points DESC,(s.goals_for-s.goals_against) DESC,",
+    "      s.goals_for DESC,s.won DESC,s.club_name ASC,s.account_id ASC",
+    "    LIMIT 100",
+    "  ) ranked",
+    "), mine AS (",
+    "  SELECT (1 + (",
+    "    SELECT COUNT(*) FROM all_rank_monthly_standings ahead",
+    "    WHERE ahead.period_start=me.period_start",
+    "      AND ROW(-ahead.points,ahead.goals_against-ahead.goals_for,-ahead.goals_for,-ahead.won,ahead.club_name,ahead.account_id)",
+    "        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)",
+    "  ))::int AS rank,",
+    "    me.account_id,me.club_name,me.played,me.won,me.drawn,me.lost,",
+    "    me.goals_for,me.goals_against,(me.goals_for-me.goals_against)::int AS goal_difference,me.points",
+    "  FROM all_rank_monthly_standings me",
+    "  JOIN period p ON p.period_start=me.period_start",
+    "  WHERE me.account_id=$2",
+    "), reset AS (",
+    "  SELECT ((date_trunc('month',p.period_start::timestamp) + interval '1 month')",
+    "    AT TIME ZONE 'Asia/Jakarta') AS next_reset_at",
+    "  FROM period p",
+    ")",
+    "SELECT p.period_start,reset.next_reset_at,",
+    "  COALESCE((SELECT json_agg(json_build_object(",
+    "    'rank',t.rank,'account_id',t.account_id,'club_name',t.club_name,",
+    "    'played',t.played,'won',t.won,'drawn',t.drawn,'lost',t.lost,",
+    "    'goals_for',t.goals_for,'goals_against',t.goals_against,",
+    "    'goal_difference',t.goal_difference,'points',t.points,'is_me',t.account_id=$2",
+    "  ) ORDER BY t.rank) FROM top_rows t),'[]'::json) AS leaderboard,",
+    "  (SELECT json_build_object(",
+    "    'rank',m.rank,'account_id',m.account_id,'club_name',m.club_name,",
+    "    'played',m.played,'won',m.won,'drawn',m.drawn,'lost',m.lost,",
+    "    'goals_for',m.goals_for,'goals_against',m.goals_against,",
+    "    'goal_difference',m.goal_difference,'points',m.points",
+    "  ) FROM mine m) AS me",
+    "FROM period p CROSS JOIN reset"
+  ].join('\n');
+  const result = await pool.query(query,[requested,account.id]);
+  const row = result.rows[0];
+  return send(res,200,{
+    period:String(row.period_start).slice(0,7),
+    timezone:'Asia/Jakarta',
+    next_reset_at:row.next_reset_at,
+    points_policy:{win:3,draw:1,loss:0},
+    leaderboard:row.leaderboard || [],
+    me:row.me || null
+  });
 }
 async function onlineRankSeasons(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});

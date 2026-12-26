@@ -1,11 +1,15 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,10 +36,11 @@ public final class NativeModeSelector {
             "ALL RANK  ·  GLOBAL"
     };
     private static final int[] TONES = {
-            0xFFD7A84F, // legacy: heritage gold
-            0xFF579BE5, // league: competition blue
-            0xFFA68AF0  // majesty: prestige violet
+            0xFF5AA8FF, // Legacy: professional career
+            0xFF39BDF8, // League: online competition
+            0xFFE4BB58  // Majesty: global prestige
     };
+    private static final String[] WORLD_ICONS = {"club", "trophy", "starf"};
 
     private NativeModeSelector() { }
 
@@ -71,6 +76,12 @@ public final class NativeModeSelector {
 
         LinearLayout brandRow = new LinearLayout(activity);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandMark = new ImageView(activity);
+        brandMark.setImageResource(R.drawable.keeyx_icon);
+        brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(dp(activity, 29), dp(activity, 29));
+        markLp.rightMargin = dp(activity, 8);
+        brandRow.addView(brandMark, markLp);
         TextView brand = label(activity, "KEEYX  /  FOOTBALL SYSTEM", 10, accent, true);
         brand.setLetterSpacing(0.17f);
         brandRow.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -84,17 +95,20 @@ public final class NativeModeSelector {
         GradientDrawable heroBg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[]{mix(panel, accent, 0.24f), panel, mix(panel, bg, 0.2f)});
-        heroBg.setCornerRadius(dp(activity, 22));
+        heroBg.setCornerRadius(dp(activity, 9));
         heroBg.setStroke(dp(activity, 1), mix(line, accent, 0.48f));
         hero.setBackground(heroBg);
-        hero.setPadding(dp(activity, 20), dp(activity, wideLayout ? 17 : 21),
-                dp(activity, 20), dp(activity, wideLayout ? 17 : 21));
+        hero.setClipToOutline(true);
+        hero.setPadding(dp(activity, 18), dp(activity, wideLayout ? 15 : 18),
+                dp(activity, 18), dp(activity, wideLayout ? 15 : 18));
+        hero.addView(new StadiumBackdrop(activity, accent),
+                new FrameLayout.LayoutParams(-1, -1));
         LinearLayout heroContent = new LinearLayout(activity);
         heroContent.setOrientation(LinearLayout.VERTICAL);
         TextView eyebrow = label(activity, "ONE PLATFORM  ·  THREE DISTINCT WORLDS", 9.5f, accent, true);
         eyebrow.setLetterSpacing(0.1f);
         heroContent.addView(eyebrow);
-        TextView title = label(activity, "X UNIVERSE", wideLayout ? 31 : 34, text, true);
+        TextView title = label(activity, "X UNIVERSE", wideLayout ? 28 : 31, text, true);
         title.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         title.setLetterSpacing(0.035f);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
@@ -160,78 +174,141 @@ public final class NativeModeSelector {
         final int tone = TONES[index];
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(a, 16), dp(a, 15), dp(a, 16), dp(a, 15));
+        card.setClipToOutline(true);
+        card.setPadding(dp(a, 13), dp(a, 12), dp(a, 13), dp(a, 12));
         GradientDrawable shape = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{mix(panel, tone, 0.13f), panel});
-        shape.setCornerRadius(dp(a, 17));
-        shape.setStroke(dp(a, 1), mix(line, tone, 0.48f));
+                new int[]{mix(panel, tone, 0.17f), panel, mix(panel, 0xFF050A13, 0.18f)});
+        shape.setCornerRadius(dp(a, 8));
+        shape.setStroke(Math.max(1, dp(a, 1)), mix(line, tone, 0.72f));
         card.setBackground(shape);
         card.setClickable(true);
         card.setFocusable(true);
-        card.setElevation(dp(a, 2));
+        card.setElevation(dp(a, 3));
 
-        LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView number = label(a, "0" + (index + 1), 11, tone, true);
-        number.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        top.addView(number, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView tag = label(a, TAGS[index], 8.5f, tone, true);
-        tag.setLetterSpacing(0.045f);
-        tag.setPadding(dp(a, 8), dp(a, 5), dp(a, 8), dp(a, 5));
-        tag.setBackground(pill(a, mix(panel, tone, 0.10f), mix(line, tone, 0.6f)));
-        top.addView(tag);
-        card.addView(top);
+        View accentRail = new View(a);
+        accentRail.setBackgroundColor(tone);
+        card.addView(accentRail, new LinearLayout.LayoutParams(-1, dp(a, 2)));
 
-        TextView name = label(a, NAMES[index], horizontal ? 20 : 22, text, true);
+        LinearLayout identity = new LinearLayout(a);
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout emblem = new FrameLayout(a);
+        GradientDrawable emblemBg = new GradientDrawable();
+        emblemBg.setColor(mix(panel, tone, 0.24f));
+        emblemBg.setCornerRadius(dp(a, 7));
+        emblemBg.setStroke(Math.max(1, dp(a, 1)), KxUi.alpha(tone, 0.82f));
+        emblem.setBackground(emblemBg);
+        KxIconView symbol = new KxIconView(a, WORLD_ICONS[index], tone);
+        emblem.addView(symbol, new FrameLayout.LayoutParams(dp(a, 25), dp(a, 25), Gravity.CENTER));
+        identity.addView(emblem, new LinearLayout.LayoutParams(dp(a, 42), dp(a, 42)));
+
+        LinearLayout names = new LinearLayout(a);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(a, 10), 0, 0, 0);
+        TextView name = label(a, NAMES[index], horizontal ? 17 : 19, text, true);
         name.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        name.setLetterSpacing(0.025f);
-        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
-        nameLp.topMargin = dp(a, 13);
-        card.addView(name, nameLp);
-
-        TextView description = label(a, DESCRIPTIONS[index], 12.5f, muted, false);
-        description.setLineSpacing(dp(a, 2), 1f);
-        LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(
-                -1, horizontal ? 0 : -2, horizontal ? 1f : 0f);
-        descriptionLp.topMargin = dp(a, 7);
-        card.addView(description, descriptionLp);
+        name.setLetterSpacing(0.015f);
+        names.addView(name);
+        TextView tag = label(a, TAGS[index], 8.5f, tone, true);
+        tag.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(-1, -2);
+        tagLp.topMargin = dp(a, 4);
+        names.addView(tag, tagLp);
+        identity.addView(names, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView number = label(a, "0" + (index + 1), 10, tone, true);
+        number.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        identity.addView(number);
+        LinearLayout.LayoutParams identityLp = new LinearLayout.LayoutParams(-1, -2);
+        identityLp.topMargin = dp(a, 9);
+        card.addView(identity, identityLp);
 
         View divider = new View(a);
-        divider.setBackgroundColor(mix(line, tone, 0.27f));
+        divider.setBackgroundColor(KxUi.alpha(tone, 0.35f));
         LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(-1, dp(a, 1));
-        dividerLp.topMargin = dp(a, 13);
-        dividerLp.bottomMargin = dp(a, 10);
+        dividerLp.topMargin = dp(a, 10);
+        dividerLp.bottomMargin = dp(a, 8);
         card.addView(divider, dividerLp);
+
+        TextView description = label(a, DESCRIPTIONS[index], 11.5f, muted, false);
+        description.setLineSpacing(dp(a, 1), 1f);
+        description.setMaxLines(horizontal ? 3 : 2);
+        description.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(
+                -1, horizontal ? 0 : -2, horizontal ? 1f : 0f);
+        card.addView(description, descriptionLp);
 
         LinearLayout bottom = new LinearLayout(a);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
-        TextView detail = label(a, DETAILS[index], 8.5f, muted, true);
-        detail.setLetterSpacing(0.045f);
+        TextView detail = label(a, DETAILS[index], 8f, muted, true);
+        detail.setLetterSpacing(0.04f);
         bottom.addView(detail, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView enter = label(a, "MASUK  ↗", 10, tone, true);
+        TextView enter = label(a, "MASUK  ›", 9.5f, tone, true);
         enter.setGravity(Gravity.CENTER);
-        enter.setPadding(dp(a, 11), dp(a, 8), dp(a, 11), dp(a, 8));
-        enter.setBackground(pill(a, mix(panel, tone, 0.14f), mix(line, tone, 0.75f)));
+        enter.setPadding(dp(a, 9), dp(a, 7), dp(a, 9), dp(a, 7));
+        enter.setBackground(pill(a, mix(panel, tone, 0.16f), KxUi.alpha(tone, 0.78f)));
         bottom.addView(enter);
-        card.addView(bottom);
+        LinearLayout.LayoutParams bottomLp = new LinearLayout.LayoutParams(-1, -2);
+        bottomLp.topMargin = dp(a, 9);
+        card.addView(bottom, bottomLp);
 
         card.setContentDescription(Lang.t("Masuk ") + NAMES[index]);
-        View.OnClickListener click = v -> {
+        card.setOnClickListener(v -> {
             if (listener != null) listener.onSelect(MODES[index]);
-        };
-        card.setOnClickListener(click);
+        });
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                horizontal ? 0 : -1, horizontal ? dp(a, 235) : -2,
+                horizontal ? 0 : -1, horizontal ? dp(a, 202) : -2,
                 horizontal ? 1f : 0f);
         if (horizontal) {
-            if (index > 0) lp.leftMargin = dp(a, 7);
-            if (index < 2) lp.rightMargin = dp(a, 7);
+            if (index > 0) lp.leftMargin = dp(a, 5);
+            if (index < 2) lp.rightMargin = dp(a, 5);
         } else if (index < 2) {
-            lp.bottomMargin = dp(a, 10);
+            lp.bottomMargin = dp(a, 8);
         }
         parent.addView(card, lp);
+    }
+
+    /** Subtle stadium roof and floodlight lines, drawn in the active KeeyX accent. */
+    private static final class StadiumBackdrop extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int accent;
+
+        StadiumBackdrop(Activity a, int accent) {
+            super(a);
+            this.accent = accent;
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            if (w <= 0f || h <= 0f) return;
+            float d = getResources().getDisplayMetrics().density;
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, d));
+            paint.setColor(KxUi.alpha(accent, 0.20f));
+            RectF roof = new RectF(-w * 0.14f, h * 0.18f, w * 1.14f, h * 1.75f);
+            canvas.drawArc(roof, 205f, 130f, false, paint);
+            RectF inner = new RectF(w * 0.05f, h * 0.34f, w * 0.95f, h * 1.58f);
+            paint.setColor(KxUi.alpha(accent, 0.10f));
+            canvas.drawArc(inner, 205f, 130f, false, paint);
+
+            paint.setStrokeWidth(Math.max(1f, d * 1.2f));
+            paint.setColor(KxUi.alpha(accent, 0.16f));
+            canvas.drawLine(w * 0.04f, h * 0.18f, w * 0.27f, h * 0.75f, paint);
+            canvas.drawLine(w * 0.96f, h * 0.18f, w * 0.73f, h * 0.75f, paint);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(KxUi.alpha(accent, 0.15f));
+            canvas.drawCircle(w * 0.07f, h * 0.18f, 3.2f * d, paint);
+            canvas.drawCircle(w * 0.93f, h * 0.18f, 3.2f * d, paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+            paint.setTextSize(h * 0.86f);
+            paint.setColor(KxUi.alpha(accent, 0.055f));
+            canvas.drawText("X", w * 0.82f, h * 0.92f, paint);
+        }
     }
 
     private static GradientDrawable pill(Activity a, int fill, int stroke) {

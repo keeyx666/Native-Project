@@ -251,7 +251,7 @@ public final class KxMusicBubble {
         artworkAccent = now != null && now.art != null && !now.art.isRecycled()
                 ? KxArtworkPalette.accent(now.art, 0xFFE6EAF0) : 0xFFE6EAF0;
         disc.setAccent(accent());
-        disc.setModel(c.getSharedPreferences(KxMusicOverlay.POS, 0).getString(KxMusicModelView.PREF_KEY, "cassette"));
+        disc.setModel(c.getSharedPreferences(KxMusicOverlay.POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
         if (panel == null) return;

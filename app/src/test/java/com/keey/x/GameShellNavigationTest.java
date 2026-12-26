@@ -54,19 +54,44 @@ public class GameShellNavigationTest {
         org.junit.Assert.assertFalse(java.util.Arrays.asList(GameShell.tabs("ml")).contains("Ikhtisar"));
     }
 
-    @Test public void primaryNavigationExposesAllNineIndependentPages() {
+    @Test public void landscapeNavigationExposesTenPagesIncludingMore() {
         org.junit.Assert.assertArrayEquals(
-                new String[]{"home", "ml", "league", "majesty", "players", "database", "mods", "tactics", "settings"},
+                new String[]{"home", "ml", "league", "majesty", "players", "database", "mods", "tactics", "more", "settings"},
                 GameShell.primaryNavigationKeys());
     }
 
-    @Test public void allNinePrimaryPagesOpenTheirIntendedLandingTab() {
+    @Test public void portraitDockMatchesSixReferenceDestinations() {
+        org.junit.Assert.assertArrayEquals(
+                new String[]{"home", "players", "database", "mods", "tactics", "settings"},
+                GameShell.portraitNavigationKeys());
+        assertEquals("Lainnya", GameShell.defaultTab("more"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Lainnya"}, GameShell.tabs("more"));
+    }
+
+    @Test public void everyMoreMenuTilePointsToARealTabRoute() {
+        for (String route : KxMoreMenu.routes()) {
+            String[] parts = route.split("/", 2);
+            org.junit.Assert.assertEquals("Route harus section/tab", 2, parts.length);
+            org.junit.Assert.assertTrue("Section tidak dikenal: " + route,
+                    java.util.Arrays.asList(GameShell.SECTIONS).stream().anyMatch(x -> x[0].equals(parts[0])));
+            org.junit.Assert.assertTrue("Tab tidak dikenal: " + route,
+                    java.util.Arrays.asList(GameShell.tabs(parts[0])).contains(parts[1]));
+        }
+    }
+
+    @Test public void worldChatRemainsAvailableAlongsideTheNewMoreRoute() {
+        assertEquals("Dunia", GameShell.defaultTab("chat"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Dunia"}, GameShell.tabs("chat"));
+    }
+
+    @Test public void allTenPrimaryPagesOpenTheirIntendedLandingTab() {
         assertEquals("Ikhtisar", GameShell.defaultTab("home"));
         assertEquals("Menu", GameShell.defaultTab("ml"));
         assertEquals("Beranda", GameShell.defaultTab("league"));
         assertEquals("Beranda", GameShell.defaultTab("majesty"));
+        assertEquals("Dunia", GameShell.defaultTab("chat"));
         assertEquals("Pemain", GameShell.defaultTab("players"));
-        assertEquals("Data Pack", GameShell.defaultTab("database"));
+        assertEquals("Pemain", GameShell.defaultTab("database"));
         assertEquals("Mod PES", GameShell.defaultTab("mods"));
         assertEquals("Taktik", GameShell.defaultTab("tactics"));
         assertEquals("Umum", GameShell.defaultTab("settings"));
@@ -74,8 +99,17 @@ public class GameShellNavigationTest {
         assertEquals("Beranda", GameShell.defaultTab("x-majesty"));
     }
 
+    @Test public void settingsExposeReferenceSectionsWithoutRemovingExistingFeatureRoutes() {
+        org.junit.Assert.assertArrayEquals(
+                new String[]{"Umum", "Tampilan", "Kontrol", "Audio", "Penyimpanan", "Online",
+                        "Update", "Tentang", "VIP", "Tema", "Aset", "Musik", "Tombol volume",
+                        "Akun", "Wallet"},
+                GameShell.tabs("settings"));
+        assertEquals("Umum", GameShell.defaultTab("settings"));
+    }
+
     @Test public void primaryPagesHaveOwnSubmenusAndLegacyAliasesRemainStable() {
-        org.junit.Assert.assertArrayEquals(new String[]{"Data Pack"}, GameShell.tabs("database"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Pemain", "Tim", "Liga", "Kompetisi", "Lainnya"}, GameShell.tabs("database"));
         org.junit.Assert.assertArrayEquals(new String[]{"Mod PES", "Aset 3D"}, GameShell.tabs("mods"));
         org.junit.Assert.assertArrayEquals(new String[]{"Taktik"}, GameShell.tabs("tactics"));
         assertEquals("ml", GameShell.canonicalSectionKey("x-legacy"));

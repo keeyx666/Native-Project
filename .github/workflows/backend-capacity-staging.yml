@@ -1,0 +1,329 @@
+name: Backend isolated capacity staging
+
+on:
+  push:
+    branches:
+      - KeeyX-Resend-OTP-Staging
+    paths:
+      - "backend/src/**"
+      - "backend/migrations/**"
+      - "backend/test/**"
+      - "backend/ops/capacity-*.mjs"
+      - ".github/workflows/backend-capacity-staging.yml"
+  workflow_dispatch:
+    inputs:
+      max_vus:
+        description: Maximum simulated active users
+        required: true
+        type: choice
+        options:
+          - "100"
+          - "300"
+          - "500"
+          - "1000"
+        default: "1000"
+      stage_seconds:
+        description: Duration for each sustained load stage (10–60 seconds)
+        required: true
+        type: choice
+        options:
+          - "10"
+          - "20"
+          - "30"
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-capacity:
+    name: Isolated PostgreSQL 16 + KeeyX API load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: keeyx_capacity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d keeyx_capacity_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/keeyx_capacity_test
+      PGSSLMODE: disable
+      PG_POOL_MAX: "10"
+      PG_IDLE_TIMEOUT_MS: "30000"
+      PG_CONNECTION_TIMEOUT_MS: "5000"
+      OTP_HMAC_SECRET: isolated-capacity-test-secret-0123456789abcdef
+      BASE_URL: http://127.0.0.1:8080
+      CAPACITY_REPORT_PATH: capacity-loadtest-results.json
+      CAPACITY_EXTENDED_REPORT_PATH: capacity-extended-results.json
+      CAPACITY_SMTP_SINK_URL: http://127.0.0.1:2526
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "2525"
+      SMTP_SECURE: "false"
+      SMTP_USER: capacity-test
+      SMTP_PASS: capacity-test-only
+      SMTP_FROM: noreply@capacity.invalid
+      XSAVE_ED25519_PRIVATE_KEY_PATH: /tmp/keeyx-capacity-stage-ed25519.pem
+      XSAVE_ED25519_KEY_ID: keeyx-capacity-stage
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: KeeyX-Resend-OTP-Staging
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+      - name: Run backend test suite
+        working-directory: backend
+        run: npm test
+      - name: Generate ephemeral staging-only Xsave key
+        run: |
+          node --input-type=module <<'NODE'
+          import { generateKeyPairSync } from 'node:crypto';
+          import { writeFileSync } from 'node:fs';
+          const { privateKey } = generateKeyPairSync('ed25519');
+          writeFileSync(
+            '/tmp/keeyx-capacity-stage-ed25519.pem',
+            privateKey.export({ type: 'pkcs8', format: 'pem' }),
+            { mode: 0o600 }
+          );
+          NODE
+      - name: Apply complete migrations to disposable database
+        working-directory: backend
+        run: npm run migrate
+      - name: Start localhost-only SMTP sink
+        working-directory: backend
+        run: |
+          nohup node ops/capacity-smtp-sink.mjs > /tmp/keeyx-capacity-smtp.log 2>&1 &
+          echo $! > /tmp/keeyx-capacity-smtp.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:2526/healthz >/dev/null; then
+              echo "Isolated SMTP sink is healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/keeyx-capacity-smtp.log
+          exit 1
+      - name: Start isolated API process
+        id: start-api
+        working-directory: backend
+        run: |
+          CLOUD_SAVE_DIAGNOSTICS=true nohup node src/server.js > /tmp/keeyx-capacity-api.log 2>&1 &
+          echo $! > /tmp/keeyx-capacity-api.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              echo "Isolated API is healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/keeyx-capacity-api.log
+          exit 1
+      - name: Run staged live-sync and mixed backend load
+        id: base-capacity
+        continue-on-error: true
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+          STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
+        run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
+      - name: Run cloud-save and OTP load with PG_POOL_MAX=10
+        id: extended-capacity-pool10
+        if: always() && steps.start-api.outcome == 'success'
+        continue-on-error: true
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+        run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
+      - name: Reset disposable PostgreSQL and start API with PG_POOL_MAX=20
+        id: restart-api-pg20
+        if: always() && steps.start-api.outcome == 'success'
+        working-directory: backend
+        run: |
+          if [ -f /tmp/keeyx-capacity-api.pid ]; then
+            OLD_PID="$(cat /tmp/keeyx-capacity-api.pid)"
+            kill -TERM "$OLD_PID" 2>/dev/null || true
+            for attempt in $(seq 1 20); do
+              if ! kill -0 "$OLD_PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if kill -0 "$OLD_PID" 2>/dev/null; then kill -KILL "$OLD_PID" 2>/dev/null || true; fi
+          fi
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const admin = new pg.Pool({
+            connectionString: 'postgres://postgres:postgres@127.0.0.1:5432/postgres',
+            max: 1
+          });
+          try {
+            await admin.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='keeyx_capacity_test' AND pid <> pg_backend_pid()");
+            await admin.query('DROP DATABASE IF EXISTS keeyx_capacity_test');
+            await admin.query('CREATE DATABASE keeyx_capacity_test');
+          } finally {
+            await admin.end();
+          }
+          NODE
+          npm run migrate
+          CLOUD_SAVE_DIAGNOSTICS=true PG_POOL_MAX=20 nohup node src/server.js > /tmp/keeyx-capacity-api-pg20.log 2>&1 &
+          echo $! > /tmp/keeyx-capacity-api-pg20.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              echo "Clean PostgreSQL database and API with PG_POOL_MAX=20 are healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/keeyx-capacity-api-pg20.log
+          exit 1
+      - name: Run staged live-sync and mixed backend load with PG_POOL_MAX=20
+        id: base-capacity-pool20
+        if: always() && steps.restart-api-pg20.outcome == 'success'
+        continue-on-error: true
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+          STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
+          PG_POOL_MAX: "20"
+          CAPACITY_REPORT_PATH: capacity-loadtest-pg20-results.json
+        run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
+      - name: Run cloud-save and OTP load with PG_POOL_MAX=20
+        id: extended-capacity-pool20
+        if: always() && steps.restart-api-pg20.outcome == 'success'
+        continue-on-error: true
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+          PG_POOL_MAX: "20"
+          CAPACITY_EXTENDED_REPORT_PATH: capacity-extended-pg20-results.json
+        run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
+      - name: Compare PG_POOL_MAX=10 versus 20
+        id: pool-comparison
+        if: always() && steps.start-api.outcome == 'success' && steps.restart-api-pg20.outcome == 'success'
+        working-directory: backend
+        env:
+          BASE10_OUTCOME: ${{ steps.base-capacity.outcome }}
+          EXTENDED10_OUTCOME: ${{ steps.extended-capacity-pool10.outcome }}
+          BASE20_OUTCOME: ${{ steps.base-capacity-pool20.outcome }}
+          EXTENDED20_OUTCOME: ${{ steps.extended-capacity-pool20.outcome }}
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const maxVus = Number(process.env.MAX_VUS || 1000);
+          const expectedStages = [100, 300, 500, 1000].filter(value => value <= maxVus);
+          const thresholdMs = 3000;
+          const maxErrorPercent = 0.5;
+          async function readReport(path) {
+            return JSON.parse(await readFile(path, 'utf8'));
+          }
+          function inspectPool(poolMax, baseReport, extendedReport) {
+            const baseProfiles = baseReport?.profiles || {};
+            const extProfiles = extendedReport?.profiles || {};
+            const live = baseProfiles.live_sync?.stages || [];
+            const mixed = baseProfiles.mixed_backend?.stages || [];
+            const cloud = Array.isArray(extProfiles.cloud_save_roundtrip) ? extProfiles.cloud_save_roundtrip : [];
+            const otp = Array.isArray(extProfiles.otp_email_verify) ? extProfiles.otp_email_verify : [];
+            const liveByVus = new Map(live.map(stage => [Number(stage.virtualUsers), stage]));
+            const mixedByVus = new Map(mixed.map(stage => [Number(stage.virtualUsers), stage]));
+            const cloudByVus = new Map(cloud.map(stage => [Number(stage.virtualUsers), stage]));
+            const otpByVus = new Map(otp.map(stage => [Number(stage.virtualUsers), stage]));
+            const complete = expectedStages.every(vus => liveByVus.has(vus) && mixedByVus.has(vus)
+              && cloudByVus.has(vus) && otpByVus.has(vus));
+            const maxLive = liveByVus.get(maxVus);
+            const maxMixed = mixedByVus.get(maxVus);
+            const maxCloud = cloudByVus.get(maxVus);
+            const maxOtp = otpByVus.get(maxVus);
+            const cloudUploadP95Ms = maxCloud?.perRoute?.cloud_upload?.latencyMs?.p95 ?? null;
+            const cloudDownloadP95Ms = maxCloud?.perRoute?.cloud_download?.latencyMs?.p95 ?? null;
+            const otpFlowP95Ms = maxOtp?.fullOtpFlowLatencyMs?.p95 ?? null;
+            const integrity = [
+              extProfiles.cloud_save_concurrency?.pass,
+              extProfiles.cloud_save_legacy_sync?.pass,
+              extProfiles.cloud_save_head_backfill?.pass,
+              extProfiles.cloud_save_mixed_writer?.pass
+            ].every(value => value === true);
+            const basePass = complete && [...live, ...mixed].every(stage => stage.pass === true);
+            const cloudPass = complete && cloud.every(stage => stage.pass === true);
+            const otpPass = complete && otp.every(stage => stage.pass === true);
+            const allStages = [...live, ...mixed, ...cloud, ...otp];
+            const noErrors = allStages.every(stage =>
+              Number(stage.errorRatePercent) <= maxErrorPercent && Number(stage.failures) === 0
+            );
+            return {
+              pgPoolMax: poolMax,
+              liveSyncP95Ms: maxLive?.latencyMs?.p95 ?? null,
+              mixedBackendP95Ms: maxMixed?.latencyMs?.p95 ?? null,
+              cloudUploadP95Ms,
+              cloudDownloadP95Ms,
+              otpFullFlowP95Ms: otpFlowP95Ms,
+              basePass,
+              cloudPass,
+              otpPass,
+              integrityPass: integrity,
+              noErrors,
+              allGatesPass: complete && basePass && cloudPass && otpPass && integrity && noErrors
+                && Number.isFinite(cloudUploadP95Ms) && cloudUploadP95Ms <= thresholdMs
+            };
+          }
+          const pool10 = inspectPool(10,
+            await readReport('capacity-loadtest-results.json'),
+            await readReport('capacity-extended-results.json'));
+          const pool20 = inspectPool(20,
+            await readReport('capacity-loadtest-pg20-results.json'),
+            await readReport('capacity-extended-pg20-results.json'));
+          const eligible = [pool10, pool20].filter(candidate => candidate.allGatesPass);
+          eligible.sort((a, b) => a.cloudUploadP95Ms - b.cloudUploadP95Ms || a.pgPoolMax - b.pgPoolMax);
+          const recommended = eligible[0] || null;
+          const comparison = {
+            generatedAt: new Date().toISOString(),
+            maxVirtualUsers: maxVus,
+            thresholds: { p95MaxMs: thresholdMs, maxErrorRatePercent: maxErrorPercent },
+            workflowOutcomes: {
+              pool10: { base: process.env.BASE10_OUTCOME, extended: process.env.EXTENDED10_OUTCOME },
+              pool20: { base: process.env.BASE20_OUTCOME, extended: process.env.EXTENDED20_OUTCOME }
+            },
+            candidates: [pool10, pool20],
+            recommendedPoolMax: recommended?.pgPoolMax ?? null,
+            reason: recommended
+              ? 'Selected the fully passing configuration with the lower cloud-upload p95; lower pool size breaks a tie.'
+              : 'Neither configuration passed every live-sync, mixed-backend, cloud-save, OTP, integrity, latency and error gate.'
+          };
+          await writeFile('capacity-pool-comparison.json', JSON.stringify(comparison, null, 2));
+          console.log(JSON.stringify({ profile: 'pg_pool_comparison', ...comparison }));
+          if (!recommended) process.exitCode = 1;
+          NODE
+      - name: Enforce all capacity gates
+        if: always() && steps.start-api.outcome == 'success'
+        env:
+          POOL_COMPARISON_OUTCOME: ${{ steps.pool-comparison.outcome }}
+        run: |
+          test "$POOL_COMPARISON_OUTCOME" = "success"
+      - name: Upload capacity reports and isolated service logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-backend-capacity-staging
+          path: |
+            backend/capacity-loadtest-results.json
+            backend/capacity-loadtest-pg20-results.json
+            backend/capacity-extended-results.json
+            backend/capacity-extended-pg20-results.json
+            backend/capacity-pool-comparison.json
+            /tmp/keeyx-capacity-api.log
+            /tmp/keeyx-capacity-api-pg20.log
+            /tmp/keeyx-capacity-smtp.log
+          if-no-files-found: warn
+          retention-days: 14

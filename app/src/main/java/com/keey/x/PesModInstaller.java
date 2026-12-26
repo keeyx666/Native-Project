@@ -202,28 +202,146 @@ public final class PesModInstaller {
     // ------------------------------------------------------------------ memasang
 
     public static void install(Context c, Opened z, PesMods.Plan plan, PesMods.Option opt, Progress cb) throws Exception {
+        if (z == null || plan == null || opt == null || opt.files == null || opt.files.isEmpty()
+                || plan.folder == null || plan.folder.trim().isEmpty()) {
+            throw new IllegalArgumentException("Paket mod atau pilihan file tidak valid.");
+        }
         Uri tree = tree(c);
         if (tree == null) throw new IllegalStateException("Pilih folder tujuan dulu.");
         ContentResolver cr = c.getContentResolver();
         Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-        // ganti pilihan = hapus subfolder lama lalu buat baru
-        Uri old = findChild(cr, tree, root, plan.folder);
-        if (old != null) DocumentsContract.deleteDocument(cr, old);
-        Uri dir = DocumentsContract.createDocument(cr, root, DocumentsContract.Document.MIME_TYPE_DIR, plan.folder);
-        if (dir == null) throw new IOException("Tidak bisa membuat folder " + plan.folder + " di tujuan.");
-        long total = 0, done = 0;
-        for (String f : opt.files) total += Math.max(0, z.zip.getFileHeader(f).getUncompressedSize());
-        byte[] buf = new byte[256 * 1024];
-        for (String f : opt.files) {
-            FileHeader h = z.zip.getFileHeader(f);
-            String name = PesMods.base(f);
-            Uri out = DocumentsContract.createDocument(cr, dir, "application/octet-stream", name);
-            if (out == null) throw new IOException("Tidak bisa membuat " + name);
-            try (InputStream in = z.zip.getInputStream(h); OutputStream os = cr.openOutputStream(out, "w")) {
-                done = copy(in, os, buf, done, total, (d, t) -> { if (cb != null) cb.update(d, t, name); });
+
+        // Build into a staging folder first. Never delete the existing working mod until every
+        // selected archive entry has been copied and the staged folder can be promoted.
+        String nonce = Long.toString(System.nanoTime());
+        String stagingName = ".keeyx_installing_" + nonce;
+        String backupName = ".keeyx_backup_" + nonce;
+        Uri staging = DocumentsContract.createDocument(cr, root,
+                DocumentsContract.Document.MIME_TYPE_DIR, stagingName);
+        if (staging == null) throw new IOException("Tidak bisa membuat folder sementara untuk pemasangan mod.");
+
+        boolean promoted = false;
+        try {
+            long total = 0, done = 0;
+            for (String f : opt.files) {
+                FileHeader h = z.zip.getFileHeader(f);
+                if (h == null || h.isDirectory()) throw new IOException("Entri ZIP tidak valid: " + f);
+                total += Math.max(0, h.getUncompressedSize());
+            }
+            byte[] buf = new byte[256 * 1024];
+            java.util.HashSet<String> outputNames = new java.util.HashSet<>();
+            for (String f : opt.files) {
+                FileHeader h = z.zip.getFileHeader(f);
+                String name = PesMods.base(f);
+                String normalizedName = name.toLowerCase(java.util.Locale.ROOT);
+                if (name.isEmpty() || ".".equals(name) || "..".equals(name)
+                        || name.indexOf('/') >= 0 || name.indexOf((char) 92) >= 0
+                        || !outputNames.add(normalizedName)) {
+                    throw new IOException("Nama file ZIP tidak aman atau duplikat: " + name);
+                }
+                Uri out = DocumentsContract.createDocument(cr, staging,
+                        "application/octet-stream", name);
+                if (out == null) throw new IOException("Tidak bisa membuat " + name);
+                InputStream input = z.zip.getInputStream(h);
+                OutputStream output = cr.openOutputStream(out, "w");
+                if (input == null || output == null) {
+                    if (input != null) try { input.close(); } catch (IOException ignored) { }
+                    if (output != null) try { output.close(); } catch (IOException ignored) { }
+                    throw new IOException("Tidak bisa membuka file tujuan: " + name);
+                }
+                try (InputStream in = input; OutputStream os = output) {
+                    done = copy(in, os, buf, done, total,
+                            (d, t) -> { if (cb != null) cb.update(d, t, name); });
+                }
+            }
+
+            ModInstallTransaction.promote(new ModInstallTransaction.Store() {
+                @Override public String find(String displayName) throws IOException {
+                    Uri found = findChildStrict(cr, tree, root, displayName);
+                    return found == null ? null : found.toString();
+                }
+                @Override public String rename(String documentUri, String displayName) throws IOException {
+                    try {
+                        Uri renamed = DocumentsContract.renameDocument(cr, Uri.parse(documentUri), displayName);
+                        if (renamed == null) throw new IOException("Penyedia penyimpanan tidak mendukung penggantian folder mod secara aman.");
+                        return renamed.toString();
+                    } catch (RuntimeException failure) {
+                        throw new IOException("Tidak bisa mengganti nama folder mod di penyimpanan.", failure);
+                    }
+                }
+                @Override public void delete(String documentUri) throws IOException {
+                    try {
+                        deleteDocumentTree(cr, tree, Uri.parse(documentUri));
+                    } catch (RuntimeException failure) {
+                        throw new IOException("Tidak bisa menghapus folder cadangan mod.", failure);
+                    }
+                }
+            }, staging.toString(), plan.folder, backupName);
+
+            promoted = true;
+            prefs(c).edit().putString("mod:" + plan.folder,
+                    plan.complete ? plan.title : plan.title + " — " + opt.label).apply();
+        } finally {
+            if (!promoted) {
+                try { deleteDocumentTree(cr, tree, staging); }
+                catch (Exception ignored) { /* keep the previous installed mod intact */ }
             }
         }
-        prefs(c).edit().putString("mod:" + plan.folder, plan.complete ? plan.title : plan.title + " — " + opt.label).apply();
+    }
+
+    private static Uri findChildStrict(ContentResolver cr, Uri tree, Uri parent, String name)
+            throws IOException {
+        Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(
+                tree, DocumentsContract.getDocumentId(parent));
+        try (Cursor cur = cr.query(kids, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (cur == null) throw new IOException("Tidak bisa membaca daftar file pada folder patch.");
+            while (cur.moveToNext()) {
+                if (name.equals(cur.getString(1))) {
+                    return DocumentsContract.buildDocumentUriUsingTree(tree, cur.getString(0));
+                }
+            }
+        } catch (RuntimeException failure) {
+            throw new IOException("Tidak bisa memeriksa folder patch yang sudah terpasang.", failure);
+        }
+        return null;
+    }
+
+    private static void deleteDocumentTree(ContentResolver cr, Uri tree, Uri document) throws IOException {
+        String type;
+        try (Cursor cur = cr.query(document,
+                new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+            if (cur == null || !cur.moveToFirst()) {
+                throw new IOException("Tidak bisa membaca tipe dokumen sementara/cadangan.");
+            }
+            type = cur.getString(0);
+        } catch (RuntimeException failure) {
+            throw new IOException("Tidak bisa membaca tipe dokumen sementara/cadangan.", failure);
+        }
+        if (DocumentsContract.Document.MIME_TYPE_DIR.equals(type)) {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(
+                    tree, DocumentsContract.getDocumentId(document));
+            try (Cursor cur = cr.query(children, new String[]{
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+                if (cur == null) throw new IOException("Tidak bisa membaca isi folder sementara/cadangan.");
+                java.util.ArrayList<String> ids = new java.util.ArrayList<>();
+                while (cur.moveToNext()) ids.add(cur.getString(0));
+                for (String id : ids) {
+                    Uri child = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                    deleteDocumentTree(cr, tree, child);
+                }
+            } catch (RuntimeException failure) {
+                throw new IOException("Tidak bisa membersihkan isi folder sementara/cadangan.", failure);
+            }
+        }
+        try {
+            if (!DocumentsContract.deleteDocument(cr, document)) {
+                throw new IOException("Penyedia penyimpanan menolak penghapusan dokumen.");
+            }
+        } catch (RuntimeException failure) {
+            throw new IOException("Tidak bisa menghapus dokumen sementara/cadangan.", failure);
+        }
     }
 
     /** Hapus subfolder mod dari tujuan. */

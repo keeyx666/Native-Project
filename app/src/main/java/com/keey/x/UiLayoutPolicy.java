@@ -33,4 +33,13 @@ public final class UiLayoutPolicy {
         if (!landscape) return 2;
         return gridColumns(widthPx, density, true);
     }
+
+    /** Attribute editor tiles retain comfortable label/input width on compact phones. */
+    public static int attributeGridColumns(int widthPx, float density) {
+        if (widthPx <= 0 || density <= 0f || Float.isNaN(density) || Float.isInfinite(density)) return 2;
+        float widthDp = widthPx / density;
+        if (widthDp >= 900f) return 4;
+        if (widthDp >= 480f) return 3;
+        return 2;
+    }
 }

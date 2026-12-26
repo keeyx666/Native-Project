@@ -27,6 +27,15 @@ public class UiLayoutPolicyTest {
         assertEquals(4, UiLayoutPolicy.dashboardGridColumns(1200, 1f, true));
     }
 
+    @Test public void attributeEditorGridKeepsTouchTargetsReadable() {
+        assertEquals(2, UiLayoutPolicy.attributeGridColumns(400, 1f));
+        assertEquals(2, UiLayoutPolicy.attributeGridColumns(1198, 3f));
+        assertEquals(3, UiLayoutPolicy.attributeGridColumns(1440, 3f));
+        assertEquals(4, UiLayoutPolicy.attributeGridColumns(2700, 3f));
+        assertEquals(2, UiLayoutPolicy.attributeGridColumns(0, 1f));
+        assertEquals(2, UiLayoutPolicy.attributeGridColumns(800, 0f));
+    }
+
     @Test public void sharedPanelGridWrapsInsteadOfCompressing() {
         assertEquals(1, UiLayoutPolicy.gridColumns(430, 1f, true));
         assertEquals(2, UiLayoutPolicy.gridColumns(700, 1f, true));

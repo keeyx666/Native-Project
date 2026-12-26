@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+env:
+  KEEYX_API_BASE_URL: ${{ vars.KEEYX_API_BASE_URL }}
+  KEEYX_VIP_PUBLIC_KEY_BASE64: ${{ vars.KEEYX_VIP_PUBLIC_KEY_BASE64 }}
+  KEEYX_GOOGLE_WEB_CLIENT_ID: ${{ vars.KEEYX_GOOGLE_WEB_CLIENT_ID }}
+
 concurrency:
   group: native-unit-tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false

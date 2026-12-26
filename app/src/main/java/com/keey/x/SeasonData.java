@@ -236,14 +236,44 @@ public final class SeasonData {
         } catch (JSONException e) { return null; }
     }
 
-    /** Liga yang datanya ada (urutan katalog). */
+    /** Liga yang datanya ada: katalog bawaan lebih dulu, lalu ID kompetisi kustom dari save. */
     public List<Long> availableLeagues() {
         List<Long> out = new ArrayList<>();
         for (String[] l : LEAGUES) {
             long id = Long.parseLong(l[0]);
             if (otherState(id) != null) out.add(id);
         }
+        try {
+            JSONObject news = repo.metaObject("iml_news_leagues_v1");
+            JSONObject savedLeagues = news == null ? null : news.optJSONObject("leagues");
+            appendDynamicLeagueIds(out, savedLeagues);
+        } catch (JSONException ignored) { }
         return out;
+    }
+
+    /**
+     * Adds real, numeric custom competition IDs stored in iml_news_leagues_v1.leagues.
+     * Keep the built-in catalogue's order, reject malformed/non-object entries, deduplicate,
+     * and sort only the additional IDs so the database UI remains stable across JSON key order.
+     */
+    static void appendDynamicLeagueIds(List<Long> target, JSONObject savedLeagues) {
+        if (target == null || savedLeagues == null) return;
+        List<Long> custom = new ArrayList<>();
+        Iterator<String> keys = savedLeagues.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            long id;
+            try {
+                id = Long.parseLong(key);
+            } catch (NumberFormatException invalidId) {
+                continue;
+            }
+            if (id <= 0L || !String.valueOf(id).equals(key) || target.contains(id)
+                    || savedLeagues.optJSONObject(key) == null) continue;
+            if (!custom.contains(id)) custom.add(id);
+        }
+        Collections.sort(custom);
+        target.addAll(custom);
     }
 
     public List<Long> members(JSONObject state, long comp) {
