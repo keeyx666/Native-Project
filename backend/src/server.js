@@ -1006,12 +1006,12 @@ async function googleSession(req, res) {
     const grant = await issueSession(c, q.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
-async function sendEmail({to,subject,text}) {
+async function sendEmail({to,subject,text,html}) {
   if (env.RESEND_API_KEY) {
     const response = await globalThis.fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: emailFrom, to: [to], subject, text })
+      body: JSON.stringify({ from: emailFrom, to: [to], subject, text, ...(html ? { html } : {}) })
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
@@ -1020,7 +1020,7 @@ async function sendEmail({to,subject,text}) {
     }
     return response.json();
   }
-  if (mailer) return mailer.sendMail({ from: emailFrom, to, subject, text });
+  if (mailer) return mailer.sendMail({ from: emailFrom, to, subject, text, ...(html ? { html } : {}) });
   throw new Error('email_delivery_not_configured');
 }
 async function otpRequest(req, res) {
@@ -1032,7 +1032,45 @@ async function otpRequest(req, res) {
   const code = String(randomInt(0, 1000000)).padStart(6, '0'); const id = randomUUID(); const expires = epoch() + otpTtl;
   const digest = otpDigest(id, email, code);
   await pool.query('INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)', [id, email, digest, expires]);
-  try { await sendEmail({ to: email, subject: 'Kode verifikasi KeeyX', text: `Kode verifikasi KeeyX: ${code}\nBerlaku ${Math.floor(otpTtl/60)} menit. Jangan bagikan kode ini.` }); }
+  const minutes = Math.max(1, Math.floor(otpTtl / 60));
+  const text = [
+    'VERIFIKASI AKUN KEEYX',
+    '',
+    code,
+    '',
+    `Kode berlaku ${minutes} menit.`,
+    'Di Gmail, tekan dan tahan angka kode di atas lalu pilih Salin.',
+    'Kembali ke aplikasi KeeyX dan tekan tombol Tempel OTP.',
+    '',
+    'Jangan bagikan kode ini kepada siapa pun. Tim KeeyX tidak akan meminta kode OTP Anda.'
+  ].join('\\n');
+  const html = `<!doctype html>
+<html lang="id">
+  <body style="margin:0;padding:24px 12px;background:#120d0f;color:#f8eeee;font-family:Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Kode verifikasi akun KeeyX Anda. Berlaku ${minutes} menit.</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;margin:0 auto;background:#211719;border:1px solid #563039;border-radius:16px;">
+      <tr><td style="padding:28px 26px 10px;text-align:center;">
+        <div style="font-size:12px;font-weight:bold;letter-spacing:3px;color:#e4a0a8;">KEEYX</div>
+        <h1 style="margin:14px 0 8px;font-size:24px;line-height:1.25;color:#fff4f4;">Verifikasi akun</h1>
+        <p style="margin:0;color:#d7c5c8;font-size:14px;line-height:1.6;">Gunakan kode berikut untuk masuk ke akun KeeyX.</p>
+      </td></tr>
+      <tr><td style="padding:22px 26px 14px;text-align:center;">
+        <div style="display:inline-block;padding:18px 20px;background:#160f11;border:1px solid #8a3c49;border-radius:12px;color:#fff;font-family:Consolas,monospace;font-size:34px;font-weight:bold;letter-spacing:8px;line-height:1.2;">${code}</div>
+        <p style="margin:14px 0 0;color:#e8b7bd;font-size:13px;">Berlaku selama <strong>${minutes} menit</strong>.</p>
+      </td></tr>
+      <tr><td style="padding:14px 26px 24px;">
+        <div style="padding:16px;background:#2b1d20;border-radius:10px;color:#eadde0;font-size:13px;line-height:1.7;">
+          <strong style="color:#fff;">Cara menyalin kode</strong><br>
+          1. Di Gmail, tekan dan tahan angka kode di atas, lalu pilih <strong>Salin</strong>.<br>
+          2. Kembali ke aplikasi KeeyX, lalu tekan <strong>Tempel OTP</strong>.
+        </div>
+        <p style="margin:18px 0 0;color:#b9a6aa;font-size:12px;line-height:1.6;">Demi keamanan, jangan bagikan kode ini kepada siapa pun. Tim KeeyX tidak akan pernah meminta kode OTP Anda.</p>
+      </td></tr>
+    </table>
+    <p style="max-width:560px;margin:16px auto 0;text-align:center;color:#806f73;font-size:11px;">Email otomatis KeeyX. Abaikan pesan ini bila Anda tidak meminta kode masuk.</p>
+  </body>
+</html>`;
+  try { await sendEmail({ to: email, subject: 'Kode verifikasi KeeyX', text, html }); }
   catch { await pool.query('DELETE FROM otp_challenges WHERE id=$1', [id]); return send(res, 503, { error: 'delivery_unavailable' }); }
   send(res, 200, { challenge_id: id, expires_at: expires });
 }
