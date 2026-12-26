@@ -1,12 +1,15 @@
 import struct
+import tempfile
 import zlib
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from tools.pes_model.pes18_mini_patch_payload_probe import (
     ProbeError,
     decode_cpk_entry,
     decode_database_payload,
+    validate_database_variant_tables,
     probe_candidate_record_stride,
     inspect_nested_cpks,
     _inner_cpk_entry_reader,
@@ -62,6 +65,72 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         database_payload, details = decode_database_payload(payload)
         self.assertEqual(database_payload, payload)
         self.assertEqual(details["status"], "not_wesys")
+
+    def test_validates_decoded_player_team_and_assignment_tables(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            player = bytearray(192)
+            struct.pack_into("<I", player, 8, 101)
+            player[144:155] = b"Test Player"
+            team = bytearray(1400)
+            struct.pack_into("<I", team, 8, 200)
+            team[24:31] = b"Test FC"
+            assignment = struct.pack("<4I", 1, 101, 200, 0)
+            (root / "player.bin").write_bytes(player)
+            (root / "team.bin").write_bytes(team)
+            (root / "assignment.bin").write_bytes(assignment)
+            report = validate_database_variant_tables([
+                {"zip_member": "PATCH/etc", "database_logical_key": "Player.bin", "output_file": "player.bin"},
+                {"zip_member": "PATCH/etc", "database_logical_key": "Team.bin", "output_file": "team.bin"},
+                {"zip_member": "PATCH/etc", "database_logical_key": "PlayerAssignment.bin", "output_file": "assignment.bin"},
+            ], root)
+            self.assertEqual(report["status"], "complete")
+            row = report["variants"]["PATCH/etc"]
+            self.assertEqual(row["status"], "schema_validated")
+            self.assertEqual(row["player_table"]["record_count"], 1)
+            self.assertEqual(row["team_table"]["record_count"], 1)
+            self.assertEqual(row["player_assignment_table"]["record_count"], 1)
+            self.assertEqual(row["assignment_cross_reference_status"], "valid")
+
+    def test_reports_missing_assignment_without_rejecting_primary_database_tables(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            player = bytearray(192)
+            struct.pack_into("<I", player, 8, 101)
+            player[144:155] = b"Test Player"
+            team = bytearray(1400)
+            struct.pack_into("<I", team, 8, 200)
+            team[24:31] = b"Test FC"
+            (root / "player.bin").write_bytes(player)
+            (root / "team.bin").write_bytes(team)
+            report = validate_database_variant_tables([
+                {"zip_member": "PATCH/nicho_fix", "database_logical_key": "Player.bin", "output_file": "player.bin"},
+                {"zip_member": "PATCH/nicho_fix", "database_logical_key": "Team.bin", "output_file": "team.bin"},
+            ], root)
+            row = report["variants"]["PATCH/nicho_fix"]
+            self.assertEqual(row["status"], "schema_validated")
+            self.assertEqual(row["assignment_cross_reference_status"], "not_present_in_this_patch_group")
+
+    def test_rejects_assignment_cross_references_that_do_not_exist(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            player = bytearray(192)
+            struct.pack_into("<I", player, 8, 101)
+            player[144:155] = b"Test Player"
+            team = bytearray(1400)
+            struct.pack_into("<I", team, 8, 200)
+            team[24:31] = b"Test FC"
+            (root / "player.bin").write_bytes(player)
+            (root / "team.bin").write_bytes(team)
+            (root / "assignment.bin").write_bytes(struct.pack("<4I", 1, 999, 200, 0))
+            report = validate_database_variant_tables([
+                {"zip_member": "PATCH/etc", "database_logical_key": "Player.bin", "output_file": "player.bin"},
+                {"zip_member": "PATCH/etc", "database_logical_key": "Team.bin", "output_file": "team.bin"},
+                {"zip_member": "PATCH/etc", "database_logical_key": "PlayerAssignment.bin", "output_file": "assignment.bin"},
+            ], root)
+            row = report["variants"]["PATCH/etc"]
+            self.assertEqual(row["status"], "schema_validation_failed")
+            self.assertIn("missing Player.bin IDs", row["error"])
 
     def test_candidate_record_stride_reports_remainder_without_schema_claim(self):
         exact = probe_candidate_record_stride(b"x" * 384, 192)
