@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from tools.pes_model.pes18_mini_patch_payload_probe import (
     ProbeError,
     decode_cpk_entry,
+    decode_database_payload,
     probe_candidate_record_stride,
     inspect_nested_cpks,
     _inner_cpk_entry_reader,
@@ -39,6 +40,28 @@ def make_crilayla_literal_payload(body: bytes) -> bytes:
 
 
 class MiniPatchPayloadProbeTests(unittest.TestCase):
+    def test_wesys_database_payload_is_decoded_before_record_stride_probe(self):
+        decoded = b"x" * 384
+        compressed = zlib.compress(decoded)
+        wrapper = (
+            b"\\x01\\x10\\x81WESYS"
+            + struct.pack(">II", len(compressed), len(decoded))
+            + compressed
+        )
+        database_payload, details = decode_database_payload(wrapper)
+        self.assertEqual(database_payload, decoded)
+        self.assertEqual(details["status"], "decoded")
+        self.assertEqual(
+            probe_candidate_record_stride(database_payload, 192)["whole_records_if_unprefixed"],
+            2,
+        )
+
+    def test_raw_database_payload_is_preserved_without_wesys_wrapper(self):
+        payload = b"x" * 384
+        database_payload, details = decode_database_payload(payload)
+        self.assertEqual(database_payload, payload)
+        self.assertEqual(details["status"], "not_wesys")
+
     def test_candidate_record_stride_reports_remainder_without_schema_claim(self):
         exact = probe_candidate_record_stride(b"x" * 384, 192)
         self.assertEqual(exact["status"], "exact_stride_multiple")
