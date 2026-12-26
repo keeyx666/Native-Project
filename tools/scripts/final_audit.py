@@ -235,14 +235,22 @@ game_shell_source = game_shell_path.read_text(errors="ignore") if game_shell_pat
 game_screens_path = ROOT / "app/src/main/java/com/keey/x/GameScreens.java"
 game_screens_source = game_screens_path.read_text(errors="ignore") if game_screens_path.exists() else ""
 settings_tabs_clean = 'case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Musik", "KeeyX Online", "Tombol volume", "Akun", "Wallet"};' in game_shell_source
-mods_tabs_clean = 'case "mods": return new String[]{"Mod PES"};' in game_shell_source
+mods_tabs_clean = 'case "mods": return new String[]{"Mod Aset"};' in game_shell_source
+mods_route_clean = 'case "mods/Mod Aset": return pes18Assets();' in game_screens_source
+mods_page_generic = (
+    'addPageIntro(page, "MOD & ASET", "Pusat Mod Aset"' in game_screens_source
+    and 'return "Aset PES18"' not in game_screens_source
+)
 body_removed = (
     all(not (ROOT / path).exists() for path in body_paths)
-    and settings_tabs_clean and mods_tabs_clean
+    and settings_tabs_clean
+    and mods_tabs_clean
+    and mods_route_clean
+    and mods_page_generic
     and 'case "mods/Aset 3D"' not in game_screens_source
     and 'case "settings/Aset"' not in game_screens_source
 )
-check("Body v11 download feature removed from app and navigation", body_removed)
+check("Retired Body v11 screen stays removed and generic Mod Aset route is active", body_removed)
 
 keeyx_online_ok = (
     'case "settings/KeeyX Online": return keeyxOnlineScreen();' in game_screens_source
