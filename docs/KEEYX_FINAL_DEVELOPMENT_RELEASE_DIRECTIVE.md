@@ -97,6 +97,41 @@ Utamakan kosmetik, personalisasi, analisis, dan kenyamanan. Jangan menjual keung
 - Onboarding, tutorial kontrol/editor/VIP, pesan error jelas, accessibility, Bahasa Indonesia dan Inggris, customer support.
 - Privacy Policy, Terms of Service, pemeriksaan izin dan kepatuhan distribusi, release notes, APK backup.
 
+
+### 8.1 MULTILINGUAL / INTERNATIONALIZATION (WAJIB RILIS 1.0.0)
+
+KeeyX menggunakan dua bahasa penuh sejak rilis pertama:
+
+- **Bahasa Indonesia (id):** bahasa default untuk perangkat dengan locale Indonesia.
+- **English (en):** bahasa internasional dan fallback utama jika terjemahan bahasa pilihan belum tersedia.
+
+**Pengaturan bahasa**
+- Sediakan pilihan **System Default**, **Bahasa Indonesia**, dan **English**.
+- Deteksi bahasa perangkat saat pertama kali aplikasi dibuka.
+- Pengguna dapat mengganti bahasa kapan saja tanpa kehilangan progres atau perlu memasang ulang aplikasi.
+- Simpan preferensi bahasa secara lokal dan sinkronkan ke akun ketika pengguna login.
+- Jika locale perangkat tidak didukung, gunakan English. Jika terjemahan suatu string belum tersedia, gunakan fallback English untuk string tersebut.
+
+**Cakupan terjemahan**
+- Seluruh UI: menu, tombol, tab, dashboard, pengaturan, editor, dialog, popup, tooltip, dan pesan validasi.
+- Tutorial, instruksi kontrol, gameplay messages, hasil pertandingan, dan notifikasi.
+- Master League/career: berita, pesan transfer, konferensi pers, dan interaksi manajer.
+- Online: menu chat, report, moderation, leaderboard, dan pesan sistem. Pesan buatan pengguna tidak diterjemahkan otomatis tanpa fitur terjemahan yang jelas.
+- VIP: benefit, paket, status langganan, pembayaran, dan ketentuan.
+- Email OTP, pemulihan akun, email transaksi, serta customer support.
+
+**Aturan implementasi**
+- Gunakan resource localization Android (misalnya `res/values/strings.xml` dan `res/values-id/strings.xml`); jangan menanam teks UI langsung di source code.
+- Untuk backend/email, gunakan template terjemahan terpusat dengan locale yang tervalidasi.
+- Hindari mencampur bahasa dalam satu layar, kecuali nama resmi atau konten yang memang ditulis pengguna.
+- Jangan menerjemahkan nama klub, pemain, kompetisi, merek, dan istilah resmi secara sembarangan.
+- Format tanggal, waktu, angka, mata uang, plural, dan teks panjang harus mengikuti locale.
+- Pastikan layout tetap benar untuk teks lebih panjang; jangan sampai terpotong atau overflow.
+- Siapkan arsitektur agar bahasa lain dapat ditambahkan kemudian tanpa membangun ulang sistem bahasa.
+- Uji pergantian bahasa di portrait/landscape, setelah restart, setelah login di perangkat lain, dan pada kondisi offline.
+
+**Syarat selesai:** kedua bahasa tersedia konsisten di seluruh alur utama aplikasi dan backend yang terlihat pengguna; tidak ada string penting yang tertinggal atau tampil sebagai key teknis.
+
 ## 9. GAMEPLAY DAN REALISME
 
 Uji ball physics, gerakan dan transisi pemain, collision/contact physics, rambut/pakaian, player/goalkeeper AI, taktik/positioning, crowd/stadium atmosphere, wasit/aturan, statistik, hasil pertandingan, Master League, career, simulasi, watch/skip match. Uji satu pertandingan penuh dari kick-off hingga full-time, termasuk penyimpanan hasil dan kelanjutan kompetisi.
