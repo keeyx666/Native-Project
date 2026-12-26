@@ -1,3 +1,58 @@
+## Latest continuation checkpoint — 26 December 2026
+
+Use this as the current resume point. The historical checkpoint below records the earlier audit; it must not override this newer state.
+
+- Repository: `keeyx666/Native-Project`
+- Working branch: `KeeyX-UI-Reference-Audit`
+- Current source HEAD: `9c96e87cd65a81ce61611715800277c7792b4373` (five commits after historical checkpoint `59421e8cc90f4634e252ec6f50471ebff15e0ca9`)
+- PR [#56](https://github.com/keeyx666/Native-Project/pull/56): open, Draft, not merged; base is `KeeyX-Duel`.
+- `main` verified unchanged at `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+
+### Work completed after the historical checkpoint
+
+Do not repeat these code changes or their regression tests:
+1. Floating Dock Music now opens `KxMusicPanelActivity` directly instead of foregrounding `MainActivity`; `MusicDockLaunchPolicyTest` covers the route.
+2. `SeasonData.availableLeagues()` keeps the built-in league catalogue and appends valid positive numeric custom competition IDs from `iml_news_leagues_v1.leagues`; `SeasonDataTest` covers ordering, duplicates and invalid entries.
+3. Mod replacement now stages copied files before promotion, preserves the previous install as a backup, and attempts rollback when promotion fails; `ModInstallTransactionTest` covers success, backup failure, promotion failure and failed restore.
+4. SAF temporary/backup document MIME type lookup uses a `ContentResolver.query()` cursor. Physical SAF-provider behavior is still unverified.
+
+### Latest CI and Release evidence
+
+Both workflows ran on source HEAD `9c96e87cd65a81ce61611715800277c7792b4373`:
+- Native CI [51867686710](https://github.com/keeyx666/Native-Project/actions/runs/51867686710): SUCCESS.
+- Signed Release [51867686713](https://github.com/keeyx666/Native-Project/actions/runs/51867686713): SUCCESS, including regression tests, signed APK build, signature, package ID, alignment and checksum verification.
+
+Latest APK:
+- File: `KeeyX-1.0.0-release.apk`
+- Application ID: `com.keey.x`
+- Size: `73,926,941` bytes
+- APK SHA-256: `b17e5701dd8cc635c67b30cb6e9c8fa0761c06aa63c384a6e5a8e70bb1e31077`
+- Signing certificate SHA-256: `9a185fcda54fb30c40ce40250a3b19ee0b72f9f9c5529bab811c07f2a7779d85`
+- Artifact ID: `17880667156`
+
+The APK and the mapping-file entries in the downloaded artifact's `SHA256SUMS.txt` were checked and both returned `OK`. The hash above is the APK file hash, not the artifact ZIP digest.
+
+### Remaining blockers — do not mark the full launch audit complete
+
+**Online backend is not configured/live.** The latest Native CI and Release logs show these public build variables empty:
+- `KEEYX_API_BASE_URL`
+- `KEEYX_VIP_PUBLIC_KEY_BASE64`
+- `KEEYX_GOOGLE_WEB_CLIENT_ID`
+
+`backend/README.md` describes a deployable backend foundation, not a hosted service. Required operator work includes HTTPS API hosting, PostgreSQL, Google Web OAuth Client ID, SMTP, OTP HMAC secret, RSA private/public key configuration and the corresponding GitHub Actions Variables/Secrets. Payment and admin features have additional backend-only credentials and setup. Never request or paste private secrets into chat. Until service deployment and integration tests succeed, treat Google sign-in, VIP entitlement, X League/X Majesty/All Rank live APIs and cloud services as unavailable.
+
+**Physical-device certification is pending.** CI cannot verify update installation, app-data preservation, UI responsiveness, SAF provider behavior, actual imported save data, music playback, Floating Dock permissions or output routing on the user's Android phone. Test using a backup copy of the real `.Xsave`; do not risk the only save.
+
+### Next work
+
+1. Resolve backend hosting/configuration once the operator has supplied or configured the required service-side credentials and domain.
+2. Run the physical-device regression pass described above and record pass/fail evidence.
+3. Fix only newly confirmed defects; do not repeat the Music route, dynamic league, mod staging/rollback or build/signing work.
+4. Keep PR #56 open and Draft until the owner explicitly approves the next PR state. Do not merge.
+5. Never modify `main`.
+
+---
+
 # KeeyX UI Reference — Full Audit Checkpoint
 
 Date: 26 December 2026 (Asia/Jakarta)
@@ -91,7 +146,7 @@ CI proves JVM/unit regression, Java/Android compilation, Release signing, packag
 - Mod categories are manually assigned by the user; KeeyX does not inspect archives and infer contents.
 - Body Global Model v11 screen verifies/downloads the source archive only. Model assembly, installation and in-game deformation are not verified.
 - The PES 2018 console gameplay video is used for workflow reference (manager/team setup, transfer, squad, tactics, match and report), not proof that the Android app reproduces the console match engine or its proprietary UI one-to-one.
-- Database league enumeration calls `SeasonData.availableLeagues()`, which iterates the fixed `SeasonData.LEAGUES` catalogue (9 known competition IDs). Other custom competition IDs stored in `iml_news_leagues_v1.leagues` are not currently enumerated by that method; review whether the supplied saves require dynamic IDs before calling Database/Liga/Tim exhaustive.
+- Resolved after the historical checkpoint: `SeasonData.availableLeagues()` now preserves the built-in catalogue and appends valid positive numeric custom IDs from `iml_news_leagues_v1.leagues`. This behavior has regression coverage on the latest branch. It still only displays competition state present in the imported save.
 - Database/Kompetisi enumerates saved European phase keys plus links to online worlds; it is not a general catalogue of every possible domestic cup.
 
 ### P2 — CI interpretation
