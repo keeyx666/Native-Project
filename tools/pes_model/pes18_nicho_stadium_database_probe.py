@@ -193,24 +193,10 @@ def decode_selected_entry(
             })
             continue
 
-        try:
-            wesys_decoded, wesys_info = decode_wesys_payload(
-                cpk_decoded,
-                max_output_size=MAX_SELECTED_ENTRY_BYTES,
-            )
-        except ValueError as exc:
-            # A plausible CPK offset can still point at unrelated bytes that
-            # happen to pass the outer CPK decoder. Treat a malformed WESYS
-            # wrapper as a rejected offset candidate, not as a fatal probe
-            # error; later bounded offset interpretations must still be tried.
-            candidate_checks.append({
-                "basis": basis,
-                "absolute_offset": absolute_offset,
-                "status": "wesys_decode_rejected",
-                "error": str(exc)[:500],
-                "cpk_prefix_hex": cpk_decoded[:24].hex(),
-            })
-            continue
+        wesys_decoded, wesys_info = decode_wesys_payload(
+            cpk_decoded,
+            max_output_size=MAX_SELECTED_ENTRY_BYTES,
+        )
         if not bool(wesys_info.get("is_wesys")):
             candidate_checks.append({
                 "basis": basis,
