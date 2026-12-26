@@ -1,6 +1,8 @@
 import math
 import unittest
+from unittest.mock import patch
 
+import tools.pes_model.pes18_x360_phase400_frig_mask_gani_crosswalk as crosswalk
 from tools.pes_model.pes18_x360_phase400_frig_mask_gani_crosswalk import (
     mask_activity_coverage, quaternion_changed_units, vector_changed_units,
 )
@@ -44,7 +46,7 @@ class FrigMaskGaniCrosswalkTests(unittest.TestCase):
         self.assertEqual(len(masks["MirrorL"] | masks["MirrorR"]), 24)
         self.assertTrue(masks["Eyelid"] <= (masks["MirrorL"] | masks["MirrorR"]))
 
-    def test_glabella_vector_is_reported_outside_named_masks(self):
+    def test_eye_group_covers_glabella_vector_unit(self):
         masks = {
             "Eye": {3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18},
             "Eyelid": {9, 10, 15, 16, 17, 18},
@@ -60,6 +62,21 @@ class FrigMaskGaniCrosswalkTests(unittest.TestCase):
         masks = {"Eye": {3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18}}
         result = mask_activity_coverage({15, 16}, {14}, masks)
         self.assertEqual(result["vector_outside"], [])
+
+    @patch.object(crosswalk, "decode_gani_transform_channels")
+    def test_vector_units_use_shared_word16be_transform_decoder(self, decode):
+        decode.return_value = {
+            "vector_channels": [
+                {
+                    "unit_index": 10,
+                    "vectors_xyz_source_units": [[0.1, -0.2, 0.3], [0.2, -0.3, 0.4]],
+                }
+            ]
+        }
+        decoded, decode_errors = crosswalk.decode_vector_units(b"fixture", "fixture.gani")
+        self.assertEqual(decode_errors, 0)
+        self.assertEqual(decoded[10], [(0.1, -0.2, 0.3), (0.2, -0.3, 0.4)])
+        decode.assert_called_once_with(b"fixture", "fixture.gani")
 
     def test_only_root_head_and_nm_driver_are_exempt(self):
         masks = {"Eyelid": {9, 10, 15, 16, 17, 18}}

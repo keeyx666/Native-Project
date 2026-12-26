@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Cross-check FRIG Face masks against X360 Face GANI unit activity.
 
-Quaternion changes are measured against base_normal with the Word16-BE
-candidate. Vector changes are raw big-endian-half deltas only. This tool does
-not assign engine-side mask behavior, vector scale, timebase or translations.
+Both rotations and Vector3 channels use the validated Word16-BE bit reader.
+Vector changes remain raw source-unit diagnostics; no scale or render-space
+translation behavior is inferred.
 """
 from __future__ import annotations
 import argparse
 import json
 import math
-import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -17,15 +16,15 @@ from typing import Any
 try:
     from .pes18_x360_phase400_frig_constraint_audit import audit_frig
     from .pes18_x360_phase400_gani_pose_decode import (
-        decode_gani_quaternion_channels, quaternion_angle_degrees,
+        decode_gani_quaternion_channels, decode_gani_transform_channels,
+        quaternion_angle_degrees,
     )
-    from .pes18_x360_phase400_gani_audit import parse_gani_bytes
 except ImportError:
     from pes18_x360_phase400_frig_constraint_audit import audit_frig
     from pes18_x360_phase400_gani_pose_decode import (
-        decode_gani_quaternion_channels, quaternion_angle_degrees,
+        decode_gani_quaternion_channels, decode_gani_transform_channels,
+        quaternion_angle_degrees,
     )
-    from pes18_x360_phase400_gani_audit import parse_gani_bytes
 
 Q_ACTIVITY_DEGREES = 0.5
 VECTOR_ACTIVITY_RAW = 0.001
@@ -66,38 +65,18 @@ def quaternion_changed_units(clip: dict[str, Any],
 
 
 def decode_vector_units(blob: bytes, label: str):
-    parsed = parse_gani_bytes(blob, label)
-    channels = sorted(parsed["channels"], key=lambda row: row["start"])
+    """Return per-unit Vector3 samples from the authoritative Word16-BE decoder."""
+    clip = decode_gani_transform_channels(blob, label)
     result = {}
-    partial_tail_count = 0
-    for index, channel in enumerate(channels):
-        if channel["type"] not in (3, 6) or channel["component_bits"] != 16:
-            continue
-        end = channels[index + 1]["start"] if index + 1 < len(channels) else len(blob)
-        if end <= channel["start"]:
-            raise ValueError(f"{label}: empty vector payload for channel {channel['index']}")
-        payload = blob[channel["start"]:end]
-        if len(payload) < 6:
-            raise ValueError(f"{label}: truncated vector payload for channel {channel['index']}")
-        values = [struct.unpack_from(">3e", payload, 0)]
-        static = bool(channel["unit_flags"] & 0x04)
-        position = 6
-        while not static and position < len(payload):
-            step = payload[position]
-            position += 1
-            if step == 0:
-                break
-            if position + 6 > len(payload):
-                # Keep the established tight-key candidate; do not invent a padding rule.
-                partial_tail_count += 1
-                break
-            values.append(struct.unpack_from(">3e", payload, position))
-            position += 6
-        if not all(math.isfinite(v) for sample in values for v in sample):
-            raise ValueError(f"{label}: non-finite raw vector for channel {channel['index']}")
-        result[channel["group"]] = [tuple(float(v) for v in sample) for sample in values]
-    return result, partial_tail_count
-
+    for track in clip["vector_channels"]:
+        unit = track["unit_index"]
+        if unit in result:
+            raise ValueError(f"{label}: duplicate Vector3 track for FRIG unit {unit}")
+        result[unit] = [
+            tuple(float(value) for value in sample)
+            for sample in track["vectors_xyz_source_units"]
+        ]
+    return result, 0
 
 def vector_changed_units(current, baseline, threshold_raw: float = VECTOR_ACTIVITY_RAW):
     changed = {}
@@ -139,7 +118,7 @@ def inspect_clip(path: Path, root: Path, baseline_q, baseline_v, masks):
         "vector_changed_units_vs_base_normal_raw": sorted(v_activity),
         "quaternion_units_outside_mask_union": coverage["quaternion_outside"],
         "vector_units_outside_mask_union": coverage["vector_outside"],
-        "vector_tracks_with_partial_terminal_bytes": partial_vectors,
+        "vector_tracks_with_decode_errors": partial_vectors,
         "quaternion_max_delta_degrees": {str(k): round(v, 5) for k, v in q_activity.items()},
         "vector_max_delta_raw": {str(k): round(v, 7) for k, v in v_activity.items()},
         "mask_hits": {
@@ -189,7 +168,7 @@ def audit(frig_path: Path, animation_root: Path, expected_clips: int = 181):
 
     left, right = masks["MirrorL"], masks["MirrorR"]
     return {
-        "format": "keeyx-pes18-x360-frig-mask-gani-activity-crosscheck-v1",
+        "format": "keeyx-pes18-x360-frig-mask-gani-word16be-activity-crosscheck-v2",
         "status": (
             "add_quaternion_and_vector_activity_covered_by_frig_face_groups"
             if not add_q_outside and not add_v_outside
@@ -202,12 +181,12 @@ def audit(frig_path: Path, animation_root: Path, expected_clips: int = 181):
             "face_constraint_sha256": frig["face_constraint_block"]["sha256"],
             "clip_count": len(rows),
             "base_normal_sha256": baseline_qclip["sha256"],
-            "base_normal_vector_tracks_with_partial_terminal_bytes": baseline_partial,
+            "base_normal_vector_tracks_with_decode_errors": baseline_partial,
         },
         "thresholds": {
             "quaternion_delta_from_base_normal_degrees": Q_ACTIVITY_DEGREES,
             "vector_delta_from_base_normal_raw_norm": VECTOR_ACTIVITY_RAW,
-            "vector_note": "BE-half raw-unit diagnostic only; no scale/timebase or physical translation meaning is asserted",
+            "vector_note": "Word16-BE packed stream; decoded values are raw source units only; no render-space scale or translation meaning is asserted",
         },
         "masks": {name: sorted(members) for name, members in masks.items()},
         "mask_union": sorted(set().union(*masks.values())),
