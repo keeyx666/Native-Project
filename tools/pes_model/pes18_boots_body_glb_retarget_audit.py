@@ -242,8 +242,6 @@ def audit_weight_side_partition(model: dict[str, Any]) -> dict[str, Any]:
                 if len(unclassified_examples) < 12:
                     unclassified_examples.append(vertex_index)
 
-        mixed_count = sum(1 for row in range(len(weights)) if False)  # count is calculated below from samples-free scan
-        # Re-scan only the small bounded weight table to obtain exact mixed/unclassified counts.
         mixed_count = 0
         unclassified_count = 0
         for local_ids, raw_weights in zip(bone_ids, weights):
@@ -433,7 +431,12 @@ def audit_body_retarget_candidate(
     corrections_consistent = all(row["correction_is_consistent"] for row in side_reports.values())
     alias_rows = [row for row in mapping_rows if row["mapping_method"] != "exact_name"]
     cpu_pass = partition["all_vertices_are_side_isolated"] and max_candidate_cpu_error <= tolerance
-    rest_pose_candidate = corrections_consistent and cpu_pass and len(mapping_rows) == len(bone_names)
+    rest_pose_candidate = (
+        corrections_consistent
+        and cpu_pass
+        and parent_chains_preserved
+        and len(mapping_rows) == len(bone_names)
+    )
 
     return {
         "format": "keeyx-pes18-boots-body-glb-rest-retarget-audit-v1",
