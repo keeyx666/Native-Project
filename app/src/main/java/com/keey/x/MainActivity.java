@@ -2387,6 +2387,24 @@ public final class MainActivity extends Activity {
             final String initialSocksChoice = displaySocks;
             final String initialMovementChoice = displayMovement;
 
+            // Load the source-verified PES18 catalogue independently of the legacy colour swatches.
+            // A selected model is persisted as metadata only until its skin/renderer rig is approved.
+            final Pes18BootCatalogRepository bootCatalog;
+            try {
+                bootCatalog = Pes18BootCatalogRepository.load(getAssets());
+            } catch (Exception catalogError) {
+                // Keep the rest of the player editor usable when the optional catalogue is unavailable.
+                bootCatalog = null;
+            }
+            final Pes18BootCatalogRepository.BootModel[] selectedBootModel =
+                    new Pes18BootCatalogRepository.BootModel[1];
+            if (bootCatalog != null) {
+                try {
+                    int savedBootModelId = editor.getBootSelection(card).optInt("boot_model_id", 0);
+                    if (savedBootModelId > 0) selectedBootModel[0] = bootCatalog.findById(savedBootModelId);
+                } catch (Exception ignored) { }
+            }
+
             KxPlayerAppearancePreview appearancePreview = new KxPlayerAppearancePreview(
                     this, appearanceUi, card, playerName, currentNumber,
                     params.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0) == 0,
@@ -2413,6 +2431,17 @@ public final class MainActivity extends Activity {
 
             form.addView(text("PENAMPILAN PEMAIN", 12, ACCENT, true), margin(0, 10, 0, 4));
             form.addView(appearancePreview, margin(0, 0, 0, 10));
+
+            form.addView(text("MODEL SEPATU PES 2018", 12, ACCENT, true), margin(0, 8, 0, 4));
+            Button bootCatalogButton = actionButton("Pilih model sepatu dari katalog PES18");
+            TextView bootCatalogStatus = text("", 11, MUTED, false);
+            refreshPes18BootSelectionSummary(selectedBootModel[0], bootCatalogButton,
+                    bootCatalogStatus, bootCatalog != null);
+            bootCatalogButton.setEnabled(bootCatalog != null);
+            bootCatalogButton.setOnClickListener(v -> showPes18BootBrandDialog(
+                    bootCatalog, selectedBootModel, bootCatalogButton, bootCatalogStatus));
+            form.addView(bootCatalogButton, margin(0, 0, 0, 3));
+            form.addView(bootCatalogStatus, margin(0, 0, 0, 10));
 
             // The 100117 source assembly is a local diagnostic preview, not a production player assignment.
             if (KxPes18Player100117Preview.matchesPlayer(player)) {
@@ -2535,6 +2564,10 @@ public final class MainActivity extends Activity {
                                 // Preserve multi-slot and legacy accessory IDs when untouched.
                                 repo.setAccessories(card, toStringList(savedAccessorySnapshot));
                             }
+                            // Preserve the legacy colour ID and store the selected source PES18 model separately.
+                            if (selectedBootModel[0] != null) {
+                                repo.setBootSelection(card, selectedBootModel[0]);
+                            }
                             KxToast.make(this, uiLabel("Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file."), Toast.LENGTH_LONG).show();
                             showPlayerList();
                         } catch (Exception error) {
@@ -2544,6 +2577,114 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             KxToast.make(this, uiLabel("Editor pemain tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void refreshPes18BootSelectionSummary(
+            Pes18BootCatalogRepository.BootModel selection, Button button, TextView status,
+            boolean catalogAvailable) {
+        if (!catalogAvailable) {
+            button.setText("Katalog sepatu PES18 tidak tersedia");
+            status.setText("Pemeriksaan model sepatu tidak dapat dimuat pada perangkat ini.");
+            return;
+        }
+        if (selection == null) {
+            button.setText("Pilih model sepatu dari katalog PES18");
+            status.setText("Belum ada model PES18 yang dipilih.");
+            return;
+        }
+        button.setText("Ganti model sepatu PES18");
+        status.setText(selection.brand + " • " + selection.series + " • "
+                + selection.modelName + " • " + selection.colorway
+                + "  (k" + String.format(java.util.Locale.US, "%04d", selection.bootId) + ")"
+                + "\nModel disimpan sebagai metadata. Mesh 3D dan pemasangan gameplay menunggu validasi rig.");
+    }
+
+    private void showPes18BootBrandDialog(
+            Pes18BootCatalogRepository catalog,
+            Pes18BootCatalogRepository.BootModel[] selected,
+            Button button, TextView status) {
+        if (catalog == null) return;
+        java.util.List<String> brands = catalog.getBrands();
+        if (brands.isEmpty()) {
+            KxToast.make(this, "Merek sepatu PES18 tidak ditemukan.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih merek sepatu")
+                .setItems(brands.toArray(new String[0]), (dialog, which) ->
+                        showPes18BootSeriesDialog(catalog, brands.get(which), selected, button, status))
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show();
+    }
+
+    private void showPes18BootSeriesDialog(
+            Pes18BootCatalogRepository catalog, String brand,
+            Pes18BootCatalogRepository.BootModel[] selected,
+            Button button, TextView status) {
+        java.util.List<String> series = catalog.getSeries(brand);
+        if (series.isEmpty()) {
+            KxToast.make(this, "Seri sepatu tidak tersedia untuk " + brand + ".", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih seri • " + brand)
+                .setItems(series.toArray(new String[0]), (dialog, which) ->
+                        showPes18BootModelDialog(catalog, brand, series.get(which), selected, button, status))
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show();
+    }
+
+    private void showPes18BootModelDialog(
+            Pes18BootCatalogRepository catalog, String brand, String series,
+            Pes18BootCatalogRepository.BootModel[] selected,
+            Button button, TextView status) {
+        java.util.List<Pes18BootCatalogRepository.BootModel> models = catalog.getModels(brand, series);
+        java.util.LinkedHashSet<String> uniqueNames = new java.util.LinkedHashSet<>();
+        for (Pes18BootCatalogRepository.BootModel model : models) uniqueNames.add(model.modelName);
+        java.util.ArrayList<String> modelNames = new java.util.ArrayList<>(uniqueNames);
+        if (modelNames.isEmpty()) {
+            KxToast.make(this, "Model sepatu tidak tersedia.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih model • " + series)
+                .setItems(modelNames.toArray(new String[0]), (dialog, which) ->
+                        showPes18BootColorwayDialog(catalog, brand, series,
+                                modelNames.get(which), selected, button, status))
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show();
+    }
+
+    private void showPes18BootColorwayDialog(
+            Pes18BootCatalogRepository catalog, String brand, String series, String modelName,
+            Pes18BootCatalogRepository.BootModel[] selected,
+            Button button, TextView status) {
+        java.util.List<String> colorways = catalog.getColorways(brand, series, modelName);
+        if (colorways.isEmpty()) {
+            KxToast.make(this, "Colorway sepatu tidak tersedia.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih colorway • " + modelName)
+                .setItems(colorways.toArray(new String[0]), (dialog, which) -> {
+                    String colorway = colorways.get(which);
+                    Pes18BootCatalogRepository.BootModel match = null;
+                    for (Pes18BootCatalogRepository.BootModel model : catalog.getModels(brand, series)) {
+                        if (model.modelName.equalsIgnoreCase(modelName.trim())
+                                && model.colorway.equalsIgnoreCase(colorway.trim())) {
+                            match = model;
+                            break;
+                        }
+                    }
+                    if (match == null) {
+                        KxToast.make(this, "Model sepatu tidak dapat dipetakan ke ID PES18.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    selected[0] = match;
+                    refreshPes18BootSelectionSummary(match, button, status, true);
+                })
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show();
     }
 
     private static java.util.List<String> toStringList(JSONArray values) {
