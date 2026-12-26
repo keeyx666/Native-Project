@@ -147,3 +147,9 @@ Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak 
 | EqPresets, ExternalMediaSessionListener, KxAudioOut, KxMusicBubble/ModelView/Overlay/PanelActivity, MusicEqualizer, MusicPanelLayoutPolicy, VolumeService | KEEP GPTX. Interpolasi gain sesuai pusat band dan kebijakan output/focus terhubung. Jangan mengganti dengan hitung rata-rata lama atau memunculkan mini bar. |
 | FilamentMatchSceneView, ClubCrests, KxGlbViewerActivity, KxPlayerAppearancePreview, NativePlayerEditorRepository, ReleaseAssetManager, LiveMatchView, PlayMatchView, MatchReplayDialog | KEEP GPTX untuk runtime. BLOCKED untuk perubahan terkait material, data retail, crest, model dan preview Final sampai hak distribusi dan pemisahan renderer dapat diperiksa. |
 | Tes dan fixture Final | KEEP GPTX untuk kontrak aktif. BLOCKED untuk fixture material terkait izin. Tes format nama Final di luar cakupan karena aturan casing tidak diambil. |
+
+### Delta setelah f38c861c
+- FIX T04. Pertahankan Global/Indonesia dan jalur report/block. Gunakan ledger 058 untuk durasi per laporan, banding oleh pemilik, tinjauan operator lain dan riwayat. Tidak memberikan akses ke identitas pelapor lewat respons pemain. Cakupan sanksi hanya chat.
+- FIX T09. MatchDay memeriksa pasangan kandang/tandang terarah. NewCareerTest mencakup musim penuh offline, arsip dan pembukaan musim kedua dengan simulasi otomatis.
+- FIX T11/T12. Mode putar, status media dan sejumlah label formasi/save memakai resource Android. Nama lagu dan artis dari metadata tidak diterjemahkan.
+- BLOCKED T13. Belum ada bukti izin per berkas untuk keseluruhan payload. Validator paket bukan bukti izin atau penilaian legal.

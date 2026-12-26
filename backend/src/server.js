@@ -24,6 +24,7 @@ import { simulateOnlineMatch } from './online-match-engine.mjs';
 import { loadOnlineResultHmacKeyring } from './online-result-keyring.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId, reviewChatReport } from './global-chat.mjs';
 import { restrictions, appeal, pendingAppeals, decideAppeal } from './chat-appeals.mjs';
+import { confirmedAdminMfa } from './admin-mfa.mjs';
 import { syncLanguage } from './account-language.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -812,7 +813,13 @@ async function requireAdmin(req, res, minimumRole='viewer', allowMfaSetup=false)
   if (!role || !(rank[role]>=rank[minimumRole])) { await recordSecurityEvent(account.id,'admin.role_denied','warning',ipKey,{required:minimumRole,actual:role||null}); send(res,403,{error:'admin_role_insufficient'}); return null; }
   const sec=await pool.query('SELECT totp_enabled,totp_secret_enc FROM admin_security WHERE account_id=$1',[account.id]);
   if (allowMfaSetup && sec.rows[0]?.totp_enabled) { send(res,409,{error:'mfa_already_enabled'}); return null; }
-  if (!allowMfaSetup && (!sec.rows[0]?.totp_enabled || !verifyAdminTotp(account.id,sec.rows[0].totp_secret_enc,req.headers['x-keeyx-admin-totp']))) { await recordSecurityEvent(account.id,'admin.mfa_denied','critical',ipKey,{}); send(res,403,{error:'admin_mfa_required'}); return null; }
+  if (!allowMfaSetup && (await confirmedAdminMfa(
+    sec.rows[0], req.headers['x-keeyx-admin-totp'], verifyAdminTotp
+  )) !== true) {
+    await recordSecurityEvent(account.id,'admin.mfa_denied','critical',ipKey,{});
+    send(res,403,{error:'admin_mfa_required'});
+    return null;
+  }
   await recordSecurityEvent(account.id,'admin.access_granted','info',ipKey,{role});
   return {...account,email,role};
 }
@@ -826,7 +833,9 @@ function base32Encode(buf){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bi
 function base32Decode(s){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,value=0,out=[];for(const ch of s.replace(/=+$/,'').toUpperCase()){const n=chars.indexOf(ch);if(n<0)throw new Error('invalid base32');value=(value<<5)|n;bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}return Buffer.from(out);}
 function totp(secret,step=Math.floor(Date.now()/30000)){const key=base32Decode(secret),msg=Buffer.alloc(8);msg.writeBigUInt64BE(BigInt(step));const h=createHmac('sha1',key).update(msg).digest(),o=h[h.length-1]&15;return String((h.readUInt32BE(o)&0x7fffffff)%1000000).padStart(6,'0');}
 function verifyTotp(secret,code){if(typeof code!=='string'||!/^\d{6}$/.test(code))return false;for(let d=-1;d<=1;d++){const a=Buffer.from(totp(secret,Math.floor(Date.now()/30000)+d)),b=Buffer.from(code);if(a.length===b.length&&timingSafeEqual(a,b))return true;}return false;}
-async function verifyAdminTotp(accountId,encrypted,code){if(!encrypted)return false;try{return verifyTotp(decryptAdminSecret(encrypted),code);}catch{return false;}}
+function verifyAdminTotp(encrypted, code) {
+  return verifyTotp(decryptAdminSecret(encrypted), code);
+}
 
 async function adminBackupStatus(req, res) {
   const admin = await requireAdmin(req, res, 'auditor');

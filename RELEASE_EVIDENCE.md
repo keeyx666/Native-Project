@@ -103,3 +103,34 @@ Validasi isi assets/ APK terhadap manifest dan payload yang diperiksa. tools/ass
 
 ### F06 CI • PARTIAL
 Tambahkan pemeriksaan fixture APK dan tes integrasi banding PostgreSQL ke test-native dan test-backend. Database sementara CI saja, tanpa signing. PENDING.
+
+### F02–F06 • bukti lanjutan setelah f38c861c
+
+| Sumber | Pemeriksaan | Batas bukti |
+|---|---|---|
+| e8a29ad8aa6e61d1f0dcf55c3fee22eea4ce8e3e | Native 51972960689, Backend 51972960713 sukses | JVM, assembleDebug, Node, instalasi PostgreSQL 16. Tidak menguji interaksi perangkat. |
+| e8a29ad8aa6e61d1f0dcf55c3fee22eea4ce8e3e | [Capacity 51972960738](https://github.com/keeyx666/Native-Project/actions/runs/51972960738), job 160691828383 sukses | Runner terisolasi, 1.000 VU, tanpa pengiriman email nyata. Profil beban tidak menguji laju pengajuan banding. |
+| ffc9fdb64db9030cc2119d31cb35d618ff48ac42 | Native 51973302812 dan Backend 51973302824 sukses. Panel lokal dengan jsdom 26 lulus | API tiruan untuk panel. Login admin dengan MFA dan pengujian terpadu dua perangkat tetap perlu staging. |
+| 343bd134beab5797aebac1760f7eac5032bc4936 | Native 51973608843 sukses | Pemeriksaan pasangan resource dan placeholder, bukan kualitas terjemahan atau pengujian notifikasi langsung. |
+
+P95 dalam ms pada 1.000 VU dari pg_pool_comparison. Kedua pool lulus. OTP pool 10 hanya 7,9 ms di bawah ambang 3.000 ms. Ukur ulang dalam kondisi staging sebelum menentukan ukuran pool.
+
+| Pool | Live sync | Campuran | Unggah cloud | Unduh cloud | OTP |
+|---|---:|---:|---:|---:|---:|
+| 10 | 335,8 | 667,0 | 2537,7 | 1418,9 | 2992,1 |
+| 20 | 335,5 | 605,2 | 2610,1 | 1407,6 | 2489,2 |
+
+**Tes lokal T04** pada kode backend e8a29ad8. Dua belas tes chat lulus dengan PostgreSQL 16 Alpine tanpa jaringan. Uji terpisah menggunakan 58 migrasi SQL, ruang Indonesia dan empat akun sintetis. Dua laporan dan dua keputusan menghasilkan empat baris audit. Dua tinjauan serentak menghasilkan 200 dan 409. Kegagalan audit memicu rollback. Satu pembatasan tetap aktif setelah pencabutan yang lain.
+
+**Uji staging berikutnya** dengan akun uji dan data sintetis saja. Hentikan penulis lama sebelum 058. Cocokkan batas waktu mute lama dan riwayat baru sebelum membuka akses. Jangan gunakan tabel lama untuk rollback tanpa rekonsiliasi keputusan sesudah migrasi. Pastikan akun lain tidak bisa mengajukan banding atas pembatasan pemain. Operator pemberi sanksi tidak boleh meninjau banding tersebut. Verifikasi operator kedua melalui MFA, riwayat pemain, penolakan kirim saat masih dibatasi dan pemulihan setelah pencabutan terakhir.
+
+**Pemeriksaan paket T13** dari root repositori setelah tersedia manifest yang ditinjau, payload gabungan yang akan dikemas, bukti di direktori terpisah dan APK yang diizinkan untuk diperiksa.
+
+```sh
+python3 tools/asset_rights/check_apk.py "$MANIFEST" "$PAYLOAD" "$EVIDENCE" "$APK"
+```
+
+Hanya assets/ di APK yang dibandingkan. Resource res/, unduhan eksternal, keabsahan izin, tanda tangan APK dan performa renderer memerlukan pemeriksaan tersendiri. Sembilan tes lokal memakai fixture sintetis. Tidak ada APK rilis yang dibuat atau disahkan.
+
+### F02 T05 • PARTIAL
+Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan server.js dan admin-mfa.mjs, 4/4 tes admin-mfa lokal lulus. CI PENDING. Uji perangkat MFA owner dan staging belum dilakukan.

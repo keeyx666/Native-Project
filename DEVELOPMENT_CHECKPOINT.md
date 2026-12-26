@@ -68,3 +68,6 @@ Validasi isi assets/ APK terhadap manifest dan payload yang diperiksa. tools/ass
 
 ### F06 CI • PARTIAL
 Tambahkan pemeriksaan fixture APK dan tes integrasi banding PostgreSQL ke test-native dan test-backend. Database sementara CI saja, tanpa signing. PENDING.
+
+### F02 T05 • PARTIAL
+Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan server.js dan admin-mfa.mjs, 4/4 tes admin-mfa lokal lulus. CI PENDING. Uji perangkat MFA owner dan staging belum dilakukan.
