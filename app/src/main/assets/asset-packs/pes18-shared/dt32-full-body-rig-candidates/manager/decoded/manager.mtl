@@ -1,0 +1,9 @@
+<materialset>
+	<material name="manager" shader="Basic_CNSR">
+		<state name="twosided" value="1" />
+		<sampler name="DiffuseMap" path="./manager_bsm.dds" srgb="1" minfilter="linear" magfilter="linear" />
+		<sampler name="NormalMap" path="./manager_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" />
+		<sampler name="SpecularMap" path="./manager_spe.dds" srgb="1" minfilter="linear" magfilter="linear" />
+		<sampler name="RoughnessMap" path="./manager_rgm.dds" srgb="1" minfilter="linear" magfilter="linear" />
+	</material>
+</materialset>

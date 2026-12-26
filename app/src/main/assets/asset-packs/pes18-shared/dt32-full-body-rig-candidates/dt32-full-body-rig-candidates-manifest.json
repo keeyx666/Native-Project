@@ -1,0 +1,545 @@
+{
+  "format": "keeyx-pes18-dt32-full-body-rig-candidate-pack-v1",
+  "source_cpk": {
+    "name": "dt32_x36.cpk",
+    "bytes": 267567962,
+    "sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"
+  },
+  "candidate_count": 3,
+  "extracted_file_count": 21,
+  "decoded_total_bytes": 11874592,
+  "source_skinning_policy": "skin weights are validated and retained in source payloads; not applied to static previews",
+  "candidates": {
+    "formal_suit": {
+      "source_model_path": "common/character1/model/character/parts/formal_suit/formalsuit.model",
+      "source_model_wrapper_sha256": "dd27ee6f9925bdd016459f4137471ebcbfb5b455c6793afa2e1b654d83c83840",
+      "decoded_model_sha256": "1633a617cd0e2d7a52f04c930a5e49e1533e9e56a5be09e083742a5c673ac174",
+      "census": {
+        "bone_count": 50,
+        "geometry_count": 1,
+        "mesh_count": 1,
+        "vertices": 7347,
+        "triangles": 11046,
+        "active_weighted_core_bones": 16,
+        "expected_core_bones": 18,
+        "matrix_matches_within_1e-4": 48,
+        "matrix_bones_compared": 50
+      },
+      "preview": {
+        "path": "formal_suit/models/formal_suit-static-diagnostic.glb",
+        "valid": true,
+        "bytes": 369364,
+        "sha256": "199deb49143cb06d0c6336846147adb3d9ef27019256c6046da2ec3b7c626dbe",
+        "meshes": 1,
+        "vertices": 7347,
+        "triangles": 11046,
+        "skins": 0
+      },
+      "files": [
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formal_suit.xml",
+          "source_payload": "formal_suit/source/formal_suit.xml",
+          "decoded_payload": "formal_suit/decoded/formal_suit.xml",
+          "stored_cpk_bytes": 149,
+          "stored_cpk_sha256": "874b26f819563320daf87304eed9da87312cdd3a1cb8ec4c494ddd749370d87e",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 149,
+          "cpk_payload_sha256": "874b26f819563320daf87304eed9da87312cdd3a1cb8ec4c494ddd749370d87e",
+          "decoded_bytes": 169,
+          "decoded_sha256": "1a17bd17789d401a10c2ca9d5595ced4710b5b35fe1aad50a0dfeb3b278e3e1c",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 133,
+            "uncompressed_size": 169,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 252153856
+        },
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formalsuit.model",
+          "source_payload": "formal_suit/source/formalsuit.model",
+          "decoded_payload": "formal_suit/decoded/formalsuit.model",
+          "stored_cpk_bytes": 391221,
+          "stored_cpk_sha256": "dd27ee6f9925bdd016459f4137471ebcbfb5b455c6793afa2e1b654d83c83840",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 391221,
+          "cpk_payload_sha256": "dd27ee6f9925bdd016459f4137471ebcbfb5b455c6793afa2e1b654d83c83840",
+          "decoded_bytes": 629328,
+          "decoded_sha256": "1633a617cd0e2d7a52f04c930a5e49e1533e9e56a5be09e083742a5c673ac174",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 391205,
+            "uncompressed_size": 629328,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 252155904
+        },
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formalsuit.mtl",
+          "source_payload": "formal_suit/source/formalsuit.mtl",
+          "decoded_payload": "formal_suit/decoded/formalsuit.mtl",
+          "stored_cpk_bytes": 200,
+          "stored_cpk_sha256": "eb4893f123f4395ca389bad4c417f5830ac2f90487514c2ec601ded4b8a755f7",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 200,
+          "cpk_payload_sha256": "eb4893f123f4395ca389bad4c417f5830ac2f90487514c2ec601ded4b8a755f7",
+          "decoded_bytes": 530,
+          "decoded_sha256": "ce55cfa875e9c281ca7478c0881c1b71457be78762f1711bbce49a3f851454f8",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 184,
+            "uncompressed_size": 530,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 252549120
+        },
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formalsuit_bsm.dds",
+          "source_payload": "formal_suit/source/formalsuit_bsm.dds",
+          "decoded_payload": "formal_suit/decoded/formalsuit_bsm.dds",
+          "stored_cpk_bytes": 59093,
+          "stored_cpk_sha256": "fa222de3f5c8fa4a4fbeb9cfffa91d5a8a36f72eb4382a95cc56f5f4c1e25177",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 59093,
+          "cpk_payload_sha256": "fa222de3f5c8fa4a4fbeb9cfffa91d5a8a36f72eb4382a95cc56f5f4c1e25177",
+          "decoded_bytes": 699192,
+          "decoded_sha256": "9b312354aa00321346552de77be8226d95b641a7e3e1ca4b9bc466619dd612f1",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 59077,
+            "uncompressed_size": 699192,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 252551168
+        },
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formalsuit_nrm.dds",
+          "source_payload": "formal_suit/source/formalsuit_nrm.dds",
+          "decoded_payload": "formal_suit/decoded/formalsuit_nrm.dds",
+          "stored_cpk_bytes": 788224,
+          "stored_cpk_sha256": "4efd805a1b229bd012a664137036b5e62dafcb0c43038dd9b808f2ad9bdd24b3",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 788224,
+          "cpk_payload_sha256": "4efd805a1b229bd012a664137036b5e62dafcb0c43038dd9b808f2ad9bdd24b3",
+          "decoded_bytes": 1398256,
+          "decoded_sha256": "bdb0590ff4b3a564fd88885622a8754aff6bfb36076c444566faae93acca6e57",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 788208,
+            "uncompressed_size": 1398256,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 252610560
+        },
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formalsuit_rgm.dds",
+          "source_payload": "formal_suit/source/formalsuit_rgm.dds",
+          "decoded_payload": "formal_suit/decoded/formalsuit_rgm.dds",
+          "stored_cpk_bytes": 234217,
+          "stored_cpk_sha256": "43820be5d6ead7b1d04f5957b2c5da9ffc9fa5d61a976da47a713f40ace89ea8",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 234217,
+          "cpk_payload_sha256": "43820be5d6ead7b1d04f5957b2c5da9ffc9fa5d61a976da47a713f40ace89ea8",
+          "decoded_bytes": 699192,
+          "decoded_sha256": "65c4906a8570f33feb0018b486fc96eb3a3941b15147657fc66803902e4691a5",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 234201,
+            "uncompressed_size": 699192,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 253399040
+        },
+        {
+          "source_path": "common/character1/model/character/parts/formal_suit/formalsuit_spe.dds",
+          "source_payload": "formal_suit/source/formalsuit_spe.dds",
+          "decoded_payload": "formal_suit/decoded/formalsuit_spe.dds",
+          "stored_cpk_bytes": 342085,
+          "stored_cpk_sha256": "4d15c33518fc18bad8ad2c984d008f7bde89715532ed419d393c27e7a1cc3253",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 342085,
+          "cpk_payload_sha256": "4d15c33518fc18bad8ad2c984d008f7bde89715532ed419d393c27e7a1cc3253",
+          "decoded_bytes": 699192,
+          "decoded_sha256": "3ae2b184a26842a5471d2c3f23d44046e25d605afaccf7e57269d31a412ef338",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 342069,
+            "uncompressed_size": 699192,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 253634560
+        }
+      ],
+      "status": "STATIC_DIAGNOSTIC_ONLY_RIG_MATCH_NOT_PRODUCTION_APPROVED"
+    },
+    "manager": {
+      "source_model_path": "common/character1/model/character/parts/manager/manager.model",
+      "source_model_wrapper_sha256": "cef5b5801a930dde403a30c60967a7a4e9cb2aa8aaa9c5dc58465b21c01e399b",
+      "decoded_model_sha256": "30d8a1de4da20f8667543f3f4607c1cdb5110d7cde129c4cf6e5629b51242819",
+      "census": {
+        "bone_count": 57,
+        "geometry_count": 1,
+        "mesh_count": 1,
+        "vertices": 7478,
+        "triangles": 10032,
+        "active_weighted_core_bones": 16,
+        "expected_core_bones": 18,
+        "matrix_matches_within_1e-4": 54,
+        "matrix_bones_compared": 57
+      },
+      "preview": {
+        "path": "manager/models/manager-static-diagnostic.glb",
+        "valid": true,
+        "bytes": 361360,
+        "sha256": "a69e9142183812a602843e38e3064469dc9f041bdccef2c8c6a1908990f24d41",
+        "meshes": 1,
+        "vertices": 7478,
+        "triangles": 10032,
+        "skins": 0
+      },
+      "files": [
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager.model",
+          "source_payload": "manager/source/manager.model",
+          "decoded_payload": "manager/decoded/manager.model",
+          "stored_cpk_bytes": 395971,
+          "stored_cpk_sha256": "cef5b5801a930dde403a30c60967a7a4e9cb2aa8aaa9c5dc58465b21c01e399b",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 395971,
+          "cpk_payload_sha256": "cef5b5801a930dde403a30c60967a7a4e9cb2aa8aaa9c5dc58465b21c01e399b",
+          "decoded_bytes": 633744,
+          "decoded_sha256": "30d8a1de4da20f8667543f3f4607c1cdb5110d7cde129c4cf6e5629b51242819",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 395955,
+            "uncompressed_size": 633744,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 253978624
+        },
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager.mtl",
+          "source_payload": "manager/source/manager.mtl",
+          "decoded_payload": "manager/decoded/manager.mtl",
+          "stored_cpk_bytes": 216,
+          "stored_cpk_sha256": "74182032b9bcb6d7c21153667ff8d6e691e88757f7c991fa1496b2bff1c0a9fa",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 216,
+          "cpk_payload_sha256": "74182032b9bcb6d7c21153667ff8d6e691e88757f7c991fa1496b2bff1c0a9fa",
+          "decoded_bytes": 554,
+          "decoded_sha256": "800a79dc908ab89a4b0049b889786b9d6b532ee22178f0961a0c93c2a857e250",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 200,
+            "uncompressed_size": 554,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 254375936
+        },
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager.xml",
+          "source_payload": "manager/source/manager.xml",
+          "decoded_payload": "manager/decoded/manager.xml",
+          "stored_cpk_bytes": 146,
+          "stored_cpk_sha256": "0d49d2ec892a93c3aa8d70365cd7e97792d72e3f64b4a73efc42cdc09212d961",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 146,
+          "cpk_payload_sha256": "0d49d2ec892a93c3aa8d70365cd7e97792d72e3f64b4a73efc42cdc09212d961",
+          "decoded_bytes": 163,
+          "decoded_sha256": "9c355f0e8188caf03e9d0652883c3c040a28bc1429b964a99831a3cb08992e60",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 130,
+            "uncompressed_size": 163,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 254377984
+        },
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager_bsm.dds",
+          "source_payload": "manager/source/manager_bsm.dds",
+          "decoded_payload": "manager/decoded/manager_bsm.dds",
+          "stored_cpk_bytes": 238220,
+          "stored_cpk_sha256": "6b36849c3536722b81f06af5937691e86dd624702b29a936f7d1ea47d508fe22",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 238220,
+          "cpk_payload_sha256": "6b36849c3536722b81f06af5937691e86dd624702b29a936f7d1ea47d508fe22",
+          "decoded_bytes": 699192,
+          "decoded_sha256": "50ff859bb2645c1ab2a65e395af20f9ea5aa04275c7d53737b643b5baf0681ac",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 238204,
+            "uncompressed_size": 699192,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 254380032
+        },
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager_nrm.dds",
+          "source_payload": "manager/source/manager_nrm.dds",
+          "decoded_payload": "manager/decoded/manager_nrm.dds",
+          "stored_cpk_bytes": 776481,
+          "stored_cpk_sha256": "73a08fedcbda4fc62452f4fd74b5e028531cab530cdac1fe8b17b5b1fdc08d58",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 776481,
+          "cpk_payload_sha256": "73a08fedcbda4fc62452f4fd74b5e028531cab530cdac1fe8b17b5b1fdc08d58",
+          "decoded_bytes": 1398256,
+          "decoded_sha256": "097910a48af58153a9872b4405af69bce0f369c9c9281e523d04f7facad2e1cd",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 776465,
+            "uncompressed_size": 1398256,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 254619648
+        },
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager_rgm.dds",
+          "source_payload": "manager/source/manager_rgm.dds",
+          "decoded_payload": "manager/decoded/manager_rgm.dds",
+          "stored_cpk_bytes": 60359,
+          "stored_cpk_sha256": "875912b3ea32ec3ce38e5d91932ae9e6f190d589ddfe273e1c224f96581e6f56",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 60359,
+          "cpk_payload_sha256": "875912b3ea32ec3ce38e5d91932ae9e6f190d589ddfe273e1c224f96581e6f56",
+          "decoded_bytes": 699192,
+          "decoded_sha256": "b53646e8ff3045d71c97147a56bf005d036cd958b83448b1d9f400d36d7adf54",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 60343,
+            "uncompressed_size": 699192,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 255397888
+        },
+        {
+          "source_path": "common/character1/model/character/parts/manager/manager_spe.dds",
+          "source_payload": "manager/source/manager_spe.dds",
+          "decoded_payload": "manager/decoded/manager_spe.dds",
+          "stored_cpk_bytes": 820206,
+          "stored_cpk_sha256": "ce4ceeb08853d592db800809ef12e0971d471d9bcb73fae99c9c7ad181a380c8",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 820206,
+          "cpk_payload_sha256": "ce4ceeb08853d592db800809ef12e0971d471d9bcb73fae99c9c7ad181a380c8",
+          "decoded_bytes": 2796344,
+          "decoded_sha256": "c28e54b2fac52b2c71f103e17f0682ca0d0aed0635e01a6ff339e7474deeb687",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 820190,
+            "uncompressed_size": 2796344,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 255459328
+        }
+      ],
+      "status": "STATIC_DIAGNOSTIC_ONLY_RIG_MATCH_NOT_PRODUCTION_APPROVED"
+    },
+    "medical_staff": {
+      "source_model_path": "common/character1/model/character/parts/medical_staff/medical_staff.model",
+      "source_model_wrapper_sha256": "a25c42c582d281e7ceb14a1dd8ba84573b434be9eb7c078b1a7c1a12b4bf08e9",
+      "decoded_model_sha256": "a25c42c582d281e7ceb14a1dd8ba84573b434be9eb7c078b1a7c1a12b4bf08e9",
+      "census": {
+        "bone_count": 55,
+        "geometry_count": 1,
+        "mesh_count": 1,
+        "vertices": 3411,
+        "triangles": 5402,
+        "active_weighted_core_bones": 18,
+        "expected_core_bones": 18,
+        "matrix_matches_within_1e-4": 53,
+        "matrix_bones_compared": 55
+      },
+      "preview": {
+        "path": "medical_staff/models/medical_staff-static-diagnostic.glb",
+        "valid": true,
+        "bytes": 175696,
+        "sha256": "4cc7ef645ba1baec5628d83078ff5b928e604f3ceb56ceea13cb2fb5d817605e",
+        "meshes": 1,
+        "vertices": 3411,
+        "triangles": 5402,
+        "skins": 0
+      },
+      "files": [
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_c.dds",
+          "source_payload": "medical_staff/source/medical_c.dds",
+          "decoded_payload": "medical_staff/decoded/medical_c.dds",
+          "stored_cpk_bytes": 133807,
+          "stored_cpk_sha256": "6e61ac27445605db85971064467ae003017ad09858a67ba504d8f0bba5b38f51",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 133807,
+          "cpk_payload_sha256": "6e61ac27445605db85971064467ae003017ad09858a67ba504d8f0bba5b38f51",
+          "decoded_bytes": 524416,
+          "decoded_sha256": "7a2bffecacf0c68474a4d58576bbeea8314026bd6d36580642daa2a96cb10898",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 133791,
+            "uncompressed_size": 524416,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 256280576
+        },
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_n.dds",
+          "source_payload": "medical_staff/source/medical_n.dds",
+          "decoded_payload": "medical_staff/decoded/medical_n.dds",
+          "stored_cpk_bytes": 233893,
+          "stored_cpk_sha256": "52319ddba41fbe1d89701643b6ac678591f825455ebe23f10860bf5dc468e721",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 233893,
+          "cpk_payload_sha256": "52319ddba41fbe1d89701643b6ac678591f825455ebe23f10860bf5dc468e721",
+          "decoded_bytes": 349680,
+          "decoded_sha256": "7b6749bbc6a2c0c408a9879c2a82637b34ae0ae3a5c14b600a72b49d2850fbb6",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 233877,
+            "uncompressed_size": 349680,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 256415744
+        },
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_r.dds",
+          "source_payload": "medical_staff/source/medical_r.dds",
+          "decoded_payload": "medical_staff/decoded/medical_r.dds",
+          "stored_cpk_bytes": 19944,
+          "stored_cpk_sha256": "f7312004e6c259cb84a96b205d27177596afdefaeaefde3cefba05c0c9f3e522",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 19944,
+          "cpk_payload_sha256": "f7312004e6c259cb84a96b205d27177596afdefaeaefde3cefba05c0c9f3e522",
+          "decoded_bytes": 174904,
+          "decoded_sha256": "32d047aee211d823360e2dca0f4ffbb53a3a01c173c13b2bb7ec7d37436ca817",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 19928,
+            "uncompressed_size": 174904,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 256651264
+        },
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_s.dds",
+          "source_payload": "medical_staff/source/medical_s.dds",
+          "decoded_payload": "medical_staff/decoded/medical_s.dds",
+          "stored_cpk_bytes": 4086,
+          "stored_cpk_sha256": "322374e57c23291f4d7a370d415a2520c298fd9184179d2be79fbaeee54252b2",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 4086,
+          "cpk_payload_sha256": "322374e57c23291f4d7a370d415a2520c298fd9184179d2be79fbaeee54252b2",
+          "decoded_bytes": 174904,
+          "decoded_sha256": "e57e2deb26c23fb68ba5152b6db9a0436b7ef61534eb0268d6652045c6103a10",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 4070,
+            "uncompressed_size": 174904,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 256671744
+        },
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_staff.model",
+          "source_payload": "medical_staff/source/medical_staff.model",
+          "decoded_payload": "medical_staff/decoded/medical_staff.model",
+          "stored_cpk_bytes": 296704,
+          "stored_cpk_sha256": "a25c42c582d281e7ceb14a1dd8ba84573b434be9eb7c078b1a7c1a12b4bf08e9",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 296704,
+          "cpk_payload_sha256": "a25c42c582d281e7ceb14a1dd8ba84573b434be9eb7c078b1a7c1a12b4bf08e9",
+          "decoded_bytes": 296704,
+          "decoded_sha256": "a25c42c582d281e7ceb14a1dd8ba84573b434be9eb7c078b1a7c1a12b4bf08e9",
+          "wesys": {
+            "format": "raw",
+            "is_wesys": false
+          },
+          "absolute_cpk_offset": 256675840
+        },
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_staff.mtl",
+          "source_payload": "medical_staff/source/medical_staff.mtl",
+          "decoded_payload": "medical_staff/decoded/medical_staff.mtl",
+          "stored_cpk_bytes": 194,
+          "stored_cpk_sha256": "59f36d76adaf073b211f94b7b0c4c54aa0e75bd0e4a2c42431d07a5f06f5dea3",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 194,
+          "cpk_payload_sha256": "59f36d76adaf073b211f94b7b0c4c54aa0e75bd0e4a2c42431d07a5f06f5dea3",
+          "decoded_bytes": 505,
+          "decoded_sha256": "2fc7773353d40acf02fff239cf6a7c76986bd66fe57ff46b85a4fa9121a3dbf2",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 178,
+            "uncompressed_size": 505,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 256972800
+        },
+        {
+          "source_path": "common/character1/model/character/parts/medical_staff/medical_staff.xml",
+          "source_payload": "medical_staff/source/medical_staff.xml",
+          "decoded_payload": "medical_staff/decoded/medical_staff.xml",
+          "stored_cpk_bytes": 151,
+          "stored_cpk_sha256": "b8c5b8caa49a597f0e38c5013b1ea960af45ab3ddc0628d73b06cc482226d0be",
+          "cpk_codec": "raw",
+          "cpk_payload_bytes": 151,
+          "cpk_payload_sha256": "b8c5b8caa49a597f0e38c5013b1ea960af45ab3ddc0628d73b06cc482226d0be",
+          "decoded_bytes": 175,
+          "decoded_sha256": "643a202c66e7182439e751c6082dade410b9d0fa4215b3a238bec0717807b0f7",
+          "wesys": {
+            "format": "wesys_zlib",
+            "is_wesys": true,
+            "flags_hex": "011001",
+            "compressed_size": 135,
+            "uncompressed_size": 175,
+            "zlib_header_hex": "78da"
+          },
+          "absolute_cpk_offset": 256974848
+        }
+      ],
+      "status": "STATIC_DIAGNOSTIC_ONLY_RIG_MATCH_NOT_PRODUCTION_APPROVED"
+    }
+  },
+  "production_gates": {
+    "complete_player_identity_mapping": false,
+    "all_core_rig_bones_active": false,
+    "matrix_bind_parity": false,
+    "runtime_deformation_verified": false,
+    "production_player_assignment": false
+  }
+}
