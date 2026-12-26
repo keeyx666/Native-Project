@@ -2221,7 +2221,7 @@ async function chatMessages(req,res) {
   const room=normalizeChatRoom(url.searchParams.get('room') || 'global');
   if(!room) return send(res,400,{error:'invalid_chat_room'});
   const afterRaw=url.searchParams.get('after_id') || '0';
-  if(!/^\\d{1,15}$/.test(afterRaw)) return send(res,400,{error:'invalid_chat_cursor'});
+  if(!/^\d{1,15}$/.test(afterRaw)) return send(res,400,{error:'invalid_chat_cursor'});
   const afterId=Number(afterRaw);
   const limit=clampInt(url.searchParams.get('limit'),50,1,100);
   const fields=`m.id,m.account_id AS author_account_id,m.room_key,m.body,m.created_at,
