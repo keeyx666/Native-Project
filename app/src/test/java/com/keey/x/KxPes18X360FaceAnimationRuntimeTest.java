@@ -59,6 +59,40 @@ public class KxPes18X360FaceAnimationRuntimeTest {
         try { KxPes18X360FaceAnimationRuntime.decodeQuaternionTrack(1,2,12,false,8,packBits(all)); fail(); }
         catch(IOException expected){assertTrue(expected.getMessage().contains("melewati frameCount"));}
     }
+    private static void putInt(byte[] data, int offset, int value) {
+        data[offset]=(byte)(value>>>24); data[offset+1]=(byte)(value>>>16);
+        data[offset+2]=(byte)(value>>>8); data[offset+3]=(byte)value;
+    }
+
+    @Test public void parsesFullGaniHeaderGroupDescriptorAndPayload() throws Exception {
+        int[][] k0=key(151),k1=key(23);
+        int[][] fields=new int[k0.length+k1.length*2+2][];
+        int p=0; for(int[] f:k0)fields[p++]=f; fields[p++]=new int[]{3,8};
+        for(int[] f:k1)fields[p++]=f; fields[p++]=new int[]{3,8}; for(int[] f:k1)fields[p++]=f;
+        byte[] payload=packBits(fields);
+        int dataStart=0xb0;
+        byte[] gani=new byte[dataStart+payload.length];
+        putInt(gani,0,0x0bfca2d2); putInt(gani,4,0x10); putInt(gani,8,gani.length);
+        int motion=0x80;
+        putInt(gani,motion,1); putInt(gani,motion+4,1); putInt(gani,motion+12,6);
+        putInt(gani,motion+20,0x18); // one group begins exactly after its offset table
+        int group=motion+0x18;
+        putInt(gani,group,0x12345678); gani[group+4]=1; gani[group+5]=0;
+        int descriptor=group+8;
+        putInt(gani,descriptor,16); gani[descriptor+4]=0; gani[descriptor+5]=2;
+        gani[descriptor+6]=0; gani[descriptor+7]=12;
+        System.arraycopy(payload,0,gani,dataStart,payload.length);
+        KxPes18X360FaceAnimationRuntime.Clip clip=
+            KxPes18X360FaceAnimationRuntime.parseClip(gani,"fixture.gani");
+        assertEquals(6,clip.frameCount);
+        assertEquals("fixture.gani",clip.sourcePath);
+        KxPes18X360FaceAnimationRuntime.Track track=clip.trackForUnit(0);
+        assertNotNull(track);
+        assertEquals(3,track.keyCount());
+        assertEquals(6,track.keyTick(2));
+        assertEquals(1f,track.sample(4.5f).norm(),1e-5f);
+    }
+
     @Test public void mapsBoneNamesThroughFrigUnitNotChannelIndex() {
         assertEquals(1,KxPes18X360FaceAnimationRuntime.unitForBone("skf_head"));
         assertEquals(2,KxPes18X360FaceAnimationRuntime.unitForBone("skf_jaw"));
