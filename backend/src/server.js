@@ -305,9 +305,35 @@ function midtransCoreBaseUrl() {
 }
 async function paymentPlans() {
   const q = await pool.query(`SELECT c.plan_id,c.days,c.amount,p.enabled,p.discount_percent,p.starts_at,p.ends_at FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at ORDER BY c.days`);
-  return q.rows.map(r => ({ id:r.plan_id, days:r.days, amount:Math.max(1, Math.round(Number(r.amount)*(1-(Number(r.discount_percent||0)/100)))), currency:'IDR', providers:{midtrans:midtransConfigured()?{enabled:true,environment:env.MIDTRANS_ENV||'sandbox'}:{enabled:false}} }));
+  return q.rows.map(r => {
+    const storedAmount = Number(r.amount);
+    const cappedAmount = r.plan_id === 'vip-365d' ? Math.min(storedAmount, 1200000) : storedAmount;
+    return {
+      id: r.plan_id,
+      days: r.days,
+      amount: Math.max(1, Math.round(cappedAmount * (1 - (Number(r.discount_percent || 0) / 100)))),
+      currency: 'IDR',
+      providers: { midtrans: midtransConfigured() ? { enabled: true, environment: env.MIDTRANS_ENV || 'sandbox' } : { enabled: false } }
+    };
+  });
 }
-async function getVipPlan(id) { const q=await pool.query(`SELECT c.plan_id AS id,c.days,GREATEST(1,round(c.amount*(1-coalesce(p.discount_percent,0)::numeric/100)))::bigint AS amount FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at WHERE c.plan_id=$1`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount)} : null; }
+async function getVipPlan(id) {
+  const q = await pool.query(
+    `SELECT c.plan_id AS id,c.days,GREATEST(1,round(c.amount*(1-coalesce(p.discount_percent,0)::numeric/100)))::bigint AS amount
+     FROM vip_catalog c
+     LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at
+     WHERE c.plan_id=$1`,
+    [id]
+  );
+  if (!q.rows[0]) return null;
+  const row = q.rows[0];
+  const storedAmount = Number(row.amount);
+  return {
+    ...row,
+    days: Number(row.days),
+    amount: row.id === 'vip-365d' ? Math.min(storedAmount, 1200000) : storedAmount
+  };
+}
 async function createPaymentOrder(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured', checkout_available: false });
