@@ -8,8 +8,7 @@ on:
       - "backend/src/**"
       - "backend/migrations/**"
       - "backend/test/**"
-      - "backend/ops/capacity-loadtest.mjs"
-      - "backend/test/capacity-loadtest-contract.test.js"
+      - "backend/ops/capacity-*.mjs"
       - ".github/workflows/backend-capacity-staging.yml"
   workflow_dispatch:
     inputs:
@@ -24,7 +23,7 @@ on:
           - "1000"
         default: "1000"
       stage_seconds:
-        description: Duration for each load stage (10–60 seconds)
+        description: Duration for each sustained load stage (10–60 seconds)
         required: true
         type: choice
         options:
@@ -64,6 +63,16 @@ jobs:
       OTP_HMAC_SECRET: isolated-capacity-test-secret-0123456789abcdef
       BASE_URL: http://127.0.0.1:8080
       CAPACITY_REPORT_PATH: capacity-loadtest-results.json
+      CAPACITY_EXTENDED_REPORT_PATH: capacity-extended-results.json
+      CAPACITY_SMTP_SINK_URL: http://127.0.0.1:2526
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "2525"
+      SMTP_SECURE: "false"
+      SMTP_USER: capacity-test
+      SMTP_PASS: capacity-test-only
+      SMTP_FROM: noreply@capacity.invalid
+      XSAVE_ED25519_PRIVATE_KEY_PATH: /tmp/keeyx-capacity-stage-ed25519.pem
+      XSAVE_ED25519_KEY_ID: keeyx-capacity-stage
     steps:
       - name: Checkout selected branch
         uses: actions/checkout@v4
@@ -76,9 +85,35 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm install --no-audit --no-fund
+      - name: Generate ephemeral staging-only Xsave key
+        run: |
+          node --input-type=module <<'NODE'
+          import { generateKeyPairSync } from 'node:crypto';
+          import { writeFileSync } from 'node:fs';
+          const { privateKey } = generateKeyPairSync('ed25519');
+          writeFileSync(
+            '/tmp/keeyx-capacity-stage-ed25519.pem',
+            privateKey.export({ type: 'pkcs8', format: 'pem' }),
+            { mode: 0o600 }
+          );
+          NODE
       - name: Apply complete migrations to disposable database
         working-directory: backend
         run: npm run migrate
+      - name: Start localhost-only SMTP sink
+        working-directory: backend
+        run: |
+          nohup node ops/capacity-smtp-sink.mjs > /tmp/keeyx-capacity-smtp.log 2>&1 &
+          echo $! > /tmp/keeyx-capacity-smtp.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:2526/healthz >/dev/null; then
+              echo "Isolated SMTP sink is healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/keeyx-capacity-smtp.log
+          exit 1
       - name: Start isolated API process
         working-directory: backend
         run: |
@@ -99,13 +134,20 @@ jobs:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
           STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
         run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
-      - name: Upload capacity results and API log
+      - name: Run cloud-save roundtrip and OTP email verification load
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+        run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
+      - name: Upload capacity reports and isolated service logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: keeyx-backend-capacity-staging
           path: |
             backend/capacity-loadtest-results.json
+            backend/capacity-extended-results.json
             /tmp/keeyx-capacity-api.log
+            /tmp/keeyx-capacity-smtp.log
           if-no-files-found: warn
           retention-days: 14
