@@ -415,6 +415,8 @@ jobs:
             exit 0
           fi
           git commit -m "assets(pes18): add verified offline Team-ID flags"
+          git fetch origin KeeyX-Final
+          git rebase origin/KeeyX-Final
           git push origin HEAD:KeeyX-Final
 
       - name: Upload logo and kit source index
