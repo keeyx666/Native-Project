@@ -1,0 +1,120 @@
+{
+  "schema": "keeyx.pes18.player100117.polo-face-hair-skinned-diagnostic.v1",
+  "status": "skinned_diagnostic_glb_exported_native_preview_entry_added",
+  "game": "PES 2018",
+  "platform": "Xbox 360",
+  "face_hair_player_appearance_id": "100117",
+  "output": {
+    "file": "pes18-player-100117-polo-face-hair-skinned-diagnostic.glb",
+    "bytes": 1323956,
+    "sha256": "aa1afe882b696fef259d084e64c2625260dd8455fd9d52a44393f8c3811a84c4",
+    "mesh_count": 8,
+    "vertices": 8002,
+    "triangles": 11897,
+    "rig_nodes": 74,
+    "skin_count": 3,
+    "native_preview": "Mod & Aset > Aset 3D > PES 2018 Player 100117"
+  },
+  "body_candidate": {
+    "cpk": "dt32_x36.cpk",
+    "cpk_bytes": 267567962,
+    "cpk_sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+    "model_path": "common/character1/model/character/parts/polo_shirt/polo_shirt.model",
+    "decoded_model_sha256": "c1f7e680dddaa4a4f9c97835e991aa30bcc27780e4bfbc751252d3c867be8c75",
+    "model_version": 19,
+    "palette_bones": 38,
+    "meshes": 1,
+    "vertices": 3947,
+    "triangles": 5651,
+    "diffuse_map": {
+      "path": "common/character1/model/character/parts/polo_shirt/polo_shirt_c.dds",
+      "format": "DXT1",
+      "dimensions": [1024, 1024],
+      "sha256": "6d5289a0dc7f3fcf2ca77e554c55ac21b2584365e37e0ec0400f9ac9a992558b"
+    },
+    "identity_status": "generic PES18 polo outfit/body candidate; not verified as player100117-specific body geometry and not a match kit"
+  },
+  "body_skeleton": {
+    "cpk": "dt32_x36.cpk",
+    "path": "common/character1/model/character/body/body.skl",
+    "decoded_sha256": "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a",
+    "record_count": 76
+  },
+  "face_source": {
+    "cpk": "dt36_x36.cpk",
+    "cpk_sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347",
+    "wrapper_sha256": "c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29",
+    "path": "common/character0/model/character/face/real/100117/face_high_x360.model",
+    "decoded_model_sha256": "a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7",
+    "bones": 38,
+    "meshes": 4,
+    "vertices": 2178,
+    "triangles": 3998,
+    "diffuse": {
+      "file": "face.dds",
+      "format": "DXT1",
+      "dimensions": [512, 512],
+      "sha256": "53247f035ecb6a61cc367d3723173a3bc30f5113ab2457e201fdd01cd3a74c9e"
+    }
+  },
+  "hair_source": {
+    "cpk": "dt36_x36.cpk",
+    "cpk_sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347",
+    "wrapper_sha256": "9e090d732712a67c59295e2959afc7df0ae926de9a241708a9669f680aa678c4",
+    "path": "common/character0/model/character/face/real/100117/hair_high_x360.model",
+    "decoded_model_sha256": "8ed8e801db641084cf6f5c215860d136776d67d913a597a4b2ed4c66d0baea5d",
+    "bones": 6,
+    "meshes": 3,
+    "vertices": 1877,
+    "triangles": 2248,
+    "diffuse": {
+      "file": "hair_parts_col.dds",
+      "format": "DXT5",
+      "dimensions": [1024, 256],
+      "sha256": "cca532654c1bd901a9e7139e3c216e7294eaead746d257f60147842912da01e9"
+    }
+  },
+  "rig": {
+    "parent_map_source": "PES2018 PesSkeletonData.py renderParent format-family candidate",
+    "shared_body_transform_source": "dt32 body.skl raw transform when inverse-matrix crosswalk agrees within 5e-5; otherwise exact MODEL inverse-bind inverse retained",
+    "polo_body_model_to_body_skl_matrix_outliers": {
+      "dsk_deltoid_l": 0.4064603899338268,
+      "dsk_deltoid_r": 0.4064464072659664
+    },
+    "hierarchy_recomposition_max_abs_error": 6.661338147750939e-16,
+    "rest_pose_vertex_drift_max": {
+      "polo_body": 3.234535166041219e-6,
+      "face": 1.07574626618534e-5,
+      "hair": 4.0300070979224604e-5
+    },
+    "skins": [
+      {"name": "PES18_DT32_polo_shirt_38_joint_candidate_skin", "joints": 38},
+      {"name": "PES18_100117_FACE_candidate_skin", "joints": 38},
+      {"name": "PES18_100117_HAIR_candidate_skin", "joints": 6}
+    ],
+    "unskinned_source_meshes": [
+      {"model": "hair_high_x360.model", "mesh": 0, "vertices": 4, "triangles": 2, "material": "hairTubeShader"}
+    ]
+  },
+  "materials": {
+    "embedded_diffuse_maps": ["polo_shirt_c.dds", "face.dds", "hair_parts_col.dds"],
+    "polo_normal_specular_roughness_converted": false,
+    "pes_face_wrinkle_shader_reproduced": false,
+    "hair_shader_parity_verified": false
+  },
+  "animation": {
+    "GANI_FRIG_bone_group_crosswalk": "PHASE406 audited",
+    "GANI_clip_embedded_or_played": false,
+    "key_to_rest_transform_delta_convention_verified": false,
+    "runtime_interpolation_and_timing_verified": false
+  },
+  "production_gates": {
+    "body_geometry_identity_matches_100117": false,
+    "team_match_kit_mapping": false,
+    "boots_and_accessory_pairing": false,
+    "face_hair_renderer_parent_parity": false,
+    "GANI_runtime_face_animation": false,
+    "physical_android_filament_device_validation": false,
+    "production_player_registry_assignment": false
+  }
+}
