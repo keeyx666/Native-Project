@@ -378,6 +378,173 @@ async function runLegacyCloudSaveHeadSync(pool, user, payload, expectedSha256) {
   };
 }
 
+
+async function runMixedCloudSaveWriterCompatibility(pool, user, payload, expectedSha256) {
+  const key = user.id;
+  const oldFirstSlot = 'capacity-old-writer-first';
+  const newFirstSlot = 'capacity-new-writer-first';
+
+  async function upload(slot, expectedRevision) {
+    const response = await fetch(baseUrl + '/v1/cloud/saves/' + slot, {
+      method: 'PUT',
+      headers: {
+        authorization: 'Bearer ' + user.accessToken,
+        accept: 'application/json',
+        'content-type': 'application/gzip',
+        'x-keeyx-expected-revision': String(expectedRevision),
+        'cache-control': 'no-cache'
+      },
+      body: payload,
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    return { status: response.status, body: await response.json().catch(() => ({})) };
+  }
+
+  async function slotState(slot) {
+    const [head, history] = await Promise.all([
+      pool.query(
+        'SELECT revision FROM cloud_career_save_heads WHERE account_id=$1 AND slot_id=$2',
+        [user.id, slot]
+      ),
+      pool.query(
+        'SELECT revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2 ORDER BY revision DESC',
+        [user.id, slot]
+      )
+    ]);
+    return {
+      headRevision: Number(head.rows[0]?.revision || 0),
+      historyRevisions: history.rows.map(row => Number(row.revision))
+    };
+  }
+
+  async function waitForApiAdvisoryWait() {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const result = await pool.query(`
+        SELECT EXISTS (
+          SELECT 1
+          FROM pg_stat_activity
+          WHERE datname=current_database()
+            AND wait_event_type='Lock'
+            AND wait_event='advisory'
+            AND query LIKE 'WITH slot_lock AS MATERIALIZED%'
+        ) AS waiting
+      `);
+      if (result.rows[0]?.waiting) return true;
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    return false;
+  }
+
+  // Old-version writer acquires the original transaction lock and reads MAX(revision).
+  // The new API writer is then made to wait on that exact lock before the old writer commits.
+  const oldClient = await pool.connect();
+  let oldCommitted = false;
+  let blockedApiPromise = null;
+  let oldFirst;
+  try {
+    await oldClient.query('BEGIN');
+    await oldClient.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1,0))',
+      [key + ':' + oldFirstSlot]
+    );
+    const latest = await oldClient.query(
+      'SELECT COALESCE(MAX(revision),0)::bigint AS revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2',
+      [user.id, oldFirstSlot]
+    );
+    const oldCurrent = Number(latest.rows[0]?.revision || 0);
+    if (oldCurrent !== 0) throw new Error('mixed_writer_old_first_slot_not_empty');
+
+    blockedApiPromise = upload(oldFirstSlot, 0).catch(error => ({
+      status: 'NETWORK',
+      body: { error: error?.name || 'mixed_writer_api_failed' }
+    }));
+    const apiWaited = await waitForApiAdvisoryWait();
+    if (!apiWaited) throw new Error('new_writer_did_not_wait_for_legacy_advisory_lock');
+
+    await oldClient.query(
+      `INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+       VALUES($1,$2,1,$3,$4,$5)`,
+      [user.id, oldFirstSlot, payload, expectedSha256, payload.length]
+    );
+    await oldClient.query('COMMIT');
+    oldCommitted = true;
+
+    const apiResult = await blockedApiPromise;
+    const state = await slotState(oldFirstSlot);
+    oldFirst = {
+      legacyCommitRevision: 1,
+      apiStatus: apiResult.status,
+      apiError: apiResult.body?.error || null,
+      apiCurrentRevision: Number(apiResult.body?.current_revision || 0),
+      ...state,
+      pass: apiResult.status === 409
+        && apiResult.body?.error === 'cloud_save_revision_conflict'
+        && Number(apiResult.body?.current_revision) === 1
+        && state.headRevision === 1
+        && state.historyRevisions.length === 1
+        && state.historyRevisions[0] === 1
+    };
+  } finally {
+    if (!oldCommitted) await oldClient.query('ROLLBACK').catch(() => {});
+    oldClient.release();
+  }
+
+  // Reverse order: the new writer creates revision 1, then the old transaction writer
+  // must observe it under the same advisory lock and append revision 2 without divergence.
+  const newResult = await upload(newFirstSlot, 0);
+  const newClient = await pool.connect();
+  let newFirstLegacyCommitted = false;
+  let newFirstLegacyRevision = 0;
+  try {
+    await newClient.query('BEGIN');
+    await newClient.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1,0))',
+      [key + ':' + newFirstSlot]
+    );
+    const latest = await newClient.query(
+      'SELECT COALESCE(MAX(revision),0)::bigint AS revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2',
+      [user.id, newFirstSlot]
+    );
+    const oldCurrent = Number(latest.rows[0]?.revision || 0);
+    if (oldCurrent !== 1) throw new Error('legacy_writer_did_not_observe_new_revision');
+    newFirstLegacyRevision = oldCurrent + 1;
+    await newClient.query(
+      `INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+       VALUES($1,$2,$3,$4,$5,$6)`,
+      [user.id, newFirstSlot, newFirstLegacyRevision, payload, expectedSha256, payload.length]
+    );
+    await newClient.query('COMMIT');
+    newFirstLegacyCommitted = true;
+  } finally {
+    if (!newFirstLegacyCommitted) await newClient.query('ROLLBACK').catch(() => {});
+    newClient.release();
+  }
+
+  const reverseState = await slotState(newFirstSlot);
+  const newFirst = {
+    apiStatus: newResult.status,
+    apiRevision: Number(newResult.body?.revision || 0),
+    legacyObservedRevision: 1,
+    legacyCommittedRevision: newFirstLegacyRevision,
+    ...reverseState,
+    pass: newResult.status === 200
+      && newResult.body?.saved === true
+      && Number(newResult.body?.revision) === 1
+      && newFirstLegacyRevision === 2
+      && reverseState.headRevision === 2
+      && reverseState.historyRevisions.length === 2
+      && reverseState.historyRevisions[0] === 2
+      && reverseState.historyRevisions[1] === 1
+  };
+
+  return {
+    oldWriterWinsWhileNewWriterWaits: oldFirst,
+    newWriterThenLegacyWriter: newFirst,
+    pass: oldFirst.pass && newFirst.pass
+  };
+}
+
 async function readDeliveredCode(email) {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
@@ -495,7 +662,7 @@ async function main() {
       maxErrorRatePercent: maxErrorPercent,
       note: 'Extended staging gates only; localhost SMTP sink and disposable PostgreSQL do not represent production email delivery or Railway capacity.'
     },
-    profiles: { cloud_save_roundtrip: [], cloud_save_concurrency: null, cloud_save_legacy_sync: null, otp_email_verify: [] }
+    profiles: { cloud_save_roundtrip: [], cloud_save_concurrency: null, cloud_save_legacy_sync: null, cloud_save_mixed_writer: null, otp_email_verify: [] }
   };
 
   let exitCode = 0;
@@ -544,6 +711,11 @@ async function main() {
     report.profiles.cloud_save_legacy_sync = legacySync;
     console.log(JSON.stringify({ profile: 'cloud_save_legacy_sync', ...legacySync }));
     if (!legacySync.pass) exitCode = 1;
+
+    const mixedWriter = await runMixedCloudSaveWriterCompatibility(pool, validationUsers[0], payload, digest);
+    report.profiles.cloud_save_mixed_writer = mixedWriter;
+    console.log(JSON.stringify({ profile: 'cloud_save_mixed_writer', ...mixedWriter }));
+    if (!mixedWriter.pass) exitCode = 1;
 
     for (const vus of stages) {
       const result = await runOtpStage(users, vus);
