@@ -1,4 +1,5 @@
 import test from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -106,6 +107,9 @@ test('Indonesia-first checkout uses Midtrans Snap with IDR server catalog', asyn
 test('Midtrans notification verifies signature and fetches provider status before VIP grant', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes("createHash(\'sha512\')"));
+  assert.ok(source.includes('MIDTRANS_SIGNATURE_SECRET_KEY'));
+  assert.ok(source.includes('env.MIDTRANS_SIGNATURE_SECRET_KEY'));
+  assert.ok(source.includes('env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && env.MIDTRANS_SIGNATURE_SECRET_KEY'));
   assert.ok(source.includes('/v2/${encodeURIComponent(local.id)}/status'));
   assert.ok(source.includes("status.transaction_status === 'settlement'"));
   assert.ok(source.includes("status.fraud_status === 'accept'"));
@@ -235,6 +239,13 @@ test('admin promotion and manual VIP actions are time-bounded and audited', asyn
   assert.ok(source.includes('vip.approval_requested'));
   assert.ok(source.includes('admin_audit_log'));
 });
+test('annual VIP plan is capped at IDR 1.2 million', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  assert.ok(source.includes("{ id: 'vip-365d', days: 365, amount: 1200000 }"));
+  const migration = await readFile(new URL('migrations/054_vip_annual_price_cap.sql', root), 'utf8');
+  assert.match(migration, /UPDATE vip_catalog\s+SET amount\s*=\s*1200000,\s*updated_at\s*=\s*now\(\)\s+WHERE plan_id\s*=\s*'vip-365d'/);
+});
+
 test('admin migration seeds the seven approved IDR plans and audit log', async () => {
   const sql = await readFile(new URL('migrations/007_admin_console.sql', root), 'utf8');
   for (const id of ['vip-7d','vip-14d','vip-30d','vip-90d','vip-120d','vip-180d','vip-365d']) assert.ok(sql.includes(id));
@@ -247,11 +258,19 @@ test('admin dashboard is served from same-origin static assets with restrictive 
   const root = new URL('../admin/', import.meta.url);
   const html = await readFile(new URL('index.html', root), 'utf8');
   const js = await readFile(new URL('admin.js', root), 'utf8');
+  assert.doesNotThrow(() => new vm.Script(js), 'admin.js must parse before deployment');
   const css = await readFile(new URL('admin.css', root), 'utf8');
   const server = await readFile(new URL('../src/server.js', import.meta.url), 'utf8');
   assert.match(server, /includes\(req\.url\)/);
   assert.match(server, /Content-Security-Policy/);
   assert.match(html, /\/admin\/admin\.js/);
+  assert.match(html, /id="adminEmail"/);
+  assert.match(html, /id="emailOtp"/);
+  assert.match(html, /id="requestEmailOtp"/);
+  assert.match(html, /id="verifyEmailOtp"/);
+  assert.match(js, /\/v1\/auth\/email\/otp\/request/);
+  assert.match(js, /\/v1\/auth\/email\/otp\/verify/);
+  assert.match(js, /accessToken=d\.access_token/);
   assert.match(js, /Authorization:`Bearer \$\{accessToken\}`/);
   assert.doesNotMatch(js, /localStorage|sessionStorage/);
   assert.match(js, /\/v1\/admin\/catalog/);
