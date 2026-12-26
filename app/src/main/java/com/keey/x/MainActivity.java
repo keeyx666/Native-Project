@@ -1816,7 +1816,7 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < history.length(); i++) {
                 JSONObject item = history.optJSONObject(i);
                 if (item == null) continue;
-                page.addView(clubRow(item.optString("name", item.optString("player", "Transfer tercatat")),
+                page.addView(clubRow(PlayerNames.formatDisplayName(item.optString("name", item.optString("player", "Transfer tercatat"))),
                         "Fee: " + item.optString("fee", "0") + " • " + item.optString("date", item.optString("season", "Riwayat tersimpan"))), margin(0, 0, 0, 5));
             }
             page.addView(text("Transaksi yang berhasil akan mengubah kepemilikan pemain, kontrak, payroll, anggaran klub, antrean jendela, dan riwayat pada save aktif. Ekspor .Xsave untuk menyimpan perubahan ke file.", 10, MUTED, false), margin(0, 12, 0, 0));
@@ -2491,7 +2491,7 @@ public final class MainActivity extends Activity {
                         11, MUTED, false), margin(0, 0, 0, 10));
             }
 
-            EditText nameInput = editorTextField(form, "Nama pemain", player.optString("name", playerName == null ? "" : playerName));
+            EditText nameInput = editorTextField(form, "Nama pemain", PlayerNames.formatDisplayName(player.optString("name", playerName == null ? "" : playerName)));
             EditText overallInput = editorField(form, "Overall (0–150)", currentOverall);
             EditText numberInput = editorField(form, "Nomor punggung (0–99)", currentNumber);
             String[] positionIds = new String[13];
@@ -2525,7 +2525,7 @@ public final class MainActivity extends Activity {
             form.addView(text("Perubahan disimpan ke data save aktif. Ekspor save dari beranda untuk menulis file .Xsave.", 11, MUTED, false), margin(0, 10, 0, 0));
 
             new KxDialog(this)
-                    .setTitle(playerName == null || playerName.trim().isEmpty() ? "Edit Pemain" : playerName)
+                    .setTitle(playerName == null || playerName.trim().isEmpty() ? "Edit Pemain" : PlayerNames.formatDisplayName(playerName))
                     .setView(editorScroll)
                     .setNegativeButton(getString(R.string.cancel), null)
                     .setPositiveButton(uiLabel("Simpan"), (dialog, which) -> {
