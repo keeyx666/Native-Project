@@ -85,6 +85,9 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm install --no-audit --no-fund
+      - name: Run backend test suite
+        working-directory: backend
+        run: npm test
       - name: Generate ephemeral staging-only Xsave key
         run: |
           node --input-type=module <<'NODE'
