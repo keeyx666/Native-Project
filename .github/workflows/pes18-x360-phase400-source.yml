@@ -21,7 +21,7 @@ on:
 
 permissions:
   actions: write
-  contents: read
+  contents: write
 
 concurrency:
   group: pes18-x360-phase400-source-${{ github.ref }}
@@ -112,6 +112,61 @@ jobs:
           python tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
           reports/phase400-source/common/anime/FoxAnim/Face/Animations
           --output reports/phase400-source/phase400-face-gani-word16be-quaternion-candidate.json
+
+      - name: Build deterministic 181-clip Face runtime source pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json, zipfile
+
+          root = Path('reports/phase400-source')
+          face = root / 'common/anime/FoxAnim/Face'
+          clips = sorted((face / 'Animations').rglob('*.gani'))
+          rigs = [face / 'CharacterAssets' / name for name in
+                  ('face_anim_skel.ask', 'face_render_skel.ask', 'face_skel.frig')]
+          if len(clips) != 181 or len(rigs) != 3 or any(not path.is_file() for path in rigs):
+              raise SystemExit(f'Unexpected Face inventory: {len(clips)} clips, {sum(p.is_file() for p in rigs)} rig files')
+          files = clips + rigs
+          rows = []
+          for path in files:
+              raw = path.read_bytes()
+              rows.append({'path': path.relative_to(root).as_posix(), 'bytes': len(raw),
+                           'sha256': hashlib.sha256(raw).hexdigest(),
+                           'kind': 'gani' if path.suffix == '.gani' else path.suffix[1:]})
+          manifest = {'format': 'keeyx-pes18-x360-face-animation-source-v1',
+                      'source_archive_sha256': '83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766',
+                      'clip_count': len(clips),
+                      'base_clip_count': sum('/Base/' in row['path'] for row in rows),
+                      'add_clip_count': sum('/Add/' in row['path'] for row in rows),
+                      'rig_file_count': len(rigs), 'file_count': len(rows), 'files': rows}
+          out = Path('work/pes18-x360-face-animation-source-v1.zip')
+          out.parent.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(out, 'w') as archive:
+              info = zipfile.ZipInfo('pes18-x360-face-animation-source-v1.json', (2026, 1, 1, 0, 0, 0))
+              info.compress_type = zipfile.ZIP_DEFLATED
+              archive.writestr(info, json.dumps(manifest, sort_keys=True, separators=(',', ':')) + '\n', compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+              for path in files:
+                  info = zipfile.ZipInfo(path.relative_to(root).as_posix(), (2026, 1, 1, 0, 0, 0))
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  info.external_attr = 0o100644 << 16
+                  archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+          digest = hashlib.sha256(out.read_bytes()).hexdigest()
+          print(json.dumps({'archive': str(out), 'bytes': out.stat().st_size, 'sha256': digest,
+                            'clip_count': len(clips), 'base_clip_count': manifest['base_clip_count'],
+                            'add_clip_count': manifest['add_clip_count'], 'rig_file_count': len(rigs)}, indent=2))
+          PY
+
+      - name: Publish verified Face animation source pack to existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload leeyx-body-v11 work/pes18-x360-face-animation-source-v1.zip --clobber
+          sha256sum work/pes18-x360-face-animation-source-v1.zip
+          stat --format='bytes=%s' work/pes18-x360-face-animation-source-v1.zip
 
       - name: Upload bounded PHASE400 source bundle
         uses: actions/upload-artifact@v4
