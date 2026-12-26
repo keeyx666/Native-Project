@@ -174,31 +174,30 @@ splash_ok = (
 volume_path = ROOT / "app/src/main/java/com/keey/x/VolumeService.java"
 volume_source = volume_path.read_text(errors="ignore") if volume_path.exists() else ""
 volume_ok = (
+    # The shared floating control exposes working +/- actions and a music-centred button.
     "ball.setOnClickListener(v -> setOpen(!open));" in volume_source
     and "ball.setOnTouchListener(new CombinedTouch())" in volume_source
     and "up.setOnTouchListener" in volume_source
     and "down.setOnTouchListener" in volume_source
-    and "controlRow.addView(down);" in volume_source
-    and "controlRow.addView(volumeMeter);" in volume_source
-    and "volumeMeter.addView(volumeSlider," in volume_source
-    and "controlRow.addView(up);" in volume_source
-    and "controlRow.addView(muteButton);" in volume_source
-    and "volumeSlider.setOnSeekBarChangeListener" in volume_source
-    and "audio.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0)" in volume_source
-    and 'musicButton = label("BUKA PANEL MUSIK")' in volume_source
-    and "musicButton.setOnTouchListener(new Touch(false" in volume_source
-    and "toggleMute()" in volume_source
-    and "updateVolumeSlider()" in volume_source
-    and "AudioVolumePolicy.hudLevel(safeCurrent, max)" in volume_source
-    and 'volumeValue.setText(hudLevel + "/15")' in volume_source
-    and "openMusicOnHold" in volume_source
-    and "h.postDelayed(openMusicOnHold, 520L)" in volume_source
-    and "openMusicOverlay();" in volume_source
-    and "v.performClick()" in volume_source
-    and "snap();" in volume_source
     and "adjustStreamVolume(AudioManager.STREAM_MUSIC" in volume_source
+    # Orientation-specific layout: portrait stacks vertically, landscape lays controls out horizontally.
+    and "root.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL)" in volume_source
+    and "root.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL)" in volume_source
+    # Tap toggles the volume controls, double tap opens the native music panel; there is no hold gesture.
+    and "ViewConfiguration.getDoubleTapTimeout()" in volume_source
+    and "delayedSingleTap" in volume_source
+    and "ball.performClick()" in volume_source
+    and "openMusicOverlay();" in volume_source
     and "startActivity(new Intent(this, KxMusicPanelActivity.class)" in volume_source
-    and "private void launchMusicPanel()" not in volume_source
+    and "openMusicOnHold" not in volume_source
+    and "h.postDelayed(openMusicOnHold" not in volume_source
+    # Keep the WindowManager root on WindowManager.LayoutParams when its orientation/size changes.
+    and "lp.width = expandedWidth();" in volume_source
+    and "lp.height = stackHeight();" in volume_source
+    and "root.setLayoutParams(new LinearLayout.LayoutParams" not in volume_source
+    # Dragging and edge-snap remain available without showing Android's system volume popup.
+    and "snap();" in volume_source
+    and "ValueAnimator.ofInt(from, to)" in volume_source
     and "AudioManager.FLAG_SHOW_UI" not in volume_source
 )
 music_path = ROOT / "app/src/main/java/com/keey/x/KxMusicOverlay.java"

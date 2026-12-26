@@ -37,6 +37,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
 import android.widget.LinearLayout;
@@ -272,6 +273,7 @@ public class VolumeService extends Service {
         musicGlyph.setGravity(Gravity.CENTER);
         musicGlyph.setContentDescription("Ikon musik KeeyX");
         orb.addView(musicGlyph, new android.widget.FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        ball.setOnClickListener(v -> setOpen(!open));
         ball.setOnTouchListener(new CombinedTouch());
 
         up = label("+");
@@ -638,10 +640,13 @@ public class VolumeService extends Service {
         up.setVisibility(expanded ? View.VISIBLE : View.GONE);
         down.setVisibility(expanded ? View.VISIBLE : View.GONE);
         ball.setVisibility(View.VISIBLE);
-        root.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), stackHeight()));
-
-        lp.x = rightSide() ? Math.max(0, screenWidth() - expandedWidth() + (portrait ? hidden : 0))
-                : (portrait ? -hidden : 0);
+        // root is attached to WindowManager, so only WindowManager.LayoutParams may size it.
+        lp.width = expandedWidth();
+        lp.height = stackHeight();
+        boolean expandedNow = controlsExpanded();
+        lp.x = rightSide()
+                ? Math.max(0, screenWidth() - expandedWidth() + (expandedNow ? 0 : hidden))
+                : (expandedNow ? 0 : -hidden);
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }
@@ -701,9 +706,8 @@ public class VolumeService extends Service {
     /** Single tap toggles volume controls; double tap opens the music panel; drag repositions. */
     private long lastTapAt = 0L;
     private final Runnable delayedSingleTap = () -> {
-        if (!ready) return;
-        KxHaptics.tick(ball);
-        setOpen(!open);
+        if (!ready || ball == null) return;
+        ball.performClick();
     };
 
     private final class CombinedTouch implements View.OnTouchListener {
@@ -727,7 +731,11 @@ public class VolumeService extends Service {
                 case MotionEvent.ACTION_MOVE: {
                     float dx = e.getRawX() - sx;
                     float dy = e.getRawY() - sy;
-                    if (!moved && Math.abs(dx) + Math.abs(dy) > dp(10)) moved = true;
+                    if (!moved && Math.abs(dx) + Math.abs(dy) > dp(10)) {
+                        moved = true;
+                        lastTapAt = 0L;
+                        h.removeCallbacks(delayedSingleTap);
+                    }
                     if (moved) {
                         h.removeCallbacks(delayedSingleTap);
                         lp.x = px + (int) dx;
@@ -842,12 +850,13 @@ public class VolumeService extends Service {
 
     private void snap() {
         int w = screenWidth();
-        String side = (lp.x + (open ? expandedWidth() : controlSizePx()) / 2 < w / 2) ? "left" : "right";
+        boolean expanded = controlsExpanded();
+        String side = (lp.x + (expanded ? expandedWidth() : controlSizePx()) / 2 < w / 2) ? "left" : "right";
         prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
         // Pertahankan persentase tombol yang terlihat setelah drag.
         int hidden = Math.round(controlSizePx() * (1f - show()));
         int from = lp.x;
-        int to = (open || !prefs.getBoolean("bubble", true))
+        int to = expanded
                 ? ("right".equals(side) ? Math.max(0, w - expandedWidth()) : 0)
                 : ("right".equals(side) ? targetX() + hidden : targetX() - hidden);
         lp.x = from;
