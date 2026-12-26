@@ -8028,7 +8028,7 @@ public final class GameScreens implements GameShell.Renderer {
 
             if (watch) {
                 PlayMatchView.showSpectator(a, simulation, homeName, awayName,
-                        fixture.mineIsHome, new PlayMatchView.Callback() {
+                        fixture.mineIsHome, fixture.home, fixture.away, new PlayMatchView.Callback() {
                             @Override public void finished(PlayMatch game) { commitResult.run(); }
                             @Override public void quit(PlayMatch game) { commitResult.run(); }
                         });
@@ -8577,7 +8577,9 @@ public final class GameScreens implements GameShell.Renderer {
                 .setPositiveButton("MULAI PERTANDINGAN", (d, w) ->
                         LiveMatchView.show(a, o.home.optString("club"), o.away.optString("club"),
                                 o.homeXi, o.awayXi, o.result, o.names,
-                                o.iAmHome ? o.homeT : o.awayT, o.iAmHome, () -> showLocalResult(o)))
+                                o.iAmHome ? o.homeT : o.awayT, o.iAmHome,
+                                o.home.optLong("clubId", -1L), o.away.optLong("clubId", -1L),
+                                () -> showLocalResult(o)))
                 .setNegativeButton("Kembali", null)
                 .setCancelable(false)
                 .show();
