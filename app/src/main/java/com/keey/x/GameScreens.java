@@ -125,6 +125,8 @@ public final class GameScreens implements GameShell.Renderer {
     private long leagueSel = -1;
     private String euroSel;
     private String pitchSel;
+    private long databaseTeamLeague = -1;
+    private String databaseTeamQuery = "";
     private final ExecutorService leagueExecutor = Executors.newSingleThreadExecutor();
     private final Handler leagueMain = new Handler(Looper.getMainLooper());
 
@@ -167,7 +169,11 @@ public final class GameScreens implements GameShell.Renderer {
                 case "home/Online": return onlineScreen();
                 case "chat/Dunia": return KxWorldChatScreen.build(a, ui);
                 case "players/Pemain": return playersTable();
-                case "database/Data Pack": return dataPack();
+                case "database/Pemain": return d == null ? databaseNeedsSave("Pemain") : playersTable();
+                case "database/Tim": return d == null ? databaseNeedsSave("Tim") : databaseTeams();
+                case "database/Liga": return d == null ? databaseNeedsSave("Liga") : databaseLeagues();
+                case "database/Kompetisi": return d == null ? databaseNeedsSave("Kompetisi") : databaseCompetitions();
+                case "database/Lainnya": return dataPack();
                 case "mods/Mod PES": return modPes();
                 case "mods/Aset 3D": return KxBodyAssetsScreen.build(a, ui);
                 case "tactics/Taktik": return tacticsScreen();
@@ -203,10 +209,15 @@ public final class GameScreens implements GameShell.Renderer {
                 case "editor/Formasi": return formationEditor();
                 case "editor/Bersihkan": host.career().showHistory(); return null;
                 case "settings/Umum": return generalSettings();
+                case "settings/Tampilan": return displaySettings();
                 case "settings/Kontrol": return controlsSettings();
+                case "settings/Audio": return audioSettings();
+                case "settings/Penyimpanan": return saveManager();
+                case "settings/Online": return accountScreen();
+                case "settings/Update": return updateScreen();
+                case "settings/Tentang": return aboutScreen();
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
-                case "settings/Tampilan": return displaySettings();
                 case "settings/Aset": return KxBodyAssetsScreen.build(a, ui);
                 case "settings/Tema": return themeSettings();
                 case "settings/Musik": return musicScreen();
@@ -4358,6 +4369,27 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     /** Satu pintu pengaturan untuk kedua kontrol mengambang agar mudah ditemukan pengguna. */
+    /** Audio hub mirrors the settings reference while keeping the existing player and dock screens intact. */
+    private View audioSettings() {
+        LinearLayout page = newPage();
+        addPageIntro(page, "PENGATURAN / AUDIO", "Audio KeeyX",
+                "Kelola pemutar musik, volume sistem, vinyl, dan kontrol audio mengambang.",
+                "Audio & Musik");
+        LinearLayout music = ui.section("KEEYX MUSIC PLAYER", "Playlist · Equalizer · Timer");
+        music.addView(ui.text("Pilih lagu dari perangkat, atur antrean, mode putar, equalizer, timer tidur, dan pemutaran latar.", 12.5f, ui.MUTED, false));
+        android.widget.Button openMusic = ui.accentButton("Buka pengaturan musik");
+        openMusic.setOnClickListener(v -> shell.open("settings", "Musik"));
+        music.addView(openMusic, ui.margins(0, 10, 0, 0));
+
+        LinearLayout dock = ui.section("FLOATING VOLUME + MUSIK", "Volume · Vinyl · Musik");
+        dock.addView(ui.text("Dock ringkas dapat menampilkan tiga ikon sekaligus. Volume membuka slider dan mute; vinyl memutar/jeda; Musik membuka panel lengkap.", 12.5f, ui.MUTED, false));
+        android.widget.Button openDock = ui.accentButton("Atur Floating Dock");
+        openDock.setOnClickListener(v -> shell.open("settings", "Tombol volume"));
+        dock.addView(openDock, ui.margins(0, 10, 0, 0));
+        page.addView(ui.columns(land, new float[]{1f, 1f}, music, dock));
+        return wrap(page);
+    }
+
     private View controlsSettings() {
         LinearLayout page = newPage();
         addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX");
@@ -4839,6 +4871,71 @@ public final class GameScreens implements GameShell.Renderer {
         about.addView(ui.text("Your Football, Your Control.", 11, ui.ACCENT, true), ui.margins(0, 3, 0, 0));
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
         return wrap(p);
+    }
+
+    /** Update screen links to the canonical release source; this build does not silently sideload APKs. */
+    private View updateScreen() {
+        LinearLayout page = newPage();
+        String installedVersion = KxVersion.label();
+        try {
+            android.content.pm.PackageInfo info = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+            if (info.versionName != null && !info.versionName.trim().isEmpty()) installedVersion = info.versionName;
+        } catch (Exception ignored) { }
+        addPageIntro(page, "PENGATURAN / UPDATE", "Pembaruan KeeyX",
+                "Periksa catatan versi dan unduh paket resmi dari halaman rilis KeeyX.",
+                "Versi terpasang " + installedVersion);
+        LinearLayout card = ui.section("SUMBER RESMI", "GitHub Releases");
+        card.addView(ui.text("Pembaruan tidak dipasang diam-diam oleh aplikasi. Buka halaman rilis untuk melihat versi, changelog, dan file APK yang diterbitkan.", 12.5f, ui.MUTED, false));
+        android.widget.Button releases = ui.accentButton("Buka halaman update resmi");
+        releases.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://github.com/keeyx666/Native-Project/releases"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka halaman rilis."); }
+        });
+        card.addView(releases, ui.margins(0, 12, 0, 0));
+        android.widget.Button changelog = ui.button("Buka changelog", false);
+        changelog.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://github.com/keeyx666/Native-Project/blob/KeeyX-Duel/CHANGELOG.md"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka changelog."); }
+        });
+        card.addView(changelog, ui.margins(0, 8, 0, 0));
+        page.addView(card);
+        return wrap(page);
+    }
+
+    private View aboutScreen() {
+        LinearLayout page = newPage();
+        String version = KxVersion.label();
+        String packageName = a.getPackageName();
+        try {
+            android.content.pm.PackageInfo info = a.getPackageManager().getPackageInfo(packageName, 0);
+            if (info.versionName != null && !info.versionName.trim().isEmpty()) version = info.versionName;
+        } catch (Exception ignored) { }
+        addPageIntro(page, "PENGATURAN / TENTANG", "Tentang KeeyX",
+                "Identitas aplikasi, versi terpasang, kanal komunitas, dan informasi proyek.",
+                version);
+        LinearLayout card = ui.section("KEEYX", "Three Worlds, One Universe");
+        card.addView(ui.text("Your Football, Your Control.", 16, ui.ACCENT, true));
+        card.addView(ui.text("Versi: " + version + "\nPaket: " + packageName + "\nMode: Legacy · League · Majesty",
+                12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        TextView telegram = ui.text("Telegram resmi: t.me/KeeyX", 13, ui.ACCENT, true);
+        telegram.setPadding(0, ui.dp(14), 0, ui.dp(8));
+        telegram.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://t.me/KeeyX"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka Telegram."); }
+        });
+        card.addView(telegram);
+        android.widget.Button repository = ui.button("Lihat proyek KeeyX", false);
+        repository.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://github.com/keeyx666/Native-Project"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka proyek."); }
+        });
+        card.addView(repository, ui.margins(0, 4, 0, 0));
+        page.addView(card);
+        return wrap(page);
     }
 
     private View accountScreen() {
@@ -6349,6 +6446,217 @@ public final class GameScreens implements GameShell.Renderer {
                 .show();
     }
 
+    /** Database pages are read-only views of the active .Xsave; they never invent catalog rows. */
+    private View databaseNeedsSave(String category) {
+        LinearLayout page = newPage();
+        addPageIntro(page, "DATABASE / " + category.toUpperCase(Locale.ROOT),
+                "Database " + category,
+                "Buka file karier .Xsave untuk melihat data yang benar-benar tersedia. Database tidak mengisi klub atau pemain contoh.",
+                "Sumber lokal");
+        LinearLayout panel = ui.section("SUMBER DATA DIPERLUKAN", "Tidak ada save aktif");
+        panel.addView(ui.text("Pemain, tim, liga, dan kompetisi dibaca dari data karier yang dibuka di KeeyX. Pilih atau impor file .Xsave terlebih dahulu.", 12.5f, ui.MUTED, false));
+        android.widget.Button open = ui.accentButton("Buka / Impor .Xsave");
+        open.setOnClickListener(v -> host.openSave());
+        panel.addView(open, ui.margins(0, 12, 0, 0));
+        page.addView(panel);
+        return wrap(page);
+    }
+
+    /** Daftar tim benar-benar dibaca dari member list tiap kompetisi di save aktif. */
+    private View databaseTeams() {
+        if (sd == null || repo == null) return databaseNeedsSave("Tim");
+        LinearLayout page = newPage();
+        List<Long> leagues = new ArrayList<>(sd.availableLeagues());
+        JSONObject ownState = sd.myState();
+        if (ownState != null && sd.competition() > 0 && !leagues.contains(sd.competition())) {
+            leagues.add(0, sd.competition());
+        }
+        if (leagues.isEmpty()) return noData(page, "Belum ada daftar tim/keanggotaan liga pada save ini.");
+        if (databaseTeamLeague < 0 || !leagues.contains(databaseTeamLeague)) {
+            databaseTeamLeague = leagues.contains(sd.competition()) ? sd.competition() : leagues.get(0);
+        }
+
+        addPageIntro(page, "DATABASE / TIM", "Database tim",
+                "Telusuri klub yang tercatat pada kompetisi di save aktif. Pilih liga atau cari nama klub.",
+                "Tim terdaftar");
+        String[] leagueLabels = new String[leagues.size()];
+        for (int i = 0; i < leagues.size(); i++) {
+            long id = leagues.get(i);
+            leagueLabels[i] = SeasonData.leagueName(id);
+        }
+        page.addView(chipRow(leagueLabels, SeasonData.leagueName(databaseTeamLeague), selected -> {
+            for (int i = 0; i < leagueLabels.length; i++) {
+                if (leagueLabels[i].equals(selected)) {
+                    databaseTeamLeague = leagues.get(i);
+                    shell.refresh();
+                    return;
+                }
+            }
+        }), ui.margins(0, 0, 0, 10));
+
+        EditText query = new EditText(a);
+        query.setSingleLine(true);
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        query.setHint("Cari nama klub…");
+        query.setText(databaseTeamQuery);
+        ui.styleInput(query);
+        android.widget.Button search = ui.button("Cari", true);
+        search.setOnClickListener(v -> {
+            databaseTeamQuery = query.getText().toString().trim();
+            shell.refresh();
+        });
+        query.setOnEditorActionListener((view, action, event) -> {
+            databaseTeamQuery = view.getText().toString().trim();
+            shell.refresh();
+            return true;
+        });
+        LinearLayout searchRow = ui.hbox();
+        searchRow.addView(query, new LinearLayout.LayoutParams(0, ui.dp(48), 1f));
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(ui.dp(72), ui.dp(48));
+        searchLp.leftMargin = ui.dp(8);
+        searchRow.addView(search, searchLp);
+        page.addView(searchRow, ui.margins(0, 0, 0, 10));
+
+        JSONObject state = sd.otherState(databaseTeamLeague);
+        List<Long> ids = new ArrayList<>(new LinkedHashSet<>(sd.members(state, databaseTeamLeague)));
+        Collections.sort(ids, (left, right) -> sd.clubName(left).compareToIgnoreCase(sd.clubName(right)));
+        String needle = databaseTeamQuery.toLowerCase(Locale.ROOT);
+        List<SeasonData.Row> standings = state == null
+                ? Collections.emptyList() : sd.standings(state, databaseTeamLeague);
+        Map<Long, SeasonData.Row> table = new HashMap<>();
+        for (SeasonData.Row row : standings) table.put(row.id, row);
+
+        int shown = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            final long teamId = ids.get(i);
+            String name = sd.clubName(teamId);
+            if (!needle.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(needle)
+                    && !String.valueOf(teamId).contains(needle)) continue;
+            shown++;
+            SeasonData.Row stat = table.get(teamId);
+            LinearLayout card = ui.section(name, teamId == sd.myTeam() ? "KLUB AKTIF" : SeasonData.leagueName(databaseTeamLeague));
+            LinearLayout row = ui.hbox();
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(crest(teamId, 42), new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)));
+            LinearLayout detail = ui.vbox();
+            detail.setPadding(ui.dp(10), 0, ui.dp(4), 0);
+            detail.addView(ui.single(name, 13.5f, ui.TEXT, true));
+            String numbers = stat == null ? "Statistik belum tersedia"
+                    : stat.p + " main  ·  " + stat.w + "M " + stat.d + "S " + stat.l + "K  ·  " + stat.pts + " poin";
+            detail.addView(ui.text(numbers, 11, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+            row.addView(detail, new LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.Button more = ui.button("Detail", false);
+            more.setOnClickListener(v -> showDatabaseTeamDetail(teamId, stat));
+            row.addView(more);
+            card.addView(row);
+            page.addView(card, ui.margins(0, 0, 0, 8));
+        }
+        LinearLayout footer = ui.section("HASIL", shown + " / " + ids.size() + " tim");
+        footer.addView(ui.text("Sumber: daftar anggota kompetisi pada file karier aktif. Data yang tidak ada di save tidak ditambahkan otomatis.", 11, ui.MUTED, false));
+        page.addView(footer, ui.margins(0, 4, 0, 0));
+        if (shown == 0) {
+            LinearLayout empty = ui.section("TIDAK ADA HASIL", null);
+            empty.addView(ui.text("Tidak ditemukan klub dengan kata kunci tersebut.", 12, ui.MUTED, false));
+            android.widget.Button reset = ui.button("Hapus pencarian", false);
+            reset.setOnClickListener(v -> { databaseTeamQuery = ""; shell.refresh(); });
+            empty.addView(reset, ui.margins(0, 8, 0, 0));
+            page.addView(empty, 0);
+        }
+        return wrap(page);
+    }
+
+    private void showDatabaseTeamDetail(long teamId, SeasonData.Row stat) {
+        StringBuilder message = new StringBuilder();
+        message.append("Kompetisi: ").append(SeasonData.leagueName(databaseTeamLeague)).append("\n")
+                .append("ID klub: ").append(teamId).append("\n");
+        if (teamId == sd.myTeam()) message.append("Status: klub karier aktif\n");
+        if (stat != null) {
+            message.append("Main: ").append(stat.p).append("\n")
+                    .append("Menang / Seri / Kalah: ").append(stat.w).append(" / ")
+                    .append(stat.d).append(" / ").append(stat.l).append("\n")
+                    .append("Gol: ").append(stat.gf).append("–").append(stat.ga).append("\n")
+                    .append("Selisih gol: ").append(KxUi.signed(stat.gd())).append("\n")
+                    .append("Poin: ").append(stat.pts);
+        } else {
+            message.append("Statistik hasil belum tersedia pada save ini.");
+        }
+        new KxDialog(a).setTitle(sd.clubName(teamId)).setMessage(message.toString())
+                .setPositiveButton("Tutup", null).show();
+    }
+
+    /** Liga menampilkan kompetisi yang punya state/member list di save, bukan katalog rekaan. */
+    private View databaseLeagues() {
+        if (sd == null || repo == null) return databaseNeedsSave("Liga");
+        LinearLayout page = newPage();
+        addPageIntro(page, "DATABASE / LIGA", "Database liga",
+                "Daftar liga yang benar-benar tersedia pada karier ini, beserta jumlah tim dan putaran aktif.",
+                "Save aktif");
+        List<Long> leagues = new ArrayList<>(sd.availableLeagues());
+        JSONObject own = sd.myState();
+        if (own != null && sd.competition() > 0 && !leagues.contains(sd.competition())) leagues.add(0, sd.competition());
+        if (leagues.isEmpty()) return noData(page, "Belum ada data keanggotaan liga pada save ini.");
+
+        for (long id : leagues) {
+            JSONObject state = sd.otherState(id);
+            List<Long> teams = sd.members(state, id);
+            int round = state == null ? 0 : sd.currentRound(state);
+            int totalRounds = state == null ? 0 : sd.totalRounds(state);
+            LinearLayout card = ui.section(SeasonData.leagueName(id), SeasonData.leagueCountry(id));
+            card.addView(ui.text(teams.size() + " tim  ·  Pekan " + round + (totalRounds > 0 ? " / " + totalRounds : ""),
+                    12, ui.MUTED, false));
+            android.widget.Button open = ui.accentButton("Lihat klasemen dan jadwal");
+            open.setOnClickListener(v -> {
+                leagueSel = id;
+                shell.open("season", "Liga");
+            });
+            card.addView(open, ui.margins(0, 10, 0, 0));
+            page.addView(card, ui.margins(0, 0, 0, 9));
+        }
+        return wrap(page);
+    }
+
+    /** Kompetisi Eropa/antar-liga memakai data fase dan pertandingan yang tersimpan pada save. */
+    private View databaseCompetitions() {
+        if (sd == null || repo == null) return databaseNeedsSave("Kompetisi");
+        LinearLayout page = newPage();
+        addPageIntro(page, "DATABASE / KOMPETISI", "Database kompetisi",
+                "Jelajahi kompetisi yang memiliki fase, peserta, klasemen, atau jadwal pada save aktif.",
+                "Kompetisi lokal");
+        List<String> keys = sd.europeKeys();
+        if (keys.isEmpty()) {
+            LinearLayout empty = ui.section("KOMPETISI EROPA", "Belum tersedia");
+            empty.addView(ui.text("Save ini belum memuat fase kompetisi Eropa. Liga domestik yang tersedia tetap dapat dibuka dari tab Liga.", 12, ui.MUTED, false));
+            page.addView(empty);
+        } else {
+            for (String key : keys) {
+                List<SeasonData.Row> rows = sd.europeTable(key);
+                int matches = sd.europeMatches(key).size();
+                LinearLayout card = ui.section(SeasonData.europeName(key), rows.size() + " tim terdaftar");
+                card.addView(ui.text(matches + " pertandingan tersimpan dalam jadwal kompetisi.", 12, ui.MUTED, false));
+                android.widget.Button open = ui.accentButton("Buka klasemen dan matchday");
+                open.setOnClickListener(v -> {
+                    euroSel = key;
+                    euroMd = -1;
+                    shell.open("season", "Eropa");
+                });
+                card.addView(open, ui.margins(0, 10, 0, 0));
+                page.addView(card, ui.margins(0, 0, 0, 9));
+            }
+        }
+        LinearLayout online = ui.section("KOMPETISI ONLINE", "Server KeeyX");
+        online.addView(ui.text("Kompetisi resmi online menggunakan katalog dan jadwal milik server; data tersebut terpisah dari save karier lokal.", 12, ui.MUTED, false));
+        android.widget.Button league = ui.button("X League", false);
+        league.setOnClickListener(v -> shell.open("league", "Beranda"));
+        android.widget.Button rank = ui.accentButton("X Majesty / All Rank");
+        rank.setOnClickListener(v -> shell.open("majesty", "Beranda"));
+        LinearLayout actions = ui.hbox();
+        actions.addView(league, ui.weight(1f, 0));
+        actions.addView(rank, ui.weight(1f, 8));
+        online.addView(actions, ui.margins(0, 10, 0, 0));
+        page.addView(online, ui.margins(0, 4, 0, 0));
+        return wrap(page);
+    }
+
     private View dataPack() {
         LinearLayout p = newPage();
         int ready = (DataPackManager.isInstalled(a, DataPackManager.Pack.DATA) ? 1 : 0)
@@ -6417,7 +6725,7 @@ public final class GameScreens implements GameShell.Renderer {
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
 
         LinearLayout st = idxCard("DOCK KEEYX · VOLUME / VINYL / MUSIK");
-        st.addView(ui.text("Ketuk gelembung vinyl untuk membuka tiga tombol sekaligus. Kontrol volume mengubah STREAM_MUSIC Android yang sama dengan tombol fisik; vinyl memutar atau menjeda musik; ikon musik membuka pemutar KeeyX lengkap. Ketuk area kosong di luar dock untuk menutup tampilan kontrol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text("Dock ringkas menampilkan ikon Volume, Vinyl, dan Musik seperti referensi. Ikon Volume membuka slider +/− dan mute; Vinyl memutar atau menjeda; Musik membuka pemutar lengkap. Ketuk area kosong di luar dock untuk merapikan panel.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
         st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
                 15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
         android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);
@@ -6480,13 +6788,23 @@ public final class GameScreens implements GameShell.Renderer {
                 }), ui.margins(0, 8, 0, 0));
             }
             body.addView(volSwitch(vp, "tap_to_expand",
-                    "Ketuk gelembung untuk tampilkan semua kontrol", true),
+                    "Gunakan mode satu vinyl (ketuk untuk tampilkan kontrol)", false),
                     ui.margins(0, 0, 0, 8));
-            body.addView(ui.text(vp.getBoolean("tap_to_expand", true)
-                            ? "Aktif: dock tampil sebagai satu gelembung vinyl. Ketuk untuk membuka Volume, Vinyl, dan Musik; ketuk area luar untuk menutup."
-                            : "Nonaktif: semua tombol Volume, Vinyl, dan Musik selalu terlihat.",
+            body.addView(ui.text(vp.getBoolean("tap_to_expand", false)
+                            ? "Aktif: dock ringkas menjadi satu vinyl. Ketuk vinyl untuk menampilkan Volume dan Musik."
+                            : "Nonaktif: tiga ikon Volume, Vinyl, dan Musik selalu terlihat seperti desain referensi.",
                     11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
-            body.addView(volSlider(vp, "size", "Ukuran dock", 32, 80, 48, " dp"));
+            int savedDockSize = Math.max(32, Math.min(80, vp.getInt("size", 48)));
+            String dockSizeLabel = savedDockSize < 45 ? "S" : savedDockSize < 59 ? "M" : "L";
+            final String[] dockSizes = {"S", "M", "L"};
+            body.addView(ui.text("Ukuran dock", 12, ui.MUTED, false), ui.margins(0, 0, 0, 4));
+            body.addView(chipRow(dockSizes, dockSizeLabel, selected -> {
+                int value = "S".equals(selected) ? 40 : "M".equals(selected) ? 52 : 68;
+                vp.edit().putInt("size", value).apply();
+                if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+                setButton.postDelayed(() -> setButton.performClick(), 160);
+            }), ui.margins(0, 0, 0, 6));
+            body.addView(volSlider(vp, "size", "Ukuran dock (presisi)", 32, 80, 48, " dp"));
             body.addView(volSlider(vp, "opacity", "Transparansi dock", 20, 100, 80, "%"));
             body.addView(volSlider(vp, "show", "Persentase dock yang terlihat saat menempel di tepi", 30, 100, 100, "%"));
             body.addView(ui.text("30% = sebagian kecil dock tetap terlihat; 100% = seluruh dock terlihat. Pengaturan ini berlaku saat dock menempel di sisi kiri/kanan layar.",
@@ -8838,9 +9156,20 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout p = newPage();
         final int tgt = PesModInstaller.target(a);
         int installedCount = PesModInstaller.installed(a).size();
+        android.content.SharedPreferences assetPrefs = a.getSharedPreferences(PesModInstaller.PREFS, Context.MODE_PRIVATE);
+        final String[] assetCategories = {"Semua", "Wajah", "Kit", "Stadion", "Bola", "Scoreboard", "Tema UI", "Lainnya"};
+        String selectedCategory = assetPrefs.getString("asset_category_filter", "Semua");
+        if (!Arrays.asList(assetCategories).contains(selectedCategory)) selectedCategory = "Semua";
+        final String activeCategory = selectedCategory;
         addPageIntro(p, "MOD & ASET / PES 2018", "Workshop Mod & Aset",
-                "Pilih target instalasi, tentukan folder patch, lalu pasang arsip mod secara terarah.",
+                "Pilih kategori untuk mengelompokkan paket yang kamu impor. Arsip CPK dipasang sebagai patch ke folder game.",
                 installedCount + " mod terpasang");
+        p.addView(chipRow(assetCategories, activeCategory, category -> {
+            assetPrefs.edit().putString("asset_category_filter", category).apply();
+            shell.refresh();
+        }), ui.margins(0, 0, 0, 10));
+        p.addView(ui.text("Kategori dipilih pengguna saat impor; KeeyX tidak menebak isi CPK dari nama arsip.", 11, ui.MUTED, false),
+                ui.margins(0, 0, 0, 10));
         LinearLayout box = ui.section("MOD PES 2018", PesModInstaller.TARGETS[tgt][1]);
         String[] tnames = new String[PesModInstaller.TARGETS.length];
         for (int i = 0; i < tnames.length; i++) tnames[i] = PesModInstaller.TARGETS[i][0];
@@ -8861,7 +9190,9 @@ public final class GameScreens implements GameShell.Renderer {
                 .setPositiveButton("Pilih", (d, w) -> host.pickModTree())
                 .setNegativeButton("Batal", null).show());
         box.addView(pick, ui.margins(0, 10, 0, 0));
-        android.widget.Button add = ui.button("Pasang mod dari zip", true);
+        String importCategory = "Semua".equals(activeCategory) ? "Lainnya" : activeCategory;
+        box.addView(kv("Kategori impor berikutnya", importCategory));
+        android.widget.Button add = ui.accentButton("Pasang " + importCategory + " dari ZIP");
         add.setOnClickListener(v -> {
             if (PesModInstaller.tree(a) == null) { toast("Pilih folder tujuan dulu"); return; }
             host.pickModZip();
@@ -8869,20 +9200,30 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(add, ui.margins(0, 8, 0, 0));
         LinearLayout list = ui.section("TERPASANG", "Subfolder di patch/");
         java.util.Map<String, String> inst = PesModInstaller.installed(a);
-        if (inst.isEmpty()) list.addView(ui.text("Belum ada mod.", 12, ui.MUTED, false));
+        int visibleCount = 0;
         for (java.util.Map.Entry<String, String> e : inst.entrySet()) {
+            final String folder = e.getKey();
+            String category = assetPrefs.getString("asset_category:" + folder, "Lainnya");
+            if (!"Semua".equals(activeCategory) && !activeCategory.equals(category)) continue;
+            visibleCount++;
             LinearLayout row = ui.hbox();
             LinearLayout col = ui.vbox();
             col.addView(ui.text(e.getValue(), 13, ui.TEXT, true));
-            col.addView(ui.text("patch/" + e.getKey(), 11, ui.MUTED, false));
+            col.addView(ui.text(category + "  ·  patch/" + folder, 11, ui.MUTED, false));
             row.addView(col, ui.weight(1, 0));
             android.widget.Button del = ui.button("Hapus", false);
-            final String folder = e.getKey();
             del.setOnClickListener(v -> new KxDialog(a).setTitle("Hapus mod?").setMessage("patch/" + folder)
-                    .setPositiveButton("Hapus", (d, w) -> runBusy("Menghapus…", () -> PesModInstaller.remove(a, folder), () -> { toast("Mod dihapus"); shell.refresh(); }))
+                    .setPositiveButton("Hapus", (d, w) -> runBusy("Menghapus…", () -> {
+                        PesModInstaller.remove(a, folder);
+                        assetPrefs.edit().remove("asset_category:" + folder).apply();
+                    }, () -> { toast("Mod dihapus"); shell.refresh(); }))
                     .setNegativeButton("Batal", null).show());
             row.addView(del);
             list.addView(row, ui.margins(0, 6, 0, 6));
+        }
+        if (visibleCount == 0) {
+            list.addView(ui.text(installedCount == 0 ? "Belum ada mod terpasang." :
+                    "Belum ada paket pada kategori " + activeCategory + ".", 12, ui.MUTED, false));
         }
         p.addView(ui.columns(land, new float[]{1f, 1f}, box, list));
         return p;
@@ -8964,7 +9305,12 @@ public final class GameScreens implements GameShell.Renderer {
                     bar.setProgress(total <= 0 ? 0 : (int) (done * 1000 / total));
                     label.setText(file + "  ·  " + PesMods.human(done) + " / " + PesMods.human(total));
                 }));
-                a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label); choosePlans(z, idx + 1); });
+                android.content.SharedPreferences categoryPrefs =
+                        a.getSharedPreferences(PesModInstaller.PREFS, Context.MODE_PRIVATE);
+                String pickedCategory = categoryPrefs.getString("asset_category_filter", "Semua");
+                final String installedCategory = "Semua".equals(pickedCategory) ? "Lainnya" : pickedCategory;
+                categoryPrefs.edit().putString("asset_category:" + plan.folder, installedCategory).apply();
+                a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label + " · " + installedCategory); choosePlans(z, idx + 1); });
             } catch (Exception e) {
                 a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + GameLabels.msg(e)); z.close(); shell.refresh(); });
             }

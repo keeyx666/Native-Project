@@ -26,6 +26,23 @@ public class SeasonDataTest {
         assertEquals("", SeasonData.leagueCountry(999999));
     }
 
+    @Test public void availableLeaguesIncludesCustomSaveCompetitionsDeterministically() throws Exception {
+        JSONObject savedLeagues = new JSONObject()
+                .put("999001", new JSONObject())
+                .put("119", new JSONObject())
+                .put("900310", new JSONObject())
+                .put("not-a-number", new JSONObject())
+                .put("0", new JSONObject())
+                .put("-2", new JSONObject())
+                .put("999002", "not an object");
+
+        java.util.List<Long> ids = new java.util.ArrayList<>(
+                java.util.Arrays.asList(113L, 119L));
+        SeasonData.appendDynamicLeagueIds(ids, savedLeagues);
+
+        assertEquals(java.util.Arrays.asList(113L, 119L, 900310L, 999001L), ids);
+    }
+
     @Test public void europeNamesAreOriginalLabels() {
         // Tidak boleh memakai nama resmi; cukup label internal yang konsisten.
         assertTrue(SeasonData.europeName("ucl").length() > 0);

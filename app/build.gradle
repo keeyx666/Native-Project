@@ -7,10 +7,10 @@ plugins {
 def kxVersionCode = (project.findProperty('appVersionCode') ?: '10008').toString().toInteger()
 def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
 // Public client configuration only. Never put backend private keys or payment secrets here.
-def kxApiBaseUrl = (project.findProperty('keeyxApiBaseUrl') ?: System.getenv('KEEYX_API_BASE_URL') ?: '').toString().trim()
+def kxApiBaseUrl = (project.findProperty('keeyxApiBaseUrl') ?: System.getenv('KEEYX_API_BASE_URL') ?: 'https://keeyx-api-production.up.railway.app').toString().trim()
 def kxXsavePublicKey = (project.findProperty('keeyxXsavePublicKeyBase64') ?: System.getenv('KEEYX_XSAVE_PUBLIC_KEY_BASE64') ?: '').toString().trim()
 def kxXsaveKeyId = (project.findProperty('keeyxXsaveKeyId') ?: System.getenv('KEEYX_XSAVE_KEY_ID') ?: 'keeyx-ed25519-v1').toString().trim()
-def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: '').toString().trim()
+def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyZ29Ecu9JQXN/LRqJwKbfZkpqYEN73HAn08h7iFt3s7RZ1IOr195F0dpomYt2Ohrfnd66fbY23CeSb3POvV0SlVKG0jcMYq1YB9gyfOxU14aZZ1Prsj8ezGLJKeR9XlWy01hrzicXYiomEwdqEKq4I3Vpdf/L45oZUmKiOMclAMJhTq9dYfzFxuhvD+z71+zhpApG44jpXXg4FO97A8rzA6+O+fQy4sc4fJ3/RCInSer2R0WborT1Cpt+d7IFTtKFzutIr+LNl0KkLHFnYcogrY7bDumIspq09lMDSu6ivYwlScvCwZFJBTeBEPwXBUx7n1zcfb6nSF2DRRL4ve8IS/FdAT+z771pA44Q2odLlkTo5vte8D9O5JrLLOlcoxRbskn+w2lIobda+FXG2SdBght97orvS5yu8d0zWyon5QEIaM5mBrkcy7QCYA1rppMaVeYMOOciintuCdEz6BUX3Evp0IssGh2CbODf4D4UXN6GZvZbMdQwfD/LuabUsu3AgMBAAE=').toString().trim()
 def kxDataUrl = (project.findProperty('keeyxDataUrl') ?: System.getenv('KEEYX_DATA_URL') ?: '').toString().trim()
 // Kunci publik tambahan untuk Kode VIP offline (Base64 DER, boleh beberapa dipisah koma). Kunci lama sudah ada di kode.
 def kxProPublicKey = (project.findProperty('keeyxProPublicKey') ?: System.getenv('KEEYX_PRO_PUBLIC_KEY') ?: '').toString().trim()
@@ -30,7 +30,7 @@ def kxModPassword = (project.findProperty('keeyxModPassword') ?: System.getenv('
 def kxBeta = (project.findProperty('keeyxBeta') ?: System.getenv('KEEYX_BETA') ?: 'false').toString().trim().equalsIgnoreCase('true')
 // Banner promo VIP di Ringkasan (seperti #promoBn index.html). Tanggal akhir promo yyyy-MM-dd; kosong/0 = promo mati.
 // Login Google: Client ID OAuth tipe Web (publik, sama dengan GOOGLE_WEB_CLIENT_ID di server). Kosong = tombol Google menjelaskan cara mengatur.
-def kxGoogleWebClientId = (project.findProperty('keeyxGoogleWebClientId') ?: System.getenv('KEEYX_GOOGLE_WEB_CLIENT_ID') ?: '').toString().trim()
+def kxGoogleWebClientId = (project.findProperty('keeyxGoogleWebClientId') ?: System.getenv('KEEYX_GOOGLE_WEB_CLIENT_ID') ?: '70215162572-ei4s9hcladlvd7639a9382eum6vq50hu.apps.googleusercontent.com').toString().trim()
 def kxPromoEnd = (project.findProperty('keeyxPromoEnd') ?: System.getenv('KEEYX_PROMO_END') ?: '').toString().trim()
 // Promo diatur workflow "Atur Promo VIP" (promo/promo.json di repo), dibaca aplikasi tanpa build ulang.
 def kxPromoUrl = (project.findProperty('keeyxPromoUrl') ?: System.getenv('KEEYX_PROMO_URL') ?: '').toString().trim()
@@ -97,7 +97,9 @@ android {
 
     buildTypes {
         debug {
-            // Debug tetap mudah dibaca untuk pengembangan.
+            // UI preview installs side-by-side with the production app; it must not replace or erase it.
+            applicationIdSuffix ".uipreview"
+            versionNameSuffix "-ui-preview"
         }
         release {
             signingConfig signingConfigs.release

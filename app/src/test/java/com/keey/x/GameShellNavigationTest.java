@@ -67,7 +67,7 @@ public class GameShellNavigationTest {
         assertEquals("Beranda", GameShell.defaultTab("majesty"));
         assertEquals("Dunia", GameShell.defaultTab("chat"));
         assertEquals("Pemain", GameShell.defaultTab("players"));
-        assertEquals("Data Pack", GameShell.defaultTab("database"));
+        assertEquals("Pemain", GameShell.defaultTab("database"));
         assertEquals("Mod PES", GameShell.defaultTab("mods"));
         assertEquals("Taktik", GameShell.defaultTab("tactics"));
         assertEquals("Umum", GameShell.defaultTab("settings"));
@@ -75,8 +75,17 @@ public class GameShellNavigationTest {
         assertEquals("Beranda", GameShell.defaultTab("x-majesty"));
     }
 
+    @Test public void settingsExposeReferenceSectionsWithoutRemovingExistingFeatureRoutes() {
+        org.junit.Assert.assertArrayEquals(
+                new String[]{"Umum", "Tampilan", "Kontrol", "Audio", "Penyimpanan", "Online",
+                        "Update", "Tentang", "VIP", "Tema", "Aset", "Musik", "Tombol volume",
+                        "Akun", "Wallet"},
+                GameShell.tabs("settings"));
+        assertEquals("Umum", GameShell.defaultTab("settings"));
+    }
+
     @Test public void primaryPagesHaveOwnSubmenusAndLegacyAliasesRemainStable() {
-        org.junit.Assert.assertArrayEquals(new String[]{"Data Pack"}, GameShell.tabs("database"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Pemain", "Tim", "Liga", "Kompetisi", "Lainnya"}, GameShell.tabs("database"));
         org.junit.Assert.assertArrayEquals(new String[]{"Mod PES", "Aset 3D"}, GameShell.tabs("mods"));
         org.junit.Assert.assertArrayEquals(new String[]{"Taktik"}, GameShell.tabs("tactics"));
         assertEquals("ml", GameShell.canonicalSectionKey("x-legacy"));
