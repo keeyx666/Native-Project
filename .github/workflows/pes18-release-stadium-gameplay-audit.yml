@@ -151,6 +151,23 @@ jobs:
             --output-json reports/scoreboard-pes18-official-stfs.json
           python tools/pes_model/cpk_utf_inventory.py work/scoreboard-pes18-official.cpk \
             --output reports/scoreboard-pes18-official-cpk.inventory.json --scan-mb 8
+      - name: Publish intermediate stadium, turf and scoreboard extraction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PES18-Stadium-Intermediate-Extraction
+          path: |
+            reports/pes18-visual-gameplay-zip-metadata.json
+            reports/dt30_x36.stadium-inventory.json
+            reports/dt10_x36.stadium-database-inventory.json
+            reports/dt30-stadium-raw-candidates/
+            reports/dt30-stadium-wesys-decoded/
+            reports/turf-wrapper-inspection.json
+            reports/turf-version-1-ONFIRE06.inventory.json
+            reports/scoreboard-pes18-official-stfs.json
+            reports/scoreboard-pes18-official-cpk.inventory.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Inventory the nested CPKs inside MINI patch gameplay/stadium groups
         env:
           GH_TOKEN: ${{ github.token }}
