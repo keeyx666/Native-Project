@@ -8,6 +8,8 @@ on:
       - .github/workflows/pes18-kit-emblem-source-index.yml
       - tools/pes_model/pes18_release_nested_cpk_inventory.py
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/pes18_mini_patch_payload_probe.py
+      - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
 
 permissions:
   contents: read
@@ -25,9 +27,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test bounded nested CPK path inventory
+      - name: Test bounded nested CPK and selected payload probes
         run: |
-          python -m unittest -v tools.pes_model.tests.test_pes18_release_nested_cpk_inventory
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
+            tools.pes_model.tests.test_pes18_mini_patch_payload_probe
 
       - name: Inventory only the MINI patch emblem and kit CPKs
         env:
@@ -42,6 +46,183 @@ jobs:
             --member "PATCH/kit" \
             --hash-inner-cpk \
             --output reports/mini-patch-emblema-kit-nested-cpk-inventory.json
+
+      - name: Extract one patch database, kit descriptor, and emblem payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_mini_patch_payload_probe.py \
+            --output-dir reports/mini-patch-selected-payloads \
+            --output-report reports/mini-patch-selected-payloads.json
+
+      - name: Build Team.bin to uniform-folder ID crosswalk and validate samples
+        run: |
+          python - <<'PY'
+          import collections
+          import hashlib
+          import json
+          import pathlib
+          import re
+          import struct
+
+          root = pathlib.Path("reports")
+          index = json.loads((root / "mini-patch-logo-kit-source-index.json").read_text(encoding="utf-8"))
+          probe = json.loads((root / "mini-patch-selected-payloads.json").read_text(encoding="utf-8"))
+          output_dir = root / "mini-patch-selected-payloads"
+
+          team_rows = [
+              row for row in probe.get("database_payloads", [])
+              if row.get("zip_member") == "PATCH/etc"
+              and row.get("database_logical_key") == "Team.bin"
+              and row.get("status") == "extracted"
+          ]
+          if len(team_rows) != 1:
+              raise SystemExit(f"Expected one extracted PATCH/etc Team.bin, got {len(team_rows)}")
+          team_row = team_rows[0]
+          team_path = output_dir / team_row["output_file"]
+          team_data = team_path.read_bytes()
+          stride = 1400
+          if not team_data or len(team_data) % stride:
+              raise SystemExit(f"Patch Team.bin size {len(team_data)} is not aligned to {stride} bytes")
+          team_ids = []
+          for offset in range(0, len(team_data), stride):
+              team_id = struct.unpack_from(">I", team_data, offset + 8)[0]
+              if team_id == 0:
+                  raise SystemExit(f"Patch Team.bin contains zero ID at record {offset // stride}")
+              team_ids.append(team_id)
+          if len(set(team_ids)) != len(team_ids):
+              raise SystemExit("Patch Team.bin has duplicate big-endian team IDs")
+
+          schema = probe.get("database_schema_validation", {}).get("variants", {}).get("PATCH/etc", {})
+          if schema.get("status") != "schema_validated":
+              raise SystemExit(f"PATCH/etc database schema did not validate: {schema}")
+
+          kit_entries = index["groups"]["kit"]["all_directory_entries"]
+          team_paths = collections.defaultdict(list)
+          for row in kit_entries:
+              path = str(row.get("path", ""))
+              match = re.search(r"/uniform/team/(\d+)/", path)
+              if match:
+                  team_paths[int(match.group(1))].append(row)
+
+          kit_team_ids = sorted(team_paths)
+          team_id_set = set(team_ids)
+          matched = sorted(team_id_set.intersection(kit_team_ids))
+          unmatched = sorted(set(kit_team_ids) - team_id_set)
+
+          descriptor_pattern = re.compile(r"_(DEF|CL)_((?:1st|2nd|3rd|GK1st))_realUni\.bin$", re.I)
+          team_crosswalk = []
+          for team_id in kit_team_ids:
+              descriptors = [
+                  row for row in team_paths[team_id]
+                  if descriptor_pattern.search(str(row.get("path", "")))
+              ]
+              variant_counts = collections.Counter()
+              for row in descriptors:
+                  match = descriptor_pattern.search(str(row.get("path", "")))
+                  if match:
+                      variant_counts[f"{match.group(1).upper()}_{match.group(2)}"] += 1
+              team_crosswalk.append({
+                  "team_id": team_id,
+                  "team_bin_match": team_id in team_id_set,
+                  "uniform_descriptor_count": len(descriptors),
+                  "uniform_variants": dict(sorted(variant_counts.items())),
+                  "descriptor_paths": [row["path"] for row in descriptors],
+              })
+
+          emblem_entries = index["groups"]["emblema"]["all_directory_entries"]
+          emblem_ids = sorted({
+              int(match.group(1))
+              for row in emblem_entries
+              if (match := re.search(r"/emb_(\d+)(?:_l)?\.(?:png|dds)$", str(row.get("path", "")), re.I))
+          })
+
+          sample_payloads = [
+              row
+              for member in probe.get("selected_stfs_members", [])
+              for row in member.get("selected_payloads", [])
+              if row.get("role") in {"uniform-kit-descriptor-sample", "club-emblem-payload-sample"}
+          ]
+          required_roles = {"uniform-kit-descriptor-sample", "club-emblem-payload-sample"}
+          if {row.get("role") for row in sample_payloads if row.get("status") == "extracted"} != required_roles:
+              raise SystemExit(f"Expected both sample payloads extracted, got {sample_payloads}")
+
+          samples = []
+          for row in sample_payloads:
+              if row.get("status") != "extracted":
+                  raise SystemExit(f"Selected visual sample failed extraction: {row}")
+              payload_path = output_dir / row["output_file"]
+              data = payload_path.read_bytes()
+              sample = {
+                  "role": row["role"],
+                  "cpk_entry": row["cpk_entry"],
+                  "output_file": row["output_file"],
+                  "size_bytes": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+                  "codec": row.get("codec"),
+                  "prefix_hex": data[:32].hex(),
+              }
+              if row["role"] == "club-emblem-payload-sample":
+                  if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 24:
+                      raise SystemExit("Selected emblem sample is not a valid PNG signature/header")
+                  sample["png"] = {
+                      "width": struct.unpack_from(">I", data, 16)[0],
+                      "height": struct.unpack_from(">I", data, 20)[0],
+                  }
+              samples.append(sample)
+
+          result = {
+              "format": "keeyx-pes18-mini-patch-kit-team-crosswalk-v1",
+              "release_tag": probe.get("release_tag"),
+              "source_archive": "MINI.PATCH.PES18.V1.zip",
+              "source_archive_sha256": probe.get("release_asset_digest"),
+              "team_table": {
+                  "source_member": team_row.get("zip_member"),
+                  "cpk_entry": team_row.get("cpk_entry"),
+                  "sha256": team_row.get("database_payload_sha256"),
+                  "record_stride": stride,
+                  "record_count": len(team_ids),
+                  "unique_id_count": len(team_id_set),
+                  "id_endianness": "big",
+                  "schema_validation": schema.get("status"),
+              },
+              "kit_directory": {
+                  "source_inner_cpk_sha256": index["groups"]["kit"].get("inner_cpk_sha256"),
+                  "team_folder_count": len(kit_team_ids),
+                  "matched_team_id_count": len(matched),
+                  "unmatched_team_id_count": len(unmatched),
+                  "matched_team_ids": matched,
+                  "unmatched_team_ids": unmatched,
+                  "teams": team_crosswalk,
+              },
+              "emblem_directory": {
+                  "source_inner_cpk_sha256": index["groups"]["emblema"].get("inner_cpk_sha256"),
+                  "emblem_numeric_id_count": len(emblem_ids),
+                  "emblem_numeric_ids": emblem_ids,
+                  "club_team_mapping_status": "not_established",
+                  "note": "emb_#### is a separate numeric namespace until a validated crosswalk is found; no club emblem mapping is guessed.",
+              },
+              "sample_payloads": samples,
+              "limitations": [
+                  "Team IDs are matched by exact big-endian ID equality between this patch's validated Team.bin and kit/team/<ID> folders.",
+                  "Descriptor labels DEF/CL and 1st/2nd/3rd/GK1st are preserved verbatim; no uniform gameplay activation is claimed.",
+                  "The sample PNG and uniform descriptor are extracted and hashed; remaining textures/models are still source candidates, not runtime-integrated assets.",
+                  "The numeric emblem IDs are inventoried but not linked to club IDs.",
+              ],
+          }
+          (root / "mini-patch-kit-team-crosswalk.json").write_text(
+              json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+          )
+          print(json.dumps({
+              "team_bin_records": len(team_ids),
+              "kit_team_folders": len(kit_team_ids),
+              "matched_team_ids": len(matched),
+              "unmatched_team_ids": unmatched,
+              "emblem_numeric_ids": len(emblem_ids),
+              "sample_payloads": samples,
+          }, indent=2, ensure_ascii=False))
+          PY
 
       - name: Build compact logo and kit source index
         run: |
