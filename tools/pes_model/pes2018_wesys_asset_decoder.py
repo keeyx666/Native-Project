@@ -21,6 +21,39 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def wesys_header_sizes(raw: bytes) -> dict[str, Any] | None:
+    """Identify the WESYS size-field byte order from the exact physical payload length.
+
+    PES18 model-family wrappers encountered in dt30 store both uint32 sizes as
+    little-endian. Existing sources/tests also use big-endian wrappers, so
+    accept either only when the compressed-size field exactly matches the
+    bytes following the 16-byte header.
+    """
+    if len(raw) < 16 or raw[3:8] != b"WESYS":
+        return None
+    actual_compressed = len(raw) - 16
+    matches = []
+    for byte_order in ("little", "big"):
+        compressed_size = int.from_bytes(raw[8:12], byte_order)
+        declared_size = int.from_bytes(raw[12:16], byte_order)
+        if compressed_size == actual_compressed:
+            matches.append({
+                "byte_order": byte_order,
+                "compressed_size": compressed_size,
+                "declared_uncompressed_size": declared_size,
+            })
+    if not matches:
+        return None
+    # In the extremely unlikely ambiguous case, prefer the candidate with a
+    # bounded declared output, then the smallest declared output.
+    matches.sort(key=lambda item: (
+        item["declared_uncompressed_size"] > DEFAULT_MAX_DECODED_BYTES,
+        item["declared_uncompressed_size"],
+        item["byte_order"] != "little",
+    ))
+    return matches[0]
+
+
 def decode_wesys_payload(raw: bytes, *, max_output_size: int = DEFAULT_MAX_DECODED_BYTES) -> tuple[bytes | None, dict[str, Any]]:
     """Decode only a length-consistent WESYS/zlib wrapper with strict EOF checks."""
     if max_output_size <= 0:
@@ -30,17 +63,25 @@ def decode_wesys_payload(raw: bytes, *, max_output_size: int = DEFAULT_MAX_DECOD
     if len(raw) < 16:
         return None, {"status": "truncated_header", "wrapper_bytes": len(raw)}
 
-    compressed_size, declared_size = struct.unpack_from(">II", raw, 8)
+    header = wesys_header_sizes(raw)
     compressed = raw[16:]
+    if header is None:
+        return None, {
+            "status": "rejected",
+            "actual_compressed_size": len(compressed),
+            "little_endian_compressed_size": int.from_bytes(raw[8:12], "little"),
+            "big_endian_compressed_size": int.from_bytes(raw[8:12], "big"),
+            "error": "WESYS compressed-size field does not match physical payload in either byte order",
+        }
+    compressed_size = header["compressed_size"]
+    declared_size = header["declared_uncompressed_size"]
     details = {
         "status": "rejected",
+        "byte_order": header["byte_order"],
         "compressed_size": compressed_size,
         "actual_compressed_size": len(compressed),
         "declared_uncompressed_size": declared_size,
     }
-    if compressed_size != len(compressed):
-        details["error"] = "WESYS compressed-size field does not match physical payload"
-        return None, details
     if declared_size > max_output_size:
         details["error"] = "WESYS declared output exceeds configured size cap"
         return None, details
@@ -108,12 +149,18 @@ def build_manifest(
             "stored_sha256": sha(raw),
         }
         if len(raw) >= 16 and raw[3:8] == b"WESYS":
-            declared_size = int.from_bytes(raw[12:16], "big")
+            header = wesys_header_sizes(raw)
+            declared_size = (
+                header["declared_uncompressed_size"]
+                if header is not None else max_decoded_bytes + 1
+            )
             if total_decoded_bytes + declared_size > max_total_decoded_bytes:
                 item["status"] = "skipped_total_decoded_budget"
                 item["wesys"] = {
                     "status": "skipped_total_decoded_budget",
                     "declared_uncompressed_size": declared_size,
+                    "byte_order": header["byte_order"] if header is not None else None,
+                    "header_valid": header is not None,
                 }
                 manifest.append(item)
                 continue

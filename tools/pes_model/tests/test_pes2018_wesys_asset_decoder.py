@@ -10,13 +10,48 @@ from tools.pes_model.pes2018_wesys_asset_decoder import (
 )
 
 
-def make_wesys(payload: bytes, *, declared_size=None, trailer=b"") -> bytes:
+def make_wesys(payload: bytes, *, declared_size=None, trailer=b"", byte_order="big") -> bytes:
     compressed = zlib.compress(payload) + trailer
     size = len(payload) if declared_size is None else declared_size
-    return b"\x01\x10\x00WESYS" + struct.pack(">II", len(compressed), size) + compressed
+    return b"\x01\x10\x00WESYS" + struct.pack("<II" if byte_order == "little" else ">II", len(compressed), size) + compressed
 
 
 class WesysAssetDecoderTests(unittest.TestCase):
+
+    def test_decodes_pes18_little_endian_model_family_wrapper(self):
+        payload = b"MODEL" + bytes(range(64))
+        decoded, details = decode_wesys_payload(
+            make_wesys(payload, byte_order="little")
+        )
+        self.assertEqual(decoded, payload)
+        self.assertEqual(details["status"], "decoded")
+        self.assertEqual(details["byte_order"], "little")
+        self.assertEqual(details["compressed_size"], len(zlib.compress(payload)))
+
+    def test_manifest_uses_detected_little_endian_uncompressed_size_for_budget(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "raw"
+            output = root / "decoded"
+            source.mkdir()
+            (source / "01.model").write_bytes(
+                make_wesys(b"A" * 10, byte_order="little")
+            )
+            (source / "02.model").write_bytes(
+                make_wesys(b"B" * 10, byte_order="little")
+            )
+            report = build_manifest(
+                source, output, max_decoded_bytes=100,
+                max_total_decoded_bytes=15,
+            )
+            self.assertEqual(report["decoded"], 1)
+            self.assertEqual(report["total_decoded_bytes"], 10)
+            by_name = {Path(row["source"]).name: row for row in report["entries"]}
+            self.assertEqual(by_name["01.model"]["status"], "decoded")
+            self.assertEqual(by_name["01.model"]["wesys"]["byte_order"], "little")
+            self.assertEqual(by_name["02.model"]["status"], "skipped_total_decoded_budget")
+            self.assertEqual(by_name["02.model"]["wesys"]["byte_order"], "little")
+
     def test_decodes_exact_length_wesys_zlib_payload(self):
         payload = b"face skeleton animation candidate"
         decoded, details = decode_wesys_payload(make_wesys(payload))

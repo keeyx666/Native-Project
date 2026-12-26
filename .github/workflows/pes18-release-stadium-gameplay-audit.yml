@@ -27,7 +27,8 @@ jobs:
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
-            tools.pes_model.tests.test_cpk_extract_path_candidates
+            tools.pes_model.tests.test_cpk_extract_path_candidates \
+            tools.pes_model.tests.test_pes2018_wesys_asset_decoder
       - name: Inventory turf, scoreboard, Master League and gameplay patch archives
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,9 +73,9 @@ jobs:
           python tools/pes_model/cpk_extract_path_candidates.py \
             work/dt30_x36.cpk reports/dt30_x36.stadium-inventory.json \
             --output reports/dt30-stadium-raw-candidates \
-            --match-regex "(?i)(stad|pitch|turf|goal|field|st[0-9]{3})" \
+            --match-regex "^common/bg/model/bg/(stadium|pitch|goal)/" \
             --extensions ".fmdl,.model,.mtl,.dds,.ftex,.skl,.xml,.db,.irv,.lmn,.bin" \
-            --max-size-mb 32 --max-total-mb 256 --max-files 1500
+            --max-size-mb 64 --max-total-mb 384 --max-files 2600
       - name: Decode bounded WESYS payloads from stadium candidates
         run: |
           python tools/pes_model/pes2018_wesys_asset_decoder.py \
