@@ -517,17 +517,27 @@ def decode_uniform_texture_payload(payload: bytes, *, max_output_bytes: int = MA
     if block_bytes is None:
         raise ProbeError(f"uniform DDS uses unsupported FOURCC {fourcc_text!r}")
     mip_levels = max(1, mip_count)
+    maximum_mip_levels = int(math.floor(math.log2(max(width, height)))) + 1
+    if mip_levels > maximum_mip_levels:
+        raise ProbeError(
+            f"uniform DDS mip count {mip_levels} exceeds maximum chain {maximum_mip_levels}"
+        )
     expected_base_level = ((width + 3) // 4) * ((height + 3) // 4) * block_bytes
-    if mip_levels != 1:
-        raise ProbeError(f"uniform DDS mip count {mip_levels} is not validated for this source")
-    expected_total_size = 128 + expected_base_level
+    expected_mip_chain_payload = 0
+    mip_width, mip_height = width, height
+    for _ in range(mip_levels):
+        expected_mip_chain_payload += ((mip_width + 3) // 4) * ((mip_height + 3) // 4) * block_bytes
+        mip_width = max(1, mip_width // 2)
+        mip_height = max(1, mip_height // 2)
+    expected_total_size = 128 + expected_mip_chain_payload
     if len(decoded) != expected_total_size:
         raise ProbeError(
-            f"uniform DDS payload size mismatch: expected {expected_total_size}, got {len(decoded)}"
+            f"uniform DDS mip-chain payload size mismatch: expected {expected_total_size}, got {len(decoded)}"
         )
-    if linear_size not in (0, expected_base_level):
+    if linear_size not in (0, expected_base_level, expected_mip_chain_payload):
         raise ProbeError(
-            f"uniform DDS linear size mismatch: expected {expected_base_level}, got {linear_size}"
+            f"uniform DDS linear size mismatch: expected base {expected_base_level} "
+            f"or mip-chain {expected_mip_chain_payload}, got {linear_size}"
         )
     return decoded, {
         "status": "decoded_and_validated",
@@ -543,7 +553,8 @@ def decode_uniform_texture_payload(payload: bytes, *, max_output_bytes: int = MA
             "pixel_format_flags": pixel_format_flags,
             "linear_size": linear_size,
             "payload_bytes": len(decoded) - 128,
-            "expected_payload_bytes": expected_base_level,
+            "base_level_payload_bytes": expected_base_level,
+            "expected_mip_chain_payload_bytes": expected_mip_chain_payload,
             "sha256": sha256_bytes(decoded),
         },
     }
