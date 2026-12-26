@@ -11,6 +11,8 @@ on:
       - tools/pes_model/pes18_basic_cnsr_material_convert.py
       - tools/pes_model/pes18_player_boots_audit.py
       - tools/pes_model/pes18_dt33_boots_catalog_extract.py
+      - tools/pes_model/pes18_dt32_body_candidate_pack.py
+      - tools/pes_model/tests/test_pes18_dt32_body_candidate_pack.py
       - tools/pes_model/tests/test_pes18_dt33_boots_catalog_extract.py
       - tools/pes_model/pes18_face100117_restpose_glb_export.py
       - tools/pes_model/pes18_hair100117_restpose_glb_export.py
@@ -65,6 +67,11 @@ jobs:
             tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
             tools.pes_model.tests.test_pes18_boots100117_static_glb_export
 
+      - name: Run DT32 full-body rig candidate pack regressions
+        run: |
+          python -m py_compile tools/pes_model/pes18_dt32_body_candidate_pack.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_dt32_body_candidate_pack
+
       - name: Run complete DT33 boots catalog extractor regressions
         run: |
           python -m py_compile tools/pes_model/pes18_dt33_boots_catalog_extract.py
@@ -114,6 +121,10 @@ jobs:
           python tools/pes_model/pes18_basic_cnsr_material_convert.py \
             work/cpk/dt32_x36.cpk reports/dt32_x36.cpk.inventory.json \
             --output reports/playersuit-basic-cnsr-material
+          python tools/pes_model/pes18_dt32_body_candidate_pack.py \
+            --cpk work/cpk/dt32_x36.cpk \
+            --inventory reports/dt32_x36.cpk.inventory.json \
+            --output-dir reports/dt32-full-body-rig-candidates
           python - <<'PY'
           import json, pathlib
           from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
@@ -195,7 +206,10 @@ jobs:
         run: |
           set -euo pipefail
           dest="app/src/main/assets/asset-packs/pes18-player100117"
-          mkdir -p "$dest/models" "$dest/source/dt36/100117" "$dest/source/body" "$dest/source/boots" "$dest/materials/playersuit-basic-cnsr" "$dest/reports"
+          mkdir -p "$dest/models" "$dest/source/dt36/100117" "$dest/source/body" "$dest/source/boots" "$dest/source/boots/catalog" "$dest/materials/playersuit-basic-cnsr" "$dest/reports"
+          shared="app/src/main/assets/asset-packs/pes18-shared/dt32-full-body-rig-candidates"
+          mkdir -p "$shared"
+          cp -a reports/dt32-full-body-rig-candidates/. "$shared/"
           cp reports/playersuit-rest-pose-diagnostic.glb "$dest/models/"
           cp reports/face100117-rest-pose-diagnostic.glb "$dest/models/"
           cp reports/hair100117-rest-pose-diagnostic.glb "$dest/models/"
@@ -258,7 +272,22 @@ jobs:
           }
           (root/"asset-manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n")
           print("ASSET_PACK_FILES",len(files))
+          print("DT32_FULL_BODY_CANDIDATES",3)
           print("ASSET_PACK_BYTES",sum(x["bytes"] for x in files))
+          PY
+
+      - name: Create portable shared DT32 candidate archive
+        run: |
+          python - <<'PY'
+          import pathlib, zipfile
+          source=pathlib.Path("app/src/main/assets/asset-packs/pes18-shared/dt32-full-body-rig-candidates")
+          target=pathlib.Path("reports/KeeyX-PES18-DT32-FullBody-RigCandidates.zip")
+          target.parent.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(target,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+              for path in sorted(source.rglob("*")):
+                  if path.is_file():
+                      archive.write(path,path.relative_to(source.parent))
+          print("DT32_CANDIDATE_ARCHIVE",target,target.stat().st_size)
           PY
 
       - name: Create portable asset pack archive
@@ -281,6 +310,8 @@ jobs:
           name: KeeyX-PES18-Player100117-AssetPack
           path: |
             reports/KeeyX-PES18-Player100117-AssetPack.zip
+            reports/KeeyX-PES18-DT32-FullBody-RigCandidates.zip
+            app/src/main/assets/asset-packs/pes18-shared/dt32-full-body-rig-candidates/dt32-full-body-rig-candidates-manifest.json
             app/src/main/assets/asset-packs/pes18-player100117/asset-manifest.json
             reports/playersuit-rest-pose-diagnostic.json
             reports/face100117-rest-pose-diagnostic.json
