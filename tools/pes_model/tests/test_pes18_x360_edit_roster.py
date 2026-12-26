@@ -4,12 +4,12 @@ from tools.pes_model.pes18_x360_edit_roster import (
     APPEARANCE_ID_OFFSET, PLAYER_NAME_OFFSET, PLAYER_RECORD_SIZE,
     PLAYER_TABLE_OFFSET, SHIRT_NAME_OFFSET, TEAM_NAME_OFFSET,
     TEAM_RECORD_SIZE, TEAM_ROSTER_OFFSET, TEAM_ROSTER_RECORD_SIZE,
-    TEAM_ROSTER_SHIRT_NUMBERS_OFFSET, TEAM_TABLE_OFFSET,
+    TEAM_ROSTER_SHIRT_NUMBERS_OFFSET, TEAM_TABLE_OFFSET, TEAM_EMBLEM_OFFSET,
     RosterFormatError, parse_x360_edit_identity,
 )
 
 
-def fixture(players, *, team_count=1, roster_rows=None):
+def fixture(players, *, team_count=1, roster_rows=None, team_emblem_ids=None):
     data = bytearray(TEAM_ROSTER_OFFSET + team_count * TEAM_ROSTER_RECORD_SIZE)
     data[0x60:0x62] = len(players).to_bytes(2, "big")
     data[0x64:0x66] = team_count.to_bytes(2, "big")
@@ -25,6 +25,8 @@ def fixture(players, *, team_count=1, roster_rows=None):
         team_offset = TEAM_TABLE_OFFSET + index * TEAM_RECORD_SIZE
         team_id = index + 1
         data[team_offset:team_offset + 4] = team_id.to_bytes(4, "big")
+        emblem_id = (team_emblem_ids or {}).get(index, 0x00FF)
+        data[team_offset + TEAM_EMBLEM_OFFSET:team_offset + TEAM_EMBLEM_OFFSET + 2] = emblem_id.to_bytes(2, "big")
         name = f"Team {team_id}".encode()
         data[team_offset + TEAM_NAME_OFFSET:team_offset + TEAM_NAME_OFFSET + len(name)] = name
 
@@ -57,6 +59,26 @@ class Pes18X360IdentityParserTests(unittest.TestCase):
         self.assertEqual(report["team_roster_table"]["player_references_matched_to_be_candidate"], 2)
         self.assertEqual([row["player_id_be_candidate"] for row in report["team_assignments"]], [91, 141])
         self.assertIsNone(report["id_endianness"]["selected"])
+
+    def test_indexes_team_emblem_id_as_big_and_little_endian_candidates(self):
+        raw = fixture([
+            (bytes.fromhex("0000005b"), "A Player", "PLAYER", bytes.fromhex("0000005b")),
+        ], team_emblem_ids={0: 0x0017})
+        report = parse_x360_edit_identity(raw)
+        team = report["teams"][0]
+        self.assertEqual(team["raw_team_emblem_id_hex"], "0017")
+        self.assertEqual(team["team_emblem_id_be_candidate"], 23)
+        self.assertEqual(team["team_emblem_id_le_candidate"], 5888)
+        self.assertEqual(report["team_table"]["team_emblem_offset"], TEAM_EMBLEM_OFFSET)
+        self.assertIsNone(report["team_table"]["team_emblem_endianness_selected"])
+
+    def test_team_emblem_default_marker_is_preserved_without_mapping(self):
+        raw = fixture([
+            (bytes.fromhex("0000005b"), "A Player", "PLAYER", bytes.fromhex("0000005b")),
+        ], team_emblem_ids={0: 0x00FF})
+        team = parse_x360_edit_identity(raw)["teams"][0]
+        self.assertEqual(team["team_emblem_id_be_candidate"], 0x00FF)
+        self.assertEqual(team["team_emblem_id_le_candidate"], 0xFF00)
 
     def test_checks_appearance_reference_as_raw_bytes(self):
         raw = fixture([
