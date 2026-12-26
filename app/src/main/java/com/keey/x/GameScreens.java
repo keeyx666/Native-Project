@@ -342,7 +342,8 @@ public final class GameScreens implements GameShell.Renderer {
         Table fixed(String label, int dp, int gravity) { cols.add(new Object[]{label, 0f, dp, gravity, false}); return this; }
         Table landOnly() { cols.get(cols.size() - 1)[4] = true; return this; }
 
-        boolean visible(int i) { return land || !((Boolean) cols.get(i)[4]); }
+        // Optional table metrics are shown only when the usable landscape viewport is wide enough.
+        boolean visible(int i) { return wide || !((Boolean) cols.get(i)[4]); }
 
         Table header() {
             LinearLayout h = ui.hbox();
@@ -2671,14 +2672,14 @@ public final class GameScreens implements GameShell.Renderer {
             }
         });
         Table t = new Table()
-                .fixed("Pos", 50, Gravity.CENTER)
+                .fixed("Pos", wide ? 50 : 38, Gravity.CENTER)
                 .col("Pemain", 2.2f, Gravity.START)
-                .fixed("Usia", 44, Gravity.CENTER)
+                .fixed("Usia", wide ? 44 : 34, Gravity.CENTER)
                 .fixed("Rating", 58, Gravity.CENTER).landOnly()
-                .fixed("Gaji", 72, Gravity.END)
+                .fixed("Gaji", wide ? 72 : 56, Gravity.END)
                 .fixed("Nilai", 76, Gravity.END).landOnly()
                 .col("Peran", 1.2f, Gravity.CENTER).landOnly()
-                .fixed("Habis", 70, Gravity.CENTER)
+                .fixed("Habis", wide ? 70 : 54, Gravity.CENTER)
                 .fixed("", 96, Gravity.END).landOnly();
         t.header();
         for (Object[] r : rows) {

@@ -45,6 +45,15 @@ public class ResponsiveUiBatchTest {
         assertTrue(volume.contains("setOpen(false)"));
     }
 
+    @Test public void dataTablesHideOptionalColumnsUntilLandscapeHasEnoughWidth() throws Exception {
+        String screens = source("src/main/java/com/keey/x/GameScreens.java");
+        assertTrue(screens.contains("boolean visible(int i) { return wide || !((Boolean) cols.get(i)[4]); }"));
+        assertTrue(screens.contains(".fixed(\"Pos\", wide ? 50 : 38"));
+        assertTrue(screens.contains(".fixed(\"Usia\", wide ? 44 : 34"));
+        assertTrue(screens.contains(".fixed(\"Gaji\", wide ? 72 : 56"));
+        assertTrue(screens.contains(".fixed(\"Habis\", wide ? 70 : 54"));
+    }
+
     @Test public void splashUsesResolvedKeeyXAccentAndTintsItsStadiumAsset() throws Exception {
         String splash = source("src/main/java/com/keey/x/KxSplash.java");
         assertTrue(splash.contains("kx_last_splash_accent"));
