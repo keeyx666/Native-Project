@@ -349,10 +349,13 @@ def build_catalog(
     dt10_inventory_path: Path,
     dt15_cpk: Path,
     dt15_inventory_path: Path,
+    dt33_cpk: Path,
+    dt33_inventory_path: Path,
     output_dir: Path,
 ) -> dict[str, Any]:
     dt10 = _load_inventory(dt10_cpk, dt10_inventory_path)
     dt15 = _load_inventory(dt15_cpk, dt15_inventory_path)
+    dt33 = _load_inventory(dt33_cpk, dt33_inventory_path)
     database_row = select_boots_database(dt10["directory_entries"])
     thumbnails = select_spike_thumbnails(dt15["directory_entries"])
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -462,12 +465,14 @@ def main() -> int:
     parser.add_argument("--dt10-inventory", type=Path, required=True)
     parser.add_argument("--dt15-cpk", type=Path, required=True)
     parser.add_argument("--dt15-inventory", type=Path, required=True)
+    parser.add_argument("--dt33-cpk", type=Path, required=True)
+    parser.add_argument("--dt33-inventory", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         report = build_catalog(
             args.dt10_cpk, args.dt10_inventory, args.dt15_cpk,
-            args.dt15_inventory, args.output
+            args.dt15_inventory, args.dt33_cpk, args.dt33_inventory, args.output
         )
     except Exception as exc:
         args.output.mkdir(parents=True, exist_ok=True)

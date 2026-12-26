@@ -130,6 +130,8 @@ jobs:
             --dt10-inventory reports/dt10_x36.boot-database-inventory.json \
             --dt15-cpk work/cpk/dt15_x36.cpk \
             --dt15-inventory reports/dt15_x36.boot-thumbnail-inventory.json \
+            --dt33-cpk work/cpk/dt33_x36.cpk \
+            --dt33-inventory reports/dt33_x36.cpk.inventory.json \
             --output reports/boots-identity-catalog
 
       - name: Resolve player 100117 boot model from the original BootsList table
