@@ -157,7 +157,7 @@ jobs:
       - name: Extract exact player 100117 FACE and HAIR source assets from DT36
         run: |
           set -euo pipefail
-          python tools/pes18_dt33_boots_catalog_extract.py \
+          python tools/pes_model/pes18_dt33_boots_catalog_extract.py \
             --cpk work/cpk/dt33_x36.cpk \
             --inventory reports/dt33_x36.cpk.inventory.json \
             --output-dir reports/dt33-boots-source
