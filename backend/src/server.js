@@ -2069,10 +2069,9 @@ async function putCloudCareerSave(req, res, slot) {
   let inspected;
   try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
   catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
-  // Use the same advisory key as older replicas, but acquire it transactionally
+  // Use the same transaction-level advisory lock key as older replicas, but acquire it
   // inside the write statement to avoid separate lock/unlock database round-trips.
-  // PostgreSQL makes session-level locks held by old replicas conflict with this
-  // transaction-level lock, preserving serialization during rolling deploys.
+  // Both versions therefore serialize on accountId:slot during a rolling deployment.
   const lockKey = account.id + ':' + slot;
   const client = await pool.connect();
   try {
