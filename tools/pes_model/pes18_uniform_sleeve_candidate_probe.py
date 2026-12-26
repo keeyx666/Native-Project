@@ -86,12 +86,14 @@ def audit(dt32_cpk: Path, dt32_inventory: Path, dt35_cpk: Path, dt35_inventory: 
             decoded.write_bytes(payload)
             model = inspect_model(
                 decoded, include_buffers=True, allow_incomplete_skinning=True,
-                allow_nonunit_tangents=(name == "shirt_out")
+                allow_nonunit_tangents=True
             )
             extracted[name] = {
                 "source_path": source_path, "cpk": cpk_name, "source_bytes": len(payload),
                 "source_sha256": sha256(payload), "stored_sha256": meta.get("stored_sha256"),
                 "wesys": meta.get("wesys"), "model": model,
+                "nonunit_tangent_field_allowed": True,
+                "source_tangent_values_preserved": True,
             }
             (output_dir / (name + ".model")).write_bytes(payload)
 
@@ -130,6 +132,7 @@ def audit(dt32_cpk: Path, dt32_inventory: Path, dt35_cpk: Path, dt35_inventory: 
         "limitations": [
             "The exact retail sleeve selection for shirt_id 1 remains unresolved.",
             "Inverse-bind similarity does not prove attachment, material mapping or runtime renderer semantics.",
+            "Non-unit tangent field 16 is retained byte-for-byte for candidates; it is not used as a render normal. Normal field 3 remains strict.",
             "No source data is rewritten and no transforms or weights are synthesized.",
             "This is a source audit only, not Android Filament validation.",
         ],
