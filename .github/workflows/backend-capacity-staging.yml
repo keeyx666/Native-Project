@@ -140,21 +140,145 @@ jobs:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
           STAGE_SECONDS: ${{ inputs.stage_seconds || '20' }}
         run: node ops/capacity-loadtest.mjs --max-vus "$MAX_VUS" --stage-seconds "$STAGE_SECONDS"
-      - name: Run cloud-save roundtrip and OTP email verification load
-        id: extended-capacity
+      - name: Run cloud-save and OTP load with PG_POOL_MAX=10
+        id: extended-capacity-pool10
         if: always() && steps.start-api.outcome == 'success'
+        continue-on-error: true
         working-directory: backend
         env:
           MAX_VUS: ${{ inputs.max_vus || '1000' }}
         run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
-      - name: Enforce all capacity gates
+      - name: Restart isolated API with PG_POOL_MAX=20
+        id: restart-api-pg20
+        if: always() && steps.start-api.outcome == 'success'
+        working-directory: backend
+        run: |
+          if [ -f /tmp/keeyx-capacity-api.pid ]; then
+            OLD_PID="$(cat /tmp/keeyx-capacity-api.pid)"
+            kill -TERM "$OLD_PID" 2>/dev/null || true
+            for attempt in $(seq 1 20); do
+              if ! kill -0 "$OLD_PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if kill -0 "$OLD_PID" 2>/dev/null; then kill -KILL "$OLD_PID" 2>/dev/null || true; fi
+          fi
+          PG_POOL_MAX=20 nohup node src/server.js > /tmp/keeyx-capacity-api-pg20.log 2>&1 &
+          echo $! > /tmp/keeyx-capacity-api-pg20.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              echo "Isolated API with PG_POOL_MAX=20 is healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/keeyx-capacity-api-pg20.log
+          exit 1
+      - name: Run cloud-save and OTP load with PG_POOL_MAX=20
+        id: extended-capacity-pool20
+        if: always() && steps.restart-api-pg20.outcome == 'success'
+        continue-on-error: true
+        working-directory: backend
+        env:
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+          CAPACITY_EXTENDED_REPORT_PATH: capacity-extended-pg20-results.json
+        run: node ops/capacity-extended-loadtest.mjs --max-vus "$MAX_VUS"
+      - name: Compare PG_POOL_MAX=10 versus 20
+        id: pool-comparison
+        if: always() && steps.start-api.outcome == 'success' && steps.restart-api-pg20.outcome == 'success'
+        working-directory: backend
+        env:
+          POOL10_OUTCOME: ${{ steps.extended-capacity-pool10.outcome }}
+          POOL20_OUTCOME: ${{ steps.extended-capacity-pool20.outcome }}
+          MAX_VUS: ${{ inputs.max_vus || '1000' }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const maxVus = Number(process.env.MAX_VUS || 1000);
+          const expectedStages = [100, 300, 500, 1000].filter(value => value <= maxVus);
+          const thresholdMs = 3000;
+          const maxErrorPercent = 0.5;
+          async function readReport(path) {
+            return JSON.parse(await readFile(path, 'utf8'));
+          }
+          function inspectPool(poolMax, report) {
+            const profiles = report?.profiles || {};
+            const cloud = Array.isArray(profiles.cloud_save_roundtrip) ? profiles.cloud_save_roundtrip : [];
+            const otp = Array.isArray(profiles.otp_email_verify) ? profiles.otp_email_verify : [];
+            const cloudByVus = new Map(cloud.map(stage => [Number(stage.virtualUsers), stage]));
+            const otpByVus = new Map(otp.map(stage => [Number(stage.virtualUsers), stage]));
+            const complete = expectedStages.every(vus => cloudByVus.has(vus) && otpByVus.has(vus));
+            const maxCloud = cloudByVus.get(maxVus);
+            const maxOtp = otpByVus.get(maxVus);
+            const uploadP95Ms = maxCloud?.perRoute?.cloud_upload?.latencyMs?.p95 ?? null;
+            const downloadP95Ms = maxCloud?.perRoute?.cloud_download?.latencyMs?.p95 ?? null;
+            const otpFlowP95Ms = maxOtp?.fullOtpFlowLatencyMs?.p95 ?? null;
+            const integrity = [
+              profiles.cloud_save_concurrency?.pass,
+              profiles.cloud_save_legacy_sync?.pass,
+              profiles.cloud_save_head_backfill?.pass,
+              profiles.cloud_save_mixed_writer?.pass
+            ].every(value => value === true);
+            const cloudPass = complete && cloud.every(stage => stage.pass === true);
+            const otpPass = complete && otp.every(stage => stage.pass === true);
+            const noErrors = [...cloud, ...otp].every(stage =>
+              Number(stage.errorRatePercent) <= maxErrorPercent && Number(stage.failures) === 0
+            );
+            return {
+              pgPoolMax: poolMax,
+              cloudUploadP95Ms: uploadP95Ms,
+              cloudDownloadP95Ms: downloadP95Ms,
+              otpFullFlowP95Ms: otpFlowP95Ms,
+              cloudPass,
+              otpPass,
+              integrityPass: integrity,
+              noErrors,
+              allGatesPass: complete && cloudPass && otpPass && integrity && noErrors
+                && Number.isFinite(uploadP95Ms) && uploadP95Ms <= thresholdMs
+            };
+          }
+          const pool10 = inspectPool(10, await readReport('capacity-extended-results.json'));
+          const pool20 = inspectPool(20, await readReport('capacity-extended-pg20-results.json'));
+          const eligible = [pool10, pool20].filter(candidate => candidate.allGatesPass);
+          eligible.sort((a, b) => a.cloudUploadP95Ms - b.cloudUploadP95Ms || a.pgPoolMax - b.pgPoolMax);
+          const recommended = eligible[0] || null;
+          const comparison = {
+            generatedAt: new Date().toISOString(),
+            maxVirtualUsers: maxVus,
+            thresholds: { p95MaxMs: thresholdMs, maxErrorRatePercent: maxErrorPercent },
+            workflowOutcomes: { pool10: process.env.POOL10_OUTCOME, pool20: process.env.POOL20_OUTCOME },
+            candidates: [pool10, pool20],
+            recommendedPoolMax: recommended?.pgPoolMax ?? null,
+            reason: recommended
+              ? 'Selected the passing configuration with the lower cloud-upload p95; lower pool size breaks a tie.'
+              : 'Neither configuration passed every cloud-save, OTP, integrity, latency and error gate.'
+          };
+          await writeFile('capacity-pool-comparison.json', JSON.stringify(comparison, null, 2));
+          console.log(JSON.stringify({ profile: 'pg_pool_comparison', ...comparison }));
+          if (!recommended) process.exitCode = 1;
+          NODE
+      - name: Enforce capacity and selected pool gates
         if: always() && steps.start-api.outcome == 'success'
         env:
           BASE_CAPACITY_OUTCOME: ${{ steps.base-capacity.outcome }}
-          EXTENDED_CAPACITY_OUTCOME: ${{ steps.extended-capacity.outcome }}
+          POOL_COMPARISON_OUTCOME: ${{ steps.pool-comparison.outcome }}
         run: |
           test "$BASE_CAPACITY_OUTCOME" = "success"
-          test "$EXTENDED_CAPACITY_OUTCOME" = "success"
+          test "$POOL_COMPARISON_OUTCOME" = "success"
+      - name: Upload capacity reports and isolated service logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-backend-capacity-staging
+          path: |
+            backend/capacity-loadtest-results.json
+            backend/capacity-extended-results.json
+            backend/capacity-extended-pg20-results.json
+            backend/capacity-pool-comparison.json
+            /tmp/keeyx-capacity-api.log
+            /tmp/keeyx-capacity-api-pg20.log
+            /tmp/keeyx-capacity-smtp.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload capacity reports and isolated service logs
         if: always()
         uses: actions/upload-artifact@v4
