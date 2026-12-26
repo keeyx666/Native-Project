@@ -30,7 +30,14 @@ public final class UiLayoutPolicy {
     }
 
     public static int dashboardGridColumns(int widthPx, float density, boolean landscape) {
-        if (!landscape) return 2;
-        return gridColumns(widthPx, density, true);
+        if (widthPx <= 0 || density <= 0f || Float.isNaN(density)
+                || Float.isInfinite(density)) return 1;
+        float usableWidthDp = widthPx / density - 28f;
+        // Horizontal dashboard tiles need room for an icon, copy and trailing affordance.
+        // Keep portrait phones single-column until two 170dp cards plus their gap fit.
+        int minimumCardWidthDp = landscape ? 220 : 170;
+        int maximumColumns = landscape ? 4 : 2;
+        int columns = (int) ((usableWidthDp + 10f) / (minimumCardWidthDp + 10f));
+        return Math.max(1, Math.min(maximumColumns, columns));
     }
 }

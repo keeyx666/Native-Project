@@ -708,7 +708,7 @@ public final class GameScreens implements GameShell.Renderer {
         return t;
     }
 
-    /** .grid: kolom otomatis (2 di potret, 4–5 di lanskap). */
+    /** .grid: jumlah kolom mengikuti lebar minimum kartu pada viewport aktif. */
     private LinearLayout idxGrid(View[] items, int cols) {
         LinearLayout g = ui.vbox();
         LinearLayout row = null;
@@ -757,8 +757,9 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private View qaGrid(View[] tiles) {
-        int columns = !land ? 2 : wide ? Math.min(4, tiles.length) : Math.min(3, tiles.length);
-        return idxGrid(tiles, Math.max(1, columns));
+        int columns = UiLayoutPolicy.dashboardGridColumns(
+                shell.availableContentWidthPx(), ui.density, land);
+        return idxGrid(tiles, Math.max(1, Math.min(tiles.length, columns)));
     }
 
     View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
@@ -1036,7 +1037,10 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("SELISIH GOL", gdLabel),
                 idxStat("TANGGAL GAME", date)
         };
-        summaryContent.addView(idxGrid(stats, wide ? 3 : 2), ui.margins(0, 12, 0, 0));
+        int statColumns = UiLayoutPolicy.dashboardGridColumns(
+                shell.availableContentWidthPx(), ui.density, land);
+        summaryContent.addView(idxGrid(stats, Math.min(stats.length, statColumns)),
+                ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
@@ -2424,7 +2428,9 @@ public final class GameScreens implements GameShell.Renderer {
                         idxStat("RESERVE", String.valueOf(reserves))}
                 : new View[]{idxStat("HASIL", String.valueOf(rows.size())),
                         idxStat("TOTAL DATABASE", String.valueOf(repo.playerCount()))};
-        p.addView(idxGrid(playerStats, land ? playerStats.length : Math.min(2, playerStats.length)),
+        int playerStatColumns = UiLayoutPolicy.dashboardGridColumns(
+                shell.availableContentWidthPx(), ui.density, land);
+        p.addView(idxGrid(playerStats, Math.min(playerStats.length, playerStatColumns)),
                 ui.margins(0, 0, 0, 12));
 
         // ---- daftar kartu, dikelompokkan Starters / Substitutes / Reserves (hanya tanpa pencarian)

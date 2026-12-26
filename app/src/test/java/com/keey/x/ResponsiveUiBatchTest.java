@@ -81,6 +81,14 @@ public class ResponsiveUiBatchTest {
         assertTrue(screens.contains("Kebijakan Privasi"));
     }
 
+    @Test public void dashboardGridsUseMeasuredViewportWidth() throws Exception {
+        String screens = source("src/main/java/com/keey/x/GameScreens.java");
+        String policyCall = "UiLayoutPolicy.dashboardGridColumns(";
+        assertTrue(screens.contains(policyCall));
+        assertTrue(screens.contains("shell.availableContentWidthPx(), ui.density, land"));
+        assertTrue(screens.contains("Math.min(tiles.length, columns)"));
+    }
+
     @Test public void playerEditorFieldsReflowFromPortraitStackToLandscapeColumns() throws Exception {
         String career = source("src/main/java/com/keey/x/CareerScreens.java");
         assertTrue(career.contains("host.availableContentWidthPx() > host.availableContentHeightPx()"));
