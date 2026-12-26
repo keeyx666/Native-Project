@@ -34,6 +34,53 @@ public final class PlayerNames {
         return n == null ? "" : n;
     }
 
+    /**
+     * Human-readable player-name casing for UI only.
+     * Preserve mixed-case source spelling; normalize only names stored entirely in capitals
+     * (e.g. "A. HUGHES" -> "A. Hughes"). This never mutates the save or source database.
+     */
+    public static String formatDisplayName(String raw) {
+        if (raw == null) return "";
+        String value = raw.trim().replaceAll("\\s+", " ");
+        if (value.isEmpty()) return value;
+
+        boolean hasLetter = false;
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if (Character.isLetter(codePoint)) hasLetter = true;
+            offset += Character.charCount(codePoint);
+        }
+        if (!hasLetter || !value.equals(value.toUpperCase(java.util.Locale.ROOT))) return value;
+
+        String lower = value.toLowerCase(java.util.Locale.ROOT);
+        StringBuilder out = new StringBuilder(lower.length());
+        boolean capitalizeNext = true;
+        for (int offset = 0; offset < lower.length();) {
+            int codePoint = lower.codePointAt(offset);
+            offset += Character.charCount(codePoint);
+            if (Character.isLetter(codePoint)) {
+                out.appendCodePoint(capitalizeNext ? Character.toTitleCase(codePoint) : codePoint);
+                capitalizeNext = false;
+            } else {
+                out.appendCodePoint(codePoint);
+                if (Character.isWhitespace(codePoint) || codePoint == '-' || codePoint == '\\''
+                        || codePoint == '\\u2019' || codePoint == '.') {
+                    capitalizeNext = true;
+                }
+            }
+        }
+
+        // Retain the conventional internal capital in surnames such as McDONALD.
+        java.util.regex.Matcher mc = java.util.regex.Pattern.compile("\\bMc([a-z])")
+                .matcher(out.toString());
+        StringBuffer formatted = new StringBuffer();
+        while (mc.find()) {
+            mc.appendReplacement(formatted, "Mc" + mc.group(1).toUpperCase(java.util.Locale.ROOT));
+        }
+        mc.appendTail(formatted);
+        return formatted.toString();
+    }
+
     public static int size() { return load().size(); }
 
     private static Map<String, String> load() {
