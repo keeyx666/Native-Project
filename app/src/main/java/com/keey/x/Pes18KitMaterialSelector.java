@@ -39,4 +39,22 @@ final class Pes18KitMaterialSelector {
         String role = goalkeeper ? "G1" : (isHomePlayer(player, team0IsHome) ? "P1" : "P2");
         return "KX_PES18_TEAM_" + clubId + "_" + role;
     }
+
+
+    /**
+     * Resolve a club kit for the standalone player editor. The editor's explicit
+     * Kandang/Tandang/Kiper choice maps to the club's verified P1/P2/G1 atlas.
+     * Unsupported clubs and unknown legacy IDs preserve the existing color fallback.
+     */
+    static String materialNameForEditor(long clubId, String kitId) {
+        if (!isSupportedClub(clubId) || kitId == null) return null;
+        final String role;
+        switch (kitId.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "home_red": role = "P1"; break;
+            case "away_white": role = "P2"; break;
+            case "goalkeeper": role = "G1"; break;
+            default: return null;
+        }
+        return "KX_PES18_TEAM_" + clubId + "_" + role;
+    }
 }
