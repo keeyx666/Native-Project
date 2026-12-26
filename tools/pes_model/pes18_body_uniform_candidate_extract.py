@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import sys
+import zlib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -97,6 +98,50 @@ def select_paths(directory_entries: list[dict[str, Any]]) -> list[str]:
             chosen.add(path)
     return sorted(chosen, key=str.casefold)
 
+def decode_asset_container(raw: bytes) -> tuple[bytes, dict[str, Any]]:
+    """Decode strict WESYS containers in either observed DT32 field byte order.
+
+    A WESYS marker is accepted only when one byte-order interpretation exactly
+    matches the stored compressed length and remains within the output cap.
+    Other payloads are passed through unchanged and validated by file type.
+    """
+    if len(raw) < 16 or raw[3:8] != b"WESYS":
+        return raw, {"format": "raw", "is_wesys": False}
+
+    candidates = []
+    for byte_order in ("big", "little"):
+        compressed_size = int.from_bytes(raw[8:12], byte_order)
+        uncompressed_size = int.from_bytes(raw[12:16], byte_order)
+        if (compressed_size == len(raw) - 16
+                and 0 < uncompressed_size <= MAX_ENTRY_BYTES):
+            candidates.append((byte_order, compressed_size, uncompressed_size))
+    if len(candidates) != 1:
+        raise ValueError(
+            "WESYS marker found but no unique bounded size interpretation matches "
+            f"(bytes={len(raw)}, candidates={candidates})"
+        )
+
+    byte_order, compressed_size, uncompressed_size = candidates[0]
+    decoder = zlib.decompressobj()
+    try:
+        decoded = decoder.decompress(raw[16:], uncompressed_size + 1)
+        if len(decoded) > uncompressed_size or decoder.unconsumed_tail:
+            raise ValueError("WESYS output exceeds its declared bound")
+        decoded += decoder.flush(uncompressed_size + 1 - len(decoded))
+    except zlib.error as exc:
+        raise ValueError(f"invalid WESYS zlib stream: {exc}") from exc
+    if (len(decoded) != uncompressed_size or not decoder.eof
+            or decoder.unused_data or decoder.unconsumed_tail):
+        raise ValueError("WESYS stream is incomplete, trailing, or size-mismatched")
+    return decoded, {
+        "format": "wesys_zlib",
+        "is_wesys": True,
+        "size_field_byte_order": byte_order,
+        "compressed_size": compressed_size,
+        "uncompressed_size": uncompressed_size,
+        "zlib_header_hex": raw[16:18].hex(),
+    }
+
 def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict[str, Any]:
     if not cpk_path.is_file() or not inventory_path.is_file():
         raise FileNotFoundError("pinned CPK and inventory JSON are required")
@@ -149,14 +194,23 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
             stored, stored_size=stored_size, extract_size=extract_size,
             max_output_size=MAX_ENTRY_BYTES
         )
-        payload, wesys = decode_wesys_payload(cpk_decoded, max_output_size=MAX_ENTRY_BYTES)
+        payload, wesys = decode_asset_container(cpk_decoded)
+        if relative.lower().endswith(".model") and not payload.startswith(b"MODEL"):
+            raise ValueError(f"{relative}: decoded asset is not a MODEL payload")
+        if relative.lower().endswith(".dds") and not payload.startswith(b"DDS "):
+            raise ValueError(f"{relative}: decoded asset is not a DDS texture")
+        if relative.lower().endswith(".skl") and not cpk_decoded[3:8] == b"WESYS":
+            raise ValueError(f"{relative}: body.skl source is not a WESYS wrapper")
         total += len(payload)
         if total > MAX_TOTAL_OUTPUT_BYTES:
             raise ValueError("selected DT32 asset pack exceeds the 256 MiB aggregate cap")
 
         out_path = output_dir / PurePosixPath(relative)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_bytes(payload)
+        # Preserve the source WESYS wrapper for SKL because the audited SKL
+        # parser consumes that envelope; models/textures are emitted decoded.
+        output_payload = cpk_decoded if relative.lower().endswith(".skl") else payload
+        out_path.write_bytes(output_payload)
 
         row: dict[str, Any] = {
             "path": relative,
@@ -168,8 +222,10 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
             "cpk_decoded_sha256": sha256(cpk_decoded),
             "cpk_codec": codec,
             "wesys": wesys,
-            "output_bytes": len(payload),
-            "output_sha256": sha256(payload),
+            "decoded_payload_bytes": len(payload),
+            "decoded_payload_sha256": sha256(payload),
+            "output_bytes": len(output_payload),
+            "output_sha256": sha256(output_payload),
         }
 
         if relative.lower().endswith(".model"):
