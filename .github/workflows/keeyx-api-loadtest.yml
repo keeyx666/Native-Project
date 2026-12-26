@@ -1,0 +1,104 @@
+name: KeeyX API isolated load test
+
+on:
+  push:
+    branches: [KeeyX-Resend-OTP]
+    paths:
+      - ".github/workflows/keeyx-api-loadtest.yml"
+      - "tests/performance/keeyx-api-loadtest.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-load-test:
+    name: Bounded API + PostgreSQL load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start isolated PostgreSQL 18 and KeeyX API containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$DB_PASSWORD"
+          docker network create keeyx-loadtest
+
+          docker run -d \
+            --name keeyx-loadtest-db \
+            --network keeyx-loadtest \
+            --cpus=2 --memory=1g \
+            -e POSTGRES_DB=keeyx_loadtest \
+            -e POSTGRES_USER=keeyx_test \
+            -e POSTGRES_PASSWORD="$DB_PASSWORD" \
+            --health-cmd="pg_isready -U keeyx_test -d keeyx_loadtest" \
+            --health-interval=2s --health-timeout=3s --health-retries=40 \
+            postgres:18
+
+          for attempt in $(seq 1 90); do
+            state="$(docker inspect --format='{{.State.Health.Status}}' keeyx-loadtest-db)"
+            [ "$state" = "healthy" ] && break
+            sleep 2
+          done
+          [ "$(docker inspect --format='{{.State.Health.Status}}' keeyx-loadtest-db)" = "healthy" ]
+
+          docker build -t keeyx-api-loadtest ./backend
+
+          docker run -d \
+            --name keeyx-loadtest-api \
+            --network keeyx-loadtest \
+            --cpus=2 --memory=1g \
+            -p 8080:8080 \
+            -e NODE_ENV=production \
+            -e PORT=8080 \
+            -e PGSSLMODE=disable \
+            -e DATABASE_URL="postgres://keeyx_test:${DB_PASSWORD}@keeyx-loadtest-db:5432/keeyx_loadtest" \
+            keeyx-api-loadtest
+
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:8080/healthz >/dev/null; then
+              echo "KeeyX API and isolated PostgreSQL are healthy."
+              exit 0
+            fi
+            if [ "$(docker inspect --format='{{.State.Running}}' keeyx-loadtest-api)" != "true" ]; then
+              docker logs keeyx-loadtest-api
+              exit 1
+            fi
+            sleep 2
+          done
+          docker logs keeyx-loadtest-api
+          exit 1
+
+      - name: Run staged read-only virtual-user ramp
+        env:
+          BASE_URL: http://127.0.0.1:8080
+        run: node tests/performance/keeyx-api-loadtest.mjs
+
+      - name: Publish load-test summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f keeyx-loadtest-results.json ]; then
+            node -e "const r=require('./keeyx-loadtest-results.json'); console.log('# KeeyX API isolated load test'); console.log(''); console.log('- Highest passing virtual users: **'+r.highestPassingVus+'**'); console.log('- First failed stage: **'+(r.firstFailedStage ?? 'none')+'**'); console.log('- Profile: '+r.profile); console.log(''); console.log('| VUs | Requests | RPS | Failures | p95 ms | Result |'); console.log('|---:|---:|---:|---:|---:|---|'); for(const s of r.results) console.log('| '+s.virtualUsers+' | '+s.requests+' | '+s.requestsPerSecond+' | '+s.failureRatePercent+'% | '+(s.latencyMs.p95 ?? 'n/a')+' | '+(s.pass?'PASS':'FAIL')+' |')" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Load-test report was not produced. Inspect the API container logs in the failed step." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload load-test results and API logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-api-isolated-loadtest
+          path: |
+            keeyx-loadtest-results.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove isolated test containers
+        if: always()
+        run: |
+          docker rm -f keeyx-loadtest-api keeyx-loadtest-db 2>/dev/null || true
+          docker network rm keeyx-loadtest 2>/dev/null || true
