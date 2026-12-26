@@ -65,7 +65,7 @@ jobs:
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
             tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof \
-            tools.pes_model.tests.test_pes18_face100117_restpose_glb_export
+            tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
 
       - name: Download and verify pinned PES18 CPK sources
