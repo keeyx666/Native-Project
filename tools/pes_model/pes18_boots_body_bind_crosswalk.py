@@ -90,6 +90,7 @@ def matrix_rms_difference(a: list[list[float]], b: list[list[float]]) -> float:
 def matrix_relation_rows(
     boot_matrices: dict[str, list[list[float]]],
     body_matrices: dict[str, list[list[float]]],
+    tolerance: float = DEFAULT_TOLERANCE,
 ) -> dict[str, Any]:
     names = sorted(boot_matrices)
     if not names or set(names) - set(body_matrices):
@@ -124,12 +125,12 @@ def matrix_relation_rows(
         "bones": bone_rows,
         "boot_times_inverse_body": {
             "max_cross_bone_matrix_deviation": left_max,
-            "consistent_with_one_shared_transform": left_max <= DEFAULT_TOLERANCE,
+            "consistent_with_one_shared_transform": left_max <= tolerance,
             "reference_transform": left_anchor,
         },
         "inverse_body_times_boot": {
             "max_cross_bone_matrix_deviation": right_max,
-            "consistent_with_one_shared_transform": right_max <= DEFAULT_TOLERANCE,
+            "consistent_with_one_shared_transform": right_max <= tolerance,
             "reference_transform": right_anchor,
         },
     }
@@ -165,6 +166,14 @@ def model_matrix_map(path: Path, expected_sha256: str | None = None) -> tuple[di
     }
 
 
+def _ancestor_indices(skeleton: dict[str, Any], parent_index: int) -> list[int]:
+    indices: list[int] = []
+    while parent_index >= 0:
+        indices.append(parent_index)
+        parent_index = int(skeleton["records"][parent_index]["parent_index"])
+    return indices
+
+
 def audit_crosswalk(
     body_model_path: Path,
     boots_model_path: Path,
@@ -188,7 +197,7 @@ def audit_crosswalk(
             f"SKL={missing_from_body_skl}"
         )
 
-    relation = matrix_relation_rows(boots_matrices, body_matrices)
+    relation = matrix_relation_rows(boots_matrices, body_matrices, tolerance)
     per_bone = []
     for row in relation["bones"]:
         name = row["bone"]
@@ -226,10 +235,10 @@ def audit_crosswalk(
             "all_boot_bones_present_in_body_model": True,
             "all_boot_bones_present_in_body_skl": True,
             "boot_palette_parent_ancestors_missing": sorted({
-                skeleton_by_name[name]["name"]
+                skeleton["records"][parent_index]["name"]
                 for name in boots_matrices
-                if skeleton_by_name[name]["parent_index"] >= 0
-                and skeleton["records"][skeleton_by_name[name]["parent_index"]]["name"] not in boots_matrices
+                for parent_index in _ancestor_indices(skeleton, skeleton_by_name[name]["parent_index"])
+                if skeleton["records"][parent_index]["name"] not in boots_matrices
             }),
             "one_shared_transform_relation_found": left_consistent or right_consistent,
             "boot_times_inverse_body_consistent": left_consistent,
