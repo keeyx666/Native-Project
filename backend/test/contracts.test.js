@@ -248,6 +248,8 @@ test('annual VIP plan is capped at IDR 1.2 million in seed, migration, public ca
   assert.match(purchaseLookup, /row\.id === 'vip-365d' \? Math\.min\(storedAmount, 1200000\)/);
   const migration = await readFile(new URL('migrations/054_vip_annual_price_cap.sql', root), 'utf8');
   assert.match(migration, /UPDATE vip_catalog\s+SET amount\s*=\s*1200000,\s*updated_at\s*=\s*now\(\)\s+WHERE plan_id\s*=\s*'vip-365d'/);
+  const constraint = await readFile(new URL('migrations/055_vip_annual_price_constraint.sql', root), 'utf8');
+  assert.match(constraint, /CHECK \(plan_id <> 'vip-365d' OR amount <= 1200000\)/);
 });
 
 test('admin catalog API rejects annual VIP prices above IDR 1.2 million', async () => {
