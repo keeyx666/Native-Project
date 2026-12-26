@@ -1,7 +1,8 @@
 # KeeyX Account & VIP API (Phase 36 foundation)
 
-Node.js 20 API implementation aligned to the Android clients' Phase 24–35 contracts.
-This is a deployable backend foundation, not a live hosted service. It requires an operator-owned PostgreSQL database, Google OAuth Web Client ID, SMTP account, OTP HMAC secret, and RSA private key.
+Node.js 20 API implementation aligned with the KeeyX Android client contracts.
+
+**Branch and deployment boundary:** `keeyx-gptx` is the integration/source branch for the final development directive. The Railway API instance used for verification is the isolated `KeeyX Backend Staging` environment; updating this source branch does not deploy to the production OTP service or authorize a production release. `KeeyX-Resend-OTP` remains a separately owned production branch. Use an operator-managed PostgreSQL database, OAuth client, SMTP sender, OTP HMAC secret, and server-side signing keys.
 
 ## Implemented endpoints
 
@@ -12,20 +13,20 @@ This is a deployable backend foundation, not a live hosted service. It requires 
 - `POST /v1/auth/logout`: revoke by supplied bearer/access and/or refresh token.
 - `GET /v1/me/entitlement`: authenticated account lookup and RSA-SHA256 signature in the exact canonical format expected by Android.
 - `GET /v1/payments/catalog`: server-owned IDR VIP plan catalog.
-- `POST /v1/payments/orders`: authenticated PayPal Checkout order creation; returns an approval URL only when provider configuration is complete.
-- `POST /v1/payments/paypal/capture`: authenticated server-side PayPal capture after payer approval; verifies completed capture and exact USD amount before granting VIP.
-- `POST /v1/payments/paypal/webhook`: PayPal webhook verification through PayPal's official verification API; only `PAYMENT.CAPTURE.COMPLETED` can settle a matching order.
+- `POST /v1/payments/orders`: authenticated **Midtrans Snap IDR** checkout; returns `checkout_url` and `snap_token` when Sandbox/Production credentials are configured.
+- `POST /v1/payments/midtrans/webhook`: validates the Midtrans notification signature with `MIDTRANS_SIGNATURE_SECRET_KEY`, then re-fetches transaction status from Midtrans Core API before settling an order or granting VIP.
+- `POST /v1/payments/paypal/capture` and `POST /v1/payments/paypal/webhook`: optional legacy/international PayPal flow; not the default Indonesia checkout.
 - `GET /v1/payments/orders`: account-scoped payment history.
 - `POST /v1/payments/webhook`: retained generic timestamped HMAC-SHA256 contract for non-PayPal integrations; it cannot settle PayPal orders.
-- `GET /healthz`: process health only (not a database readiness check).
+- `GET /healthz`: database-aware readiness probe. It executes `SELECT 1` and returns HTTP 200 with `database: ok`, or HTTP 503 when PostgreSQL is unavailable.
 
 Tokens are random opaque values; only SHA-256 hashes are stored. Access token default lifetime is 15 minutes; refresh lifetime default is 30 days. The server never sends OTP values back to the client and does not log bearer tokens, OTPs, or email addresses.
 
 ## Capacity and connection-pool configuration
 
-The API uses one PostgreSQL pool per Node.js process. Configure `PG_POOL_MAX`, `PG_IDLE_TIMEOUT_MS`, and `PG_CONNECTION_TIMEOUT_MS` per deployment. The default maximum remains 10 connections per process; do not increase it until an isolated staging test measures pool wait time, query latency, and PostgreSQL connection headroom. Sum the pool maximum across all API replicas and reserve connections for migrations, backups, and operations.
+The API uses one PostgreSQL pool per Node.js process. Configure `PG_POOL_MAX`, `PG_IDLE_TIMEOUT_MS`, and `PG_CONNECTION_TIMEOUT_MS` per deployment. The source/default pool remains 10 connections per process. The isolated capacity workflow compares pool sizes 10 and 20 on a disposable PostgreSQL 16 database; a pool size of 20 is not a global production default and must only be selected after checking PostgreSQL `max_connections`, replica count, migration/backup headroom, and the completed comparison report.
 
-`GET /healthz` currently checks PostgreSQL with `SELECT 1`, so it is a database-aware health check rather than a process-only check.
+`GET /healthz` checks PostgreSQL with `SELECT 1`; it is database-aware and not merely a Node.js process liveness probe. Keep process-liveness and dependency-readiness checks distinct in external monitoring.
 
 ## Setup
 
@@ -66,7 +67,7 @@ No live PayPal credentials, merchant account, webhook registration, USD price ap
 
 The primary `/v1/payments/orders` checkout now creates an IDR Midtrans Snap transaction. The API returns `checkout_url` and `snap_token`; the client opens the hosted checkout page. The actual payment methods shown are controlled by the merchant's Midtrans account/dashboard activation. Available methods can include QRIS, GoPay, ShopeePay, bank Virtual Accounts/transfers, retail outlets, and cards; do not promise every channel until it is enabled and approved for the merchant.
 
-Configure `MIDTRANS_ENV=sandbox`, `MIDTRANS_SERVER_KEY`, and `MIDTRANS_CLIENT_KEY` on the backend only. Snap checkout uses `https://app.sandbox.midtrans.com` in Sandbox and `https://app.midtrans.com` in Production. Core API status verification uses `https://api.sandbox.midtrans.com` and `https://api.midtrans.com`, respectively. Production requires approved merchant onboarding and production credentials. The notification endpoint is `POST /v1/payments/midtrans/webhook`. It validates Midtrans's SHA-512 signature, then fetches the transaction status directly from Midtrans before changing the local order or granting VIP. Only `settlement`, or `capture` with `fraud_status=accept`, grants VIP. Pending notifications do not grant access.
+Configure `MIDTRANS_ENV=sandbox`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, and `MIDTRANS_SIGNATURE_SECRET_KEY` on the backend only. The signature secret is used for SHA-512 notification validation and is distinct from the Server Key used for authenticated Snap/Core API requests. Snap checkout uses `https://app.sandbox.midtrans.com` in Sandbox and `https://app.midtrans.com` in Production. Core API status verification uses `https://api.sandbox.midtrans.com` and `https://api.midtrans.com`, respectively. Production requires approved merchant onboarding and production credentials. The notification endpoint is `POST /v1/payments/midtrans/webhook`. It validates Midtrans's SHA-512 signature, then fetches the transaction status directly from Midtrans before changing the local order or granting VIP. Only `settlement`, or `capture` with `fraud_status=accept`, grants VIP. Pending notifications do not grant access.
 
 Migration `004_midtrans.sql` adds the Midtrans order reference. Apply migrations in order using `node src/migrate.js`. Do not expose Server Key or Client Key in the Android APK. For production, configure the notification URL in the Midtrans dashboard to the HTTPS endpoint above, enable only merchant-approved methods, and test success/pending/expire/cancel/duplicate callbacks in Sandbox. Refunds, chargebacks, and settlement reconciliation remain production launch requirements.
 
@@ -75,16 +76,24 @@ The previous PayPal implementation remains optional legacy/international code; t
 ## Admin API foundation (Phase 47)
 Set `ADMIN_EMAILS` as a comma-separated server-side allowlist of verified operator account emails. Admin requests use a normal authenticated KeeyX bearer session and are rejected unless the account email matches the allowlist. Apply migrations with `node src/migrate.js`; the runner includes `006_wallet_vip_purchase.sql` and `007_admin_console.sql`.
 
-Admin endpoints: `GET /v1/admin/overview`, `GET /v1/admin/orders?status=...`, `GET /v1/admin/accounts?email=...`, `GET/PUT /v1/admin/catalog`, `GET/POST /v1/admin/promotions`, and `POST /v1/admin/accounts/{uuid}/vip`. Catalog changes are used by checkout and Wallet VIP purchase. Promotion prices are time-bounded and capped at 80%; admin VIP grant/revoke actions require a reason and are written to the audit log. This phase supplies APIs only, not a graphical dashboard. Production should add MFA, staff role separation, and stronger operational access controls.
+Admin endpoints include `GET /v1/admin/overview`, `GET /v1/admin/orders?status=...`, `GET /v1/admin/accounts?email=...`, `GET/PUT /v1/admin/catalog`, `GET/POST /v1/admin/promotions`, and `POST /v1/admin/accounts/{uuid}/vip`. Catalog changes are used by checkout and Wallet VIP purchase. Promotion prices are time-bounded and capped at 80%; admin VIP grant/revoke actions require a reason and are written to the audit log. The `/admin` graphical console is served from same-origin static assets. Access is protected by verified-account allowlisting, role checks, rate limiting, audit events, and MFA/TOTP.
 
 ## Admin dashboard (Phase 48)
-After deploying the backend with the Phase 47 database migration and configuring `ADMIN_EMAILS` server-side, open `https://<your-api-host>/admin`. Sign in to the KeeyX account whose verified email is on the server allowlist, then provide its short-lived bearer access token. The dashboard does not persist the token in browser storage; closing/reloading the page clears it. All data and mutations continue to use the authenticated `/v1/admin/*` API. Protect the deployment with HTTPS, MFA and appropriate operator access controls. Never publish admin tokens or add `ADMIN_EMAILS` to the Android app.
+After deploying the backend and configuring `ADMIN_EMAILS` plus `ADMIN_ROLE_MAP` server-side, open `https://<your-api-host>/admin`. The console supports email OTP request/verification for the allowlisted KeeyX account and an alternate short-lived Bearer-token entry path. After email verification, an owner can enroll an authenticator through **Siapkan MFA**, then confirm the six-digit TOTP through **Aktifkan MFA**. Access tokens are held only in page memory and are not persisted to local/session storage; closing or reloading the page clears the session. All dashboard data and mutations continue through the authenticated `/v1/admin/*` API. Never publish OTPs, TOTP secrets, bearer tokens, or allowlist values.
 
 ### Admin security additions (Phase 49)
-Apply migration `008_admin_approvals.sql` through `npm run migrate` only after configuring the database. Manual VIP grant/revoke requests now require approval by a different allowlisted admin. Configure at least two independently controlled admin accounts in `ADMIN_EMAILS`; a single-admin setup cannot approve its own requests. Audit history is available at `GET /v1/admin/audit`. MFA/TOTP and approval workflows for catalog/promotion changes are not included in this phase.
+Apply migration `008_admin_approvals.sql` through `npm run migrate`. Manual VIP grant/revoke requests require approval by a different allowlisted admin. Configure at least two independently controlled admin accounts if dual-person approval is required; a single admin cannot approve its own request. Audit history is available at `GET /v1/admin/audit`. MFA/TOTP is implemented for the admin console and protected admin API routes. Catalog/promotion dual-approval is a separate control and must not be assumed merely because MFA is enabled.
+
+### Admin MFA and owner access
+
+The admin MFA setup endpoints are `POST /v1/admin/mfa/setup` and `POST /v1/admin/mfa/confirm`. They require an authenticated allowlisted account with the `owner` role. Set `ADMIN_MFA_ENCRYPTION_KEY` to 32 cryptographically random bytes encoded as 64 hex characters; it is used to encrypt stored TOTP secrets with AES-256-GCM. `ADMIN_EMAILS` and `ADMIN_ROLE_MAP` remain server-side variables. An allowlisted email without an adequate role is not an owner. Do not claim MFA enrollment is complete until the owner has scanned the authenticator secret and the server confirms activation.
 
 ### Admin Security Alert Center (Phase 53)
 Set `ADMIN_ALERT_EMAILS` in the backend environment to approved comma-separated recipients to enable security alert email. The default rules are 5 warning events per 10 minutes and 2 critical events per 5 minutes. Owner + MFA can change thresholds; Auditor can view incidents; Operator can acknowledge and resolve them. Apply migration 012 before enabling this feature in a deployed environment.
+
+## Database migrations and VIP annual price guard
+
+The migration runner `node src/migrate.js` tracks applied migrations and currently registers the complete ordered chain through `054_vip_annual_price_cap.sql`. Migrations 049–050 add All Rank covering/lexicographic indexes. Migrations 051–053 maintain cloud-save revision heads, backfill existing saves, synchronize legacy writers, and avoid no-op trigger updates. Migration 054 corrects the persisted `vip-365d` catalog amount to **IDR 1,200,000**. The clean-install seed in `007_admin_console.sql` uses the same annual amount. Apply the runner only against the intended database and review migration output; do not manually alter production catalog rows.
 
 ## Database backup and disaster recovery (Phase 54)
 
