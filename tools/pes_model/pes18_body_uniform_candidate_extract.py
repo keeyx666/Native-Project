@@ -12,6 +12,7 @@ import json
 import re
 import sys
 import zlib
+import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -98,6 +99,87 @@ def select_paths(directory_entries: list[dict[str, Any]]) -> list[str]:
             chosen.add(path)
     return sorted(chosen, key=str.casefold)
 
+def resolve_uniform_config_references(
+    config_bytes: bytes,
+    material_bytes: bytes,
+    available_paths: list[str],
+) -> dict[str, Any]:
+    """Resolve model/material/texture files referenced by uniform_config.xml and uniform.mtl."""
+    uniform_root = PurePosixPath("common/character1/model/character/uniform")
+    available: dict[str, list[str]] = {}
+    for raw in available_paths:
+        path = safe_relative_path(raw)
+        available.setdefault(path.casefold(), []).append(path)
+
+    references: list[dict[str, str]] = []
+
+    def add_reference(raw_value: str, owner: str, base: PurePosixPath) -> None:
+        raw = str(raw_value or "").strip().replace("\\", "/")
+        if not raw:
+            return
+        if raw.startswith("./"):
+            candidate = base / raw[2:]
+        elif raw.startswith("model/character/"):
+            candidate = PurePosixPath("common/character1") / raw
+        else:
+            return
+        try:
+            resolved = safe_relative_path(candidate.as_posix())
+        except ValueError:
+            return
+        references.append({"owner": owner, "raw": raw, "path": resolved})
+
+    try:
+        config_root = ET.fromstring(config_bytes)
+    except ET.ParseError as exc:
+        raise ValueError(f"uniform_config.xml is invalid XML: {exc}") from exc
+    config_path = "common/character1/model/character/uniform/uniform_config.xml"
+    for element in config_root.iter():
+        for attribute in ("path", "material"):
+            value = element.attrib.get(attribute)
+            if value:
+                add_reference(value, f"uniform_config:{element.tag}:{attribute}", uniform_root)
+
+    material_path = "common/character1/model/character/uniform/common/uniform.mtl"
+    try:
+        material_root = ET.fromstring(material_bytes)
+    except ET.ParseError as exc:
+        raise ValueError(f"uniform.mtl is invalid XML: {exc}") from exc
+    for element in material_root.iter("sampler"):
+        value = element.attrib.get("path")
+        if value:
+            add_reference(value, f"uniform.mtl:{element.attrib.get('name','sampler')}", uniform_root / "common")
+
+    unique = {}
+    for row in references:
+        unique.setdefault(row["path"].casefold(), row)
+    resolved_rows = []
+    missing_rows = []
+    selected = []
+    for row in unique.values():
+        matches = available.get(row["path"].casefold(), [])
+        if len(matches) == 1:
+            resolved = {**row, "resolved_path": matches[0], "status": "found"}
+            resolved_rows.append(resolved)
+            selected.append(matches[0])
+        else:
+            missing_rows.append({
+                **row,
+                "status": "missing" if not matches else "ambiguous",
+                "match_count": len(matches),
+            })
+    return {
+        "reference_count": len(references),
+        "unique_reference_count": len(unique),
+        "found_count": len(resolved_rows),
+        "missing_count": len(missing_rows),
+        "references": resolved_rows,
+        "unresolved_references": missing_rows,
+        "selected_paths": sorted(set(selected), key=str.casefold),
+        "config_path": config_path,
+        "material_path": material_path,
+    }
+
 def decode_asset_container(raw: bytes) -> tuple[bytes, dict[str, Any]]:
     """Decode strict WESYS containers in either observed DT32 field byte order.
 
@@ -163,13 +245,10 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
     if not isinstance(header, dict) or not isinstance(entries, list):
         raise ValueError("CPK inventory is missing header or directory entries")
 
-    paths = select_paths(entries)
-    rows: list[dict[str, Any]] = []
-    total = 0
-    output_dir.mkdir(parents=True, exist_ok=True)
+    base_paths = select_paths(entries)
     by_path = {safe_relative_path(str(row.get("path", ""))).casefold(): row for row in entries}
 
-    for relative in paths:
+    def decode_entry(relative: str) -> tuple[bytes, bytes, dict[str, Any], dict[str, Any]]:
         entry = by_path[relative.casefold()]
         stored_size = entry.get("file_size")
         extract_size = entry.get("extract_size")
@@ -177,24 +256,50 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
             raise ValueError(f"{relative}: invalid CPK size metadata")
         if stored_size <= 0 or extract_size <= 0 or max(stored_size, extract_size) > MAX_ENTRY_BYTES:
             raise ValueError(f"{relative}: source entry exceeds the bounded extraction limit")
-
         absolute, checked_stored, checked_extract = cpk_entry_absolute_range(
             header, entry, cpk_path.stat().st_size
         )
         if (checked_stored, checked_extract) != (stored_size, extract_size):
             raise ValueError(f"{relative}: CPK range validator disagrees with TOC")
-
         with cpk_path.open("rb") as source:
             source.seek(absolute)
             stored = source.read(stored_size)
         if len(stored) != stored_size:
             raise ValueError(f"{relative}: short CPK read")
-
         cpk_decoded, codec = extract_cpk_payload(
             stored, stored_size=stored_size, extract_size=extract_size,
             max_output_size=MAX_ENTRY_BYTES
         )
         payload, wesys = decode_asset_container(cpk_decoded)
+        return payload, cpk_decoded, {
+            "path": relative,
+            "cpk_file_id": entry.get("id"),
+            "cpk_absolute_offset": absolute,
+            "cpk_stored_bytes": len(stored),
+            "cpk_stored_sha256": sha256(stored),
+            "cpk_decoded_bytes": len(cpk_decoded),
+            "cpk_decoded_sha256": sha256(cpk_decoded),
+            "cpk_codec": codec,
+            "wesys": wesys,
+        }, entry
+
+    config_path = "common/character1/model/character/uniform/uniform_config.xml"
+    mtl_path = "common/character1/model/character/uniform/common/uniform.mtl"
+    config_payload, _, _, _ = decode_entry(config_path)
+    mtl_payload, _, _, _ = decode_entry(mtl_path)
+    reference_audit = resolve_uniform_config_references(
+        config_payload, mtl_payload,
+        [safe_relative_path(str(row.get("path", ""))) for row in entries]
+    )
+    paths = sorted(set(base_paths) | set(reference_audit["selected_paths"]), key=str.casefold)
+    rows: list[dict[str, Any]] = []
+    total = 0
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for relative in paths:
+        payload, cpk_decoded, source_meta, entry = decode_entry(relative)
+        stored_size = source_meta["cpk_stored_bytes"]
+        absolute = source_meta["cpk_absolute_offset"]
+        cpk_decoded = cpk_decoded
         if relative.lower().endswith(".model") and not payload.startswith(b"MODEL"):
             raise ValueError(f"{relative}: decoded asset is not a MODEL payload")
         if relative.lower().endswith(".dds") and not payload.startswith(b"DDS "):
@@ -213,15 +318,7 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
         out_path.write_bytes(output_payload)
 
         row: dict[str, Any] = {
-            "path": relative,
-            "cpk_file_id": entry.get("id"),
-            "cpk_absolute_offset": absolute,
-            "cpk_stored_bytes": len(stored),
-            "cpk_stored_sha256": sha256(stored),
-            "cpk_decoded_bytes": len(cpk_decoded),
-            "cpk_decoded_sha256": sha256(cpk_decoded),
-            "cpk_codec": codec,
-            "wesys": wesys,
+            **source_meta,
             "decoded_payload_bytes": len(payload),
             "decoded_payload_sha256": sha256(payload),
             "output_bytes": len(output_payload),
@@ -260,6 +357,7 @@ def extract_pack(cpk_path: Path, inventory_path: Path, output_dir: Path) -> dict
             "selected_entry_count": len(rows),
             "contains_all_uniform_edit_dds": True,
             "aggregate_output_bytes": total,
+            "uniform_config_reference_audit": reference_audit,
         },
         "entries": rows,
         "interpretation": {
