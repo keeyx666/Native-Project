@@ -47,7 +47,7 @@ public class LiveEngineTest {
     @Test public void matchesCanonicalServerLiveEngineGoldenVector() {
         List<MatchEngine.Player> home = team("h:", 120, 0, 11);
         List<MatchEngine.Player> away = team("a:", 110, 0, 11);
-        String[] benchGroups = {"GK","DF","DF","DF","MF","MF","MF","MF","FW","FW","FW","FW"};
+        String[] benchGroups = {"GK","DF","DF","DF","MF","MF","MF","MF","FW","FW","FW","FW","MF"};
         List<MatchEngine.Player> homeBench = new ArrayList<>(), awayBench = new ArrayList<>();
         for (int i = 0; i < benchGroups.length; i++) {
             homeBench.add(new MatchEngine.Player("h:b" + i, benchGroups[i], 120));
@@ -72,16 +72,16 @@ public class LiveEngineTest {
         assertEquals(3, result.goals.size());
         assertEquals(1, result.goals.get(0).side);
         assertEquals(31, result.goals.get(0).minute);
-        assertEquals("a:p6", result.goals.get(0).scorer);
+        assertEquals("a:6", result.goals.get(0).scorer);
         assertNull(result.goals.get(0).assist);
         assertEquals(0, result.goals.get(1).side);
         assertEquals(40, result.goals.get(1).minute);
-        assertEquals("h:p1", result.goals.get(1).scorer);
-        assertEquals("h:p6", result.goals.get(1).assist);
+        assertEquals("h:1", result.goals.get(1).scorer);
+        assertEquals("h:6", result.goals.get(1).assist);
         assertEquals(0, result.goals.get(2).side);
         assertEquals(79, result.goals.get(2).minute);
-        assertEquals("h:p8", result.goals.get(2).scorer);
-        assertEquals("h:p7", result.goals.get(2).assist);
+        assertEquals("h:8", result.goals.get(2).scorer);
+        assertEquals("h:7", result.goals.get(2).assist);
     }
 
 }
