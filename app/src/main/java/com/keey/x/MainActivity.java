@@ -2839,6 +2839,28 @@ public final class MainActivity extends Activity {
             importLegacyPlaylist(data.getData());
             return;
         }
+        if (requestCode == KxPes18Player100117Preview.REQUEST_CODE) {
+            Uri glbUri = data.getData();
+            if (glbUri == null) {
+                KxToast.make(this, "File GLB tidak dipilih.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                getContentResolver().takePersistableUriPermission(
+                        glbUri, data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException ignored) {
+                // Some document providers grant a temporary read permission only.
+            }
+            try {
+                Intent previewIntent = KxPes18Player100117Preview.viewerIntent(this, glbUri);
+                previewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                previewIntent.setClipData(ClipData.newUri(getContentResolver(), "PES18 GLB preview", glbUri));
+                startActivity(previewIntent);
+            } catch (Exception error) {
+                KxToast.make(this, "GLB tidak dapat dibuka: " + safeMessage(error), Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         if (data.getData() == null) return;
         Uri uri = data.getData();
         if (requestCode == REQUEST_SAVE_FOLDER) {
