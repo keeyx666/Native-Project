@@ -279,15 +279,3 @@ jobs:
             /tmp/keeyx-capacity-smtp.log
           if-no-files-found: warn
           retention-days: 14
-      - name: Upload capacity reports and isolated service logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: keeyx-backend-capacity-staging
-          path: |
-            backend/capacity-loadtest-results.json
-            backend/capacity-extended-results.json
-            /tmp/keeyx-capacity-api.log
-            /tmp/keeyx-capacity-smtp.log
-          if-no-files-found: warn
-          retention-days: 14
