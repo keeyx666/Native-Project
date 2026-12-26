@@ -43,7 +43,7 @@ class AskBindQuaternionProbeTests(unittest.TestCase):
 
 
     def test_root_relative_crosscheck_and_parent_search_are_explicit_candidates(self):
-        identity = [1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0]
+        identity = [1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0]
         globals_by_name = {"sk_head": identity, "skf_brow_o_l": identity}
         ask = {"bones": [{"index": 2, "name": "skf_brow_o_l"}]}
         table = {"rows": [{
