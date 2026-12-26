@@ -287,6 +287,9 @@ public final class MainActivity extends Activity {
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
                 KxLoginGate.show(this, () -> {
+                    // Floating controls stay hidden behind the mandatory login gate.
+                    installFloatingMusicControl();
+                    syncVolumeButton();
                     WhatsNew.showIfNew(this);
                     MusicPlaybackService.autoStartIfEnabled(this);
                     openPendingVolumeMusicPanel();
@@ -780,6 +783,11 @@ public final class MainActivity extends Activity {
 
     /** Tombol volume melayang: warna ikut tema, logo klub (VIP), hidupkan lagi bila sempat mati. */
     private void syncVolumeButton() {
+        if (KxLoginGate.required(this) || KxLoginGate.showing(this)) {
+            VolumeService.stopNow(this);
+            installFloatingMusicControl();
+            return;
+        }
         try {
             android.content.SharedPreferences vp = getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE);
             KxUi u = KxUi.current();
@@ -800,6 +808,31 @@ public final class MainActivity extends Activity {
     private KxMusicOverlay musicOverlay;
 
     private void installFloatingMusicControl() {
+        // Login gate must be visually clean: no floating music/volume controls above it.
+        if (KxLoginGate.required(this) || KxLoginGate.showing(this)) {
+            VolumeService.stopNow(this);
+            if (floatingMusicPopup != null) {
+                try { floatingMusicPopup.dismiss(); } catch (RuntimeException ignored) { }
+                floatingMusicPopup = null;
+            }
+            stopFloatingDiscAnimation();
+            if (musicOverlay != null) {
+                KxMusicOverlay previous = musicOverlay;
+                musicOverlay = null;
+                try { previous.setActive(false); previous.dispose(); } catch (RuntimeException ignored) { }
+                View old = previous.button();
+                if (old != null && old.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) old.getParent()).removeView(old);
+            }
+            View old = floatingMusicButton;
+            if (old != null && old.getParent() instanceof android.view.ViewGroup)
+                ((android.view.ViewGroup) old.getParent()).removeView(old);
+            floatingMusicButton = null;
+            floatingMusicTitle = floatingMusicState = floatingMusicPlay = floatingMusicMode = null;
+            floatingMusicArtwork = floatingMusicLyric = floatingMusicVolume = null;
+            floatingArtShown = null;
+            return;
+        }
         // Kontrol luar aplikasi (overlay/floating) hanya tersedia untuk VIP; pemutar dalam aplikasi tetap tersedia untuk Free.
         if (!VipStatus.active(this)) {
             // Bersihkan seluruh kontrol yang mungkin masih tertinggal setelah VIP berakhir,
