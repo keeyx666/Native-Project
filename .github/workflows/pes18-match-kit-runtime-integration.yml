@@ -77,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work
-          git show b4329f59a5439dba1cd0972194dd6d0376661149:app/src/main/assets/match/keeyx_native_match.glb > work/keeyx_native_match.source.glb
+          git show 8f9920673726403f45608c21220150fd7d24fc47:app/src/main/assets/match/keeyx_native_match.glb > work/keeyx_native_match.source.glb
           echo "d814eea8c379db0a9ee71cc2e267c2245dd035fb3a099db3270cd45fefb24860  work/keeyx_native_match.source.glb" | sha256sum -c -
 
       - name: Integrate PES18 shirt-out geometry and six atlases
