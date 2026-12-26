@@ -598,16 +598,8 @@ public final class GameShell {
         column.addView(independentWorldHeader(), new LinearLayout.LayoutParams(-1, -2));
         column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        if (landscape) {
-            // X League and X Majesty share the same persistent left rail as every other world.
-            LinearLayout wide = ui.hbox();
-            wide.setClipChildren(false);
-            wide.setClipToPadding(false);
-            wide.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(78), -1));
-            wide.addView(column, new LinearLayout.LayoutParams(0, -1, 1f));
-            return wide;
-        }
-
+        // buildLandscape() already owns the single persistent left rail.
+        // Do not add another rail here for X League / X Majesty.
         FrameLayout frame = new FrameLayout(a);
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
