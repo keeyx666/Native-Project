@@ -500,7 +500,7 @@ public final class GameShell {
             case "editor": return new String[]{"Pemain", "Aksi cepat", "Formasi", "Bersihkan"};
             case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Musik", "KeeyX Online", "Tombol volume", "Akun", "Wallet"};
             case "database": return new String[]{"Data Pack"};
-            case "mods": return new String[]{"Mod PES"};
+            case "mods": return new String[]{"Mod PES", "Aset PES18"};
             case "tactics": return new String[]{"Taktik"};
             case "home": return new String[]{"Ikhtisar", "Online"};
             case "mode-select": return new String[]{"Pilih Dunia"};
