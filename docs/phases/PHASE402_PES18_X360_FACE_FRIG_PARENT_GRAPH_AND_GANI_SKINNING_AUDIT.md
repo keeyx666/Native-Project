@@ -76,3 +76,10 @@ The earlier 25.362/195.628/357.132 mm CPU displacement figures are superseded be
 ## Face group-mask decode (2026-12-26)
 
 A bounded parser now decodes the four 32-wide float masks in the FRIG Face block and pins the 748-byte block hash. Seven fixture regressions check table/mask boundaries, binary values, exact unit membership, and malformed or truncated inputs. The source-restore workflow also parses the pinned FRIG and uploads `phase400-face-frig-constraint-masks.json`. This is structural mask decoding only: no mask is yet used to alter the GANI pose or solve mesh seams.
+
+
+## FRIG mask ↔ GANI unit-activity cross-check (2026-12-26)
+
+The four binary mask memberships were joined to each of the 181 restored GANI clips using the explicit FRIG unit index, not the channel index. Quaternion activity is measured as angular delta from the pinned `base_normal.gani` using the Word16-BE decoder candidate, with a 0.5° diagnostic threshold. In the 15 Face Add clips, **0/15** have a changed quaternion unit outside the union of `Eyelid`, `Mouth`, `MirrorL` and `MirrorR` masks (excluding root unit 0, head-root unit 1 and NMdriverB unit 31). The left/right mirror masks are disjoint and contain 12 units each (24 combined); the six-unit Eyelid mask is a subset of that left/right set.
+
+A separate raw vector comparison (big-endian half deltas from base_normal, threshold 0.001 in raw units only) finds changed unit 14 (`skf_glabella`) outside the four named masks in 7/15 Add clips. This is an explicit unresolved result: unit 14 is not silently treated as a helper or discarded. It may relate to the separate `Eye` table record or another central-face mechanism, but that link is not proven. Vector physical scale/timebase remains unassigned. This cross-check supports the masks as a coherent quaternion-unit grouping for Add clips; it does **not** prove their runtime operation or authorize playback.

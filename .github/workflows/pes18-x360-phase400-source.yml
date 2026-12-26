@@ -13,6 +13,8 @@ on:
       - tools/pes_model/pes18_x360_phase400_ask_layout.py
       - tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
       - tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py
+      - tools/pes_model/pes18_x360_phase400_frig_mask_gani_crosswalk.py
+      - tools/pes_model/tests/test_pes18_x360_phase400_frig_mask_gani_crosswalk.py
       - tools/pes_model/tests/test_pes18_x360_phase400_frig_constraint_audit.py
       - tools/pes_model/tests/test_pes18_x360_phase400_gani_pose_decode.py
       - tools/pes_model/tests/test_pes18_x360_phase400_ask_layout.py
@@ -65,6 +67,11 @@ jobs:
           python -m py_compile tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py tools/pes_model/tests/test_pes18_x360_phase400_frig_constraint_audit.py
           python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_frig_constraint_audit
 
+      - name: Compile and test FRIG/GANI mask activity cross-check
+        run: |
+          python -m py_compile tools/pes_model/pes18_x360_phase400_frig_mask_gani_crosswalk.py tools/pes_model/tests/test_pes18_x360_phase400_frig_mask_gani_crosswalk.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_frig_mask_gani_crosswalk
+
       - name: Download the PHASE399-pinned DT13 CPK
         shell: bash
         run: |
@@ -112,6 +119,13 @@ jobs:
           python tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
           reports/phase400-source/common/anime/FoxAnim/Face/Animations
           --output reports/phase400-source/phase400-face-gani-word16be-quaternion-candidate.json
+
+      - name: Cross-check FRIG Face masks against all GANI unit activity
+        run: >-
+          python tools/pes_model/pes18_x360_phase400_frig_mask_gani_crosswalk.py
+          reports/phase400-source/common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig
+          reports/phase400-source/common/anime/FoxAnim/Face/Animations
+          --output reports/phase400-source/phase400-face-frig-gani-mask-crosscheck.json
 
       - name: Build deterministic 181-clip Face runtime source pack
         shell: bash

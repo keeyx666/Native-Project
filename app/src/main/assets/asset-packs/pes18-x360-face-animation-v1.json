@@ -401,6 +401,37 @@
         "count": 31,
         "entry_stride_bytes": 8,
         "end_offset_exclusive": 2200
+      },
+      "mask_gani_activity_crosscheck": {
+        "report": "phase400-face-frig-gani-mask-crosscheck.json",
+        "clip_count": 181,
+        "base_clip_count": 166,
+        "add_clip_count": 15,
+        "quaternion_delta_from_base_normal_degrees": 0.5,
+        "add_clips_with_quaternion_changes_outside_four_masks": 0,
+        "raw_vector_delta_from_base_normal_threshold": 0.001,
+        "add_clips_with_raw_vector_changes_outside_four_masks": 7,
+        "unassigned_raw_vector_unit": {
+          "index": 14,
+          "name": "skf_glabella",
+          "clips": [
+            "Add/add_d_me_mihiraku.gani",
+            "Add/add_mayu_down.gani",
+            "Add/add_mayu_up.gani",
+            "Add/add_me_toji.gani",
+            "Add/add_miken_yose.gani",
+            "Add/old_add_metoji.gani",
+            "Add/old_add_mihiraki.gani"
+          ]
+        },
+        "mirror_masks": {
+          "left_count": 12,
+          "right_count": 12,
+          "intersection_count": 0,
+          "union_count": 24
+        },
+        "interpretation": "Quaternion activity of all Add clips is covered by the four masks at the diagnostic threshold; seven Add clips show raw vector delta on unmasked glabella unit 14. The raw vector result is diagnostic only and does not assign physical scale or runtime mask behavior.",
+        "runtime_semantics_proven": false
       }
     },
     "model_name_crosswalk": {
