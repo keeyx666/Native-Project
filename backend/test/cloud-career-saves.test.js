@@ -135,16 +135,18 @@ test('cloud-save uploads use a locked atomic head compare-and-swap plus history 
   assert.ok(start >= 0 && end > start, 'cloud-save upload handler must remain present');
   const handler = serverSource.slice(start, end);
 
-  assert.ok(handler.includes('pg_advisory_lock(hashtextextended($1,0))'));
+  assert.ok(handler.includes('slot_lock AS MATERIALIZED'));
+  assert.ok(handler.includes('pg_advisory_xact_lock(hashtextextended($1,0))'));
+  assert.ok(handler.includes('FROM slot_lock'));
   assert.ok(handler.includes('WITH advanced AS'));
   assert.ok(handler.includes('INSERT INTO cloud_career_save_heads'));
-  assert.ok(handler.includes('WHERE $3=0 OR EXISTS'));
-  assert.ok(handler.includes('current_head.account_id=$1 AND current_head.slot_id=$2::varchar(48)'));
-  assert.ok(handler.includes('WHERE cloud_career_save_heads.revision=$3'));
+  assert.ok(handler.includes('WHERE $4=0 OR EXISTS'));
+  assert.ok(handler.includes('current_head.account_id=$2 AND current_head.slot_id=$3::varchar(48)'));
+  assert.ok(handler.includes('WHERE cloud_career_save_heads.revision=$4'));
   assert.ok(handler.includes('INSERT INTO cloud_career_saves'));
   assert.ok(handler.includes('FROM advanced'));
-  assert.ok(handler.includes('pg_advisory_unlock(hashtextextended($1,0))'));
   assert.ok(handler.includes('cloud_save_revision_conflict'));
+  assert.ok(!handler.includes('pg_advisory_unlock('));
   assert.ok(!handler.includes('SELECT COALESCE(MAX(revision)'));
 });
 
