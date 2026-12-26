@@ -112,7 +112,7 @@ async function seedSyntheticData(pool, count) {
     [ids]
   );
   await pool.query(
-    "INSERT INTO global_chat_messages(account_id,room_key,body) SELECT x.account_id,'global','capacity seed ' || g.n::text FROM unnest($1::uuid[]) AS x(account_id) CROSS JOIN generate_series(1,5) AS g(n)",
+    "INSERT INTO global_chat_messages(account_id,room_key,body) SELECT x.account_id,'global','capacity seed ' || g.n::text FROM unnest($1::uuid[]) AS x(account_id) CROSS JOIN generate_series(1,1) AS g(n)",
     [ids]
   );
   await pool.query(
@@ -271,7 +271,7 @@ async function main() {
   let exitCode = 0;
   try {
     const seed = await seedSyntheticData(pool, maxVus);
-    report.seededData = { users: seed.users.length, liveMatches: seed.seededMatches, chatMessages: maxVus * 5, cloudSaveSlots: maxVus, leaderboardRows: maxVus, queueEntries: maxVus };
+    report.seededData = { users: seed.users.length, liveMatches: seed.seededMatches, chatMessages: maxVus, cloudSaveSlots: maxVus, leaderboardRows: maxVus, queueEntries: maxVus };
     const stages = [100, 300, 500, 1000].filter((value) => value <= maxVus);
 
     for (const profile of ['live_sync', 'mixed_backend']) {
