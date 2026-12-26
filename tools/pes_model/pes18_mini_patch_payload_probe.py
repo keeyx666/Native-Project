@@ -215,6 +215,24 @@ TARGETS = [
     },
     {
         "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/texture/u0100p1.dds",
+        "output_name": "kit-texture-u0100p1.dds",
+        "role": "uniform-kit-texture-sample",
+    },
+    {
+        "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/texture/u0100p2.dds",
+        "output_name": "kit-texture-u0100p2.dds",
+        "role": "uniform-kit-texture-sample",
+    },
+    {
+        "zip_member": "PATCH/kit",
+        "cpk_entry": "common/character0/model/character/uniform/texture/u0100g1.dds",
+        "output_name": "kit-texture-u0100g1.dds",
+        "role": "uniform-kit-texture-sample",
+    },
+    {
+        "zip_member": "PATCH/kit",
         "cpk_entry": "common/character0/model/character/uniform/texture/u0101p1.dds",
         "output_name": "kit-texture-u0101p1.dds",
         "role": "uniform-kit-texture-sample",
