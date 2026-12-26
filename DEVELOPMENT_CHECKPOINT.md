@@ -92,3 +92,14 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 - Capacity workflow remains existing manual workflow, default 500 VU with 100/300/1000 selectable; checks out the exact run SHA and only runs on GPTX. It is deliberately not triggered on every backend push; rerun it for substantial backend changes before declaring capacity evidence current. No staging/production deployment.
 - Every CI job writes its SHA, run URL, job and observed status to Actions Summary and checkpoint artifact (14 days); Native retains existing JVM test report. No bot commits or self-trigger loops. Use final job conclusion to update tracker, retain prior evidence; expired artifact or skipped/cancelled job is not success. Manual dispatch depends on the workflow registration/default-branch trigger; push remains automatic for normal CI. No paid AI.
 - Result for updated configuration: PENDING until Actions completes. T14/T15 remain PARTIAL/NOT TESTED as applicable. Physical devices, staging, full feature verification, rights and release approval remain blockers. NOT READY FOR RELEASE.
+
+
+## UI redesign checkpoint • 26 Dec 2026
+- Active branch: `keeyx-gptx`. Current HEAD: `5598b66009974b416f72eaa5d6f48fef644bfb97`.
+- Commit sequence: `7ea8f145` (brand copy, initial squad spotlight, design spec, capacity-test contract alignment) → `e0e1aafa` (remove generic system label, correct workflow test path) → `5598b660` (splash assertion copy alignment).
+- Native run [51980208994](https://github.com/keeyx666/Native-Project/actions/runs/51980208994): SUCCESS at current HEAD. Completed JVM tests, PESDB tooling tests, debug APK compile and identity check, .Xsave validation, backend syntax, All Rank contracts, checkpoint artifact.
+- Backend run [51980141018](https://github.com/keeyx666/Native-Project/actions/runs/51980141018): SUCCESS at `e0e1aafa`; backend paths are unchanged through current HEAD. Both Node suite and isolated PostgreSQL 16 clean-install/concurrency job succeeded.
+- Capacity workflow stays manual and GPTX-only. Last 1,000-VU result remains from `e1ab9fa`; it was not repeated on this batch. No new capacity claim.
+- Product-visible identity is KeeyX only. Approved copy is “Your Football Career, Your Control.” and “Three Worlds. One Football Universe.”
+- Initial dashboard hero is three active-roster players with stable internal IDs and the existing portrait fallback. No 3D/Filament assertion is made.
+- No release signing, APK distribution, production deployment, main-branch write or merge. Release remains NOT READY. Physical-device QA, music/overlay consolidation, complete redesign, asset rights and release gates remain open.

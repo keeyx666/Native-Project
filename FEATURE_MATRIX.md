@@ -153,3 +153,19 @@ Keputusan berikut berlaku pada kelompok perubahan yang dibandingkan. KEEP tidak 
 - FIX T09. MatchDay memeriksa pasangan kandang/tandang terarah. NewCareerTest mencakup musim penuh offline, arsip dan pembukaan musim kedua dengan simulasi otomatis.
 - FIX T11/T12. Mode putar, status media dan sejumlah label formasi/save memakai resource Android. Nama lagu dan artis dari metadata tidak diterjemahkan.
 - BLOCKED T13. Belum ada bukti izin per berkas untuk keseluruhan payload. Validator paket bukan bukti izin atau penilaian legal.
+
+
+## UI redesign addendum • 26 Dec 2026 • current HEAD `5598b66009974b416f72eaa5d6f48fef644bfb97`
+
+| Area | Current implementation evidence | Status / remaining work |
+|---|---|---|
+| Product identity | KeeyX wordmark only in the visible selector; approved slogan/tagline applied to splash, login, world selector, shell and dashboard. | Source copy aligned; screen-by-screen device visual audit remains. |
+| Shared theme | Existing `KxDesignSystem`, `KxUi`, `ThemeManager`, portrait/landscape `GameShell`. | Foundation retained. Audit VIP theme hues to ensure no default purple and verify contrast on device. |
+| Dashboard spotlight | `GameScreens.featuredPlayerHero()` uses active squad, internal card IDs, existing provider/PESDB mapping and PlayerPhotoView fallback. | Initial three-player row implemented; tap reorders focus. Not an auto-rotating hero or a 3D model. Portrait crop, spacing and landscape presentation need device QA. |
+| Three world entry | Existing independent X LEGACY / X LEAGUE / X MAJESTY routes and world-specific shell behavior retained. | Function/routes retained; dedicated world-card visual treatments and all page content polish remain partial. |
+| Login / splash | Copy aligned in `KxLoginGate` and `KxSplash`. | Only brand copy/identity changes in this batch; form states, OTP loading/error/recovery and visual QA remain. |
+| Music / floating | Existing `VolumeService`, `KxMusicOverlay`, `KxMusicBubble`, `KxMusicPanelActivity` kept intact. | No service removed. One-visible-control coordination partially exists; exact outside-app Open/Power contract and shared panel actions still need a focused audit and Android 12 regression. |
+| 3D / PES | Existing Filament and photo mapping source retained. | 3D is not used in the new hero. Runtime linkage, deformation, rights and physical-device checks remain NOT TESTED/BLOCKED. |
+| CI evidence | Native 51980208994 SUCCESS at current HEAD; Backend 51980141018 SUCCESS at parent e0e1aafa with backend paths unchanged in current HEAD. | CI source checks pass; this is not device or signed-release evidence. |
+
+Capacity workflow remains intentionally manual and scoped to `keeyx-gptx`. Previous 1,000-VU success `51974114840` is tied to `e1ab9fa`, not this redesign HEAD.

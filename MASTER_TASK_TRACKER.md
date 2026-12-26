@@ -101,3 +101,18 @@ Wajib menunggu keputusan MFA admin eksplisit sebelum memberikan akses. Perubahan
 
 ### F06 — Fast-track CI (PARTIAL)
 Reuse existing CI for automatic tests and debug compilation; evidence artifacts link SHA/run/job. Capacity remains opt-in, test APK distribution and release gated. Updated configuration PENDING; no task marked PASS or release-ready. See DEVELOPMENT_CHECKPOINT.md.
+
+
+## UI/UX redesign initial implementation • 26 Dec 2026
+**Current code HEAD at audit:** `5598b66009974b416f72eaa5d6f48fef644bfb97`  
+**Design source:** `docs/KEEYX_UI_REDESIGN_SPEC.md`  
+**Release state:** **NOT READY**
+
+- `7ea8f145990321b2648aca00f2af85a7679a1bef`: aligned visible brand copy in dashboard, shell, splash, world selector and login; introduced the initial active-roster three-player spotlight; added the redesign specification; reconciled the capacity workflow contract test.
+- `e0e1aafae9ff6e1023b034db9d3cd9d1ada9d189`: removed the “KEEYX FOOTBALL SYSTEM” selector label and corrected the capacity test to its working-directory-relative `ops/capacity-loadtest.mjs` path.
+- `5598b66009974b416f72eaa5d6f48fef644bfb97`: updated the splash asset contract test to the approved tagline and slogan.
+- Native CI [51980208994](https://github.com/keeyx666/Native-Project/actions/runs/51980208994): **SUCCESS** at current HEAD. JVM tests, PESDB tooling, native debug APK compile/identity, .Xsave validation, backend syntax and All Rank contract tests passed. No release signing or APK publication was performed.
+- Backend CI [51980141018](https://github.com/keeyx666/Native-Project/actions/runs/51980141018): **SUCCESS** at parent `e0e1aaf`; backend sources and backend test contract are unchanged in current HEAD `5598b66`. Node test suite and isolated PostgreSQL 16 migration/concurrency checks passed.
+- Capacity remains manual `workflow_dispatch`, restricted to `keeyx-gptx`. The 1,000-VU result [51974114840](https://github.com/keeyx666/Native-Project/actions/runs/51974114840) belongs to earlier SHA `e1ab9fa`; it was not rerun on the current UI commits. Do not treat it as fresh capacity evidence.
+- The dashboard spotlight uses actual active-squad player IDs and the existing photo/PESDB mapping; absent images retain the current silhouette. It is a portrait/photo component, not a 3D player renderer and not an automatic carousel.
+- Full page-by-page redesign, distinct premium world-card treatments, complete floating volume/music action-contract consolidation, device screenshots, Android 12 audio/overlay runtime, physical-device accessibility/performance, 3D runtime, asset rights and signed release remain open. T10/T11/T13/T14/T15 remain PARTIAL or NOT TESTED as appropriate.
