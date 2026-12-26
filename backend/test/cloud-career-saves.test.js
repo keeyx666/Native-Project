@@ -138,7 +138,7 @@ test('cloud-save uploads use a locked atomic head compare-and-swap plus history 
   assert.ok(handler.includes('slot_lock AS MATERIALIZED'));
   assert.ok(handler.includes('pg_advisory_xact_lock(hashtextextended($1,0))'));
   assert.ok(handler.includes('FROM slot_lock'));
-  assert.ok(handler.includes('WITH advanced AS'));
+  assert.ok(handler.includes('advanced AS ('));
   assert.ok(handler.includes('INSERT INTO cloud_career_save_heads'));
   assert.ok(handler.includes('WHERE $4=0 OR EXISTS'));
   assert.ok(handler.includes('current_head.account_id=$2 AND current_head.slot_id=$3::varchar(48)'));
