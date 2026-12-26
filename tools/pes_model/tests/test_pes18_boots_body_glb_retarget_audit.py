@@ -42,7 +42,7 @@ def source_skeleton():
 
 def body_graph():
     nodes = [
-        {"name": "dsk_hip"},
+        {"name": "dsk_hip", "children": [1, 4]},
         {"name": "sk_thigh_l", "children": [2]},
         {"name": "sk_leg_l", "children": [3]},
         {"name": "sk_foot_l"},
@@ -53,7 +53,7 @@ def body_graph():
         {"name": "dsk_toe_r"},
         {"name": "dsk_foot_l"},
     ]
-    parents = {2: 1, 3: 2, 5: 4, 6: 5}
+    parents = {1: 0, 2: 1, 3: 2, 4: 0, 5: 4, 6: 5}
     left = translated(0.12)
     right = translated(-0.12)
     world = {
