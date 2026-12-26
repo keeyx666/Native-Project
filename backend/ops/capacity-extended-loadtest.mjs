@@ -427,7 +427,7 @@ async function runMixedCloudSaveWriterCompatibility(pool, user, payload, expecte
           WHERE datname=current_database()
             AND wait_event_type='Lock'
             AND wait_event='advisory'
-            AND ltrim(query) LIKE 'WITH slot_lock AS MATERIALIZED%'
+            AND regexp_replace(query, '^[[:space:]]+', '') LIKE 'WITH slot_lock AS MATERIALIZED%'
         ) AS waiting
       `);
       if (result.rows[0]?.waiting) return true;
