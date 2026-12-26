@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = new URL('../../', import.meta.url);
+const loadTestUrl = new URL('backend/ops/capacity-loadtest.mjs', root);
+const loadTest = await readFile(loadTestUrl, 'utf8');
+const workflow = await readFile(new URL('.github/workflows/backend-capacity-staging.yml', root), 'utf8');
+
+test('capacity load test passes Node syntax validation', () => {
+  const result = spawnSync(process.execPath, ['--check', fileURLToPath(loadTestUrl)], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || 'capacity load test has a syntax error');
+});
+
+test('capacity load test is fenced to a local disposable database and local API', () => {
+  assert.match(loadTest, /allowedHosts = new Set\(\['localhost', '127\.0\.0\.1', '::1'\]\)/);
+  assert.match(loadTest, /keeyx_capacity_test/);
+  assert.match(loadTest, /remote databases are blocked/);
+  assert.match(loadTest, /production and remote hosts are blocked/);
+});
+
+test('capacity workload covers online live sync and mixed backend routes', () => {
+  assert.match(loadTest, /\/v1\/online\/live\//);
+  assert.match(loadTest, /\/v1\/chat\/messages/);
+  assert.match(loadTest, /\/v1\/cloud\/saves/);
+  assert.match(loadTest, /\/v1\/cloud\/usage/);
+  assert.match(loadTest, /\/v1\/online\/all-rank/);
+  assert.match(loadTest, /\/v1\/online\/queue/);
+  assert.match(loadTest, /apiPoolMaxPerProcess/);
+});
+
+test('capacity workflow is manual-only and uses disposable PostgreSQL 16', () => {
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^\s*(push|pull_request):/m);
+  assert.match(workflow, /postgres:16/);
+  assert.match(workflow, /keeyx_capacity_test/);
+  assert.match(workflow, /PG_POOL_MAX: "10"/);
+  assert.doesNotMatch(workflow, /secrets\./);
+});
