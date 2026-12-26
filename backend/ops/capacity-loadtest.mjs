@@ -86,13 +86,13 @@ async function inspectAllRankRankLookup(pool, sampleAccountId) {
     "SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start"
   );
   const periodStart = periodResult.rows[0].period_start;
-  const explained = await pool.query(\`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+  const explained = await pool.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
     SELECT COUNT(*)::int
     FROM all_rank_monthly_standings ahead
     JOIN all_rank_monthly_standings me ON me.period_start=ahead.period_start
     WHERE ahead.period_start=$1 AND me.account_id=$2
       AND ROW(-ahead.points,ahead.goals_against-ahead.goals_for,-ahead.goals_for,-ahead.won,ahead.club_name,ahead.account_id)
-        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)\`,
+        < ROW(-me.points,me.goals_against-me.goals_for,-me.goals_for,-me.won,me.club_name,me.account_id)`,
     [periodStart, sampleAccountId]
   );
   const report = explained.rows[0]?.['QUERY PLAN']?.[0];
