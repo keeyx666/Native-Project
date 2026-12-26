@@ -122,6 +122,7 @@ class Player100117FrigCandidateTests(unittest.TestCase):
             hair_skin = next(s for s in doc["skins"] if s["name"] == "HAIR_DIAGNOSTIC_SKIN")
             self.assertEqual(hair_skin["joints"], [by_name["sk_head"], by_name["skf_jaw"]])
             self.assertEqual(report["hair_joint_reuse"]["matched_count"], 2)
+            self.assertEqual(report["face_hierarchy"]["frig_unit_count"], 4)
             self.assertEqual(report["face_hierarchy"]["mapped_edge_count"], 2)
             self.assertLessEqual(report["face_hierarchy"]["final_max_world_rest_matrix_error"], 5e-5)
             self.assertFalse(report["production_gates"]["renderer_parent_equivalence_verified"])
