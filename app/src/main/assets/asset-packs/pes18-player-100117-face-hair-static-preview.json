@@ -1,0 +1,68 @@
+{
+  "format": "keeyx-pes18-player-face-hair-static-preview-v1",
+  "status": "static_preview_exported_rig_animation_gated",
+  "game": "PES 2018",
+  "platform": "Xbox 360",
+  "player_appearance_id": "100117",
+  "output_file": "pes18-player-100117-face-hair-static-preview.glb",
+  "output_bytes": 726188,
+  "output_sha256": "743fb3013d4a36ae1ad223aabffbc99ddeea0b8d54f410e0a39f7027a86fe044",
+  "source_models": {
+    "face": {
+      "path": "dt36_x36.cpk:common/character0/model/character/face/real/100117/face_high_x360.model",
+      "wrapper_sha256": "c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29",
+      "decoded_model_sha256": "a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7",
+      "mesh_count": 4,
+      "vertices": 2178,
+      "triangles": 3998
+    },
+    "hair": {
+      "path": "dt36_x36.cpk:common/character0/model/character/face/real/100117/hair_high_x360.model",
+      "wrapper_sha256": "9e090d732712a67c59295e2959afc7df0ae926de9a241708a9669f680aa678c4",
+      "decoded_model_sha256": "8ed8e801db641084cf6f5c215860d136776d67d913a597a4b2ed4c66d0baea5d",
+      "mesh_count": 3,
+      "vertices": 1877,
+      "triangles": 2248
+    }
+  },
+  "summary": {
+    "mesh_count": 7,
+    "vertices": 4055,
+    "triangles": 6246,
+    "source_diffuse_maps_embedded": [
+      {
+        "file": "face.dds",
+        "format": "DXT1",
+        "dimensions": [512, 512],
+        "used_by": ["face_phong", "head_phong", "hairTubeShader"]
+      },
+      {
+        "file": "hair_parts_col.dds",
+        "format": "DXT5",
+        "dimensions": [256, 1024],
+        "used_by": ["hairparts_htShader"]
+      }
+    ]
+  },
+  "renderer_integration": {
+    "viewer": "KxGlbViewerActivity / Filament ModelViewer",
+    "entry": "Mod & Aset > Aset 3D > PES 2018 Player 100117",
+    "input": "User selects the downloaded GLB via Android Storage Access Framework.",
+    "source_coordinate_values_preserved": true,
+    "skinning_exported": false,
+    "animation_exported": false,
+    "player_registry_assignment": false
+  },
+  "material_limits": [
+    "PES wrinkle/hair shader behavior is not reproduced in glTF PBR.",
+    "Shared eyelash and eye-occlusion source maps are absent from the player folder; those two diagnostic material slots are transparent.",
+    "Only top mip levels of the two source diffuse maps are embedded."
+  ],
+  "production_gates": {
+    "face_mesh_skinning_renderer_parity": false,
+    "hair_rig_and_skinning_renderer_parity": false,
+    "face_animation_track_and_transform_mapping": false,
+    "full_body_and_boots_assembly": false,
+    "production_player_assignment": false
+  }
+}

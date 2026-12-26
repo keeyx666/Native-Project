@@ -1,0 +1,114 @@
+{
+  "format": "keeyx-pes18-face-restpose-glb-v1",
+  "status": "DIAGNOSTIC_SKINNED_RESTPOSE_EXPORTED",
+  "source": {
+    "wrapper_bytes": 131446,
+    "wrapper_sha256": "c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29",
+    "decoded_bytes": 188720,
+    "decoded_sha256": "a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7"
+  },
+  "model": {
+    "version": 19,
+    "palette_bones": 38,
+    "geometry_count": 4,
+    "mesh_count": 4,
+    "vertices": 2178,
+    "triangles": 3998,
+    "palette_order": [
+      "sk_chest",
+      "sk_neck",
+      "sk_head",
+      "dsk_clavicle_l",
+      "dsk_clavicle_r",
+      "dsk_neckback",
+      "dsk_scm",
+      "skf_jaw",
+      "skf_brow_o_l",
+      "skf_brow_i_l",
+      "skf_brow_i_r",
+      "skf_brow_o_r",
+      "skf_glabella",
+      "skf_eyelid_t_l",
+      "skf_eyelid_b_l",
+      "skf_eyelid_b_r",
+      "skf_eyelid_t_r",
+      "skf_nose",
+      "skf_nosewing_l",
+      "skf_nosewing_r",
+      "skf_cheek_l",
+      "skf_cheek_r",
+      "skf_orbicularisoculi_b_r",
+      "skf_orbicularisoculi_b_l",
+      "skf_cheek_s_l",
+      "skf_cheek_s_r",
+      "skf_nasolabialfold_t_l",
+      "skf_nasolabialfold_t_r",
+      "skf_lip_t_l",
+      "skf_lip_t_c",
+      "skf_lip_t_r",
+      "skf_lip_volume",
+      "skf_lip_s_l",
+      "skf_lip_s_r",
+      "skf_lip_b_l",
+      "skf_lip_b_r",
+      "skf_doublechin",
+      "skf_lip_b_c"
+    ]
+  },
+  "meshes": [
+    {
+      "mesh_index": 0,
+      "geometry_index": 0,
+      "vertices": 1374,
+      "triangles": 2690,
+      "bone_group_size": 33,
+      "active_weighted_vertices": 1374
+    },
+    {
+      "mesh_index": 1,
+      "geometry_index": 1,
+      "vertices": 134,
+      "triangles": 104,
+      "bone_group_size": 9,
+      "active_weighted_vertices": 134
+    },
+    {
+      "mesh_index": 2,
+      "geometry_index": 2,
+      "vertices": 40,
+      "triangles": 46,
+      "bone_group_size": 9,
+      "active_weighted_vertices": 40
+    },
+    {
+      "mesh_index": 3,
+      "geometry_index": 3,
+      "vertices": 630,
+      "triangles": 1158,
+      "bone_group_size": 8,
+      "active_weighted_vertices": 630
+    }
+  ],
+  "glb": {
+    "valid": true,
+    "bytes": 187476,
+    "nodes": 43,
+    "meshes": 4,
+    "skins": 1,
+    "joints": 38,
+    "accessors": 23,
+    "sha256": "fa9074f5299fb9f777876fd11fba2d493282280cdab0d8379b388bc589d448c7"
+  },
+  "rest_pose": {
+    "max_cpu_vertex_displacement": 2.045685883762314e-06,
+    "tolerance": 2e-05,
+    "status": "PASS"
+  },
+  "limitations": [
+    "flat joint hierarchy preserves the source palette but is not a proven runtime parent hierarchy",
+    "GANI quaternion/translation retargeting remains disabled",
+    "PES shader, DDS texture channels and material slots are not converted",
+    "hair/head/neck attachment and player identity are not certified",
+    "diagnostic GLB must not be registered as a production player"
+  ]
+}

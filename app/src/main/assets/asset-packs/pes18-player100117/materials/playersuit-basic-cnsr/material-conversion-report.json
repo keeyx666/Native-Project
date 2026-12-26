@@ -1,0 +1,266 @@
+{
+  "format": "keeyx-pes18-basic-cnsr-conversion-v1",
+  "status": "source_mtl_and_all_dds_mips_validated_top_mips_converted",
+  "source_cpk": "dt32_x36.cpk",
+  "source_cpk_sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+  "material_source": {
+    "path": "common/character1/model/character/parts/playersuit/playersuit.mtl",
+    "absolute_offset": 257331200,
+    "stored_size": 202,
+    "decoded_size": 530,
+    "stored_sha256": "f4b2efa66a968a7c6ef9e19fbd6a172269e524b5d8593bc9fb4a92b4947c717f",
+    "decoded_sha256": "b2f238e8092476364bc6a4a64303d2f6d856d48aa52d583c44690608cc7a7342",
+    "cpk_codec": "raw",
+    "wesys": {
+      "format": "wesys_zlib",
+      "is_wesys": true,
+      "flags_hex": "011001",
+      "compressed_size": 186,
+      "uncompressed_size": 530,
+      "zlib_header_hex": "78da"
+    }
+  },
+  "material": {
+    "name": "playersuit",
+    "shader": "Basic_CNSR",
+    "samplers": {
+      "DiffuseMap": {
+        "name": "DiffuseMap",
+        "path": "playersuit_bsm.dds",
+        "srgb": "1",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "NormalMap": {
+        "name": "NormalMap",
+        "path": "playersuit_nrm.dds",
+        "srgb": "0",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "SpecularMap": {
+        "name": "SpecularMap",
+        "path": "playersuit_spe.dds",
+        "srgb": "1",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "RoughnessMap": {
+        "name": "RoughnessMap",
+        "path": "playersuit_rgm.dds",
+        "srgb": "1",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      }
+    },
+    "states": {},
+    "xml_sha256": "b2f238e8092476364bc6a4a64303d2f6d856d48aa52d583c44690608cc7a7342"
+  },
+  "maps": {
+    "DiffuseMap": {
+      "path": "common/character1/model/character/parts/playersuit/playersuit_bsm.dds",
+      "sampler": {
+        "name": "DiffuseMap",
+        "path": "playersuit_bsm.dds",
+        "srgb": "1",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "source": {
+        "path": "common/character1/model/character/parts/playersuit/playersuit_bsm.dds",
+        "absolute_offset": 257335296,
+        "stored_size": 91696,
+        "decoded_size": 699192,
+        "stored_sha256": "bea127044acd68cee561ad5481aae3f114fbf77a0790b43e3912ae6a0fac0eeb",
+        "decoded_sha256": "33b579254f347c81f1688ecb6c28f24e2ca29e32d0e9cfa70119c345512ea2dd",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 91680,
+          "uncompressed_size": 699192,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "dds": {
+        "width": 1024,
+        "height": 1024,
+        "fourcc": "DXT1",
+        "mip_count": 11,
+        "dds_bytes": 699192,
+        "dds_sha256": "33b579254f347c81f1688ecb6c28f24e2ca29e32d0e9cfa70119c345512ea2dd",
+        "mip_payload_exact": true,
+        "top_mip_payload_bytes": 524288,
+        "full_mip_payload_bytes": 699064
+      },
+      "png": {
+        "valid": true,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "rgba8_scanline_bytes": 4195328,
+        "path": "preview-png/playersuit_bsm.png",
+        "bytes": 109632,
+        "sha256": "cfd9b777af3ddc11951d9fe81041197303bd2ba23e244018a64d04254be40e9e"
+      }
+    },
+    "NormalMap": {
+      "path": "common/character1/model/character/parts/playersuit/playersuit_nrm.dds",
+      "sampler": {
+        "name": "NormalMap",
+        "path": "playersuit_nrm.dds",
+        "srgb": "0",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "source": {
+        "path": "common/character1/model/character/parts/playersuit/playersuit_nrm.dds",
+        "absolute_offset": 257427456,
+        "stored_size": 730870,
+        "decoded_size": 1398256,
+        "stored_sha256": "a837bf01ccff33cab07df4b888826cab7a047c22832a8f8e1406d5ef2084f3a8",
+        "decoded_sha256": "6a674879426a750d5cae8678eded70104013c99fbf10a4464077e58a4cfa9239",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 730854,
+          "uncompressed_size": 1398256,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "dds": {
+        "width": 1024,
+        "height": 1024,
+        "fourcc": "DXT5",
+        "mip_count": 11,
+        "dds_bytes": 1398256,
+        "dds_sha256": "6a674879426a750d5cae8678eded70104013c99fbf10a4464077e58a4cfa9239",
+        "mip_payload_exact": true,
+        "top_mip_payload_bytes": 1048576,
+        "full_mip_payload_bytes": 1398128
+      },
+      "png": {
+        "valid": true,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "rgba8_scanline_bytes": 4195328,
+        "path": "preview-png/playersuit_nrm.png",
+        "bytes": 851251,
+        "sha256": "ba84ad7f468402ee6a3f3fd59082422316d2ad1c82ccab5578efb644bf9dfca9"
+      }
+    },
+    "RoughnessMap": {
+      "path": "common/character1/model/character/parts/playersuit/playersuit_rgm.dds",
+      "sampler": {
+        "name": "RoughnessMap",
+        "path": "playersuit_rgm.dds",
+        "srgb": "1",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "source": {
+        "path": "common/character1/model/character/parts/playersuit/playersuit_rgm.dds",
+        "absolute_offset": 258158592,
+        "stored_size": 51587,
+        "decoded_size": 699192,
+        "stored_sha256": "9c9ab27038e4ab39cec2956b2748014ebf4f705365da7f65a66aab3c167cc73c",
+        "decoded_sha256": "0d9efe1391aa0e3d011bf5196d0a5ad37ff51bfdbb9bd3beeac37acd2484908f",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 51571,
+          "uncompressed_size": 699192,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "dds": {
+        "width": 1024,
+        "height": 1024,
+        "fourcc": "DXT1",
+        "mip_count": 11,
+        "dds_bytes": 699192,
+        "dds_sha256": "0d9efe1391aa0e3d011bf5196d0a5ad37ff51bfdbb9bd3beeac37acd2484908f",
+        "mip_payload_exact": true,
+        "top_mip_payload_bytes": 524288,
+        "full_mip_payload_bytes": 699064
+      },
+      "png": {
+        "valid": true,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "rgba8_scanline_bytes": 4195328,
+        "path": "preview-png/playersuit_rgm.png",
+        "bytes": 64199,
+        "sha256": "a1bdcb1837e8cae7dd8edc7c4d1be6b8cc757f4cd3f9499f1e123a323803232d"
+      }
+    },
+    "SpecularMap": {
+      "path": "common/character1/model/character/parts/playersuit/playersuit_spe.dds",
+      "sampler": {
+        "name": "SpecularMap",
+        "path": "playersuit_spe.dds",
+        "srgb": "1",
+        "minfilter": "linear",
+        "magfilter": "linear"
+      },
+      "source": {
+        "path": "common/character1/model/character/parts/playersuit/playersuit_spe.dds",
+        "absolute_offset": 258211840,
+        "stored_size": 206826,
+        "decoded_size": 699192,
+        "stored_sha256": "90e1941d7a05e9347414aae549d35215a07ff8ab5578ebec9036e83f567e45c8",
+        "decoded_sha256": "410eb4671a84767fc9a99c3f78efceeff56497210ccbbd040fb6cc429edb6522",
+        "cpk_codec": "raw",
+        "wesys": {
+          "format": "wesys_zlib",
+          "is_wesys": true,
+          "flags_hex": "011001",
+          "compressed_size": 206810,
+          "uncompressed_size": 699192,
+          "zlib_header_hex": "78da"
+        }
+      },
+      "dds": {
+        "width": 1024,
+        "height": 1024,
+        "fourcc": "DXT1",
+        "mip_count": 11,
+        "dds_bytes": 699192,
+        "dds_sha256": "410eb4671a84767fc9a99c3f78efceeff56497210ccbbd040fb6cc429edb6522",
+        "mip_payload_exact": true,
+        "top_mip_payload_bytes": 524288,
+        "full_mip_payload_bytes": 699064
+      },
+      "png": {
+        "valid": true,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "rgba8_scanline_bytes": 4195328,
+        "path": "preview-png/playersuit_spe.png",
+        "bytes": 288745,
+        "sha256": "6e9efa585eb181d4974a3120bf15a18cf20a2dbdec389ac81712146cff4e9b19"
+      }
+    }
+  },
+  "conversion": {
+    "dds": "DXT1/DXT5 top mip -> RGBA8 PNG; full DDS retained",
+    "pbr": "no guessed shader-equivalent mapping; sampler roles and sRGB flags preserved"
+  },
+  "limitations": [
+    "PNG files are top-mip previews; source DDS preserves all mips.",
+    "SpecularMap/RoughnessMap are not reinterpreted as glTF metallic-roughness channels.",
+    "No production player GLB, Android asset, player registry, or roster entry is created."
+  ]
+}

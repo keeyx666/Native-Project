@@ -1,0 +1,63 @@
+{
+  "format": "keeyx-pes18-boots100117-static-preview-v1",
+  "status": "STATIC_DIAGNOSTIC_GLB_EXPORTED",
+  "source": {
+    "path": "reports/player-100117-boots/decoded/boots.model",
+    "bytes": 86688,
+    "sha256": "5684f99271ec86e25464790e1de8f016ea7b04e23b729a666bf027761e059278"
+  },
+  "boots_runtime_mapping": {
+    "player_id": 100117,
+    "runtime_model_code": 2011,
+    "folder": "k2011",
+    "edit_save_boots_id": 4015
+  },
+  "model": {
+    "version": 19,
+    "bone_palette": [
+      "sk_leg_l",
+      "sk_foot_l",
+      "sk_leg_r",
+      "sk_foot_r",
+      "dsk_toe_l",
+      "dsk_toe_r",
+      "dsk_foot_r",
+      "dsk_foot_l"
+    ],
+    "geometry_count": 2,
+    "mesh_count": 2,
+    "vertices": 1064,
+    "triangles": 1428,
+    "meshes": [
+      {
+        "mesh_index": 0,
+        "geometry_index": 0,
+        "vertices": 996,
+        "triangles": 1368,
+        "source_skinning_descriptor": "complete"
+      },
+      {
+        "mesh_index": 1,
+        "geometry_index": 1,
+        "vertices": 68,
+        "triangles": 60,
+        "source_skinning_descriptor": "complete"
+      }
+    ]
+  },
+  "glb": {
+    "valid": true,
+    "bytes": 54528,
+    "sha256": "1b69df2ce3e650c309a07ef241449c9cb5eb066a1f055800dc3e42d7a4297341",
+    "meshes": 2,
+    "mesh_nodes": 2,
+    "skins": 0,
+    "accessors": 8
+  },
+  "limitations": [
+    "The source skin weights and bone IDs remain in the verified MODEL and boots audit report but are not applied in this static preview.",
+    "The local boots palette omits body.skl ancestors; no parent transforms are inferred.",
+    "Neutral materials are used; original MTL and DDS textures are packaged separately.",
+    "No GANI-driven animation or production player assignment is enabled."
+  ]
+}

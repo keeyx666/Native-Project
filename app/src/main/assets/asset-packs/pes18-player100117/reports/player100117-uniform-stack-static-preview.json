@@ -1,0 +1,384 @@
+{
+  "schema": "keeyx.pes18.player100117.uniform-stack-static-preview.v1",
+  "status": "static_uniform_stack_preview_exported",
+  "game": "PES 2018",
+  "platform": "Xbox 360",
+  "player_appearance_id": "100117",
+  "base_assembly": {
+    "file": "player100117-face-frig-parent-diagnostic.glb",
+    "sha256": "0510aef8a93695964016827990ab3ff1c96cd48d44eebd0e235d1a7f0057cedd",
+    "body_identity": "generic playersuit; not identity-specific 100117 geometry",
+    "face_hair": "exact 100117 sources; three diagnostic skins preserved",
+    "face_hierarchy": "FRIG-parent candidate; renderer equivalence unverified"
+  },
+  "uniform_configuration": {
+    "source": "DT32 uniform_config.xml",
+    "shirt_id": 0,
+    "shirt": "shirt_in.model",
+    "pants_underlayer": "pants_in_sub.model",
+    "socks_id": 1,
+    "socks": "socks_long.model",
+    "pants_base_candidate": "DT35 character0 pants_014.model",
+    "pants_bind_reason": "PHASE411: 9 shared inverse-bind matrices; max delta 1.043081283569336e-7 under 5e-5",
+    "short_sleeve_included": false,
+    "club_kit_mapping": false
+  },
+  "components": [
+    {
+      "name": "arm",
+      "source_cpk": "dt32_x36.cpk",
+      "source_path": "common/character1/model/character/body/arm.model",
+      "source_sha256": "cf39acedbcdb2cb55182dd30c467c740ea0d5fb971bd9ebb602e476af80e578b",
+      "bytes": 99824,
+      "stored_sha256": "b4bf4d9e479be04ca2fcd94742709551b17ea63b9717a8e3fd4e50e0f616d6b5",
+      "stored_bytes": 64389,
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 64373,
+        "uncompressed_size": 99824,
+        "zlib_header_hex": "78da"
+      },
+      "model": {
+        "bones": 16,
+        "meshes": 1,
+        "geometries": 1,
+        "vertices": 1142,
+        "triangles": 1840,
+        "geometry_rows": [
+          {
+            "geometry": 0,
+            "vertices": 1142,
+            "triangles": 1840,
+            "min": [
+              -0.6122015714645386,
+              1.0820269584655762,
+              -0.02335428074002266
+            ],
+            "max": [
+              0.6122013926506042,
+              1.387382984161377,
+              0.0900154635310173
+            ],
+            "skinning": "complete"
+          }
+        ]
+      },
+      "wrapper_bytes": 64389,
+      "nodes": [
+        {
+          "node": 99,
+          "mesh": 8,
+          "vertices": 1142,
+          "triangles": 1840,
+          "min": [
+            -0.6122015714645386,
+            1.0820269584655762,
+            -0.02335428074002266
+          ],
+          "max": [
+            0.6122013926506042,
+            1.387382984161377,
+            0.0900154635310173
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shirt_in",
+      "source_cpk": "dt32_x36.cpk",
+      "source_path": "common/character1/model/character/uniform/nocloth/shirt_in.model",
+      "source_sha256": "03e97c501c10d52e38d869107834014c93c52f5a56ae295141b31294d9a4c564",
+      "bytes": 103248,
+      "stored_sha256": "acd8aa7c57dd26e0d944baf808930a3861ce2a4f5caf7e1a0062806cbc45d0da",
+      "stored_bytes": 80493,
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 80477,
+        "uncompressed_size": 103248,
+        "zlib_header_hex": "78da"
+      },
+      "model": {
+        "bones": 27,
+        "meshes": 1,
+        "geometries": 1,
+        "vertices": 1062,
+        "triangles": 1854,
+        "geometry_rows": [
+          {
+            "geometry": 0,
+            "vertices": 1062,
+            "triangles": 1854,
+            "min": [
+              -0.21814079582691193,
+              1.0111130475997925,
+              -0.0836796835064888
+            ],
+            "max": [
+              0.21500909328460693,
+              1.547402024269104,
+              0.1812572032213211
+            ],
+            "skinning": "complete"
+          }
+        ]
+      },
+      "wrapper_bytes": 80493,
+      "nodes": [
+        {
+          "node": 100,
+          "mesh": 9,
+          "vertices": 1062,
+          "triangles": 1854,
+          "min": [
+            -0.21814079582691193,
+            1.0111130475997925,
+            -0.0836796835064888
+          ],
+          "max": [
+            0.21500909328460693,
+            1.547402024269104,
+            0.1812572032213211
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pants_014_base",
+      "source_cpk": "dt35_x36.cpk",
+      "source_path": "common/character0/model/character/uniform/nocloth/pants_014.model",
+      "source_sha256": "620fad7071a1fc5268ef1ed37a2e02bfcc5a5f774b6e93584fa4e03acd8b24fc",
+      "bytes": 335504,
+      "stored_sha256": "620fad7071a1fc5268ef1ed37a2e02bfcc5a5f774b6e93584fa4e03acd8b24fc",
+      "stored_bytes": 335504,
+      "wesys": {
+        "format": "raw",
+        "is_wesys": false
+      },
+      "model": {
+        "bones": 9,
+        "meshes": 1,
+        "geometries": 1,
+        "vertices": 3840,
+        "triangles": 1912,
+        "geometry_rows": [
+          {
+            "geometry": 0,
+            "vertices": 3840,
+            "triangles": 1912,
+            "min": [
+              -0.23031480610370636,
+              0.5719146728515625,
+              -0.07258188724517822
+            ],
+            "max": [
+              0.2270389050245285,
+              0.9096788763999939,
+              0.1997079998254776
+            ],
+            "skinning": "complete"
+          }
+        ]
+      },
+      "wrapper_bytes": 335504,
+      "nodes": [
+        {
+          "node": 101,
+          "mesh": 10,
+          "vertices": 3840,
+          "triangles": 1912,
+          "min": [
+            -0.23031480610370636,
+            0.5719146728515625,
+            -0.07258188724517822
+          ],
+          "max": [
+            0.2270389050245285,
+            0.9096788763999939,
+            0.1997079998254776
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pants_in_sub",
+      "source_cpk": "dt32_x36.cpk",
+      "source_path": "common/character1/model/character/uniform/nocloth/pants_in_sub.model",
+      "source_sha256": "4e38ac433d7c623499d84810520892a65afc11780c9cbc31754d7b2310554207",
+      "bytes": 45456,
+      "stored_sha256": "e3188c1ec832b09f6c883ac5204ce4b8b2a2f7b71bfc12e7eddfe9f2df010486",
+      "stored_bytes": 33329,
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 33313,
+        "uncompressed_size": 45456,
+        "zlib_header_hex": "78da"
+      },
+      "model": {
+        "bones": 16,
+        "meshes": 1,
+        "geometries": 1,
+        "vertices": 466,
+        "triangles": 718,
+        "geometry_rows": [
+          {
+            "geometry": 0,
+            "vertices": 466,
+            "triangles": 718,
+            "min": [
+              -0.18440750241279602,
+              0.8835105895996094,
+              -0.09156160801649094
+            ],
+            "max": [
+              0.18415549397468567,
+              1.063575029373169,
+              0.1773710995912552
+            ],
+            "skinning": "complete"
+          }
+        ]
+      },
+      "wrapper_bytes": 33329,
+      "nodes": [
+        {
+          "node": 102,
+          "mesh": 11,
+          "vertices": 466,
+          "triangles": 718,
+          "min": [
+            -0.18440750241279602,
+            0.8835105895996094,
+            -0.09156160801649094
+          ],
+          "max": [
+            0.18415549397468567,
+            1.063575029373169,
+            0.1773710995912552
+          ]
+        }
+      ]
+    },
+    {
+      "name": "socks_long",
+      "source_cpk": "dt32_x36.cpk",
+      "source_path": "common/character1/model/character/uniform/nocloth/socks_long.model",
+      "source_sha256": "59f62394114b57ab7f3ec3d08f09e9c4e29c5f299602c820f079fc9a174cf23a",
+      "bytes": 144400,
+      "stored_sha256": "e869167e33ce2c79f923c347f85a1491411ca9a225c0790210b649297abfcd52",
+      "stored_bytes": 94891,
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 94875,
+        "uncompressed_size": 144400,
+        "zlib_header_hex": "78da"
+      },
+      "model": {
+        "bones": 11,
+        "meshes": 1,
+        "geometries": 1,
+        "vertices": 1512,
+        "triangles": 2632,
+        "geometry_rows": [
+          {
+            "geometry": 0,
+            "vertices": 1512,
+            "triangles": 2632,
+            "min": [
+              -0.24246419966220856,
+              0.06433098018169403,
+              -0.022083759307861328
+            ],
+            "max": [
+              0.24246419966220856,
+              0.6160038113594055,
+              0.16319160163402557
+            ],
+            "skinning": "complete"
+          }
+        ]
+      },
+      "wrapper_bytes": 94891,
+      "nodes": [
+        {
+          "node": 103,
+          "mesh": 12,
+          "vertices": 1512,
+          "triangles": 2632,
+          "min": [
+            -0.24246419966220856,
+            0.06433098018169403,
+            -0.022083759307861328
+          ],
+          "max": [
+            0.24246419966220856,
+            0.6160038113594055,
+            0.16319160163402557
+          ]
+        }
+      ]
+    }
+  ],
+  "boots": {
+    "file": "boots100117-static-preview.glb",
+    "sha256": "1b69df2ce3e650c309a07ef241449c9cb5eb066a1f055800dc3e42d7a4297341",
+    "mesh_nodes": [
+      {
+        "name": "PES18_BOOTS_GEOMETRY_0_MESH_0",
+        "mesh": 13
+      },
+      {
+        "name": "PES18_BOOTS_GEOMETRY_1_MESH_1",
+        "mesh": 14
+      }
+    ],
+    "skinning": "static only; boots/body renderer parity unresolved"
+  },
+  "assembly": {
+    "file": "player100117-uniform-stack-static-preview.glb",
+    "bytes": 1163996,
+    "sha256": "eb5395a34053314ede3e75da204b516d34a281a4f01fdc20dbb7ef2031ace858",
+    "validation": {
+      "valid": true,
+      "bytes": 1163996,
+      "sha256": "eb5395a34053314ede3e75da204b516d34a281a4f01fdc20dbb7ef2031ace858",
+      "nodes": 107,
+      "meshes": 15,
+      "skins": 3,
+      "accessors": 75,
+      "buffer_views": 75,
+      "static_overlay_mesh_count": 5
+    },
+    "source_coordinates_translated_or_scaled": false,
+    "uniform_weights_applied": false,
+    "uniform_bind_matrices_rewritten": false,
+    "boots_weights_applied": false,
+    "body_face_hair_skins_preserved": true,
+    "neutral_placeholder_materials": true
+  },
+  "production_gates": {
+    "identity_specific_body": false,
+    "club_kit_mapping": false,
+    "uniform_runtime_skinning": false,
+    "short_sleeve_glove_rig": false,
+    "boots_runtime_skinning": false,
+    "face_hair_GANI_playback": false,
+    "android_filament_validation": false,
+    "production_player_assignment": false
+  },
+  "limitations": [
+    "DT32 pants.model/collar.model/sleeve.model/referee_collar.model exact paths unresolved.",
+    "pants_014 is a bind-compatible diagnostic base candidate, not a confirmed retail pants.model or team kit.",
+    "All additional uniform/arm/boots meshes are static; source skin weights are not fabricated or applied.",
+    "Generic BODY, face/hair animation playback, renderer hierarchy parity and Android device validation remain unverified.",
+    "Neutral colors are placeholders; no crest, sponsor, shirt number, club color or atlas is inferred.",
+    "This is a static diagnostic preview, not a finished match-ready player."
+  ]
+}

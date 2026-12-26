@@ -1,0 +1,4508 @@
+{
+  "file": "dt33_x36.cpk",
+  "size_bytes": 43335503,
+  "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032",
+  "scan_prefix_bytes": 43335503,
+  "header_values": {
+    "UpdateDateTime": 0,
+    "FileSize": 0,
+    "ContentOffset": 24576,
+    "ContentSize": 43311104,
+    "TocOffset": 2048,
+    "TocSize": 22240,
+    "TocCrc": 0,
+    "EtocOffset": 0,
+    "EtocSize": 0,
+    "ItocOffset": 0,
+    "ItocSize": 0,
+    "ItocCrc": 0,
+    "GtocOffset": 0,
+    "GtocSize": 0,
+    "GtocCrc": 0,
+    "EnabledPackedSize": 85493376,
+    "EnabledDataSize": 85493376,
+    "TotalDataSize": 0,
+    "Tocs": 0,
+    "Files": 549,
+    "Groups": 0,
+    "Attrs": 0,
+    "TotalFiles": 0,
+    "Directories": 0,
+    "Updates": 0,
+    "Version": 7,
+    "Revision": 0,
+    "Align": 2048,
+    "Sorted": 1,
+    "EID": 0,
+    "CpkMode": 1,
+    "Tvers": "CPKMC2.21.10, DLL3.00.00",
+    "Comment": 0,
+    "Codec": 0,
+    "DpkItoc": 0
+  },
+  "packets": [
+    {
+      "kind": "CPK_HDR",
+      "table_name": "CpkHeader"
+    },
+    {
+      "kind": "TOC_HDR",
+      "offset": 2048,
+      "table_name": "CpkTocInfo"
+    }
+  ],
+  "tables": [
+    {
+      "name": "CpkHeader",
+      "offset": 0,
+      "row_count": 1,
+      "columns": [
+        "UpdateDateTime",
+        "FileSize",
+        "ContentOffset",
+        "ContentSize",
+        "TocOffset",
+        "TocSize",
+        "TocCrc",
+        "EtocOffset",
+        "EtocSize",
+        "ItocOffset",
+        "ItocSize",
+        "ItocCrc",
+        "GtocOffset",
+        "GtocSize",
+        "GtocCrc",
+        "EnabledPackedSize",
+        "EnabledDataSize",
+        "TotalDataSize",
+        "Tocs",
+        "Files",
+        "Groups",
+        "Attrs",
+        "TotalFiles",
+        "Directories",
+        "Updates",
+        "Version",
+        "Revision",
+        "Align",
+        "Sorted",
+        "EID",
+        "CpkMode",
+        "Tvers",
+        "Comment",
+        "Codec",
+        "DpkItoc"
+      ]
+    },
+    {
+      "name": "CpkTocInfo",
+      "offset": 0,
+      "row_count": 549,
+      "columns": [
+        "DirName",
+        "FileName",
+        "FileSize",
+        "ExtractSize",
+        "FileOffset",
+        "ID",
+        "UserString"
+      ]
+    }
+  ],
+  "directory_entry_count": 549,
+  "directory_entries": [
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/BootsHighCut.bin",
+      "file_size": 44,
+      "extract_size": 44,
+      "file_offset": 22528,
+      "id": 0
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/BootsList.bin",
+      "file_size": 40363,
+      "extract_size": 40363,
+      "file_offset": 24576,
+      "id": 1
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/boots.model",
+      "file_size": 29678,
+      "extract_size": 29678,
+      "file_offset": 65536,
+      "id": 2
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 96256,
+      "id": 3
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/boots_edit.model",
+      "file_size": 97990,
+      "extract_size": 97990,
+      "file_offset": 98304,
+      "id": 4
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 196608,
+      "id": 5
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/ek0051i_c.dds",
+      "file_size": 1175,
+      "extract_size": 1175,
+      "file_offset": 372736,
+      "id": 9
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/ek0051i_n.dds",
+      "file_size": 17376,
+      "extract_size": 17376,
+      "file_offset": 374784,
+      "id": 10
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/ek0051i_sr.dds",
+      "file_size": 198,
+      "extract_size": 198,
+      "file_offset": 393216,
+      "id": 11
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/ek0051_c.dds",
+      "file_size": 43465,
+      "extract_size": 43465,
+      "file_offset": 198656,
+      "id": 6
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/ek0051_n.dds",
+      "file_size": 97884,
+      "extract_size": 97884,
+      "file_offset": 243712,
+      "id": 7
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/ek0051_sr.dds",
+      "file_size": 29499,
+      "extract_size": 29499,
+      "file_offset": 342016,
+      "id": 8
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/k0051_c.dds",
+      "file_size": 24619,
+      "extract_size": 24619,
+      "file_offset": 395264,
+      "id": 12
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/k0051_n.dds",
+      "file_size": 51878,
+      "extract_size": 51878,
+      "file_offset": 421888,
+      "id": 13
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0051/k0051_sr.dds",
+      "file_size": 6982,
+      "extract_size": 6982,
+      "file_offset": 475136,
+      "id": 14
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/boots.model",
+      "file_size": 29669,
+      "extract_size": 29669,
+      "file_offset": 483328,
+      "id": 15
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 514048,
+      "id": 16
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/boots_edit.model",
+      "file_size": 97731,
+      "extract_size": 97731,
+      "file_offset": 516096,
+      "id": 17
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 614400,
+      "id": 18
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/ek0052i_c.dds",
+      "file_size": 1175,
+      "extract_size": 1175,
+      "file_offset": 782336,
+      "id": 22
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/ek0052i_n.dds",
+      "file_size": 17376,
+      "extract_size": 17376,
+      "file_offset": 784384,
+      "id": 23
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/ek0052i_sr.dds",
+      "file_size": 198,
+      "extract_size": 198,
+      "file_offset": 802816,
+      "id": 24
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/ek0052_c.dds",
+      "file_size": 41601,
+      "extract_size": 41601,
+      "file_offset": 616448,
+      "id": 19
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/ek0052_n.dds",
+      "file_size": 95329,
+      "extract_size": 95329,
+      "file_offset": 659456,
+      "id": 20
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/ek0052_sr.dds",
+      "file_size": 24831,
+      "extract_size": 24831,
+      "file_offset": 755712,
+      "id": 21
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/k0052_c.dds",
+      "file_size": 23335,
+      "extract_size": 23335,
+      "file_offset": 804864,
+      "id": 25
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/k0052_n.dds",
+      "file_size": 51039,
+      "extract_size": 51039,
+      "file_offset": 829440,
+      "id": 26
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0052/k0052_sr.dds",
+      "file_size": 6182,
+      "extract_size": 6182,
+      "file_offset": 880640,
+      "id": 27
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/boots.model",
+      "file_size": 38892,
+      "extract_size": 38892,
+      "file_offset": 888832,
+      "id": 28
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 927744,
+      "id": 29
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/boots_edit.model",
+      "file_size": 109264,
+      "extract_size": 109264,
+      "file_offset": 929792,
+      "id": 30
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 1040384,
+      "id": 31
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/ek0061i_c.dds",
+      "file_size": 2405,
+      "extract_size": 2405,
+      "file_offset": 1222656,
+      "id": 35
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/ek0061i_n.dds",
+      "file_size": 20795,
+      "extract_size": 20795,
+      "file_offset": 1226752,
+      "id": 36
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/ek0061i_sr.dds",
+      "file_size": 1588,
+      "extract_size": 1588,
+      "file_offset": 1249280,
+      "id": 37
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/ek0061_c.dds",
+      "file_size": 36133,
+      "extract_size": 36133,
+      "file_offset": 1042432,
+      "id": 32
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/ek0061_n.dds",
+      "file_size": 111573,
+      "extract_size": 111573,
+      "file_offset": 1079296,
+      "id": 33
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/ek0061_sr.dds",
+      "file_size": 28922,
+      "extract_size": 28922,
+      "file_offset": 1191936,
+      "id": 34
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/k0061_c.dds",
+      "file_size": 21294,
+      "extract_size": 21294,
+      "file_offset": 1251328,
+      "id": 38
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/k0061_n.dds",
+      "file_size": 59182,
+      "extract_size": 59182,
+      "file_offset": 1273856,
+      "id": 39
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0061/k0061_sr.dds",
+      "file_size": 7478,
+      "extract_size": 7478,
+      "file_offset": 1333248,
+      "id": 40
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/boots.model",
+      "file_size": 38892,
+      "extract_size": 38892,
+      "file_offset": 1341440,
+      "id": 41
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 1380352,
+      "id": 42
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/boots_edit.model",
+      "file_size": 109264,
+      "extract_size": 109264,
+      "file_offset": 1382400,
+      "id": 43
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 1492992,
+      "id": 44
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/ek0062i_c.dds",
+      "file_size": 1171,
+      "extract_size": 1171,
+      "file_offset": 1662976,
+      "id": 48
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/ek0062i_n.dds",
+      "file_size": 20795,
+      "extract_size": 20795,
+      "file_offset": 1665024,
+      "id": 49
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/ek0062i_sr.dds",
+      "file_size": 1588,
+      "extract_size": 1588,
+      "file_offset": 1687552,
+      "id": 50
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/ek0062_c.dds",
+      "file_size": 24246,
+      "extract_size": 24246,
+      "file_offset": 1495040,
+      "id": 45
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/ek0062_n.dds",
+      "file_size": 111573,
+      "extract_size": 111573,
+      "file_offset": 1519616,
+      "id": 46
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/ek0062_sr.dds",
+      "file_size": 28922,
+      "extract_size": 28922,
+      "file_offset": 1632256,
+      "id": 47
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/k0062_c.dds",
+      "file_size": 13251,
+      "extract_size": 13251,
+      "file_offset": 1689600,
+      "id": 51
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/k0062_n.dds",
+      "file_size": 59182,
+      "extract_size": 59182,
+      "file_offset": 1703936,
+      "id": 52
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0062/k0062_sr.dds",
+      "file_size": 7478,
+      "extract_size": 7478,
+      "file_offset": 1763328,
+      "id": 53
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/boots.model",
+      "file_size": 38892,
+      "extract_size": 38892,
+      "file_offset": 1771520,
+      "id": 54
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 1810432,
+      "id": 55
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/boots_edit.model",
+      "file_size": 109264,
+      "extract_size": 109264,
+      "file_offset": 1812480,
+      "id": 56
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 1923072,
+      "id": 57
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/ek0063i_c.dds",
+      "file_size": 1373,
+      "extract_size": 1373,
+      "file_offset": 2107392,
+      "id": 61
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/ek0063i_n.dds",
+      "file_size": 20795,
+      "extract_size": 20795,
+      "file_offset": 2109440,
+      "id": 62
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/ek0063i_sr.dds",
+      "file_size": 1588,
+      "extract_size": 1588,
+      "file_offset": 2131968,
+      "id": 63
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/ek0063_c.dds",
+      "file_size": 37150,
+      "extract_size": 37150,
+      "file_offset": 1925120,
+      "id": 58
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/ek0063_n.dds",
+      "file_size": 111573,
+      "extract_size": 111573,
+      "file_offset": 1964032,
+      "id": 59
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/ek0063_sr.dds",
+      "file_size": 28922,
+      "extract_size": 28922,
+      "file_offset": 2076672,
+      "id": 60
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/k0063_c.dds",
+      "file_size": 21756,
+      "extract_size": 21756,
+      "file_offset": 2134016,
+      "id": 64
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/k0063_n.dds",
+      "file_size": 59182,
+      "extract_size": 59182,
+      "file_offset": 2156544,
+      "id": 65
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0063/k0063_sr.dds",
+      "file_size": 7478,
+      "extract_size": 7478,
+      "file_offset": 2215936,
+      "id": 66
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/boots.model",
+      "file_size": 38892,
+      "extract_size": 38892,
+      "file_offset": 2224128,
+      "id": 67
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 2263040,
+      "id": 68
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/boots_edit.model",
+      "file_size": 109264,
+      "extract_size": 109264,
+      "file_offset": 2265088,
+      "id": 69
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 2375680,
+      "id": 70
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/ek0064i_c.dds",
+      "file_size": 2810,
+      "extract_size": 2810,
+      "file_offset": 2562048,
+      "id": 74
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/ek0064i_n.dds",
+      "file_size": 20795,
+      "extract_size": 20795,
+      "file_offset": 2566144,
+      "id": 75
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/ek0064i_sr.dds",
+      "file_size": 1588,
+      "extract_size": 1588,
+      "file_offset": 2588672,
+      "id": 76
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/ek0064_c.dds",
+      "file_size": 40120,
+      "extract_size": 40120,
+      "file_offset": 2377728,
+      "id": 71
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/ek0064_n.dds",
+      "file_size": 111573,
+      "extract_size": 111573,
+      "file_offset": 2418688,
+      "id": 72
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/ek0064_sr.dds",
+      "file_size": 28922,
+      "extract_size": 28922,
+      "file_offset": 2531328,
+      "id": 73
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/k0064_c.dds",
+      "file_size": 23619,
+      "extract_size": 23619,
+      "file_offset": 2590720,
+      "id": 77
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/k0064_n.dds",
+      "file_size": 59182,
+      "extract_size": 59182,
+      "file_offset": 2615296,
+      "id": 78
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0064/k0064_sr.dds",
+      "file_size": 7478,
+      "extract_size": 7478,
+      "file_offset": 2674688,
+      "id": 79
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/boots.model",
+      "file_size": 38892,
+      "extract_size": 38892,
+      "file_offset": 2682880,
+      "id": 80
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 2721792,
+      "id": 81
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/boots_edit.model",
+      "file_size": 109264,
+      "extract_size": 109264,
+      "file_offset": 2723840,
+      "id": 82
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 2834432,
+      "id": 83
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/ek0065i_c.dds",
+      "file_size": 1856,
+      "extract_size": 1856,
+      "file_offset": 3022848,
+      "id": 87
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/ek0065i_n.dds",
+      "file_size": 20795,
+      "extract_size": 20795,
+      "file_offset": 3024896,
+      "id": 88
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/ek0065i_sr.dds",
+      "file_size": 1588,
+      "extract_size": 1588,
+      "file_offset": 3047424,
+      "id": 89
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/ek0065_c.dds",
+      "file_size": 41757,
+      "extract_size": 41757,
+      "file_offset": 2836480,
+      "id": 84
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/ek0065_n.dds",
+      "file_size": 111573,
+      "extract_size": 111573,
+      "file_offset": 2879488,
+      "id": 85
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/ek0065_sr.dds",
+      "file_size": 28922,
+      "extract_size": 28922,
+      "file_offset": 2992128,
+      "id": 86
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/k0065_c.dds",
+      "file_size": 24270,
+      "extract_size": 24270,
+      "file_offset": 3049472,
+      "id": 90
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/k0065_n.dds",
+      "file_size": 59182,
+      "extract_size": 59182,
+      "file_offset": 3074048,
+      "id": 91
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0065/k0065_sr.dds",
+      "file_size": 7478,
+      "extract_size": 7478,
+      "file_offset": 3133440,
+      "id": 92
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/boots.model",
+      "file_size": 38892,
+      "extract_size": 38892,
+      "file_offset": 3141632,
+      "id": 93
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 3180544,
+      "id": 94
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/boots_edit.model",
+      "file_size": 109264,
+      "extract_size": 109264,
+      "file_offset": 3182592,
+      "id": 95
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 3293184,
+      "id": 96
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/ek0066i_c.dds",
+      "file_size": 1390,
+      "extract_size": 1390,
+      "file_offset": 3475456,
+      "id": 100
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/ek0066i_n.dds",
+      "file_size": 20795,
+      "extract_size": 20795,
+      "file_offset": 3477504,
+      "id": 101
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/ek0066i_sr.dds",
+      "file_size": 1588,
+      "extract_size": 1588,
+      "file_offset": 3500032,
+      "id": 102
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/ek0066_c.dds",
+      "file_size": 36562,
+      "extract_size": 36562,
+      "file_offset": 3295232,
+      "id": 97
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/ek0066_n.dds",
+      "file_size": 111573,
+      "extract_size": 111573,
+      "file_offset": 3332096,
+      "id": 98
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/ek0066_sr.dds",
+      "file_size": 28922,
+      "extract_size": 28922,
+      "file_offset": 3444736,
+      "id": 99
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/k0066_c.dds",
+      "file_size": 21425,
+      "extract_size": 21425,
+      "file_offset": 3502080,
+      "id": 103
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/k0066_n.dds",
+      "file_size": 59182,
+      "extract_size": 59182,
+      "file_offset": 3524608,
+      "id": 104
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0066/k0066_sr.dds",
+      "file_size": 7478,
+      "extract_size": 7478,
+      "file_offset": 3584000,
+      "id": 105
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/boots.model",
+      "file_size": 36439,
+      "extract_size": 36439,
+      "file_offset": 3592192,
+      "id": 106
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 3629056,
+      "id": 107
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/boots_edit.model",
+      "file_size": 105625,
+      "extract_size": 105625,
+      "file_offset": 3631104,
+      "id": 108
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 3737600,
+      "id": 109
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/ek0071i_c.dds",
+      "file_size": 2046,
+      "extract_size": 2046,
+      "file_offset": 3940352,
+      "id": 113
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/ek0071i_n.dds",
+      "file_size": 20782,
+      "extract_size": 20782,
+      "file_offset": 3942400,
+      "id": 114
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/ek0071i_sr.dds",
+      "file_size": 2828,
+      "extract_size": 2828,
+      "file_offset": 3964928,
+      "id": 115
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/ek0071_c.dds",
+      "file_size": 42620,
+      "extract_size": 42620,
+      "file_offset": 3739648,
+      "id": 110
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/ek0071_n.dds",
+      "file_size": 117767,
+      "extract_size": 117767,
+      "file_offset": 3782656,
+      "id": 111
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/ek0071_sr.dds",
+      "file_size": 37607,
+      "extract_size": 37607,
+      "file_offset": 3901440,
+      "id": 112
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/k0071_c.dds",
+      "file_size": 24421,
+      "extract_size": 24421,
+      "file_offset": 3969024,
+      "id": 116
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/k0071_n.dds",
+      "file_size": 62527,
+      "extract_size": 62527,
+      "file_offset": 3993600,
+      "id": 117
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0071/k0071_sr.dds",
+      "file_size": 9803,
+      "extract_size": 9803,
+      "file_offset": 4057088,
+      "id": 118
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/boots.model",
+      "file_size": 36439,
+      "extract_size": 36439,
+      "file_offset": 4067328,
+      "id": 119
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 4104192,
+      "id": 120
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/boots_edit.model",
+      "file_size": 105625,
+      "extract_size": 105625,
+      "file_offset": 4106240,
+      "id": 121
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 4212736,
+      "id": 122
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/ek0072i_c.dds",
+      "file_size": 2046,
+      "extract_size": 2046,
+      "file_offset": 4415488,
+      "id": 126
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/ek0072i_n.dds",
+      "file_size": 20782,
+      "extract_size": 20782,
+      "file_offset": 4417536,
+      "id": 127
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/ek0072i_sr.dds",
+      "file_size": 2828,
+      "extract_size": 2828,
+      "file_offset": 4440064,
+      "id": 128
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/ek0072_c.dds",
+      "file_size": 42287,
+      "extract_size": 42287,
+      "file_offset": 4214784,
+      "id": 123
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/ek0072_n.dds",
+      "file_size": 117767,
+      "extract_size": 117767,
+      "file_offset": 4257792,
+      "id": 124
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/ek0072_sr.dds",
+      "file_size": 37309,
+      "extract_size": 37309,
+      "file_offset": 4376576,
+      "id": 125
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/k0072_c.dds",
+      "file_size": 24784,
+      "extract_size": 24784,
+      "file_offset": 4444160,
+      "id": 129
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/k0072_n.dds",
+      "file_size": 62527,
+      "extract_size": 62527,
+      "file_offset": 4470784,
+      "id": 130
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0072/k0072_sr.dds",
+      "file_size": 9742,
+      "extract_size": 9742,
+      "file_offset": 4534272,
+      "id": 131
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/boots.model",
+      "file_size": 36439,
+      "extract_size": 36439,
+      "file_offset": 4544512,
+      "id": 132
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 4581376,
+      "id": 133
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/boots_edit.model",
+      "file_size": 105625,
+      "extract_size": 105625,
+      "file_offset": 4583424,
+      "id": 134
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 4689920,
+      "id": 135
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/ek0073i_c.dds",
+      "file_size": 2046,
+      "extract_size": 2046,
+      "file_offset": 4892672,
+      "id": 139
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/ek0073i_n.dds",
+      "file_size": 20782,
+      "extract_size": 20782,
+      "file_offset": 4894720,
+      "id": 140
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/ek0073i_sr.dds",
+      "file_size": 2828,
+      "extract_size": 2828,
+      "file_offset": 4917248,
+      "id": 141
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/ek0073_c.dds",
+      "file_size": 42331,
+      "extract_size": 42331,
+      "file_offset": 4691968,
+      "id": 136
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/ek0073_n.dds",
+      "file_size": 117767,
+      "extract_size": 117767,
+      "file_offset": 4734976,
+      "id": 137
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/ek0073_sr.dds",
+      "file_size": 37116,
+      "extract_size": 37116,
+      "file_offset": 4853760,
+      "id": 138
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/k0073_c.dds",
+      "file_size": 24697,
+      "extract_size": 24697,
+      "file_offset": 4921344,
+      "id": 142
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/k0073_n.dds",
+      "file_size": 62527,
+      "extract_size": 62527,
+      "file_offset": 4947968,
+      "id": 143
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0073/k0073_sr.dds",
+      "file_size": 9713,
+      "extract_size": 9713,
+      "file_offset": 5011456,
+      "id": 144
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/boots.model",
+      "file_size": 39374,
+      "extract_size": 39374,
+      "file_offset": 5021696,
+      "id": 145
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 5062656,
+      "id": 146
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/boots_edit.model",
+      "file_size": 109364,
+      "extract_size": 109364,
+      "file_offset": 5064704,
+      "id": 147
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 5175296,
+      "id": 148
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/ek0081i_c.dds",
+      "file_size": 2720,
+      "extract_size": 2720,
+      "file_offset": 5367808,
+      "id": 152
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/ek0081i_n.dds",
+      "file_size": 21344,
+      "extract_size": 21344,
+      "file_offset": 5371904,
+      "id": 153
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/ek0081i_sr.dds",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 5394432,
+      "id": 154
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/ek0081_c.dds",
+      "file_size": 39984,
+      "extract_size": 39984,
+      "file_offset": 5177344,
+      "id": 149
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/ek0081_n.dds",
+      "file_size": 115139,
+      "extract_size": 115139,
+      "file_offset": 5218304,
+      "id": 150
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/ek0081_sr.dds",
+      "file_size": 32504,
+      "extract_size": 32504,
+      "file_offset": 5335040,
+      "id": 151
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/k0081_c.dds",
+      "file_size": 23422,
+      "extract_size": 23422,
+      "file_offset": 5396480,
+      "id": 155
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/k0081_n.dds",
+      "file_size": 60588,
+      "extract_size": 60588,
+      "file_offset": 5421056,
+      "id": 156
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0081/k0081_sr.dds",
+      "file_size": 8260,
+      "extract_size": 8260,
+      "file_offset": 5482496,
+      "id": 157
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/boots.model",
+      "file_size": 39374,
+      "extract_size": 39374,
+      "file_offset": 5492736,
+      "id": 158
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 5533696,
+      "id": 159
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/boots_edit.model",
+      "file_size": 109364,
+      "extract_size": 109364,
+      "file_offset": 5535744,
+      "id": 160
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 5646336,
+      "id": 161
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/ek0082i_c.dds",
+      "file_size": 2562,
+      "extract_size": 2562,
+      "file_offset": 5838848,
+      "id": 165
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/ek0082i_n.dds",
+      "file_size": 21344,
+      "extract_size": 21344,
+      "file_offset": 5842944,
+      "id": 166
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/ek0082i_sr.dds",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 5865472,
+      "id": 167
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/ek0082_c.dds",
+      "file_size": 37755,
+      "extract_size": 37755,
+      "file_offset": 5648384,
+      "id": 162
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/ek0082_n.dds",
+      "file_size": 115246,
+      "extract_size": 115246,
+      "file_offset": 5687296,
+      "id": 163
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/ek0082_sr.dds",
+      "file_size": 34397,
+      "extract_size": 34397,
+      "file_offset": 5804032,
+      "id": 164
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/k0082_c.dds",
+      "file_size": 22309,
+      "extract_size": 22309,
+      "file_offset": 5867520,
+      "id": 168
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/k0082_n.dds",
+      "file_size": 60756,
+      "extract_size": 60756,
+      "file_offset": 5890048,
+      "id": 169
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0082/k0082_sr.dds",
+      "file_size": 8809,
+      "extract_size": 8809,
+      "file_offset": 5951488,
+      "id": 170
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/boots.model",
+      "file_size": 39374,
+      "extract_size": 39374,
+      "file_offset": 5961728,
+      "id": 171
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 6002688,
+      "id": 172
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/boots_edit.model",
+      "file_size": 109364,
+      "extract_size": 109364,
+      "file_offset": 6004736,
+      "id": 173
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 6115328,
+      "id": 174
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/ek0083i_c.dds",
+      "file_size": 2444,
+      "extract_size": 2444,
+      "file_offset": 6293504,
+      "id": 178
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/ek0083i_n.dds",
+      "file_size": 21344,
+      "extract_size": 21344,
+      "file_offset": 6297600,
+      "id": 179
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/ek0083i_sr.dds",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 6320128,
+      "id": 180
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/ek0083_c.dds",
+      "file_size": 44100,
+      "extract_size": 44100,
+      "file_offset": 6117376,
+      "id": 175
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/ek0083_n.dds",
+      "file_size": 108683,
+      "extract_size": 108683,
+      "file_offset": 6162432,
+      "id": 176
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/ek0083_sr.dds",
+      "file_size": 19123,
+      "extract_size": 19123,
+      "file_offset": 6273024,
+      "id": 177
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/k0083_c.dds",
+      "file_size": 26236,
+      "extract_size": 26236,
+      "file_offset": 6322176,
+      "id": 181
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/k0083_n.dds",
+      "file_size": 58111,
+      "extract_size": 58111,
+      "file_offset": 6348800,
+      "id": 182
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0083/k0083_sr.dds",
+      "file_size": 5974,
+      "extract_size": 5974,
+      "file_offset": 6408192,
+      "id": 183
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/boots.model",
+      "file_size": 39374,
+      "extract_size": 39374,
+      "file_offset": 6414336,
+      "id": 184
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/boots.mtl",
+      "file_size": 341,
+      "extract_size": 341,
+      "file_offset": 6455296,
+      "id": 185
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/boots_edit.model",
+      "file_size": 109364,
+      "extract_size": 109364,
+      "file_offset": 6457344,
+      "id": 186
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 6567936,
+      "id": 187
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/ek0084i_c.dds",
+      "file_size": 2742,
+      "extract_size": 2742,
+      "file_offset": 6750208,
+      "id": 191
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/ek0084i_n.dds",
+      "file_size": 21344,
+      "extract_size": 21344,
+      "file_offset": 6754304,
+      "id": 192
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/ek0084i_sr.dds",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 6776832,
+      "id": 193
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/ek0084_c.dds",
+      "file_size": 47499,
+      "extract_size": 47499,
+      "file_offset": 6569984,
+      "id": 188
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/ek0084_n.dds",
+      "file_size": 108683,
+      "extract_size": 108683,
+      "file_offset": 6619136,
+      "id": 189
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/ek0084_sr.dds",
+      "file_size": 19082,
+      "extract_size": 19082,
+      "file_offset": 6729728,
+      "id": 190
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/k0084_c.dds",
+      "file_size": 27360,
+      "extract_size": 27360,
+      "file_offset": 6778880,
+      "id": 194
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/k0084_n.dds",
+      "file_size": 58111,
+      "extract_size": 58111,
+      "file_offset": 6807552,
+      "id": 195
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k0084/k0084_sr.dds",
+      "file_size": 5946,
+      "extract_size": 5946,
+      "file_offset": 6866944,
+      "id": 196
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/boots.model",
+      "file_size": 51740,
+      "extract_size": 51740,
+      "file_offset": 6873088,
+      "id": 197
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 6926336,
+      "id": 198
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/boots_edit.model",
+      "file_size": 67493,
+      "extract_size": 67493,
+      "file_offset": 6928384,
+      "id": 199
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 6995968,
+      "id": 200
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/ek1051i_c.dds",
+      "file_size": 1489,
+      "extract_size": 1489,
+      "file_offset": 7221248,
+      "id": 204
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/ek1051i_n.dds",
+      "file_size": 20519,
+      "extract_size": 20519,
+      "file_offset": 7223296,
+      "id": 205
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/ek1051i_sr.dds",
+      "file_size": 24370,
+      "extract_size": 24370,
+      "file_offset": 7245824,
+      "id": 206
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/ek1051_c.dds",
+      "file_size": 39321,
+      "extract_size": 39321,
+      "file_offset": 6998016,
+      "id": 201
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/ek1051_n.dds",
+      "file_size": 129545,
+      "extract_size": 129545,
+      "file_offset": 7038976,
+      "id": 202
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/ek1051_sr.dds",
+      "file_size": 50407,
+      "extract_size": 50407,
+      "file_offset": 7170048,
+      "id": 203
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/k1051_c.dds",
+      "file_size": 23841,
+      "extract_size": 23841,
+      "file_offset": 7270400,
+      "id": 207
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/k1051_n.dds",
+      "file_size": 67280,
+      "extract_size": 67280,
+      "file_offset": 7294976,
+      "id": 208
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1051/k1051_sr.dds",
+      "file_size": 10326,
+      "extract_size": 10326,
+      "file_offset": 7362560,
+      "id": 209
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/boots.model",
+      "file_size": 53769,
+      "extract_size": 53769,
+      "file_offset": 7374848,
+      "id": 210
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 7430144,
+      "id": 211
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/boots_edit.model",
+      "file_size": 69577,
+      "extract_size": 69577,
+      "file_offset": 7432192,
+      "id": 212
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 7501824,
+      "id": 213
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/ek1061i_c.dds",
+      "file_size": 2125,
+      "extract_size": 2125,
+      "file_offset": 7702528,
+      "id": 217
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/ek1061i_n.dds",
+      "file_size": 37334,
+      "extract_size": 37334,
+      "file_offset": 7706624,
+      "id": 218
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/ek1061i_sr.dds",
+      "file_size": 1376,
+      "extract_size": 1376,
+      "file_offset": 7745536,
+      "id": 219
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/ek1061_c.dds",
+      "file_size": 45564,
+      "extract_size": 45564,
+      "file_offset": 7503872,
+      "id": 214
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/ek1061_n.dds",
+      "file_size": 118088,
+      "extract_size": 118088,
+      "file_offset": 7550976,
+      "id": 215
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/ek1061_sr.dds",
+      "file_size": 32551,
+      "extract_size": 32551,
+      "file_offset": 7669760,
+      "id": 216
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/k1061_c.dds",
+      "file_size": 26174,
+      "extract_size": 26174,
+      "file_offset": 7747584,
+      "id": 220
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/k1061_n.dds",
+      "file_size": 62652,
+      "extract_size": 62652,
+      "file_offset": 7774208,
+      "id": 221
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1061/k1061_sr.dds",
+      "file_size": 7896,
+      "extract_size": 7896,
+      "file_offset": 7837696,
+      "id": 222
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/boots.model",
+      "file_size": 91275,
+      "extract_size": 91275,
+      "file_offset": 7845888,
+      "id": 223
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 7938048,
+      "id": 224
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/boots_edit.model",
+      "file_size": 129766,
+      "extract_size": 129766,
+      "file_offset": 7940096,
+      "id": 225
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 8071168,
+      "id": 226
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/ek1071i_c.dds",
+      "file_size": 9613,
+      "extract_size": 9613,
+      "file_offset": 8314880,
+      "id": 230
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/ek1071i_n.dds",
+      "file_size": 28491,
+      "extract_size": 28491,
+      "file_offset": 8325120,
+      "id": 231
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/ek1071i_sr.dds",
+      "file_size": 976,
+      "extract_size": 976,
+      "file_offset": 8353792,
+      "id": 232
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/ek1071_c.dds",
+      "file_size": 58513,
+      "extract_size": 58513,
+      "file_offset": 8073216,
+      "id": 227
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/ek1071_n.dds",
+      "file_size": 123342,
+      "extract_size": 123342,
+      "file_offset": 8132608,
+      "id": 228
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/ek1071_sr.dds",
+      "file_size": 56544,
+      "extract_size": 56544,
+      "file_offset": 8257536,
+      "id": 229
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/k1071_c.dds",
+      "file_size": 32369,
+      "extract_size": 32369,
+      "file_offset": 8355840,
+      "id": 233
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/k1071_n.dds",
+      "file_size": 65786,
+      "extract_size": 65786,
+      "file_offset": 8388608,
+      "id": 234
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k1071/k1071_sr.dds",
+      "file_size": 10481,
+      "extract_size": 10481,
+      "file_offset": 8456192,
+      "id": 235
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/boots.model",
+      "file_size": 43275,
+      "extract_size": 43275,
+      "file_offset": 8468480,
+      "id": 236
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/boots.mtl",
+      "file_size": 339,
+      "extract_size": 339,
+      "file_offset": 8513536,
+      "id": 237
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/boots_edit.model",
+      "file_size": 122769,
+      "extract_size": 122769,
+      "file_offset": 8515584,
+      "id": 238
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 8638464,
+      "id": 239
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/ek2011i_c.dds",
+      "file_size": 11470,
+      "extract_size": 11470,
+      "file_offset": 8876032,
+      "id": 243
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/ek2011i_n.dds",
+      "file_size": 35425,
+      "extract_size": 35425,
+      "file_offset": 8888320,
+      "id": 244
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/ek2011i_sr.dds",
+      "file_size": 13637,
+      "extract_size": 13637,
+      "file_offset": 8925184,
+      "id": 245
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/ek2011_c.dds",
+      "file_size": 53081,
+      "extract_size": 53081,
+      "file_offset": 8640512,
+      "id": 240
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/ek2011_n.dds",
+      "file_size": 123115,
+      "extract_size": 123115,
+      "file_offset": 8693760,
+      "id": 241
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/ek2011_sr.dds",
+      "file_size": 55568,
+      "extract_size": 55568,
+      "file_offset": 8818688,
+      "id": 242
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/k2011_c.dds",
+      "file_size": 28890,
+      "extract_size": 28890,
+      "file_offset": 8939520,
+      "id": 246
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/k2011_n.dds",
+      "file_size": 64501,
+      "extract_size": 64501,
+      "file_offset": 8970240,
+      "id": 247
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2011/k2011_sr.dds",
+      "file_size": 9181,
+      "extract_size": 9181,
+      "file_offset": 9035776,
+      "id": 248
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/boots.model",
+      "file_size": 45381,
+      "extract_size": 45381,
+      "file_offset": 9046016,
+      "id": 249
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 9093120,
+      "id": 250
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/boots_edit.model",
+      "file_size": 122789,
+      "extract_size": 122789,
+      "file_offset": 9095168,
+      "id": 251
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/boots_edit.mtl",
+      "file_size": 322,
+      "extract_size": 322,
+      "file_offset": 9218048,
+      "id": 252
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/ek2021i_c.dds",
+      "file_size": 14137,
+      "extract_size": 14137,
+      "file_offset": 9457664,
+      "id": 256
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/ek2021i_n.dds",
+      "file_size": 17396,
+      "extract_size": 17396,
+      "file_offset": 9472000,
+      "id": 257
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/ek2021i_sr.dds",
+      "file_size": 3016,
+      "extract_size": 3016,
+      "file_offset": 9490432,
+      "id": 258
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/ek2021_c.dds",
+      "file_size": 55270,
+      "extract_size": 55270,
+      "file_offset": 9220096,
+      "id": 253
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/ek2021_n.dds",
+      "file_size": 124237,
+      "extract_size": 124237,
+      "file_offset": 9275392,
+      "id": 254
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/ek2021_sr.dds",
+      "file_size": 55425,
+      "extract_size": 55425,
+      "file_offset": 9400320,
+      "id": 255
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/k2021_c.dds",
+      "file_size": 30080,
+      "extract_size": 30080,
+      "file_offset": 9494528,
+      "id": 259
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/k2021_n.dds",
+      "file_size": 65274,
+      "extract_size": 65274,
+      "file_offset": 9525248,
+      "id": 260
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2021/k2021_sr.dds",
+      "file_size": 10715,
+      "extract_size": 10715,
+      "file_offset": 9590784,
+      "id": 261
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/boots.model",
+      "file_size": 42511,
+      "extract_size": 42511,
+      "file_offset": 9603072,
+      "id": 262
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 9646080,
+      "id": 263
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/boots_edit.model",
+      "file_size": 116623,
+      "extract_size": 116623,
+      "file_offset": 9648128,
+      "id": 264
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/boots_edit.mtl",
+      "file_size": 322,
+      "extract_size": 322,
+      "file_offset": 9764864,
+      "id": 265
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/ek2022i_c.dds",
+      "file_size": 2942,
+      "extract_size": 2942,
+      "file_offset": 9992192,
+      "id": 269
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/ek2022i_n.dds",
+      "file_size": 30733,
+      "extract_size": 30733,
+      "file_offset": 9996288,
+      "id": 270
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/ek2022i_sr.dds",
+      "file_size": 2582,
+      "extract_size": 2582,
+      "file_offset": 10029056,
+      "id": 271
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/ek2022_c.dds",
+      "file_size": 56051,
+      "extract_size": 56051,
+      "file_offset": 9766912,
+      "id": 266
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/ek2022_n.dds",
+      "file_size": 122294,
+      "extract_size": 122294,
+      "file_offset": 9824256,
+      "id": 267
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/ek2022_sr.dds",
+      "file_size": 43239,
+      "extract_size": 43239,
+      "file_offset": 9947136,
+      "id": 268
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/k2022_c.dds",
+      "file_size": 32081,
+      "extract_size": 32081,
+      "file_offset": 10033152,
+      "id": 272
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/k2022_n.dds",
+      "file_size": 64643,
+      "extract_size": 64643,
+      "file_offset": 10065920,
+      "id": 273
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2022/k2022_sr.dds",
+      "file_size": 9216,
+      "extract_size": 9216,
+      "file_offset": 10131456,
+      "id": 274
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/boots.model",
+      "file_size": 45011,
+      "extract_size": 45011,
+      "file_offset": 10141696,
+      "id": 275
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 10186752,
+      "id": 276
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/boots_edit.model",
+      "file_size": 118621,
+      "extract_size": 118621,
+      "file_offset": 10188800,
+      "id": 277
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 10307584,
+      "id": 278
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/ek2051i_c.dds",
+      "file_size": 10304,
+      "extract_size": 10304,
+      "file_offset": 10526720,
+      "id": 282
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/ek2051i_n.dds",
+      "file_size": 33262,
+      "extract_size": 33262,
+      "file_offset": 10539008,
+      "id": 283
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/ek2051i_sr.dds",
+      "file_size": 2978,
+      "extract_size": 2978,
+      "file_offset": 10573824,
+      "id": 284
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/ek2051_c.dds",
+      "file_size": 45866,
+      "extract_size": 45866,
+      "file_offset": 10309632,
+      "id": 279
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/ek2051_n.dds",
+      "file_size": 114541,
+      "extract_size": 114541,
+      "file_offset": 10356736,
+      "id": 280
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/ek2051_sr.dds",
+      "file_size": 54662,
+      "extract_size": 54662,
+      "file_offset": 10471424,
+      "id": 281
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/k2051_c.dds",
+      "file_size": 25629,
+      "extract_size": 25629,
+      "file_offset": 10577920,
+      "id": 285
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/k2051_n.dds",
+      "file_size": 60581,
+      "extract_size": 60581,
+      "file_offset": 10604544,
+      "id": 286
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2051/k2051_sr.dds",
+      "file_size": 9624,
+      "extract_size": 9624,
+      "file_offset": 10665984,
+      "id": 287
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/boots.model",
+      "file_size": 46790,
+      "extract_size": 46790,
+      "file_offset": 10676224,
+      "id": 288
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 10723328,
+      "id": 289
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/boots_edit.model",
+      "file_size": 126480,
+      "extract_size": 126480,
+      "file_offset": 10725376,
+      "id": 290
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 10852352,
+      "id": 291
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/ek2061i_c.dds",
+      "file_size": 3287,
+      "extract_size": 3287,
+      "file_offset": 11075584,
+      "id": 295
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/ek2061i_n.dds",
+      "file_size": 35173,
+      "extract_size": 35173,
+      "file_offset": 11079680,
+      "id": 296
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/ek2061i_sr.dds",
+      "file_size": 4473,
+      "extract_size": 4473,
+      "file_offset": 11116544,
+      "id": 297
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/ek2061_c.dds",
+      "file_size": 50757,
+      "extract_size": 50757,
+      "file_offset": 10854400,
+      "id": 292
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/ek2061_n.dds",
+      "file_size": 118085,
+      "extract_size": 118085,
+      "file_offset": 10905600,
+      "id": 293
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/ek2061_sr.dds",
+      "file_size": 50402,
+      "extract_size": 50402,
+      "file_offset": 11024384,
+      "id": 294
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/k2061_c.dds",
+      "file_size": 28325,
+      "extract_size": 28325,
+      "file_offset": 11122688,
+      "id": 298
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/k2061_n.dds",
+      "file_size": 61760,
+      "extract_size": 61760,
+      "file_offset": 11151360,
+      "id": 299
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k2061/k2061_sr.dds",
+      "file_size": 9761,
+      "extract_size": 9761,
+      "file_offset": 11214848,
+      "id": 300
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/boots.model",
+      "file_size": 45237,
+      "extract_size": 45237,
+      "file_offset": 11225088,
+      "id": 301
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 11272192,
+      "id": 302
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/boots_edit.model",
+      "file_size": 120581,
+      "extract_size": 120581,
+      "file_offset": 11274240,
+      "id": 303
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 11395072,
+      "id": 304
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/ek3041i_c.dds",
+      "file_size": 8147,
+      "extract_size": 8147,
+      "file_offset": 11638784,
+      "id": 308
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/ek3041i_n.dds",
+      "file_size": 29373,
+      "extract_size": 29373,
+      "file_offset": 11646976,
+      "id": 309
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/ek3041i_sr.dds",
+      "file_size": 3463,
+      "extract_size": 3463,
+      "file_offset": 11677696,
+      "id": 310
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/ek3041_c.dds",
+      "file_size": 53504,
+      "extract_size": 53504,
+      "file_offset": 11397120,
+      "id": 305
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/ek3041_n.dds",
+      "file_size": 127609,
+      "extract_size": 127609,
+      "file_offset": 11452416,
+      "id": 306
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/ek3041_sr.dds",
+      "file_size": 56471,
+      "extract_size": 56471,
+      "file_offset": 11581440,
+      "id": 307
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/k3041_c.dds",
+      "file_size": 29215,
+      "extract_size": 29215,
+      "file_offset": 11681792,
+      "id": 311
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/k3041_n.dds",
+      "file_size": 66487,
+      "extract_size": 66487,
+      "file_offset": 11712512,
+      "id": 312
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3041/k3041_sr.dds",
+      "file_size": 9656,
+      "extract_size": 9656,
+      "file_offset": 11780096,
+      "id": 313
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/boots.model",
+      "file_size": 51434,
+      "extract_size": 51434,
+      "file_offset": 11790336,
+      "id": 314
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 11843584,
+      "id": 315
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/boots_edit.model",
+      "file_size": 127200,
+      "extract_size": 127200,
+      "file_offset": 11845632,
+      "id": 316
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 11974656,
+      "id": 317
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/ek3051i_c.dds",
+      "file_size": 6961,
+      "extract_size": 6961,
+      "file_offset": 12224512,
+      "id": 321
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/ek3051i_n.dds",
+      "file_size": 22005,
+      "extract_size": 22005,
+      "file_offset": 12232704,
+      "id": 322
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/ek3051i_sr.dds",
+      "file_size": 3915,
+      "extract_size": 3915,
+      "file_offset": 12255232,
+      "id": 323
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/ek3051_c.dds",
+      "file_size": 52620,
+      "extract_size": 52620,
+      "file_offset": 11976704,
+      "id": 318
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/ek3051_n.dds",
+      "file_size": 124609,
+      "extract_size": 124609,
+      "file_offset": 12029952,
+      "id": 319
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/ek3051_sr.dds",
+      "file_size": 67849,
+      "extract_size": 67849,
+      "file_offset": 12154880,
+      "id": 320
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/k3051_c.dds",
+      "file_size": 29591,
+      "extract_size": 29591,
+      "file_offset": 12259328,
+      "id": 324
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/k3051_n.dds",
+      "file_size": 65966,
+      "extract_size": 65966,
+      "file_offset": 12290048,
+      "id": 325
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k3051/k3051_sr.dds",
+      "file_size": 11952,
+      "extract_size": 11952,
+      "file_offset": 12357632,
+      "id": 326
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/boots.model",
+      "file_size": 42417,
+      "extract_size": 42417,
+      "file_offset": 12369920,
+      "id": 327
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 12412928,
+      "id": 328
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/boots_edit.model",
+      "file_size": 116586,
+      "extract_size": 116586,
+      "file_offset": 12414976,
+      "id": 329
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 12531712,
+      "id": 330
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/ek4011i_c.dds",
+      "file_size": 2432,
+      "extract_size": 2432,
+      "file_offset": 12785664,
+      "id": 334
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/ek4011i_n.dds",
+      "file_size": 36351,
+      "extract_size": 36351,
+      "file_offset": 12789760,
+      "id": 335
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/ek4011i_sr.dds",
+      "file_size": 2622,
+      "extract_size": 2622,
+      "file_offset": 12826624,
+      "id": 336
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/ek4011_c.dds",
+      "file_size": 49401,
+      "extract_size": 49401,
+      "file_offset": 12533760,
+      "id": 331
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/ek4011_n.dds",
+      "file_size": 130523,
+      "extract_size": 130523,
+      "file_offset": 12584960,
+      "id": 332
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/ek4011_sr.dds",
+      "file_size": 67964,
+      "extract_size": 67964,
+      "file_offset": 12716032,
+      "id": 333
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/k4011_c.dds",
+      "file_size": 27576,
+      "extract_size": 27576,
+      "file_offset": 12830720,
+      "id": 337
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/k4011_n.dds",
+      "file_size": 68257,
+      "extract_size": 68257,
+      "file_offset": 12859392,
+      "id": 338
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4011/k4011_sr.dds",
+      "file_size": 12180,
+      "extract_size": 12180,
+      "file_offset": 12929024,
+      "id": 339
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/boots.model",
+      "file_size": 39091,
+      "extract_size": 39091,
+      "file_offset": 12941312,
+      "id": 340
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 12982272,
+      "id": 341
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/boots_edit.model",
+      "file_size": 112435,
+      "extract_size": 112435,
+      "file_offset": 12984320,
+      "id": 342
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 13096960,
+      "id": 343
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/ek4031i_c.dds",
+      "file_size": 2355,
+      "extract_size": 2355,
+      "file_offset": 13307904,
+      "id": 347
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/ek4031i_n.dds",
+      "file_size": 32174,
+      "extract_size": 32174,
+      "file_offset": 13312000,
+      "id": 348
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/ek4031i_sr.dds",
+      "file_size": 2622,
+      "extract_size": 2622,
+      "file_offset": 13344768,
+      "id": 349
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/ek4031_c.dds",
+      "file_size": 47691,
+      "extract_size": 47691,
+      "file_offset": 13099008,
+      "id": 344
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/ek4031_n.dds",
+      "file_size": 118055,
+      "extract_size": 118055,
+      "file_offset": 13148160,
+      "id": 345
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/ek4031_sr.dds",
+      "file_size": 39105,
+      "extract_size": 39105,
+      "file_offset": 13266944,
+      "id": 346
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/k4031_c.dds",
+      "file_size": 27416,
+      "extract_size": 27416,
+      "file_offset": 13348864,
+      "id": 350
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/k4031_n.dds",
+      "file_size": 63211,
+      "extract_size": 63211,
+      "file_offset": 13377536,
+      "id": 351
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k4031/k4031_sr.dds",
+      "file_size": 7944,
+      "extract_size": 7944,
+      "file_offset": 13441024,
+      "id": 352
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/boots.model",
+      "file_size": 45574,
+      "extract_size": 45574,
+      "file_offset": 13449216,
+      "id": 353
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 13496320,
+      "id": 354
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/boots_edit.model",
+      "file_size": 119582,
+      "extract_size": 119582,
+      "file_offset": 13498368,
+      "id": 355
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 13619200,
+      "id": 356
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/ek5011i_c.dds",
+      "file_size": 2112,
+      "extract_size": 2112,
+      "file_offset": 13842432,
+      "id": 360
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/ek5011i_n.dds",
+      "file_size": 36984,
+      "extract_size": 36984,
+      "file_offset": 13846528,
+      "id": 361
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/ek5011i_sr.dds",
+      "file_size": 2496,
+      "extract_size": 2496,
+      "file_offset": 13885440,
+      "id": 362
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/ek5011_c.dds",
+      "file_size": 38121,
+      "extract_size": 38121,
+      "file_offset": 13621248,
+      "id": 357
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/ek5011_n.dds",
+      "file_size": 114455,
+      "extract_size": 114455,
+      "file_offset": 13660160,
+      "id": 358
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/ek5011_sr.dds",
+      "file_size": 67248,
+      "extract_size": 67248,
+      "file_offset": 13774848,
+      "id": 359
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/k5011_c.dds",
+      "file_size": 22537,
+      "extract_size": 22537,
+      "file_offset": 13889536,
+      "id": 363
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/k5011_n.dds",
+      "file_size": 61032,
+      "extract_size": 61032,
+      "file_offset": 13914112,
+      "id": 364
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5011/k5011_sr.dds",
+      "file_size": 12552,
+      "extract_size": 12552,
+      "file_offset": 13975552,
+      "id": 365
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/boots.model",
+      "file_size": 43202,
+      "extract_size": 43202,
+      "file_offset": 13989888,
+      "id": 366
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 14034944,
+      "id": 367
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/boots_edit.model",
+      "file_size": 119559,
+      "extract_size": 119559,
+      "file_offset": 14036992,
+      "id": 368
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 14157824,
+      "id": 369
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/ek5031i_c.dds",
+      "file_size": 1767,
+      "extract_size": 1767,
+      "file_offset": 14419968,
+      "id": 373
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/ek5031i_n.dds",
+      "file_size": 32533,
+      "extract_size": 32533,
+      "file_offset": 14422016,
+      "id": 374
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/ek5031i_sr.dds",
+      "file_size": 1702,
+      "extract_size": 1702,
+      "file_offset": 14454784,
+      "id": 375
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/ek5031_c.dds",
+      "file_size": 56556,
+      "extract_size": 56556,
+      "file_offset": 14159872,
+      "id": 370
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/ek5031_n.dds",
+      "file_size": 121456,
+      "extract_size": 121456,
+      "file_offset": 14217216,
+      "id": 371
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/ek5031_sr.dds",
+      "file_size": 79137,
+      "extract_size": 79137,
+      "file_offset": 14340096,
+      "id": 372
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/k5031_c.dds",
+      "file_size": 31181,
+      "extract_size": 31181,
+      "file_offset": 14456832,
+      "id": 376
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/k5031_n.dds",
+      "file_size": 64637,
+      "extract_size": 64637,
+      "file_offset": 14489600,
+      "id": 377
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k5031/k5031_sr.dds",
+      "file_size": 12916,
+      "extract_size": 12916,
+      "file_offset": 14555136,
+      "id": 378
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/boots.model",
+      "file_size": 40358,
+      "extract_size": 40358,
+      "file_offset": 14569472,
+      "id": 379
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 14610432,
+      "id": 380
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/boots_edit.model",
+      "file_size": 130600,
+      "extract_size": 130600,
+      "file_offset": 14612480,
+      "id": 381
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/boots_edit.mtl",
+      "file_size": 324,
+      "extract_size": 324,
+      "file_offset": 14743552,
+      "id": 382
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/ek7011i_c.dds",
+      "file_size": 18218,
+      "extract_size": 18218,
+      "file_offset": 15003648,
+      "id": 386
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/ek7011i_n.dds",
+      "file_size": 37704,
+      "extract_size": 37704,
+      "file_offset": 15022080,
+      "id": 387
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/ek7011i_sr.dds",
+      "file_size": 15300,
+      "extract_size": 15300,
+      "file_offset": 15060992,
+      "id": 388
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/ek7011_c.dds",
+      "file_size": 49667,
+      "extract_size": 49667,
+      "file_offset": 14745600,
+      "id": 383
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/ek7011_n.dds",
+      "file_size": 130714,
+      "extract_size": 130714,
+      "file_offset": 14796800,
+      "id": 384
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/ek7011_sr.dds",
+      "file_size": 75031,
+      "extract_size": 75031,
+      "file_offset": 14927872,
+      "id": 385
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/k7011_c.dds",
+      "file_size": 28770,
+      "extract_size": 28770,
+      "file_offset": 15077376,
+      "id": 389
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/k7011_n.dds",
+      "file_size": 68320,
+      "extract_size": 68320,
+      "file_offset": 15108096,
+      "id": 390
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7011/k7011_sr.dds",
+      "file_size": 14466,
+      "extract_size": 14466,
+      "file_offset": 15177728,
+      "id": 391
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/boots.model",
+      "file_size": 46497,
+      "extract_size": 46497,
+      "file_offset": 15194112,
+      "id": 392
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/boots.mtl",
+      "file_size": 340,
+      "extract_size": 340,
+      "file_offset": 15241216,
+      "id": 393
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/boots_edit.model",
+      "file_size": 122060,
+      "extract_size": 122060,
+      "file_offset": 15243264,
+      "id": 394
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/boots_edit.mtl",
+      "file_size": 323,
+      "extract_size": 323,
+      "file_offset": 15366144,
+      "id": 395
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/ek7021i_c.dds",
+      "file_size": 4727,
+      "extract_size": 4727,
+      "file_offset": 15585280,
+      "id": 399
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/ek7021i_n.dds",
+      "file_size": 27857,
+      "extract_size": 27857,
+      "file_offset": 15591424,
+      "id": 400
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/ek7021i_sr.dds",
+      "file_size": 3907,
+      "extract_size": 3907,
+      "file_offset": 15620096,
+      "id": 401
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/ek7021_c.dds",
+      "file_size": 47098,
+      "extract_size": 47098,
+      "file_offset": 15368192,
+      "id": 396
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/ek7021_n.dds",
+      "file_size": 113101,
+      "extract_size": 113101,
+      "file_offset": 15415296,
+      "id": 397
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/ek7021_sr.dds",
+      "file_size": 53635,
+      "extract_size": 53635,
+      "file_offset": 15529984,
+      "id": 398
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/k7021_c.dds",
+      "file_size": 27968,
+      "extract_size": 27968,
+      "file_offset": 15624192,
+      "id": 402
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/k7021_n.dds",
+      "file_size": 60762,
+      "extract_size": 60762,
+      "file_offset": 15652864,
+      "id": 403
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/boots/k7021/k7021_sr.dds",
+      "file_size": 11593,
+      "extract_size": 11593,
+      "file_offset": 15714304,
+      "id": 404
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/eg001_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 15728640,
+      "id": 406
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/eg001_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 16429056,
+      "id": 407
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/eg001_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 17129472,
+      "id": 408
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/g001_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 17829888,
+      "id": 409
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/g001_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 17917952,
+      "id": 410
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/g001_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 18006016,
+      "id": 411
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 18028544,
+      "id": 412
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove_edit.model",
+      "file_size": 81264,
+      "extract_size": 81264,
+      "file_offset": 18030592,
+      "id": 413
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 18112512,
+      "id": 414
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove_l.model",
+      "file_size": 55008,
+      "extract_size": 55008,
+      "file_offset": 18114560,
+      "id": 415
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 18169856,
+      "id": 416
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove_r.model",
+      "file_size": 55008,
+      "extract_size": 55008,
+      "file_offset": 18171904,
+      "id": 417
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g001/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 18227200,
+      "id": 418
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/eg101_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 18229248,
+      "id": 419
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/eg101_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 18929664,
+      "id": 420
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/eg101_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 19630080,
+      "id": 421
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/g101_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 20330496,
+      "id": 422
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/g101_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 20418560,
+      "id": 423
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/g101_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 20506624,
+      "id": 424
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 20529152,
+      "id": 425
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove_edit.model",
+      "file_size": 83120,
+      "extract_size": 83120,
+      "file_offset": 20531200,
+      "id": 426
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 20615168,
+      "id": 427
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove_l.model",
+      "file_size": 56928,
+      "extract_size": 56928,
+      "file_offset": 20617216,
+      "id": 428
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 20674560,
+      "id": 429
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove_r.model",
+      "file_size": 56928,
+      "extract_size": 56928,
+      "file_offset": 20676608,
+      "id": 430
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g101/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 20733952,
+      "id": 431
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/eg102_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 20736000,
+      "id": 432
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/eg102_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 21436416,
+      "id": 433
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/eg102_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 22136832,
+      "id": 434
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/g102_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 22837248,
+      "id": 435
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/g102_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 22925312,
+      "id": 436
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/g102_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 23013376,
+      "id": 437
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 23035904,
+      "id": 438
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove_edit.model",
+      "file_size": 83120,
+      "extract_size": 83120,
+      "file_offset": 23037952,
+      "id": 439
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 23121920,
+      "id": 440
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove_l.model",
+      "file_size": 56928,
+      "extract_size": 56928,
+      "file_offset": 23123968,
+      "id": 441
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 23181312,
+      "id": 442
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove_r.model",
+      "file_size": 56928,
+      "extract_size": 56928,
+      "file_offset": 23183360,
+      "id": 443
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g102/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 23240704,
+      "id": 444
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/eg201_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 23242752,
+      "id": 445
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/eg201_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 23943168,
+      "id": 446
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/eg201_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 24643584,
+      "id": 447
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/g201_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 25344000,
+      "id": 448
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/g201_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 25432064,
+      "id": 449
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/g201_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 25520128,
+      "id": 450
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 25542656,
+      "id": 451
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove_edit.model",
+      "file_size": 84736,
+      "extract_size": 84736,
+      "file_offset": 25544704,
+      "id": 452
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 25630720,
+      "id": 453
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove_l.model",
+      "file_size": 57296,
+      "extract_size": 57296,
+      "file_offset": 25632768,
+      "id": 454
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 25690112,
+      "id": 455
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove_r.model",
+      "file_size": 57296,
+      "extract_size": 57296,
+      "file_offset": 25692160,
+      "id": 456
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g201/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 25749504,
+      "id": 457
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/eg211_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 25751552,
+      "id": 458
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/eg211_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 26451968,
+      "id": 459
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/eg211_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 27152384,
+      "id": 460
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/g211_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 27852800,
+      "id": 461
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/g211_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 27940864,
+      "id": 462
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/g211_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 28028928,
+      "id": 463
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 28051456,
+      "id": 464
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove_edit.model",
+      "file_size": 81504,
+      "extract_size": 81504,
+      "file_offset": 28053504,
+      "id": 465
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 28135424,
+      "id": 466
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove_l.model",
+      "file_size": 54912,
+      "extract_size": 54912,
+      "file_offset": 28137472,
+      "id": 467
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 28192768,
+      "id": 468
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove_r.model",
+      "file_size": 55392,
+      "extract_size": 55392,
+      "file_offset": 28194816,
+      "id": 469
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g211/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 28252160,
+      "id": 470
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/eg301_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 28254208,
+      "id": 471
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/eg301_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 28954624,
+      "id": 472
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/eg301_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 29655040,
+      "id": 473
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/g301_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 30355456,
+      "id": 474
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/g301_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 30443520,
+      "id": 475
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/g301_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 30531584,
+      "id": 476
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 30554112,
+      "id": 477
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove_edit.model",
+      "file_size": 84224,
+      "extract_size": 84224,
+      "file_offset": 30556160,
+      "id": 478
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 30642176,
+      "id": 479
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove_l.model",
+      "file_size": 57744,
+      "extract_size": 57744,
+      "file_offset": 30644224,
+      "id": 480
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 30703616,
+      "id": 481
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove_r.model",
+      "file_size": 57744,
+      "extract_size": 57744,
+      "file_offset": 30705664,
+      "id": 482
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g301/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 30765056,
+      "id": 483
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/eg311_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 30767104,
+      "id": 484
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/eg311_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 31467520,
+      "id": 485
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/eg311_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 32167936,
+      "id": 486
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/g311_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 32868352,
+      "id": 487
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/g311_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 32956416,
+      "id": 488
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/g311_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 33044480,
+      "id": 489
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 33067008,
+      "id": 490
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove_edit.model",
+      "file_size": 78912,
+      "extract_size": 78912,
+      "file_offset": 33069056,
+      "id": 491
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 33148928,
+      "id": 492
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove_l.model",
+      "file_size": 54128,
+      "extract_size": 54128,
+      "file_offset": 33150976,
+      "id": 493
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 33206272,
+      "id": 494
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove_r.model",
+      "file_size": 54208,
+      "extract_size": 54208,
+      "file_offset": 33208320,
+      "id": 495
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g311/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 33263616,
+      "id": 496
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/eg601_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 33265664,
+      "id": 497
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/eg601_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 33966080,
+      "id": 498
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/eg601_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 34666496,
+      "id": 499
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/g601_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 35366912,
+      "id": 500
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/g601_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 35454976,
+      "id": 501
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/g601_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 35543040,
+      "id": 502
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 35565568,
+      "id": 503
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove_edit.model",
+      "file_size": 87104,
+      "extract_size": 87104,
+      "file_offset": 35567616,
+      "id": 504
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 35655680,
+      "id": 505
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove_l.model",
+      "file_size": 59648,
+      "extract_size": 59648,
+      "file_offset": 35657728,
+      "id": 506
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 35719168,
+      "id": 507
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove_r.model",
+      "file_size": 59648,
+      "extract_size": 59648,
+      "file_offset": 35721216,
+      "id": 508
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g601/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 35782656,
+      "id": 509
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/eg701_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 35784704,
+      "id": 510
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/eg701_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 36485120,
+      "id": 511
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/eg701_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 37185536,
+      "id": 512
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/g701_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 37885952,
+      "id": 513
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/g701_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 37974016,
+      "id": 514
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/g701_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 38062080,
+      "id": 515
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 38084608,
+      "id": 516
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove_edit.model",
+      "file_size": 80128,
+      "extract_size": 80128,
+      "file_offset": 38086656,
+      "id": 517
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 38168576,
+      "id": 518
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove_l.model",
+      "file_size": 54208,
+      "extract_size": 54208,
+      "file_offset": 38170624,
+      "id": 519
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 38225920,
+      "id": 520
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove_r.model",
+      "file_size": 54208,
+      "extract_size": 54208,
+      "file_offset": 38227968,
+      "id": 521
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g701/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 38283264,
+      "id": 522
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/eg801_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 38285312,
+      "id": 523
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/eg801_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 38985728,
+      "id": 524
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/eg801_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 39686144,
+      "id": 525
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/g801_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 40386560,
+      "id": 526
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/g801_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 40474624,
+      "id": 527
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/g801_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 40562688,
+      "id": 528
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 40585216,
+      "id": 529
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove_edit.model",
+      "file_size": 91824,
+      "extract_size": 91824,
+      "file_offset": 40587264,
+      "id": 530
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 40679424,
+      "id": 531
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove_l.model",
+      "file_size": 62720,
+      "extract_size": 62720,
+      "file_offset": 40681472,
+      "id": 532
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 40744960,
+      "id": 533
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove_r.model",
+      "file_size": 62736,
+      "extract_size": 62736,
+      "file_offset": 40747008,
+      "id": 534
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g801/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 40810496,
+      "id": 535
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/eg901_c.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 40812544,
+      "id": 536
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/eg901_n.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 41512960,
+      "id": 537
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/eg901_sr.dds",
+      "file_size": 699216,
+      "extract_size": 699216,
+      "file_offset": 42213376,
+      "id": 538
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/g901_c.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 42913792,
+      "id": 539
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/g901_n.dds",
+      "file_size": 87536,
+      "extract_size": 87536,
+      "file_offset": 43001856,
+      "id": 540
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/g901_sr.dds",
+      "file_size": 22000,
+      "extract_size": 22000,
+      "file_offset": 43089920,
+      "id": 541
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove.xml",
+      "file_size": 222,
+      "extract_size": 222,
+      "file_offset": 43112448,
+      "id": 542
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove_edit.model",
+      "file_size": 88560,
+      "extract_size": 88560,
+      "file_offset": 43114496,
+      "id": 543
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove_edit.mtl",
+      "file_size": 1875,
+      "extract_size": 1875,
+      "file_offset": 43204608,
+      "id": 544
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove_l.model",
+      "file_size": 60576,
+      "extract_size": 60576,
+      "file_offset": 43206656,
+      "id": 545
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove_l.mtl",
+      "file_size": 1869,
+      "extract_size": 1869,
+      "file_offset": 43268096,
+      "id": 546
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove_r.model",
+      "file_size": 60576,
+      "extract_size": 60576,
+      "file_offset": 43270144,
+      "id": 547
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/g901/glove_r.mtl",
+      "file_size": 1871,
+      "extract_size": 1871,
+      "file_offset": 43331584,
+      "id": 548
+    },
+    {
+      "table": "CpkTocInfo",
+      "path": "common/character0/model/character/glove/GloveList.bin",
+      "file_size": 1082,
+      "extract_size": 1082,
+      "file_offset": 15726592,
+      "id": 405
+    }
+  ],
+  "limitations": "Read-only CRI UTF parser. Scans only the configured prefix; does not decompress or extract files. Encrypted or later directory tables may require additional handling."
+}

@@ -1,0 +1,129 @@
+run-name: PES18 MINI.PATCH release metadata and nested CPK audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-mini-patch-source-triage.yml
+      - tools/pes_model/pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
+      - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
+      - tools/pes_model/pes18_mini_patch_payload_probe.py
+      - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
+      - tools/pes_model/pes18_x360_gani_probe.py
+      - tools/pes_model/tests/test_pes18_x360_gani_probe.py
+      - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
+
+concurrency:
+  group: pes18-mini-patch-source-triage-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  targeted-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test bounded release ZIP, CPK inventory, and X360 GANI probe
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_release_zip_metadata_inventory.py \
+            tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            tools/pes_model/pes18_mini_patch_dpfilelist_probe.py \
+            tools/pes_model/pes18_mini_patch_payload_probe.py \
+            tools/pes_model/pes18_x360_gani_probe.py \
+            tools/pes_model/tests/test_pes18_x360_gani_probe.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
+            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
+            tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe \
+            tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
+            tools.pes_model.tests.test_pes18_x360_gani_probe
+
+      - name: Inventory MINI patch central directory by HTTP range
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          python tools/pes_model/pes18_release_zip_metadata_inventory.py \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --output reports/mini-patch-central-directory.json
+
+      - name: Extract and CRC-verify the bounded DpFileList member
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_mini_patch_dpfilelist_probe.py \
+            --max-member-mb 16 \
+            --output reports/mini-patch-dpfilelist.json
+
+      - name: Inventory nested CPK/STFS directories from MINI patch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --max-single-cpk-mb 1024 \
+            --max-total-cpk-mb 2560 \
+            --member "PATCH/bobagu" \
+            --member "PATCH/dt80_100U_x36" \
+            --member "PATCH/emblema" \
+            --member "PATCH/etc" \
+            --member "PATCH/face" \
+            --member "PATCH/kit" \
+            --member "PATCH/leyenda" \
+            --member "PATCH/nicho_fix" \
+            --member "PATCH/nicho_stadium" \
+            --hash-inner-cpk \
+            --output reports/mini-patch-nested-cpk-inventory.json
+
+      - name: Extract verified body/face samples and inspect nested face CPKs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_mini_patch_payload_probe.py \
+            --output-dir reports/pes18-mini-patch-payloads \
+            --output-report reports/pes18-mini-patch-payload-probe.json
+
+      - name: Decode and validate extracted X360 GANI demo samples
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_x360_gani_probe.py \
+            reports/pes18-mini-patch-payloads/demo-dml_mobH_audi_yell_fence_03.gani \
+            reports/pes18-mini-patch-payloads/demo-dml_mobH_audi_yell_southAmerica_08.gani \
+            reports/pes18-mini-patch-payloads/demo-dml_mobH_audi_yell_southAmerica_09.gani \
+            --provenance-report reports/pes18-mini-patch-payload-probe.json \
+            --output reports/pes18-x360-gani-structural-probe.json
+
+      - name: Upload targeted source triage
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-mini-patch-source-triage
+          path: |
+            reports/mini-patch-central-directory.json
+            reports/mini-patch-dpfilelist.json
+            reports/mini-patch-nested-cpk-inventory.json
+            reports/pes18-mini-patch-payload-probe.json
+            reports/pes18-x360-gani-structural-probe.json
+            reports/pes18-mini-patch-payloads/**
+          if-no-files-found: error
+          retention-days: 14

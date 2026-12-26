@@ -148,6 +148,17 @@ def summarize_member_names(names: list[str]) -> dict:
     )
     return {
         "member_count": len(names),
+        "member_paths": sorted(names),
+        "member_extension_counts": {
+            suffix: sum(
+                1 for name in names
+                if (Path(name).suffix.lower() or "<no-extension>") == suffix
+            )
+            for suffix in sorted({
+                Path(name).suffix.lower() or "<no-extension>"
+                for name in names
+            })
+        },
         "cpk_member_count": len(cpk_files),
         "cpk_members": cpk_files,
         "dt10_cpk_candidates": dt10_candidates,
@@ -174,6 +185,19 @@ def inspect_zip_file(fileobj) -> dict:
             for info in infos
             if info.filename.lower().endswith(".cpk")
         ]
+    summary["member_metadata"] = [
+        {
+            "path": info.filename,
+            "file_size": info.file_size,
+            "compressed_size": info.compress_size,
+            "compression_method": info.compress_type,
+            "crc32": f"{info.CRC:08x}",
+            "header_offset": info.header_offset,
+            "encrypted": bool(info.flag_bits & 0x1),
+            "is_directory": info.is_dir(),
+        }
+        for info in infos
+    ]
     summary["cpk_member_metadata"] = cpk_metadata
     summary["cpk_stored_member_count"] = sum(
         row["compression_method"] == zipfile.ZIP_STORED

@@ -1,0 +1,97 @@
+name: PES18 Face Model Sample Structural Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-face-model-sample-structural-audit.yml
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: pes18-face-model-sample-structural-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sample-model-structure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and verify the completed face-model sample artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/sample reports/pes18-face-model-structure
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17834145373/zip" \
+            -o work/face-model-sample.zip
+          echo "81d5720f4361377711d365431dfeba693ebb9c4c2778b341a0485adf156a9993  work/face-model-sample.zip" | sha256sum --check -
+
+      - name: Materialize only the six decoded MODEL sample files
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib, zipfile
+          archive = pathlib.Path("work/face-model-sample.zip")
+          root = "pes18-content-rar-face-model-sample/100013/"
+          target = pathlib.Path("work/sample/100013")
+          target.mkdir(parents=True, exist_ok=True)
+          copied = []
+          with zipfile.ZipFile(archive) as zf:
+              for info in zf.infolist():
+                  name = info.filename
+                  if not name.startswith(root) or not name.endswith(".decoded.bin"):
+                      continue
+                  basename = pathlib.PurePosixPath(name).name
+                  output_name = basename.removesuffix(".decoded.bin") + ".model"
+                  destination = target / output_name
+                  destination.write_bytes(zf.read(info))
+                  copied.append({"source": name, "output": str(destination), "bytes": destination.stat().st_size})
+          if len(copied) != 6:
+              raise SystemExit(f"expected six decoded MODEL samples, found {len(copied)}")
+          pathlib.Path("reports/pes18-face-model-structure/sample-inputs.json").write_text(
+              __import__("json").dumps(copied, indent=2) + "\\n",
+              encoding="utf-8"
+          )
+          print("MODEL_SAMPLE_FILES", len(copied))
+          for row in copied:
+              print(row["output"], row["bytes"])
+          PY
+
+      - name: Compile and run MODEL structural inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes2018_model_header_inventory.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/pes2018_model_batch_structural_probe.py
+          python tools/pes_model/pes2018_model_header_inventory.py \
+            work/sample/100013 \
+            --output reports/pes18-face-model-structure/model-header-inventory.json
+          python tools/pes_model/pes2018_model_batch_structural_probe.py \
+            work/sample/100013 \
+            --output reports/pes18-face-model-structure/model-structural-probe.json
+
+      - name: Upload structural evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-face-model-sample-structural-audit
+          path: reports/pes18-face-model-structure/**
+          if-no-files-found: error
+          retention-days: 14

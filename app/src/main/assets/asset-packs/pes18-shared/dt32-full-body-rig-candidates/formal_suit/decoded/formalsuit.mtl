@@ -1,0 +1,8 @@
+<materialset>
+	<material name="formalsuit" shader="Basic_CNSR">
+		<sampler name="DiffuseMap" path="./formalsuit_bsm.dds" srgb="1" minfilter="linear" magfilter="linear" />
+		<sampler name="NormalMap" path="./formalsuit_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" />
+		<sampler name="SpecularMap" path="./formalsuit_spe.dds" srgb="1" minfilter="linear" magfilter="linear" />
+		<sampler name="RoughnessMap" path="./formalsuit_rgm.dds" srgb="1" minfilter="linear" magfilter="linear" />
+	</material>
+</materialset>

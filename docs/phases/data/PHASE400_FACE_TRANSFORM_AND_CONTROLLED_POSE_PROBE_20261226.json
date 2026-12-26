@@ -1,0 +1,313 @@
+{
+  "format": "keeyx-pes18-phase400-face-transform-and-controlled-pose-probe-v1",
+  "date": "2026-12-26",
+  "repository": "keeyx666/Native-Project",
+  "branch": "KeeyX-PES-New",
+  "probe_commit": "15350ed5191549a3a8510bee5b6ef18a0b220357",
+  "workflow": {
+    "name": "PHASE400 paired ASK block crosswalk against FRIG units and FACE v19 matrices",
+    "run_id": 51843830289,
+    "conclusion": "success",
+    "artifact_id": 17871491401,
+    "artifact_sha256": "9d5b77c84e8b5b3352e442d3a41973b1e35d21fa57a2c2503fbbb5a351012b70",
+    "latest_hierarchy_basis_probe": {
+      "run_id": 51844542725,
+      "conclusion": "success",
+      "artifact_id": 17870104698,
+      "artifact_sha256": "2186aa1d61e78cb17729c256c4f9030598b84b48b092044c48c46058a08376f1",
+      "candidate_render_parent_map": "assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json",
+      "result": {
+        "render_ask_vs_model_local_using_ask_parent": {
+          "median_angle_degrees": 13.340126,
+          "p90_angle_degrees": 140.124911,
+          "max_angle_degrees": 144.182594,
+          "within_5_degrees": 13,
+          "compared_bones": 29
+        },
+        "render_ask_vs_model_local_using_candidate_render_parent": {
+          "best_signed_axis_basis": {
+            "median_angle_degrees": 108.741366,
+            "p90_angle_degrees": 134.828873,
+            "max_angle_degrees": 146.44269,
+            "within_5_degrees": 1,
+            "compared_bones": 29
+          }
+        },
+        "render_ask_vs_model_global_signed_axis_best": {
+          "median_angle_degrees": 117.511123,
+          "p90_angle_degrees": 123.628586,
+          "max_angle_degrees": 134.828873,
+          "within_5_degrees": 0,
+          "compared_bones": 29
+        },
+        "interpretation": "Neither the candidate renderer parent hierarchy nor signed axis permutations reconciles the 32x4 ASK block with all FACE v19 local/global rotation matrices. No basis semantics or row-to-unit binding accepted."
+      }
+    }
+  },
+  "pinned_sources": {
+    "face_anim_skel_ask_sha256": "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad",
+    "face_render_skel_ask_sha256": "81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1",
+    "face_skel_frig_sha256": "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a",
+    "face_v19_sample_archive_sha256": "81d5720f4361377711d365431dfeba693ebb9c4c2778b341a0485adf156a9993",
+    "face_v19_decoded_payload_sha256": "e30a5f06f374115eb9fb6bd4b4c416a82a2b620ec6cace98b38b683da6b3ceb5"
+  },
+  "ask_frig_crosswalk": {
+    "ask_bone_records": 31,
+    "opaque_transform_block_rows": 32,
+    "floats_per_row": 4,
+    "frig_units": 32,
+    "frig_channel_descriptors": 59,
+    "frig_unit_to_ask_bone_crosswalk": "The existing PHASE399 per-unit channel map was re-read and its 32-unit coverage and ASK bone indices validated against the pinned animation ASK.",
+    "row_index_equals_frig_unit_index": "candidate tested, not proven",
+    "channel_index_equals_bone_index": false,
+    "animation_block": {
+      "zero_rows": 2,
+      "nonzero_rows_exactly_identity_1000": 30
+    },
+    "render_block": {
+      "zero_rows": 2,
+      "nonzero_rows": 30,
+      "rows_with_euclidean_norm_within_1e-4_of_one": 11,
+      "minimum_nonzero_row_norm": 0.307499,
+      "maximum_row_norm": 1.377381
+    }
+  },
+  "quaternion_hypothesis_only": {
+    "matrix_count": 40,
+    "basis": "FACE v19 3x4 matrices were inverted as rigid transforms; local candidates were derived using the ASK parent indices. This is an evidence comparison, not an asserted engine transform convention.",
+    "animation_ask_direct_global": {
+      "compared_bones": 29,
+      "best_median_angle_degrees": 114.633231,
+      "p90_angle_degrees": 180,
+      "max_angle_degrees": 180,
+      "within_5_degrees": 11
+    },
+    "animation_ask_parent_local": {
+      "compared_bones": 29,
+      "best_median_angle_degrees": 120,
+      "p90_angle_degrees": 180,
+      "max_angle_degrees": 180,
+      "within_5_degrees": 2
+    },
+    "render_ask_direct_global": {
+      "compared_bones": 29,
+      "best_median_angle_degrees": 120,
+      "p90_angle_degrees": 129.568681,
+      "max_angle_degrees": 131.008238,
+      "within_5_degrees": 0
+    },
+    "render_ask_parent_local": {
+      "best_component_permutation_to_xyzw": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "matrix_transposed": false,
+      "compared_bones": 29,
+      "best_median_angle_degrees": 13.340126,
+      "p90_angle_degrees": 140.124911,
+      "max_angle_degrees": 144.182594,
+      "within_1_degree": 11,
+      "within_5_degrees": 13
+    },
+    "seven_priority_rows_under_best_parent_local_hypothesis": {
+      "skf_eyelid_t_r": 1.794145,
+      "skf_eyelid_t_l": 13.340126,
+      "skf_eyelid_b_r": 27.991515,
+      "skf_eyelid_b_l": 29.344362,
+      "skf_lip_b_l": 136.610873,
+      "skf_lip_b_r": 140.124911,
+      "skf_lip_b_c": 143.422162
+    },
+    "decision": "The 32x4 block is not proven to be a conventional quaternion table. The earlier 23-close/7-unmatched split is not independently reproduced by this stricter single-convention comparison. No row-to-unit binding or quaternion semantics are accepted."
+  },
+  "controlled_skinning": {
+    "sample": "FACE v19 player 100013 candidate hierarchy, original four mesh palettes and vertex influence streams",
+    "mesh_vertex_counts": [
+      1374,
+      134,
+      40,
+      710
+    ],
+    "total_vertices_tested_per_pose": 2258,
+    "active_influence_lanes": 5363,
+    "maximum_weight_sum_absolute_error": 2.0116568e-7,
+    "moved_threshold_m": 0.000001,
+    "all_pose_outputs_finite": true,
+    "poses": {
+      "neutral": {
+        "moved_vertices": 0,
+        "max_displacement_m": 3.4127919e-7,
+        "rms_displacement_m": 1.1076551e-7
+      },
+      "blink_synthetic": {
+        "moved_vertices": 149,
+        "max_displacement_m": 0.00220863,
+        "rms_displacement_m": 0.0002109269
+      },
+      "mouth_synthetic": {
+        "moved_vertices": 367,
+        "max_displacement_m": 0.004218032,
+        "rms_displacement_m": 0.0005618192
+      },
+      "brow_synthetic": {
+        "moved_vertices": 118,
+        "max_displacement_m": 0.003599081,
+        "rms_displacement_m": 0.0002051065
+      },
+      "jaw_synthetic": {
+        "moved_vertices": 1228,
+        "max_displacement_m": 0.02009202,
+        "rms_displacement_m": 0.006898536
+      }
+    },
+    "classification": "Synthetic controlled local rotations only; these are not reconstructed from source GANI."
+  },
+  "gates": {
+    "ask_32x4_semantics_proven": false,
+    "row_to_frig_unit_binding_proven": false,
+    "all_40_model_matrices_crosswalked_to_ask": false,
+    "seven_priority_bones_resolved": false,
+    "neutral_candidate_rest_pose_checked": true,
+    "synthetic_blink_mouth_brow_jaw_skinning_checked": true,
+    "source_gani_driven_deformation_validated": false,
+    "mesh_boundary_continuity_validated": false,
+    "production_glb_apk_roster_xsave_modified": false,
+    "main_modified": false,
+    "phase400_complete": false,
+    "render_parent_hierarchy_hypothesis_resolves_ask_block": false,
+    "signed_axis_basis_resolves_ask_block": false,
+    "x360_28_byte_ask_record_boundary_confirmed": true,
+    "pes19_21_44_byte_ask_layout_rejected_for_x360": true,
+    "vector_byte7_shift_hypothesis_rejected": true,
+    "frig_unit31_size_corrected": true,
+    "face_constraint_block_separated": true,
+    "word16be_quaternion_candidate_decoded": true,
+    "ask_position_coordinate_basis_proven": false
+  },
+  "ask_record_layout_crosscheck": {
+    "format_version": 2,
+    "bone_count": 31,
+    "file_size_bytes": 1827,
+    "accepted_record_stride_bytes": 28,
+    "record_end_offset": 876,
+    "opaque_block": {
+      "offset": 876,
+      "row_count": 32,
+      "row_size_bytes": 16,
+      "end_offset_exclusive": 1388
+    },
+    "trailer": {
+      "offset": 1388,
+      "raw_hex": "3f800000"
+    },
+    "name_buffer_start": 1392,
+    "accepted_layout_evidence": "All 31 relative name pointers resolve to unique terminated ASCII names; parent indices remain in range and acyclic.",
+    "rejected_later_layout": {
+      "record_stride_bytes": 44,
+      "source_family": "PES19/PES21",
+      "reason": "invalid relative name pointers, invalid parent values, and nonsensical/non-finite position fields on both pinned X360 files."
+    }
+  },
+  "vector_byte7_correlation_crosscheck": {
+    "dynamic_vector3_16bit_payloads_14_bytes": 1672,
+    "clips_with_matching_records": 139,
+    "byte7_equals_frame_count_low_byte": 1672,
+    "interpretation": "unresolved byte-pattern correlation; byte 7 remains part of the tight-decoded second key's first half-float",
+    "tight_decode": {
+      "component_count": 5016,
+      "nonfinite_count": 0,
+      "absolute_values_gt_100": 379
+    },
+    "conditional_byte_shift": {
+      "component_count": 5016,
+      "nonfinite_count": 66,
+      "absolute_values_gt_100": 517
+    },
+    "decision": "one-byte shift rejected; no timestamp/padding/sentinel/translation semantics inferred"
+  },
+  "frig_layout_recheck_20261226": {
+    "unit_record_count": 32,
+    "unit_record_size_bytes": 32,
+    "unit_records_start": 176,
+    "unit_records_end_exclusive": 1200,
+    "unit31": {
+      "offset": 1168,
+      "end_exclusive": 1200,
+      "size_bytes": 32
+    },
+    "face_constraint_block": {
+      "offset": 1200,
+      "size_bytes": 748,
+      "end_exclusive": 1948,
+      "sha256": "62e1562c1c761251a139bfb9df55915e47a3d970aa755d5b6274bae577b42be9",
+      "record_count": 5,
+      "record_width_bytes": 28,
+      "subblock_offsets_relative": [
+        172,
+        316,
+        460,
+        604
+      ],
+      "subblock_names": [
+        "Eye",
+        "Eyelid",
+        "Mouth",
+        "MirrorL",
+        "MirrorR"
+      ],
+      "trailing_u32_hex": "1e7cbe3d",
+      "semantic_status": "bounded; numeric subblock semantics unresolved"
+    },
+    "bone_table": {
+      "offset": 1948,
+      "count": 31,
+      "entry_stride_bytes": 8,
+      "end_exclusive": 2200
+    }
+  },
+  "quaternion_word16be_candidate_20261226": {
+    "status": "all_quaternion_channels_decoded_exact_frame_span",
+    "bit_order": "LSB-first within big-endian 16-bit words",
+    "clip_count": 181,
+    "decoded_clip_count": 181,
+    "decode_errors": 0,
+    "dynamic_quaternion_channels": 4871,
+    "static_quaternion_channels": 921,
+    "total_quaternion_keys": 134437,
+    "dynamic_tracks_ending_exactly_at_frame_count": 4871,
+    "base_normal_degrees": {
+      "jaw": 1.494505,
+      "upper_eyelids": 25.010989,
+      "lower_eyelids": 5.010989,
+      "NMdriverB": 120
+    },
+    "clip_samples": {
+      "jaw_open_max_degrees": 7.472527,
+      "jaw_open_frame_count": 48,
+      "blink_upper_right_max_degrees": 25.010989,
+      "blink_frame_count": 8
+    },
+    "translations_applied": false,
+    "real_gani_cpu_skinning_validated": false,
+    "playback_approved": false
+  },
+  "ask_record_position_candidate_20261226": {
+    "observed_float_fields": "leading float at record+0; two intervening floats at record+4/+8 (zero in pinned records); trailing floats at record+20/+24",
+    "candidate_source_vector": "[leading_float, trailing_float_0, trailing_float_1]",
+    "candidate_model_local_axis_mapping": "[trailing_float_0, trailing_float_1, -leading_float]",
+    "crosscheck": {
+      "mapped_bones": 29,
+      "median_residual_m": 0.008059,
+      "rms_residual_m": 0.058643,
+      "max_residual_m": 0.181212,
+      "outlier_bones": [
+        "skf_lip_b_l",
+        "skf_lip_b_r",
+        "skf_lip_b_c"
+      ]
+    },
+    "accepted_runtime_semantics": false
+  }
+}

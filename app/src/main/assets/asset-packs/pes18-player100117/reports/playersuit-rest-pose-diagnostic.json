@@ -1,0 +1,1583 @@
+{
+  "status": "diagnostic_glb_exported_and_rest_pose_checked",
+  "source_cpk": "dt32_x36.cpk",
+  "source_cpk_sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+  "model_source": {
+    "path": "common/character1/model/character/parts/playersuit/playersuit.model",
+    "absolute_offset": 256976896,
+    "stored_size": 354181,
+    "decoded_size": 584064,
+    "stored_sha256": "780d865ae1f72e31854969ee118576dc7bcd43653ca73d8f10cf3c7bf9cf5430",
+    "decoded_sha256": "91c663058de8a7b1dd9816fdd3ae3944c6265684aa857bcd3098e8ff8110d39c",
+    "cpk_codec": "raw",
+    "wesys": {
+      "format": "wesys_zlib",
+      "is_wesys": true,
+      "flags_hex": "011001",
+      "compressed_size": 354165,
+      "uncompressed_size": 584064,
+      "zlib_header_hex": "78da"
+    }
+  },
+  "skeleton_source": {
+    "path": "common/character1/model/character/body/body.skl",
+    "absolute_offset": 1736704,
+    "stored_size": 3246,
+    "decoded_size": 5240,
+    "stored_sha256": "114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e",
+    "decoded_sha256": "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a",
+    "cpk_codec": "raw",
+    "wesys": {
+      "format": "wesys_zlib",
+      "is_wesys": true,
+      "flags_hex": "011001",
+      "compressed_size": 3230,
+      "uncompressed_size": 5240,
+      "zlib_header_hex": "78da"
+    }
+  },
+  "model": "common/character1/model/character/parts/playersuit/playersuit.model",
+  "skeleton": "common/character1/model/character/body/body.skl",
+  "model_version": 19,
+  "geometry_count": 1,
+  "mesh_count": 1,
+  "vertex_count": 6766,
+  "triangle_count": 10848,
+  "skin_joint_count": 51,
+  "active_weighted_vertex_slot_count": 18076,
+  "root_joint_count": 33,
+  "body_skl_root_count": 47,
+  "model_skl_inverse_numeric_crosswalk": {
+    "compared_bone_count": 51,
+    "skipped_bone_count": 0,
+    "exact_numeric_match_count": 0,
+    "tolerance_match_counts": {
+      "1e-05": 34,
+      "1e-04": 49,
+      "1e-03": 49
+    },
+    "max_absolute_difference": 0.406460389934,
+    "per_bone": [
+      {
+        "bone_name": "dsk_hip",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 3.02951e-07,
+        "max_absolute_difference_component_indices": [
+          2,
+          5
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_3",
+          "row_2_col_2"
+        ],
+        "component_signed_differences": [
+          0.0,
+          -2.02085e-07,
+          -3.02951e-07,
+          -3.341e-09,
+          0.0,
+          3.02951e-07,
+          -2.02085e-07,
+          -1.3077e-08,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_thigh_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.7305165e-05,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          -1.1509e-08,
+          -6.414e-08,
+          3.0745e-08,
+          -1.95519e-07,
+          -1.7305165e-05,
+          -5.546e-08,
+          -1.1882e-08,
+          1.07345e-07,
+          -7.6554e-08,
+          -2.9148e-08,
+          -6.73319e-07,
+          6.6518e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_leg_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.75018e-07,
+        "max_absolute_difference_component_indices": [
+          10
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_3"
+        ],
+        "component_signed_differences": [
+          1.11334e-07,
+          4.6994e-08,
+          -9.021e-08,
+          -4.38026e-07,
+          -6.44027e-07,
+          -2.0336e-07,
+          -1.09012e-07,
+          1.32657e-07,
+          -7.971e-08,
+          -3.451e-09,
+          -6.75018e-07,
+          5.0109e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_foot_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.71785e-07,
+        "max_absolute_difference_component_indices": [
+          10
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_3"
+        ],
+        "component_signed_differences": [
+          -5.44675e-07,
+          -1.36053e-07,
+          -9.6366e-08,
+          -4.312e-09,
+          -3.55784e-07,
+          -2.25495e-07,
+          1.11514e-07,
+          2.99171e-07,
+          -7.7554e-08,
+          -2.0833e-08,
+          -6.71785e-07,
+          2.9903e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_thigh_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.7305165e-05,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          1.1509e-08,
+          -6.4142e-08,
+          3.0729e-08,
+          -1.95516e-07,
+          1.7305165e-05,
+          -5.546e-08,
+          -1.1882e-08,
+          1.07345e-07,
+          -7.6554e-08,
+          2.9137e-08,
+          6.7319e-07,
+          -6.65e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_leg_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.75018e-07,
+        "max_absolute_difference_component_indices": [
+          10
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_3"
+        ],
+        "component_signed_differences": [
+          -1.11334e-07,
+          4.6994e-08,
+          -9.021e-08,
+          -4.38026e-07,
+          6.44027e-07,
+          -2.0336e-07,
+          -1.09012e-07,
+          1.32657e-07,
+          -7.971e-08,
+          3.451e-09,
+          6.75018e-07,
+          -5.0109e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_foot_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.78854e-07,
+        "max_absolute_difference_component_indices": [
+          10
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_3"
+        ],
+        "component_signed_differences": [
+          5.51749e-07,
+          -6.6832e-08,
+          5.48e-09,
+          -1.5093e-08,
+          3.62497e-07,
+          -1.25638e-07,
+          -2.0876e-08,
+          2.99054e-07,
+          -7.8345e-08,
+          1.4949e-08,
+          6.78854e-07,
+          -2.9715e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_belly",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.23485e-07,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          0.0,
+          2.28858e-07,
+          -2.07092e-07,
+          -6.23485e-07,
+          0.0,
+          -2.07092e-07,
+          -2.28858e-07,
+          -3.9855e-08,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_chest",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 4.16927e-07,
+        "max_absolute_difference_component_indices": [
+          7
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_4"
+        ],
+        "component_signed_differences": [
+          4.9e-11,
+          1.6267e-08,
+          3.69281e-07,
+          -4.16529e-07,
+          4.9e-11,
+          3.69281e-07,
+          -1.6267e-08,
+          -4.16927e-07,
+          0.0,
+          5.3e-11,
+          -4.4e-11,
+          -5.8e-11
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_neck",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 4.41907e-07,
+        "max_absolute_difference_component_indices": [
+          7
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_4"
+        ],
+        "component_signed_differences": [
+          4.3e-11,
+          -1.59576e-07,
+          3.94533e-07,
+          -2.6615e-07,
+          5.3e-11,
+          3.94533e-07,
+          1.59576e-07,
+          -4.41907e-07,
+          0.0,
+          5.3e-11,
+          -4.4e-11,
+          -5.8e-11
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_shoulder_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 2.5671112e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          7.7e-11,
+          -8.756199e-06,
+          -7.53101e-07,
+          2.5671112e-05,
+          7.53102e-07,
+          -9.7184e-08,
+          1e-12,
+          -1.93607e-07,
+          -8.756199e-06,
+          -7.7e-11,
+          -9.7191e-08,
+          1.877143e-06
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_upperarm_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.9239733e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.2446327e-05,
+          -1.2189915e-05,
+          -1.114959e-06,
+          1.9239733e-05,
+          1.502261e-06,
+          -9.26544e-07,
+          -1.48621e-07,
+          2.250743e-06,
+          -1.2240458e-05,
+          1.2238214e-05,
+          1.01718e-06,
+          -1.7236638e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_forearm_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.7368806e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.0546934e-05,
+          -1.1236865e-05,
+          -1.203515e-06,
+          1.7368806e-05,
+          4.504314e-06,
+          1.400053e-06,
+          2.10145e-07,
+          -2.603136e-06,
+          -1.1284102e-05,
+          1.1222914e-05,
+          1.113361e-06,
+          -1.6442583e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_hand_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.8777551e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.1859938e-05,
+          -1.1935387e-05,
+          -1.144765e-06,
+          1.8777551e-05,
+          2.55436e-06,
+          -6.74353e-07,
+          7.689e-09,
+          5.83858e-07,
+          -1.1945621e-05,
+          1.1943035e-05,
+          1.006322e-06,
+          -1.6280938e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_shoulder_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 8.735049e-06,
+        "max_absolute_difference_component_indices": [
+          1
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_2"
+        ],
+        "component_signed_differences": [
+          -1.02e-10,
+          -8.735049e-06,
+          -5.110187e-06,
+          8.8871e-08,
+          -5.110193e-06,
+          -6.96376e-07,
+          2.7e-11,
+          8.83237e-07,
+          -8.735045e-06,
+          7.7e-11,
+          6.96421e-07,
+          1.31564e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_upperarm_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.519127e-06,
+        "max_absolute_difference_component_indices": [
+          5
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_2"
+        ],
+        "component_signed_differences": [
+          4.50537e-07,
+          -2.88244e-07,
+          -5.09245e-07,
+          4.53333e-07,
+          -3.7976e-08,
+          -1.519127e-06,
+          8.4443e-08,
+          9.14991e-07,
+          -4.15907e-07,
+          -3.36542e-07,
+          4.44211e-07,
+          1.001139e-06
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_forearm_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.05431e-06,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -6.56402e-07,
+          4.75461e-07,
+          -5.53801e-07,
+          -1.05431e-06,
+          -3.9933e-08,
+          -7.22796e-07,
+          1.547e-07,
+          1.046972e-06,
+          5.01241e-07,
+          6.41627e-07,
+          3.67826e-07,
+          6.8443e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "sk_hand_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 9.36224e-07,
+        "max_absolute_difference_component_indices": [
+          7
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_4"
+        ],
+        "component_signed_differences": [
+          7.2735e-08,
+          -5.3523e-08,
+          -5.38358e-07,
+          -2.13531e-07,
+          -6.9791e-08,
+          -7.10014e-07,
+          7.9988e-08,
+          9.36224e-07,
+          -9.585e-08,
+          4.4036e-08,
+          4.66862e-07,
+          1.0829e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_clavicle_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.45341e-07,
+        "max_absolute_difference_component_indices": [
+          2
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_3"
+        ],
+        "component_signed_differences": [
+          -1.90084e-07,
+          2.8936e-08,
+          -6.45341e-07,
+          -6.2579e-08,
+          6.23881e-07,
+          -2.8542e-08,
+          -2.56948e-07,
+          1.30566e-07,
+          -3.4958e-08,
+          4.821e-09,
+          1.01184e-07,
+          2.73232e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_clavicle_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.80787e-07,
+        "max_absolute_difference_component_indices": [
+          2
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_3"
+        ],
+        "component_signed_differences": [
+          -3.10468e-07,
+          -3.5177e-08,
+          6.80787e-07,
+          -6.22e-10,
+          6.4674e-07,
+          -9.2092e-08,
+          2.31177e-07,
+          1.10295e-07,
+          1.6441e-08,
+          2.6284e-08,
+          2.4566e-07,
+          4.08975e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_knee_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.12213e-07,
+        "max_absolute_difference_component_indices": [
+          1
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_2"
+        ],
+        "component_signed_differences": [
+          -5.575e-09,
+          1.12213e-07,
+          8.2565e-08,
+          -3.201e-09,
+          -6.86e-10,
+          -4.9558e-08,
+          -1.06017e-07,
+          -2.8929e-08,
+          1.1088e-08,
+          7.912e-09,
+          5.957e-09,
+          1.08677e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_knee_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 7.3594e-08,
+        "max_absolute_difference_component_indices": [
+          8
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_1"
+        ],
+        "component_signed_differences": [
+          -1.141e-09,
+          -1.2869e-08,
+          -6.4931e-08,
+          4.1614e-08,
+          6.4341e-08,
+          -3.0603e-08,
+          3.0269e-08,
+          -1.6682e-08,
+          -7.3594e-08,
+          -5.9391e-08,
+          -2.617e-09,
+          -2.0247e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_forearm_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.7688043e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.0525502e-05,
+          -1.125906e-05,
+          -1.149139e-06,
+          1.7688043e-05,
+          4.481763e-06,
+          1.390931e-06,
+          2.0365e-07,
+          -2.5184e-06,
+          -1.1251239e-05,
+          1.1184418e-05,
+          1.075357e-06,
+          -1.6019958e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_upperarm_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 7.78573e-07,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          5.2e-09,
+          -4.5625e-08,
+          -7.3325e-08,
+          5.16679e-07,
+          -7.11e-10,
+          -9.5083e-08,
+          4.2358e-08,
+          1.36544e-07,
+          -7.8499e-08,
+          1.28874e-07,
+          6.1431e-08,
+          -7.78573e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_forearm_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 8.08543e-07,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -2.20963e-07,
+          1.99641e-07,
+          -8.608e-09,
+          -8.08543e-07,
+          1.2816e-08,
+          -5.6108e-08,
+          -1.7056e-08,
+          2.04896e-07,
+          2.05412e-07,
+          1.57013e-07,
+          1.314e-08,
+          2.302e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_wrist_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.9088945e-05,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          1.1998795e-05,
+          -1.2011551e-05,
+          -1.09877e-06,
+          1.6165901e-05,
+          2.632183e-06,
+          -7.03357e-07,
+          -1.18019e-07,
+          6.91433e-07,
+          -1.1813021e-05,
+          -1.209837e-05,
+          -1.220493e-06,
+          1.9088945e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_wrist_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 2.4637e-07,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          -4.2813e-08,
+          -3.0474e-08,
+          6.1415e-08,
+          4.4316e-08,
+          7.9192e-08,
+          -2.7178e-08,
+          1.3098e-08,
+          1.49362e-07,
+          -3.9541e-08,
+          1.26261e-07,
+          -3.7264e-08,
+          2.4637e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_collar_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 3.43455e-07,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          -8.1009e-08,
+          2.1604e-08,
+          5.615e-09,
+          1.9284e-08,
+          3.43455e-07,
+          -5.615e-09,
+          2.1604e-08,
+          -2.4227e-08,
+          0.0,
+          1.64798e-07,
+          -3.12035e-07,
+          -2.41991e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_collar_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.20271e-06,
+        "max_absolute_difference_component_indices": [
+          7
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_4"
+        ],
+        "component_signed_differences": [
+          8.1008e-08,
+          2.22538e-07,
+          -6.88401e-07,
+          6.79009e-07,
+          -3.43461e-07,
+          6.88401e-07,
+          2.22538e-07,
+          -1.20271e-06,
+          0.0,
+          1.64798e-07,
+          -3.12041e-07,
+          -2.41992e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_neckback",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 2.2637001e-05,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          -2.460869e-06,
+          6.65745e-07,
+          -6e-12,
+          -2.807265e-06,
+          -2.2637001e-05,
+          5.13e-10,
+          6.6569e-07,
+          -3.026e-08,
+          5.18e-10,
+          2.2636998e-05,
+          -2.460884e-06,
+          -6.04998e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_toe_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.72249e-07,
+        "max_absolute_difference_component_indices": [
+          9
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_2"
+        ],
+        "component_signed_differences": [
+          -7.799e-08,
+          6.3216e-08,
+          1.36477e-07,
+          -1.6611e-08,
+          1.50971e-07,
+          -4.2332e-08,
+          -2.7667e-08,
+          3.4888e-08,
+          -9.4219e-08,
+          1.72249e-07,
+          -3.061e-08,
+          2.1711e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_toe_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.6566e-08,
+        "max_absolute_difference_component_indices": [
+          5
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_2"
+        ],
+        "component_signed_differences": [
+          4.0583e-08,
+          3.4784e-08,
+          -6.59e-10,
+          -4.97e-08,
+          -4.4385e-08,
+          6.6566e-08,
+          5.5644e-08,
+          4.8906e-08,
+          4.153e-09,
+          -5.7828e-08,
+          1.6299e-08,
+          7.661e-09
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_hem_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.6631491e-05,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          -5.8685e-08,
+          -7.3115e-08,
+          1.5186e-08,
+          -4.966e-09,
+          -1.6631491e-05,
+          4.002e-09,
+          -2.2491e-08,
+          -2.4717e-08,
+          -8.2314e-08,
+          2.6767e-08,
+          6.172e-09,
+          -9.05e-10
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_hem_f_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 5.6177e-07,
+        "max_absolute_difference_component_indices": [
+          0
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_1"
+        ],
+        "component_signed_differences": [
+          5.6177e-07,
+          1.73533e-07,
+          -4.7289e-08,
+          6.2634e-08,
+          -2.17058e-07,
+          4.9111e-08,
+          -3.94372e-07,
+          -3.1534e-08,
+          3.47578e-07,
+          6.3946e-08,
+          2.71e-10,
+          4.1158e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_hem_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.6631491e-05,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          5.8685e-08,
+          -7.3116e-08,
+          1.5176e-08,
+          -4.965e-09,
+          1.6631491e-05,
+          4.002e-09,
+          -2.2491e-08,
+          -2.4717e-08,
+          -8.2314e-08,
+          -2.6773e-08,
+          -6.251e-09,
+          9.15e-10
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_hem_f_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 5.6177e-07,
+        "max_absolute_difference_component_indices": [
+          0
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_1"
+        ],
+        "component_signed_differences": [
+          -5.6177e-07,
+          1.73533e-07,
+          -4.7289e-08,
+          6.2634e-08,
+          2.17058e-07,
+          4.9111e-08,
+          -3.94372e-07,
+          -3.1534e-08,
+          3.47578e-07,
+          -6.3946e-08,
+          -2.71e-10,
+          -4.1158e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_foot_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.86531e-07,
+        "max_absolute_difference_component_indices": [
+          9
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_2"
+        ],
+        "component_signed_differences": [
+          -1.16507e-07,
+          6.2026e-08,
+          6.44e-09,
+          -1.0821e-08,
+          1.33513e-07,
+          8.146e-09,
+          -1.0815e-07,
+          1.6486e-08,
+          5.119e-09,
+          1.86531e-07,
+          -1.6192e-08,
+          -1.0746e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_forearm_t_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.9125426e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.1882631e-05,
+          -1.2201853e-05,
+          5.4541e-08,
+          1.9125426e-05,
+          3.150159e-06,
+          1.571889e-06,
+          6.5795e-08,
+          -2.159909e-06,
+          -1.2327951e-05,
+          1.2157495e-05,
+          -3.301e-08,
+          -1.7181421e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_forearm_t_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 7.7579e-07,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          2.45916e-07,
+          -1.61251e-07,
+          9.0913e-08,
+          -5.032e-08,
+          -1.71394e-07,
+          2.7959e-07,
+          -1.2785e-08,
+          -2.68651e-07,
+          -3.22408e-07,
+          -2.88008e-07,
+          -2.3969e-07,
+          7.7579e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_scapula_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 7.28985e-07,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          2.54953e-07,
+          -1.14419e-07,
+          -5.57141e-07,
+          3.94661e-07,
+          7.28985e-07,
+          3.1947e-08,
+          1.45267e-07,
+          -1.09621e-07,
+          -5.6133e-08,
+          -4.799e-08,
+          -4.26582e-07,
+          -6.37819e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_pectoralis_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 7.25608e-07,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          -3.61171e-07,
+          -5.3426e-08,
+          -5.86632e-07,
+          8.3055e-08,
+          7.25608e-07,
+          -3.2583e-08,
+          -4.52092e-07,
+          3.538e-09,
+          -1.102e-07,
+          -1.02388e-07,
+          -2.85723e-07,
+          -1.2601e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_deltoid_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 0.406460389934,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -0.183062360527,
+          -0.253129041277,
+          0.017626093096,
+          0.406460389934,
+          -0.000388866148,
+          -0.000539321447,
+          3.7471073e-05,
+          0.00086592525,
+          -0.251964455681,
+          0.183909466749,
+          0.024260291789,
+          -0.230485157849
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": false,
+        "within_1e-03": false
+      },
+      {
+        "bone_name": "dsk_upperarm_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.9891766e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.237365e-05,
+          -1.217818e-05,
+          -5.66387e-07,
+          1.9891766e-05,
+          7.15064e-07,
+          -1.752089e-06,
+          -6.38e-08,
+          2.616083e-06,
+          -1.2244105e-05,
+          1.2198945e-05,
+          4.76813e-07,
+          -1.5888058e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_pectoralis_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 2.00882e-07,
+        "max_absolute_difference_component_indices": [
+          4
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_2_col_1"
+        ],
+        "component_signed_differences": [
+          1.1796e-08,
+          -1.54738e-07,
+          -6.8844e-08,
+          1.06532e-07,
+          -2.00882e-07,
+          -6.9335e-08,
+          -1.5182e-07,
+          6.965e-09,
+          -1.50517e-07,
+          1.76602e-07,
+          1.05883e-07,
+          -5.2863e-08
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_scapula_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 7.05638e-07,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          5.349e-09,
+          -6.7593e-08,
+          8.2254e-08,
+          4.0604e-07,
+          9.0578e-08,
+          2.6531e-08,
+          -1.738e-09,
+          -6.0102e-08,
+          1.6064e-08,
+          -3.4401e-08,
+          -1.40259e-07,
+          7.05638e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_deltoid_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 0.406446407266,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          0.183048064756,
+          -0.253120810468,
+          0.017625580664,
+          0.406446407266,
+          0.017114270298,
+          0.012492311059,
+          0.001647821838,
+          -0.015656068125,
+          -0.251373626826,
+          -0.183469879544,
+          -0.024204142616,
+          0.229931412691
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": false,
+        "within_1e-03": false
+      },
+      {
+        "bone_name": "dsk_upperarm_long_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 1.8595751e-05,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -1.1908096e-05,
+          -1.1827103e-05,
+          -7.548e-09,
+          1.8595751e-05,
+          -2.7218e-08,
+          -1.663216e-06,
+          2.0201e-08,
+          2.584373e-06,
+          -1.1921778e-05,
+          1.1907035e-05,
+          -1.7589e-08,
+          -1.6183748e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_upperarm_long_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 6.50579e-07,
+        "max_absolute_difference_component_indices": [
+          3
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_1_col_4"
+        ],
+        "component_signed_differences": [
+          -2.95371e-07,
+          2.50148e-07,
+          -6.1745e-08,
+          -6.50579e-07,
+          -1.358e-09,
+          -4.3574e-08,
+          4.2459e-08,
+          5.9413e-08,
+          2.21997e-07,
+          4.24866e-07,
+          5.0737e-08,
+          -4.79499e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_elbow_r",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 4.34638e-07,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          2.76002e-07,
+          -1.30654e-07,
+          -1.27936e-07,
+          2.74974e-07,
+          3.11556e-07,
+          -1.09409e-07,
+          -1.1101e-08,
+          3.00261e-07,
+          -1.38829e-07,
+          -4.24294e-07,
+          -2.01565e-07,
+          4.34638e-07
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_elbow_l",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 2.2065929e-05,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          -3.089974e-06,
+          -1.619098e-06,
+          -5.1463e-08,
+          2.260559e-06,
+          -1.5255354e-05,
+          -7.480329e-06,
+          9.354e-08,
+          1.3159666e-05,
+          -7.696462e-06,
+          1.5542967e-05,
+          -7.1432e-08,
+          -2.2065929e-05
+        ],
+        "matches_exactly": false,
+        "within_1e-05": false,
+        "within_1e-04": true,
+        "within_1e-03": true
+      },
+      {
+        "bone_name": "dsk_belly_scale",
+        "model_matrix_value_source": "raw_float32_values",
+        "max_absolute_difference": 4.5e-11,
+        "max_absolute_difference_component_indices": [
+          11
+        ],
+        "max_absolute_difference_component_labels": [
+          "row_3_col_4"
+        ],
+        "component_signed_differences": [
+          -4.1e-11,
+          0.0,
+          0.0,
+          0.0,
+          4.5e-11,
+          -0.0,
+          0.0,
+          0.0,
+          0.0,
+          -4.1e-11,
+          -4.5e-11,
+          4.5e-11
+        ],
+        "matches_exactly": false,
+        "within_1e-05": true,
+        "within_1e-04": true,
+        "within_1e-03": true
+      }
+    ],
+    "skipped": [],
+    "hypothesis": "Full-precision MODEL binary32 3x4 payload (when retained) is compared with the inverse of the same-name body.skl 3x4 payload. This supports a numeric reference-transform crosswalk only; it does not prove GLB inverseBindMatrices, parent-space, handedness, or animation semantics."
+  },
+  "hierarchy_global_bind_max_abs_error": 3.3306690738754696e-16,
+  "cpu_rest_pose_max_abs_vertex_error": 4.440892098500626e-16,
+  "weight_sum_min": 0.9999182820320129,
+  "weight_sum_max": 1.0000001192092896,
+  "source_material": {
+    "path": "common/character1/model/character/parts/playersuit/playersuit.mtl",
+    "shader": "Basic_CNSR",
+    "maps": {
+      "DiffuseMap": "playersuit_bsm.dds",
+      "NormalMap": "playersuit_nrm.dds",
+      "SpecularMap": "playersuit_spe.dds",
+      "RoughnessMap": "playersuit_rgm.dds"
+    }
+  },
+  "glb_output": "playersuit-rest-pose-diagnostic.glb",
+  "glb_container_validation": {
+    "valid": true,
+    "version": 2,
+    "declared_length": 464504,
+    "json_chunk_bytes": 17228,
+    "binary_chunk_bytes": 447248,
+    "buffer_view_count": 7,
+    "accessor_count": 7,
+    "mesh_count": 1,
+    "skin_count": 1
+  },
+  "glb_size_bytes": 464504,
+  "glb_sha256": "ad25ea259e17a3fe9ded42cea6b96f5fbce3dfe938cad71cc08e187cd124c82b",
+  "limitations": [
+    "This output is a rest-pose diagnostic GLB, not an approved production player asset.",
+    "The matrix composition is algebraically constructed from source MODEL matrices and SKL hierarchy; CPU rest-pose preservation is not an independent game-runtime pose test.",
+    "Some same-name helper-bone MODEL payloads differ from inverse(body.skl), including dsk_deltoid_l/r; the MODEL payload is preserved per mesh rather than replaced with a shared SKL value.",
+    "The SKL parent graph is used as the current diagnostic hierarchy; the exact PES18 runtime render/animation hierarchy has not been independently captured.",
+    "No PES18 animation clip, player identity assignment, hair/face attachment, boots, or body-to-head assembly is included.",
+    "Original Basic_CNSR material and DDS textures are inventoried but not converted; the GLB uses a neutral material.",
+    "No production Android/Filament renderer or physical-device validation is claimed."
+  ]
+}

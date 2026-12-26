@@ -1,0 +1,122 @@
+{
+  "format": "keeyx-pes18-x360-gani-track-unit-face-rig-gate-v1",
+  "phase": 397,
+  "status": "blocked_face_rig_mapping_source_missing",
+  "repository": "keeyx666/Native-Project",
+  "branch": "KeeyX-PES-New",
+  "checked_code_commit": "a3f2de2a15003e2828d8c643aecbecd8694d42c4",
+  "reused_source": {
+    "release_tag": "leeyx-body-v11",
+    "asset": "MINI.PATCH.PES18.V1.zip",
+    "asset_size_bytes": 2074976814,
+    "asset_sha256": "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d",
+    "prior_corrected_inventory_run": 51730427714,
+    "artifact_id": 17826668470,
+    "artifact_sha256": "ec1ed1f37ab604ca0698583e2c990b98b14f4dc3487f3e7e173aed7389807ffa",
+    "overlay_not_proven_original_retail_base_game": true
+  },
+  "previously_audited_packages": {
+    "dt80_100U_x36": {
+      "toc_entries": 4763,
+      "extension_counts": {
+        "gani": 3,
+        "model": 60
+      },
+      "ask": 0,
+      "frig": 0,
+      "mtar": 0,
+      "skl": 0,
+      "gani_paths": [
+        "common/demo/anime/FoxAnim/FixDemo/Animations/dml_mobH_audi_yell_fence_03.gani",
+        "common/demo/anime/FoxAnim/FixDemo/Animations/dml_mobH_audi_yell_southAmerica_08.gani",
+        "common/demo/anime/FoxAnim/FixDemo/Animations/dml_mobH_audi_yell_southAmerica_09.gani"
+      ]
+    },
+    "etc": {
+      "toc_entries": 145,
+      "body_skl_entries": 1,
+      "ask": 0,
+      "frig": 0,
+      "gani": 0,
+      "mtar": 0
+    },
+    "face": {
+      "toc_entries": 619,
+      "nested_face_cpk_count": 110,
+      "ask": 0,
+      "frig": 0,
+      "gani": 0,
+      "mtar": 0,
+      "skl": 0,
+      "nested_child_rig_or_clip_extension_count": 0,
+      "child_result_reused_from_phase391": true
+    },
+    "kit": {
+      "toc_entries": 6521,
+      "body_skl_entries": 1,
+      "ask": 0,
+      "frig": 0,
+      "gani": 0,
+      "mtar": 0
+    }
+  },
+  "parser_result": {
+    "x360_gani_samples": 3,
+    "structurally_decoded": 3,
+    "hashes_crosschecked": 3,
+    "track_groups_per_clip": 18,
+    "channels_per_clip": 20,
+    "all_samples_demo_audi_yell": true,
+    "player_face_clip_verified": false,
+    "face_rig_mapped": false,
+    "real_face_pose_validated": false,
+    "terminal_key_anomaly": "18/20 channels per clip end after declared frame_count; unresolved"
+  },
+  "channel_semantics": {
+    "channel_index_treated_as_bone_index": false,
+    "external_format_warning": "PES GANI research describes ChannelIndex as a track-unit index and .frig as the unit-to-bone mapping. Cross-version/body example only; not X360 FACE proof.",
+    "reference": "https://reshax.com/topic/19597-pes-gani-mtargani-reader-with-the-clip-name-map-4105-of-4389-named/",
+    "mapping_gate": "No direct channel-index-to-face-bone mapping until same-source X360 FACE ASK/FRIG is decoded and validated."
+  },
+  "gates": {
+    "x360_face_source_provenance": false,
+    "face_ask_decoded": false,
+    "face_frig_unit_bone_map_decoded": false,
+    "player_face_gani_found": false,
+    "track_units_mapped_to_40_face_bones": false,
+    "terminal_key_timing_validated": false,
+    "real_clip_face_deformation_validated": false,
+    "production_glb_approved": false
+  },
+  "required_source": {
+    "preferred": "dt13_x36.cpk",
+    "alternative": "same-version PES2018 X360 CPK with matching face animation skeleton and player-face clips",
+    "needed": [
+      "face_anim_skel.ask",
+      "face_render_skel.ask",
+      "face_skel.frig",
+      "at least one player-face .gani"
+    ],
+    "provenance": [
+      "original CPK filename/path",
+      "extraction provenance",
+      "complete CPK size and SHA-256",
+      "entry paths and payload SHA-256"
+    ]
+  },
+  "ci": {
+    "native_run": 51756503477,
+    "native_conclusion": "success",
+    "native_code_commit": "a3f2de2a15003e2828d8c643aecbecd8694d42c4",
+    "mini_patch_run": 51756503501,
+    "mini_patch_last_observed": "in_progress"
+  },
+  "boundary": {
+    "no_content_rar_audit_repeated": true,
+    "no_983_child_cpk_toc_audit_repeated": true,
+    "no_player_100013_extraction_repeated": true,
+    "no_pc_asset_substituted": true,
+    "no_production_asset_changed": true,
+    "main_head_at_check": "bdd0a09a88b1a693df15076ee48631c45f6a3367"
+  }
+}

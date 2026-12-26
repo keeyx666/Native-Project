@@ -22,8 +22,15 @@ def decode_wesys(raw: bytes) -> bytes:
     expected_size = int.from_bytes(raw[12:16], "big")
     if compressed_size != len(raw) - 16:
         raise ValueError("WESYS compressed-size mismatch")
+    if expected_size <= 0 or expected_size > 64 * 1024 * 1024:
+        raise ValueError("WESYS declared output exceeds the 64 MiB audit bound")
     dec = zlib.decompressobj()
-    payload = dec.decompress(raw[16:]) + dec.flush()
+    payload = dec.decompress(raw[16:], expected_size + 1)
+    if len(payload) > expected_size or dec.unconsumed_tail:
+        raise ValueError("WESYS output exceeds declared decoded size")
+    payload += dec.flush(expected_size + 1 - len(payload))
+    if len(payload) > expected_size:
+        raise ValueError("WESYS output exceeds declared decoded size")
     if not dec.eof or dec.unused_data or dec.unconsumed_tail:
         raise ValueError("WESYS zlib stream is not strictly complete")
     if len(payload) != expected_size:
@@ -57,7 +64,7 @@ def array(data: bytes, start: int, width: int | None, label: str,
 
 
 def inspect_payload(payload: bytes, source: str = "") -> dict:
-    if len(payload) < 0x2E1B0 or payload[:5] != b"MODEL":
+    if len(payload) < 0x18 or payload[:5] != b"MODEL":
         raise ValueError("payload is truncated or missing MODEL magic")
     version = int.from_bytes(payload[12:16], "big")
     if version != 19:

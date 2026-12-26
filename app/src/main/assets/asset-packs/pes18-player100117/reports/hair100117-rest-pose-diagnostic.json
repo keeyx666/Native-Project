@@ -1,0 +1,80 @@
+{
+  "format": "keeyx-pes18-hair-restpose-glb-v1",
+  "status": "DIAGNOSTIC_SKINNED_RESTPOSE_EXPORTED",
+  "source": {
+    "wrapper_bytes": 84431,
+    "wrapper_sha256": "9e090d732712a67c59295e2959afc7df0ae926de9a241708a9669f680aa678c4",
+    "decoded_bytes": 133920,
+    "decoded_sha256": "8ed8e801db641084cf6f5c215860d136776d67d913a597a4b2ed4c66d0baea5d"
+  },
+  "model": {
+    "version": 19,
+    "palette_bones": 6,
+    "geometry_count": 3,
+    "mesh_count": 3,
+    "vertices": 1877,
+    "triangles": 2248,
+    "palette_order": [
+      "sk_chest",
+      "sk_neck",
+      "sk_head",
+      "dsk_neckback",
+      "dsk_scm",
+      "skf_jaw"
+    ],
+    "exported_mesh_count": 3,
+    "static_unweighted_source_meshes": [
+      {
+        "mesh_index": 0,
+        "geometry_index": 0,
+        "vertices": 4,
+        "triangles": 2,
+        "status": "retained_static_without_skinning",
+        "reason": "source has bone IDs but no weight stream; geometry is preserved without invented weights"
+      }
+    ]
+  },
+  "meshes": [
+    {
+      "mesh_index": 1,
+      "geometry_index": 1,
+      "vertices": 341,
+      "triangles": 572,
+      "bone_group_size": 5,
+      "active_weighted_vertices": 341
+    },
+    {
+      "mesh_index": 2,
+      "geometry_index": 2,
+      "vertices": 1532,
+      "triangles": 1674,
+      "bone_group_size": 3,
+      "active_weighted_vertices": 1532
+    }
+  ],
+  "glb": {
+    "valid": true,
+    "bytes": 139640,
+    "nodes": 10,
+    "meshes": 3,
+    "skins": 1,
+    "joints": 6,
+    "static_mesh_nodes": 1,
+    "accessors": 17,
+    "sha256": "e9d497bc68ff252bbd9d61b0309e4956648061b0ce275d57a137a7c7f66be3a4"
+  },
+  "rest_pose": {
+    "max_cpu_vertex_displacement": 4.5511109706005486e-07,
+    "tolerance": 2e-05,
+    "status": "PASS"
+  },
+  "limitations": [
+    "flat joint hierarchy preserves the source palette but is not a proven runtime parent hierarchy",
+    "GANI quaternion/translation retargeting remains disabled",
+    "PES shader, DDS texture channels and material slots are not converted",
+    "hair/head/neck attachment and player identity are not certified",
+    "source material slot identities are retained but their PES shader and DDS channels are not converted",
+    "the 4-vertex source mesh without weights is retained as unskinned static geometry; no weights were invented",
+    "diagnostic GLB must not be registered as a production player"
+  ]
+}

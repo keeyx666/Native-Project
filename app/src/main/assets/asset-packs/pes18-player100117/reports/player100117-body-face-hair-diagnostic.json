@@ -1,0 +1,74 @@
+{
+  "status": "DIAGNOSTIC_BODY_FACE_HAIR_RESTPOSE_MERGED",
+  "output": "player100117-body-face-hair-diagnostic.glb",
+  "glb": {
+    "valid": true,
+    "bytes": 791352,
+    "sha256": "d07c7a9826de160c3c6ac2cf958c746d9ec3f19c3c6fb562f56d401af5fa7ced",
+    "nodes": 99,
+    "meshes": 8,
+    "skins": 3,
+    "skin_joint_counts": [
+      51,
+      38,
+      6
+    ],
+    "materials": 8,
+    "accessors": 47,
+    "buffer_views": 47
+  },
+  "sources": {
+    "body_glb_sha256": "ad25ea259e17a3fe9ded42cea6b96f5fbce3dfe938cad71cc08e187cd124c82b",
+    "face_glb_sha256": "fa9074f5299fb9f777876fd11fba2d493282280cdab0d8379b388bc589d448c7",
+    "hair_glb_sha256": "e9d497bc68ff252bbd9d61b0309e4956648061b0ce275d57a137a7c7f66be3a4"
+  },
+  "geometry": {
+    "body": {
+      "vertices": 6766,
+      "triangles": 10848
+    },
+    "face": {
+      "vertices": 2178,
+      "triangles": 3998
+    },
+    "hair": {
+      "vertices": 1877,
+      "triangles": 2248
+    }
+  },
+  "combined_geometry": {
+    "vertices": 10821,
+    "triangles": 17094
+  },
+  "skeleton": {
+    "body_joint_count": 51,
+    "face_joint_count": 38,
+    "face_shared_body_anchor_names": [
+      "sk_chest",
+      "sk_neck",
+      "dsk_clavicle_l",
+      "dsk_clavicle_r",
+      "dsk_neckback"
+    ],
+    "face_added_joint_node_count": 33,
+    "hair_joint_count": 6,
+    "hair_palette_names": [
+      "sk_chest",
+      "sk_neck",
+      "sk_head",
+      "dsk_neckback",
+      "dsk_scm",
+      "skf_jaw"
+    ],
+    "skin_count": 3
+  },
+  "limitations": [
+    "This merged file is a static diagnostic assembly, not an approved production player asset.",
+    "The playersuit is generic and has not been identity-matched to player folder 100117.",
+    "Five shared FACE/BODY palette names are reused; facial helper-node parent semantics are not proven.",
+    "Hair keeps its own six-joint palette; the four-vertex source mesh without weights is preserved as static unskinned geometry.",
+    "Neutral materials are used. PES Wrinkle_Face, Wrinkle, Hair, Constant, Overlay and Basic_CNSR shaders and DDS channels are not converted.",
+    "No GANI animation is included; quaternion basis, translation units/timebase and live animated deformation remain unproven.",
+    "No Android Filament or physical-device rendering test is claimed."
+  ]
+}
