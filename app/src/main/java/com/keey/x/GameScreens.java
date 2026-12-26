@@ -8979,7 +8979,7 @@ public final class GameScreens implements GameShell.Renderer {
             case LANGUAGE: return "Bahasa";
             case CORE_GAME_DATA: return "Data Inti";
             case SUPPORT: return "Aset Pendukung";
-            default: return "Aset PES18";
+            default: return "Aset Lainnya";
         }
     }
 
