@@ -23,6 +23,8 @@ on:
       - tools/pes18_cpk_mapper.py
       - tools/pes_model/pes18_dt13_animation_extract.py
       - tools/pes_model/pes18_face100117_restpose_glb_export.py
+      - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
       - tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
 
 permissions:
@@ -56,12 +58,15 @@ jobs:
             tools/pes_model/cpk_model_asset_census.py \
             tools/pes_model/pes18_dt13_animation_extract.py \
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
-            tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
+            tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py \
+            tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
             tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof \
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export
+            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -120,6 +125,17 @@ jobs:
           PY
           python tools/pes_model/pes2018_wesys_skl_parser.py \
             work/body.skl --output reports/body-skl-source-audit.json
+
+      - name: Export source-pinned PES18 X360 playersuit skinned rest-pose GLB
+        run: |
+          set -euo pipefail
+          mkdir -p reports/dt32-x36
+          python tools/pes_model/pes18_playersuit_skin_glb_export.py \\
+            work/cpk/dt32_x36.cpk \\
+            reports/dt32_x36.cpk.inventory.json \\
+            --output-glb reports/dt32-x36/playersuit-rest-pose-diagnostic.glb \\
+            --output-report reports/dt32-x36/playersuit-rest-pose-diagnostic.json
+          test -s reports/dt32-x36/playersuit-rest-pose-diagnostic.glb
 
       - name: Extract exact face and hair candidates from dt36
         shell: bash
