@@ -34,6 +34,7 @@ def make_dxt3_dds(width=4, height=4, mip_count=1):
         w, h = max(1, w // 2), max(1, h // 2)
     payload = bytes(sum(sizes))
     header = bytearray(128)
+    header[:4] = b"DDS "
     struct.pack_into("<7I", header, 4, 124, 0x0002100F, height, width, len(payload), 0, mip_count)
     struct.pack_into("<I", header, 76, 32)
     struct.pack_into("<I", header, 80, 4)
