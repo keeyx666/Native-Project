@@ -1,3 +1,45 @@
+# ACTIVE CONTINUATION — 26 Desember 2026 (Asia/Jakarta): Gptx selective backend integration
+
+> **This is the active checkpoint.** Entries below this heading are historical checkpoints from earlier work/branches; do not treat their old branch names as the current working branch.
+
+- **Repository:** `keeyx666/Native-Project`
+- **Active integration branch:** `keeyx-gptx`
+- **Integration source:** `KeeyX-Resend-OTP-Staging` — imported selectively at file level, not merged as a whole branch.
+- **Source checkpoint reviewed:** `352fc7e94660bc690d27bbd58c8197af85f56771`.
+- **Gptx source integration snapshot before this checkpoint update:** `9d09fa833ba8a67e7814e90e852f05db2190f85f`.
+- **Protected boundaries:** do not modify `main`; do not deploy or edit production backend branch `KeeyX-Resend-OTP` (owned by the OTP agent); do not move this work to `KeeyX-Final`.
+- **Product/release directive:** `docs/KEEYX_FINAL_DEVELOPMENT_RELEASE_DIRECTIVE.md` is the governing work specification. Keep app version at **1.0.0** unless explicitly authorized.
+
+## Selective integration completed on `keeyx-gptx`
+
+- Updated backend server/auth/payment code from Staging, retaining the existing Gptx account/session, wallet, league, chat, and backup context.
+- Midtrans notification validation now uses the dedicated server-side `MIDTRANS_SIGNATURE_SECRET_KEY`; the webhook verifies the SHA-512 notification signature and re-queries the Midtrans Core API before settlement.
+- Annual `vip-365d` catalog amount is capped at **IDR 1,200,000**, both in the clean-install seed and migration `054_vip_annual_price_cap.sql`.
+- Added/registered migrations `049`–`054`: All Rank covering and lexicographic indexes; cloud-save revision-head table/backfill; writer synchronization trigger; no-op trigger guard; annual VIP price correction.
+- Imported the latest cloud-save compare-and-swap/revision-head implementation, route-aware capacity gate evaluator, load-test harness, extended cloud-save/OTP workload, and loopback-only SMTP capture sink.
+- Admin console now provides email OTP request/verification, keeps the resulting access token in page memory only, and exposes authenticator MFA setup/confirmation. Admin access remains protected by server-side email allowlisting and roles; MFA enrollment is **not** complete until the owner activates it with an authenticator.
+- Backend Dockerfile already matched the Staging image contract (copies `ops/` and `admin/`, applies migrations before starting API); it was not needlessly recopied.
+- Android `NativeEmailOtpApiClient.java` and its test were already identical between Gptx and Staging and were deliberately not recopied.
+- Gptx's website, ID/EN versions, original navy/cyan style, navigation, Telegram support, VIP preview, and both hero slogans remain intact. Native/PES-specific workflows and source files were preserved instead of copied from the smaller Staging tree.
+
+## Verification on Gptx HEAD `a03b7b83cbdca86d8ed404206a1171b108669e8c`
+
+- **Backend tests — SUCCESS:** run [51948593473](https://github.com/keeyx666/Native-Project/actions/runs/51948593473), including the Node backend suite and PostgreSQL 16 clean-install schema checks.
+- **Migration chain — SUCCESS:** the clean PostgreSQL 16 job applied the ordered migration runner through `054_vip_annual_price_cap.sql` and verified critical schema contracts.
+- **Native unit tests — SUCCESS:** run [51948593428](https://github.com/keeyx666/Native-Project/actions/runs/51948593428): repository hygiene audit, JVM tests, PESDB tooling tests, Debug APK compilation, cloud `.Xsave` validation, backend syntax, and All Rank contract checks passed.
+- **Capacity workflow — IN PROGRESS at checkpoint creation:** run [51948593438](https://github.com/keeyx666/Native-Project/actions/runs/51948593438). The disposable PostgreSQL 16 database, ephemeral Xsave key, loopback SMTP sink, API startup, backend suite, migrations, pool-10 live-sync/mixed workload, and pool-10 cloud-save/OTP workload passed. Pool-20 live-sync/mixed workload was still running; pool-20 cloud-save/OTP and final 10-vs-20 gate comparison had not yet completed. Do not call the 1,000-VU capacity gate PASS until the workflow completes successfully.
+- These load tests use synthetic users and a localhost SMTP sink; they are not proof of delivery to a real inbox or a physical-device login test.
+
+## Remaining verification / release boundaries
+
+1. Finish run `51948593438`; inspect the uploaded per-pool reports and final gate comparison. Keep the result in this checkpoint accurate.
+2. Verify the Admin email OTP flow against the real Staging inbox and have the account owner complete MFA enrollment. Never request OTPs, TOTP codes, secrets, or access tokens in chat.
+3. Complete Midtrans Sandbox checkout and webhook scenarios (settlement, pending, expire, cancel, duplicate notification) before claiming end-to-end payment PASS. No real-money or Production transaction was performed by this integration.
+4. Continue the remaining directive work: full feature/device regression; online/backend abuse and recovery checks; PESDB → Mapping → Validation → Release Data Pack → Synchronization evidence; anti-cheat/moderation; backup restore drill; and release readiness.
+5. Do not create a Release APK or claim READY FOR RELEASE until all critical gates, signing, and physical-device tests are proven.
+
+---
+
 # ACTIVE CONTINUATION — 25 Desember 2026 (Asia/Jakarta)
 
 - **Repository:** `keeyx666/Native-Project`
