@@ -41,7 +41,7 @@ function reviewFixture(status, failAudit = false) {
         assert.match(sql, /FOR UPDATE OF r,m/);
         return {rowCount: 1, rows: [{status, message_account_id: "author"}]};
       }
-      if (sql.startsWith("INSERT")) assert.deepEqual(params, ["author", 60]);
+      if (sql.startsWith("INSERT")) assert.deepEqual(params, ["author", 60, 7, "operator"]);
     },
     release() { calls.push("release"); }
   };

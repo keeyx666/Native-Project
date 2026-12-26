@@ -32,4 +32,15 @@
     <string name="world_chat_expired">Session expired. Sign in again.</string>
     <string name="world_chat_missing">Message no longer available.</string>
     <string name="world_chat_close">Close</string>
+    <string name="world_chat_restrictions">Restrictions</string>
+    <string name="world_chat_appeal_hint">Explain your appeal in 10–500 characters</string>
+    <string name="world_chat_appeal">Submit appeal</string>
+    <string name="world_chat_no_history">No previous chat restrictions.</string>
+    <string name="world_chat_active">Restricted until %1$s</string>
+    <string name="world_chat_inactive">Inactive · Scheduled end %1$s</string>
+    <string name="world_chat_moderation">Chat moderation</string>
+    <string name="world_chat_pending">Appeal awaiting review</string>
+    <string name="world_chat_upheld">Appeal denied</string>
+    <string name="world_chat_revoked">Restriction revoked</string>
+    <string name="world_chat_appeal_unavailable">This appeal is no longer available. Reopen Restrictions to refresh.</string>
 </resources>

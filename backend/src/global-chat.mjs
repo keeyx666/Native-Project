@@ -48,10 +48,10 @@ export async function reviewChatReport(pool,auditAdmin,adminId,reportId,input) {
     const status=action==='dismiss'?'dismissed':'resolved';
     await client.query('UPDATE global_chat_reports SET status=$2 WHERE id=$1',[reportId,status]);
     if(action==='remove') await client.query('UPDATE global_chat_messages SET deleted_at=COALESCE(deleted_at,now()) WHERE id=(SELECT message_id FROM global_chat_reports WHERE id=$1)',[reportId]);
-    if(muteMinutes>0) await client.query(`INSERT INTO global_chat_mutes(account_id,muted_until,reason)
-      VALUES($1,now()+($2 * interval '1 minute'),'admin_moderation')
-      ON CONFLICT(account_id) DO UPDATE SET muted_until=GREATEST(global_chat_mutes.muted_until,EXCLUDED.muted_until),
-      reason='admin_moderation',created_at=now()`,[report.rows[0].message_account_id,muteMinutes]);
+    if(muteMinutes>0) await client.query(`INSERT INTO chat_restrictions
+      (account_id,expires_at,report_id,issued_by,reason)
+      SELECT $1,now()+($2 * interval '1 minute'),id,$4,reason FROM global_chat_reports WHERE id=$3`,
+      [report.rows[0].message_account_id,muteMinutes,reportId,adminId]);
     await auditAdmin(adminId,'chat.report.reviewed','global_chat_reports',String(reportId),
       {action,mute_minutes:muteMinutes,previous_status:report.rows[0].status,status},client);
     await client.query('COMMIT');

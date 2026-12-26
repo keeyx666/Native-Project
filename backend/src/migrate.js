@@ -59,7 +59,8 @@ const migrationFiles = [
   "054_vip_annual_price_cap.sql",
   "055_vip_annual_price_constraint.sql",
   "056_online_match_server_results.sql",
-  "057_account_language.sql"
+  "057_account_language.sql",
+  "058_chat_restrictions.sql"
 ];
 
 try {

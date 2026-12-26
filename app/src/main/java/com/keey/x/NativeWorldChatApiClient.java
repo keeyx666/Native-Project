@@ -48,6 +48,28 @@ public final class NativeWorldChatApiClient {
                 new JSONObject().put("message_id", messageId).put("reason", reason));
     }
 
+    public JSONArray restrictions(String token) throws Exception {
+        return request("GET", "/v1/chat/restrictions", token, null).getJSONArray("restrictions");
+    }
+
+    static String appealReason(String value) throws ChatError {
+        String reason = value == null ? "" : value.replaceAll(
+                "^[\\p{Z}\\t-\\r\\uFEFF]+|[\\p{Z}\\t-\\r\\uFEFF]+$", "");
+        int length = reason.codePointCount(0, reason.length());
+        if (length < 10 || length > 500 || java.util.regex.Pattern.compile(
+                "[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]").matcher(reason).find())
+            throw new ChatError(R.string.world_chat_appeal_hint);
+        return reason;
+    }
+
+    public void appeal(String token, String restrictionId, String reason) throws Exception {
+        if (restrictionId == null || !java.util.UUID.fromString(restrictionId).toString().equalsIgnoreCase(restrictionId))
+            throw new ChatError(R.string.world_chat_error);
+        JSONObject response = request("POST", "/v1/chat/appeals", token,
+                new JSONObject().put("restriction_id", restrictionId).put("reason", appealReason(reason)));
+        if (!response.getBoolean("submitted")) throw new ChatError(R.string.world_chat_error);
+    }
+
     public void block(String token, String accountId) throws Exception {
         request("POST", "/v1/chat/blocks", token,
                 new JSONObject().put("blocked_account_id", accountId));
@@ -97,6 +119,10 @@ public final class NativeWorldChatApiClient {
                     throw new ChatError(R.string.world_chat_rate);
                 if ("chat_muted".equals(error))
                     throw new ChatError(R.string.world_chat_muted);
+                if ("invalid_appeal".equals(error))
+                    throw new ChatError(R.string.world_chat_appeal_hint);
+                if ("appeal_unavailable".equals(error))
+                    throw new ChatError(R.string.world_chat_appeal_unavailable);
                 if ("message_not_found".equals(error))
                     throw new ChatError(R.string.world_chat_missing);
                 throw new IllegalStateException("Chat gagal (HTTP " + status + ").");

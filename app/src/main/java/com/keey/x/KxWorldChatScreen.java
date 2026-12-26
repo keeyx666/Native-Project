@@ -64,6 +64,7 @@ public final class KxWorldChatScreen {
         String room = "global";
         long lastId = 0L;
         boolean detached, loading, sending;
+        AlertDialog history;
         final Runnable poll = this::loadMessages;
 
         Controller(Activity activity, KxUi theme) {
@@ -82,7 +83,15 @@ public final class KxWorldChatScreen {
             LinearLayout heading = new LinearLayout(a);
             heading.setOrientation(LinearLayout.VERTICAL);
             TextView title = label(a.getString(R.string.world_chat_title), 21, ui.TEXT, true);
-            heading.addView(title);
+            LinearLayout titleRow = new LinearLayout(a);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            titleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView restrictions = tab(a.getString(R.string.world_chat_restrictions));
+            restrictions.setTextColor(ui.ACCENT);
+            restrictions.setMinHeight(ui.dp(48));
+            restrictions.setOnClickListener(v -> showRestrictions());
+            titleRow.addView(restrictions);
+            heading.addView(titleRow);
             TextView subtitle = label(a.getString(R.string.world_chat_tip), 12, ui.MUTED, false);
             LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
             subLp.topMargin = ui.dp(4);
@@ -374,6 +383,138 @@ public final class KxWorldChatScreen {
             if (!detached) io.execute(work);
         }
 
+        private String restrictionToken(String account) throws NativeWorldChatApiClient.ChatError {
+            String token = KxAccount.prepareCloudAccessToken(a);
+            if (token == null || !account.equals(KxAccount.accountId(a)))
+                throw new NativeWorldChatApiClient.ChatError(R.string.world_chat_expired);
+            return token;
+        }
+
+        private boolean currentDialog(AlertDialog dialog, String account) {
+            if (detached || a.isFinishing() || a.isDestroyed() || !dialog.isShowing()) return false;
+            if (!account.equals(KxAccount.accountId(a))) {
+                dialog.dismiss();
+                return false;
+            }
+            return true;
+        }
+
+        private void showRestrictions() {
+            if (detached || a.isFinishing() || a.isDestroyed() || (history != null && history.isShowing())) return;
+            if (api == null) { toast(a.getString(R.string.world_chat_unconfigured)); return; }
+            String account = KxAccount.accountId(a);
+            if (account == null || account.isEmpty() || !KxAccount.hasLogin(a)) {
+                toast(a.getString(R.string.world_chat_signin));
+                return;
+            }
+            ScrollView viewport = new ScrollView(a);
+            LinearLayout list = new LinearLayout(a);
+            list.setOrientation(LinearLayout.VERTICAL);
+            list.setPadding(ui.dp(18), ui.dp(12), ui.dp(18), ui.dp(12));
+            list.setBackgroundColor(ui.BG);
+            list.addView(label(a.getString(R.string.world_chat_connecting), 14, ui.TEXT, false));
+            viewport.addView(list);
+            AlertDialog dialog = new AlertDialog.Builder(a).setTitle(R.string.world_chat_restrictions)
+                    .setView(viewport).setNegativeButton(R.string.world_chat_close, null).create();
+            history = dialog;
+            dialog.setOnDismissListener(d -> { if (history == dialog) history = null; });
+            dialog.show();
+            submit(() -> {
+                try {
+                    JSONArray rows = api.restrictions(restrictionToken(account));
+                    main.post(() -> {
+                        if (!currentDialog(dialog, account)) return;
+                        list.removeAllViews();
+                        for (int i = 0; i < rows.length(); i++) {
+                            JSONObject row = rows.optJSONObject(i);
+                            if (row != null) addRestriction(list, row, dialog, account);
+                        }
+                        if (list.getChildCount() == 0)
+                            list.addView(label(a.getString(R.string.world_chat_no_history), 14, ui.TEXT, false));
+                    });
+                } catch (Exception e) {
+                    main.post(() -> {
+                        if (!currentDialog(dialog, account)) return;
+                        list.removeAllViews();
+                        list.addView(label(safe(e), 14, ui.TEXT, false));
+                    });
+                }
+            });
+        }
+
+        private void addRestriction(LinearLayout list, JSONObject row, AlertDialog dialog, String account) {
+            boolean active = row.optBoolean("active", false);
+            String expiry = row.optString("expires_at", "");
+            try {
+                expiry = DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM)
+                        .withLocale(a.getResources().getConfiguration().getLocales().get(0))
+                        .withZone(ZoneId.systemDefault()).format(Instant.parse(expiry));
+            } catch (RuntimeException ignored) { /* Keep the original timestamp. */ }
+            TextView title = label(a.getString(active ? R.string.world_chat_active : R.string.world_chat_inactive,
+                    expiry), 15, ui.TEXT, true);
+            title.setPadding(0, ui.dp(12), 0, ui.dp(4));
+            list.addView(title);
+            String reason = row.optString("reason", "");
+            int reasonId;
+            switch (reason) {
+                case "spam": reasonId = R.string.world_chat_spam; break;
+                case "harassment": reasonId = R.string.world_chat_harass; break;
+                case "hate": reasonId = R.string.world_chat_hate; break;
+                case "inappropriate": reasonId = R.string.world_chat_inappropriate; break;
+                case "other": reasonId = R.string.world_chat_other; break;
+                case "admin_moderation": reasonId = R.string.world_chat_moderation; break;
+                default: reasonId = 0;
+            }
+            list.addView(label(reasonId == 0 ? reason : a.getString(reasonId), 14, ui.TEXT, false));
+            if (!row.isNull("appeal_status")) {
+                int result;
+                switch (row.optString("appeal_status")) {
+                    case "pending": result = R.string.world_chat_pending; break;
+                    case "upheld": result = R.string.world_chat_upheld; break;
+                    case "revoked": result = R.string.world_chat_revoked; break;
+                    default: result = R.string.world_chat_error;
+                }
+                list.addView(label(a.getString(result), 14, ui.ACCENT, true));
+                if (!row.isNull("decision_reason"))
+                    list.addView(label(row.optString("decision_reason"), 14, ui.TEXT, false));
+            } else if (active && row.has("appeal_status") && !row.isNull("id")) {
+                EditText input = new EditText(a);
+                input.setHint(R.string.world_chat_appeal_hint);
+                input.setTextColor(ui.TEXT);
+                input.setHintTextColor(ui.MUTED);
+                input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1000)}); // 500 supplementary code points
+                input.setMaxLines(4);
+                list.addView(input);
+                Button appeal = new Button(a);
+                appeal.setText(R.string.world_chat_appeal);
+                list.addView(appeal);
+                appeal.setOnClickListener(v -> {
+                    String explanation;
+                    try { explanation = NativeWorldChatApiClient.appealReason(input.getText().toString()); }
+                    catch (NativeWorldChatApiClient.ChatError e) { input.setError(safe(e)); return; }
+                    appeal.setEnabled(false);
+                    input.setEnabled(false);
+                    submit(() -> {
+                        try {
+                            api.appeal(restrictionToken(account), row.optString("id"), explanation);
+                            main.post(() -> {
+                                if (!currentDialog(dialog, account)) return;
+                                list.removeView(input);
+                                appeal.setText(R.string.world_chat_pending);
+                            });
+                        } catch (Exception e) {
+                            main.post(() -> {
+                                if (!currentDialog(dialog, account)) return;
+                                appeal.setEnabled(true);
+                                input.setEnabled(true);
+                                input.setError(safe(e));
+                            });
+                        }
+                    });
+                });
+            }
+        }
+
         private void report(long messageId) {
             final String[] labels = {a.getString(R.string.world_chat_spam), a.getString(R.string.world_chat_harass), a.getString(R.string.world_chat_hate), a.getString(R.string.world_chat_inappropriate), a.getString(R.string.world_chat_other)};
             final String[] reasons = {"spam", "harassment", "hate", "inappropriate", "other"};
@@ -435,6 +576,7 @@ public final class KxWorldChatScreen {
             if (detached) return;
             detached = true;
             main.removeCallbacks(poll);
+            if (history != null) history.dismiss();
             io.shutdownNow();
         }
     }

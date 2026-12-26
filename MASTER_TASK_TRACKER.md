@@ -64,3 +64,6 @@ T12 sinkronisasi preferensi akun via AccountLanguageSync, KeeyXLocale, KxAccount
 
 ### F02 chat • PARTIAL
 T04 port selektif KxWorldChatScreen dan NativeWorldChatApiClient, GameScreens Online, resource world_chat ID/EN dan tes cursor. 8/8 tes backend chat lokal PASS. Antrean laporan dan blokir tersedia, uji dua perangkat, sanksi akun serta banding belum lengkap. T05 recovery sintetis lulus, lihat RELEASE_EVIDENCE.
+
+### F02 T04 • PARTIAL
+Banding pembatasan chat per akun dan peninjauan independen. Migrasi 058, chat-appeals, global-chat, server, World Chat Java dan resource ID/EN. Lokal 12/12 termasuk PostgreSQL 16 dengan dua pengajuan paralel dan dua pembatasan. Hentikan penulis lama saat cutover staging untuk menjaga konsistensi dengan tabel lama. CI PENDING. Sanksi di luar chat belum tercakup.

@@ -32,4 +32,15 @@
     <string name="world_chat_expired">Sesi akun berakhir. Login kembali.</string>
     <string name="world_chat_missing">Pesan sudah tidak tersedia.</string>
     <string name="world_chat_close">Tutup</string>
+    <string name="world_chat_restrictions">Pembatasan</string>
+    <string name="world_chat_appeal_hint">Jelaskan alasan banding dalam 10–500 karakter</string>
+    <string name="world_chat_appeal">Ajukan banding</string>
+    <string name="world_chat_no_history">Belum ada riwayat pembatasan chat.</string>
+    <string name="world_chat_active">Dibatasi hingga %1$s</string>
+    <string name="world_chat_inactive">Tidak aktif · Jadwal berakhir %1$s</string>
+    <string name="world_chat_moderation">Moderasi chat</string>
+    <string name="world_chat_pending">Banding menunggu peninjauan</string>
+    <string name="world_chat_upheld">Banding ditolak</string>
+    <string name="world_chat_revoked">Pembatasan dicabut</string>
+    <string name="world_chat_appeal_unavailable">Banding sudah tidak tersedia. Buka kembali Pembatasan untuk melihat status terbaru.</string>
 </resources>

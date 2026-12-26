@@ -23,6 +23,7 @@ import { createOnlineMatchAttestation, simulateOnlineLiveMatch, verifyOnlineMatc
 import { simulateOnlineMatch } from './online-match-engine.mjs';
 import { loadOnlineResultHmacKeyring } from './online-result-keyring.mjs';
 import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId, reviewChatReport } from './global-chat.mjs';
+import { restrictions, appeal, pendingAppeals, decideAppeal } from './chat-appeals.mjs';
 import { syncLanguage } from './account-language.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -163,6 +164,19 @@ async function route(req, res) {
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
   if (req.method === 'GET' && (req.url === '/v1/admin/chat/reports' || req.url.startsWith('/v1/admin/chat/reports?'))) return await adminChatReports(req,res);
+  if (req.url === '/v1/admin/chat/appeals' && req.method === 'GET') {
+    const admin = await requireAdmin(req,res,'operator');
+    if (!admin) return;
+    const appeals = await pendingAppeals(pool,admin.id);
+    await auditAdmin(admin.id,'chat.appeals.viewed','chat_restrictions',null,{count:appeals.length});
+    return send(res,200,{appeals});
+  }
+  if (req.url === '/v1/admin/chat/appeals/review' && req.method === 'POST') {
+    const admin = await requireAdmin(req,res,'operator');
+    if (!admin) return;
+    const code = await decideAppeal(pool,auditAdmin,admin.id,await body(req));
+    return send(res,code,code===200 ? {reviewed:true} : {error:code===400?'invalid_review':'review_unavailable'});
+  }
   const adminChatReviewParts = req.method === 'POST' ? req.url.split('/') : [];
   const adminChatReviewId = Number(adminChatReviewParts[5]);
   if (adminChatReviewParts.length === 7
@@ -250,6 +264,17 @@ async function route(req, res) {
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
     if (req.method === 'GET' && (req.url === '/v1/chat/messages' || req.url.startsWith('/v1/chat/messages?'))) return await chatMessages(req,res);
     if (req.method === 'POST' && req.url === '/v1/chat/messages') return await chatSend(req,res);
+    if (req.method === 'GET' && req.url === '/v1/chat/restrictions') {
+      const account = await authenticatedAccount(req);
+      if (!account) return send(res,401,{error:'unauthorized'});
+      return send(res,200,{restrictions:await restrictions(pool,account.id)});
+    }
+    if (req.method === 'POST' && req.url === '/v1/chat/appeals') {
+      const account = await authenticatedAccount(req);
+      if (!account) return send(res,401,{error:'unauthorized'});
+      const code = await appeal(pool,account.id,await body(req));
+      return send(res,code,code===201 ? {submitted:true} : {error:code===400?'invalid_appeal':'appeal_unavailable'});
+    }
     if (req.method === 'POST' && req.url === '/v1/chat/reports') return await chatReport(req,res);
     if (req.method === 'POST' && req.url === '/v1/chat/blocks') return await chatBlock(req,res);
     if (req.method === 'GET' && req.url === '/v1/online/catalog/clubs') return await onlineCatalogClubs(req,res);
@@ -2336,7 +2361,8 @@ async function chatSend(req,res) {
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[account.id]);
-    const muted=await client.query('SELECT muted_until FROM global_chat_mutes WHERE account_id=$1 AND muted_until>now()',[account.id]);
+    const muted=await client.query(`SELECT expires_at AS muted_until FROM chat_restrictions WHERE account_id=$1
+      AND expires_at>now() AND appeal_status IS DISTINCT FROM 'revoked' ORDER BY expires_at DESC LIMIT 1`,[account.id]);
     if(muted.rowCount) { await client.query('ROLLBACK'); return send(res,403,{error:'chat_muted',muted_until:muted.rows[0].muted_until}); }
     const recent=await client.query(`SELECT count(*)::int AS count FROM global_chat_messages
       WHERE account_id=$1 AND created_at>now()-interval '10 seconds'`,[account.id]);

@@ -85,3 +85,6 @@ Source c30c68710384121dfd278fa635d893a16640bd83, job 160686426631 success. Log p
 | 20 | 223.5 | 410.3 | 1812.8 | 1051.1 | 1431.5 |
 
 Pool 20 pada 500 VU mencatat 500.35 req/s live (p95 120.6 ms), 500.05 req/s mixed (p95 193.4 ms), keduanya 0 kegagalan. Run sebelumnya 51970805665 sukses agregat tetapi mixed_backend pool 10 pada 1.000 VU gagal gate (p95 809.7 ms, 0 request gagal). Jangan mengartikan satu run sebagai SLO produksi. PostgreSQL lokal runner, email sink dan data sintetis. Belum menguji login dua perangkat atau traffic chat aplikasi nyata. Tidak ada perubahan konfigurasi produksi.
+
+### F02 T04 • PARTIAL
+Banding pembatasan chat per akun dan peninjauan independen. Migrasi 058, chat-appeals, global-chat, server, World Chat Java dan resource ID/EN. Lokal 12/12 termasuk PostgreSQL 16 dengan dua pengajuan paralel dan dua pembatasan. Hentikan penulis lama saat cutover staging untuk menjaga konsistensi dengan tabel lama. CI PENDING. Sanksi di luar chat belum tercakup.
