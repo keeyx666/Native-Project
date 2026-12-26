@@ -11,7 +11,7 @@ import java.util.*;
 /** Verified on-demand downloader for the 23 assets in Release leeyx-body-v11. */
 public final class ReleaseAssetManager {
  public static final String RELEASE_TAG="leeyx-body-v11";
- public static final long TOTAL_BYTES=7768318692L;
+ public static final long TOTAL_BYTES=7770277572L;
  private static final List<Asset> ASSETS=Collections.unmodifiableList(Arrays.asList(
         new Asset(1, "COACH-MANAGER.MASTERLEAGUE.zip", 237506420L, "ac97cc961bef71db2f12835555c2e25b482d53a815e26ff9d82a2d3ae9e49398", 898474431L),
         new Asset(2, "dt32_x36.cpk", 267567962L, "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b", 897214392L),
@@ -35,7 +35,8 @@ public final class ReleaseAssetManager {
         new Asset(20, "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip", 62552154L, "e0c3d27f6583246f2209e8bde257263d751b7a2fb05fa82d3df63c2852268ed7", 898479012L),
         new Asset(21, "SCOREBOARD.PES2018.PORT.zip", 152328232L, "e6f7c562af6bd147a57072b38860b7fd5cbbc5eebf85f7f063e35b0c83593d19", 898481292L),
         new Asset(22, "su2008d200_00000000", 8421376L, "bf678be98ecddee752748927c59d0d86f72d920ff48efc88b2e5eaf8d9d7c8dd", 897191341L),
-        new Asset(23, "dt13_x36.cpk", 25397832L, "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766", 939769838L)
+        new Asset(23, "dt13_x36.cpk", 25397832L, "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766", 939769838L),
+        new Asset(24, "pes18-x360-face-animation-source-v1.zip", 1958880L, "77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303", 943459561L)
  ));
  public static final class Asset {
   public final int id; public final String name; public final long size; public final String sha256; public final long githubAssetId;

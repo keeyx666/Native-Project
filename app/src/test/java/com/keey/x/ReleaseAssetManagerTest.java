@@ -7,7 +7,7 @@ import java.util.Set;
 
 public class ReleaseAssetManagerTest {
  @Test public void releaseCatalogHasAllAssetsAndUniqueIds() {
-  assertEquals(23, ReleaseAssetManager.assets().size());
+  assertEquals(24, ReleaseAssetManager.assets().size());
   Set<Integer> ids=new HashSet<>();
   Set<String> names=new HashSet<>();
   long total=0;
@@ -27,6 +27,12 @@ public class ReleaseAssetManagerTest {
   assertNotNull(face);
   assertEquals(25397832L, face.size);
   assertEquals("83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766", face.sha256);
+  ReleaseAssetManager.Asset facePack = ReleaseAssetManager.findByName("pes18-x360-face-animation-source-v1.zip");
+  assertNotNull(facePack);
+  assertEquals(24, facePack.id);
+  assertEquals(1958880L, facePack.size);
+  assertEquals("77eca42058cb76c151ff6721c45d5e442938b6f9c4c6ff5c2228870ec70af303", facePack.sha256);
+  assertEquals(943459561L, facePack.githubAssetId);
   assertNotNull(ReleaseAssetManager.find(16));
   assertNull(ReleaseAssetManager.find(999));
   assertNull(ReleaseAssetManager.findByName("not-a-release-file"));

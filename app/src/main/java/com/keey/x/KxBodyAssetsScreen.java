@@ -173,7 +173,7 @@ public final class KxBodyAssetsScreen {
         action.setPadding(pad, dp(activity, 11), pad, dp(activity, 11));
         card.addView(action, margins(0, pad, 0, 0));
         card.addView(text(activity,
-                "Source dapat diunduh dan diverifikasi. Graph parentUnit FRIG sudah tersedia. Playback tetap terkunci karena transform rahang, track translasi, dan dua tulang FACE v19 belum memiliki crosswalk animasi yang tervalidasi.",
+                "Paket sumber ringkas berisi 181 klip GANI, kedua ASK, dan FRIG. Playback pertandingan tetap terkunci sampai skin tulang wajah dan transform mesh dipasang serta tervalidasi.",
                 11, ui.MUTED, false), margins(0, dp(activity, 9), 0, 0));
 
         Runnable refresh = () -> {
@@ -223,6 +223,71 @@ public final class KxBodyAssetsScreen {
             });
         });
         refresh.run();
+
+        card.addView(text(activity, "PAKET KLIP GANI • 1,9 MiB", 12, ui.TEXT, true),
+                margins(0, dp(activity, 18), 0, 0));
+        ProgressBar packProgress = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        packProgress.setMax(1000);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            packProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
+            packProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(ui.LINE));
+        }
+        card.addView(packProgress, margins(0, dp(activity, 8), 0, 0));
+        TextView packStatus = text(activity, "Memeriksa paket 181 klip…", 12, ui.MUTED, false);
+        card.addView(packStatus, margins(0, dp(activity, 8), 0, 0));
+        Button packAction = new Button(activity);
+        packAction.setAllCaps(false);
+        packAction.setTextSize(14);
+        packAction.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        packAction.setTextColor(ui.TEXT);
+        packAction.setBackground(buttonBg(ui));
+        packAction.setPadding(pad, dp(activity, 11), pad, dp(activity, 11));
+        card.addView(packAction, margins(0, dp(activity, 8), 0, 0));
+        Runnable refreshPack = () -> {
+            if (KxPes18X360FaceAnimationSource.isRuntimePackVerified(activity)) {
+                File file = KxPes18X360FaceAnimationSource.runtimePackArchive(activity);
+                packProgress.setProgress(1000);
+                packStatus.setText("Paket klip terverifikasi • " + readable(file.length()));
+                packAction.setText("Paket klip sudah tersedia");
+                packAction.setEnabled(false);
+                packAction.setAlpha(0.65f);
+            } else {
+                packProgress.setProgress(0);
+                packStatus.setText("Belum diunduh atau SHA-256 belum terverifikasi.");
+                packAction.setText("Unduh 181 klip GANI + rig");
+                packAction.setEnabled(true);
+                packAction.setAlpha(1f);
+            }
+        };
+        packAction.setOnClickListener(v -> {
+            packAction.setEnabled(false);
+            packAction.setText("Mengunduh…");
+            packStatus.setText("Menghubungkan ke GitHub Release…");
+            packProgress.setProgress(0);
+            KxPes18X360FaceAnimationSource.downloadRuntimePack(activity, new ReleaseAssetManager.Listener() {
+                @Override public void onProgress(ReleaseAssetManager.Asset asset, long done, long total) {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    packProgress.setProgress((int) Math.min(1000, done * 1000L / Math.max(1L, total)));
+                    packStatus.setText(String.format(Locale.ROOT, "Mengunduh • %s / %s", readable(done), readable(total)));
+                }
+                @Override public void onComplete(ReleaseAssetManager.Asset asset, File file) {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    packProgress.setProgress(1000);
+                    packStatus.setText("Paket klip terverifikasi • " + readable(file.length()));
+                    packAction.setText("Paket klip sudah tersedia");
+                    packAction.setEnabled(false);
+                    packAction.setAlpha(0.65f);
+                }
+                @Override public void onError(ReleaseAssetManager.Asset asset, String message) {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    packStatus.setText("Unduhan gagal: " + message);
+                    packAction.setText("Coba lagi");
+                    packAction.setEnabled(true);
+                    packAction.setAlpha(1f);
+                }
+            });
+        });
+        refreshPack.run();
         return card;
     }
 
