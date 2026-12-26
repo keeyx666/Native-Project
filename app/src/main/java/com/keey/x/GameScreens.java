@@ -171,8 +171,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "home/Online": return onlineScreen();
                 case "players/Pemain": return playersTable();
                 case "database/Data Pack": return dataPack();
-                case "mods/Mod PES": return modPes();
-                case "mods/Aset PES18": return pes18Assets();
+                case "mods/Mod Aset": return pes18Assets();
                 case "tactics/Taktik": return tacticsScreen();
                 case "hist/Riwayat": return honors();
                 case "hist/Penghargaan": host.career().showHistory(); return null;
@@ -8809,10 +8808,10 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout p = newPage();
         final int tgt = PesModInstaller.target(a);
         int installedCount = PesModInstaller.installed(a).size();
-        addPageIntro(p, "MOD & ASET / PES 2018", "Workshop Mod & Aset",
-                "Pilih target instalasi, tentukan folder patch, lalu pasang arsip mod secara terarah.",
+        addPageIntro(p, "MOD & ASET", "Pengelola Mod Aset",
+                "Kelola arsip mod dan file pendukung melalui penyimpanan yang kamu pilih.",
                 installedCount + " mod terpasang");
-        LinearLayout box = ui.section("MOD PES 2018", PesModInstaller.TARGETS[tgt][1]);
+        LinearLayout box = ui.section("PASANG ARSIP MOD", PesModInstaller.TARGETS[tgt][1]);
         String[] tnames = new String[PesModInstaller.TARGETS.length];
         for (int i = 0; i < tnames.length; i++) tnames[i] = PesModInstaller.TARGETS[i][0];
         box.addView(chipRow(tnames, tnames[tgt], it -> {
@@ -8874,8 +8873,8 @@ public final class GameScreens implements GameShell.Renderer {
             java.io.File file = ReleaseAssetManager.installedFile(a, asset);
             if (file.isFile() && file.length() == asset.size) present++;
         }
-        addPageIntro(page, "MOD & ASET / PES 2018", "Pustaka Aset PES18",
-                "Unduh aset pendukung dari Release KeeyX, lalu simpan secara privat dengan pemeriksaan SHA-256.",
+        addPageIntro(page, "MOD & ASET", "Pusat Mod Aset",
+                "Unduh dan kelola file pendukung dari pustaka KeeyX dengan pemeriksaan integritas otomatis.",
                 present + " / " + Pes18ReleaseAssetCatalog.all().size() + " file tersedia lokal");
         LinearLayout note = ui.section("STATUS PEMASANGAN", "Sumber terverifikasi · aktivasi runtime terpisah");
         note.addView(ui.text(
@@ -8974,11 +8973,11 @@ public final class GameScreens implements GameShell.Renderer {
             case SCOREBOARD: return "Papan Skor";
             case MASTER_LEAGUE_PRESENTATION: return "Presentasi Master League";
             case GAMEPLAY_PATCH_SOURCE: return "Patch Gameplay & Roster";
-            case PLAYERS_BODY_FACE_AND_KIT: return "Pemain · Body · Face · Kit";
+            case PLAYERS_BODY_FACE_AND_KIT: return "Model Pemain · Body · Face · Kit";
             case FACE_ANIMATION: return "Animasi Wajah";
             case AUDIO_AND_COMMENTARY: return "Audio & Musik";
             case LANGUAGE: return "Bahasa";
-            case CORE_GAME_DATA: return "Data Inti PES18";
+            case CORE_GAME_DATA: return "Data Inti";
             case SUPPORT: return "Aset Pendukung";
             default: return "Aset PES18";
         }
