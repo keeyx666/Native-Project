@@ -2125,8 +2125,9 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < players.size(); i++) {
                 NativeSaveRepository.PlayerRecord player = players.get(i);
                 LinearLayout item = panel();
-                String displayName = player.name == null || player.name.trim().isEmpty()
-                        ? "Nama belum tersedia • Card " + player.card : player.name;
+                String displayName = PlayerNames.formatDisplayName(
+                        player.name == null || player.name.trim().isEmpty()
+                                ? "Nama belum tersedia • Card " + player.card : player.name);
                 item.addView(text(displayName, 14, TEXT, true));
                 JSONObject playerData = player.getDataCopy();
                 JSONArray playerParams = playerData.optJSONArray("parameters");
@@ -2136,7 +2137,7 @@ public final class MainActivity extends Activity {
                                 + (uniformNumber > 0 ? "#" + uniformNumber + " • " : "")
                                 + "Posisi ID " + positionId + " • Card " + player.card,
                         11, MUTED, false), margin(0, 4, 0, 0));
-                item.setOnClickListener(v -> showPlayerEditor(player.card, player.name, player.overall,
+                item.setOnClickListener(v -> showPlayerEditor(player.card, displayName, player.overall,
                         uniformNumber));
                 page.addView(item, margin(0, 0, 0, 7));
             }
@@ -2200,8 +2201,9 @@ public final class MainActivity extends Activity {
                 long serial = id.optLong("serial", Long.MIN_VALUE);
                 int slot = squad.getSlotForPlayer(i);
                 NativeSaveRepository.PlayerRecord record = playersRepository.getPlayerByGameplayerId(gameId, serial);
-                String name = record == null || record.name == null || record.name.trim().isEmpty()
-                        ? "Pemain " + (i + 1) : record.name;
+                String name = PlayerNames.formatDisplayName(
+                        record == null || record.name == null || record.name.trim().isEmpty()
+                                ? "Pemain " + (i + 1) : record.name);
                 int number = entry.optInt("uniform_number", 0);
                 if (i == squad.getCaptainPlayerListIndex()) captainIndex = i;
                 LinearLayout card = panel();
