@@ -243,6 +243,21 @@ def probe_candidate_record_stride(payload: bytes, candidate_stride: int | None) 
     }
 
 
+def decode_database_payload(payload: bytes) -> tuple[bytes, dict]:
+    """Decode a WESYS database wrapper before any record-stride or table validation."""
+    if len(payload) >= 8 and payload[3:8] == b"WESYS":
+        decoded, details = decode_wesys_payload(
+            payload, max_output_size=MAX_EXTRACTED_ENTRY_BYTES
+        )
+        if decoded is None:
+            raise ProbeError(
+                "WESYS database payload could not be decoded: "
+                + str(details.get("error") or details.get("status") or "unknown reason")
+            )
+        return decoded, details
+    return payload, {"status": "not_wesys", "format": "raw"}
+
+
 def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int) -> tuple[bytes, str]:
     """Decode a CPK entry using the project's strict raw/CRILAYLA rules."""
     if expected_size < 0 or expected_size > max_output_bytes:
@@ -861,8 +876,13 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 output_name = str(target["output_name"])
                 if Path(output_name).name != output_name:
                     raise ProbeError("unsafe output filename in built-in target")
+                is_database = str(target.get("role", "")).startswith("pesdb-")
+                database_payload = payload
+                wesys_info = {"status": "not_applicable", "format": "not_database"}
+                if is_database:
+                    database_payload, wesys_info = decode_database_payload(payload)
                 target_path = output_dir / output_name
-                target_path.write_bytes(payload)
+                target_path.write_bytes(database_payload)
                 extracted.append({
                     **target,
                     "status": "extracted",
@@ -872,10 +892,13 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                     "codec": codec,
                     "stored_sha256": sha256_bytes(stored),
                     "payload_sha256": sha256_bytes(payload),
+                    "database_payload_bytes": len(database_payload) if is_database else None,
+                    "database_payload_sha256": sha256_bytes(database_payload) if is_database else None,
+                    "wesys_decode": wesys_info if is_database else None,
                     "format_probe": probe_payload_signature(payload),
                     "record_stride_probe": probe_candidate_record_stride(
-                        payload, target.get("record_stride_candidate")
-                    ) if str(target.get("role", "")).startswith("pesdb-") else None,
+                        database_payload, target.get("record_stride_candidate")
+                    ) if is_database else None,
                     "output_file": output_name,
                 })
 
@@ -959,8 +982,11 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
                 "zip_member": payload.get("zip_member"),
                 "cpk_entry": payload.get("cpk_entry"),
                 "status": payload.get("status"),
-                "payload_sha256": payload.get("payload_sha256"),
-                "payload_bytes": payload.get("extract_size"),
+                "cpk_payload_sha256": payload.get("payload_sha256"),
+                "database_payload_sha256": payload.get("database_payload_sha256"),
+                "cpk_extract_size": payload.get("extract_size"),
+                "payload_bytes": payload.get("database_payload_bytes"),
+                "wesys_decode": payload.get("wesys_decode"),
                 "record_stride_probe": payload.get("record_stride_probe"),
                 "output_file": payload.get("output_file"),
             })
@@ -968,10 +994,14 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
             key: {
                 "variants": rows,
                 "unique_payload_hash_count": len({
-                    row.get("payload_sha256") for row in rows if row.get("payload_sha256")
+                    row.get("database_payload_sha256")
+                    for row in rows if row.get("database_payload_sha256")
                 }),
                 "identical_across_all_extracted_variants": (
-                    len({row.get("payload_sha256") for row in rows if row.get("payload_sha256")}) == 1
+                    len({
+                        row.get("database_payload_sha256")
+                        for row in rows if row.get("database_payload_sha256")
+                    }) == 1
                     and all(row.get("status") == "extracted" for row in rows)
                 ),
             }
@@ -999,7 +1029,7 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
                 "Inner CPK SHA-256/CRC32 is recomputed before selected entries are read.",
                 "Only the built-in bounded payload list and bounded nested .cpk children are extracted/inspected.",
                 "Entries named .cpk without a CPK header are reported as opaque; encryption or codec is not inferred.",
-                "Known WESYS wrappers are signature-checked; other payload headers are not decoded or classified as encrypted.",
+                "Database-role payloads are WESYS-decoded before record-stride checks and are written decoded; non-database samples retain their CPK-extracted bytes.",
                 "Demo GANI files remain classified as demo clips and are not treated as player-face animation.",
                 "No payload from this probe is installed into Android production assets.",
             ],
