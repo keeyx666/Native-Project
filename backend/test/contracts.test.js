@@ -262,6 +262,13 @@ test('admin dashboard is served from same-origin static assets with restrictive 
   assert.match(server, /includes\(req\.url\)/);
   assert.match(server, /Content-Security-Policy/);
   assert.match(html, /\/admin\/admin\.js/);
+  assert.match(html, /id="adminEmail"/);
+  assert.match(html, /id="emailOtp"/);
+  assert.match(html, /id="requestEmailOtp"/);
+  assert.match(html, /id="verifyEmailOtp"/);
+  assert.match(js, /\/v1\/auth\/email\/otp\/request/);
+  assert.match(js, /\/v1\/auth\/email\/otp\/verify/);
+  assert.match(js, /accessToken=d\.access_token/);
   assert.match(js, /Authorization:`Bearer \$\{accessToken\}`/);
   assert.doesNotMatch(js, /localStorage|sessionStorage/);
   assert.match(js, /\/v1\/admin\/catalog/);
