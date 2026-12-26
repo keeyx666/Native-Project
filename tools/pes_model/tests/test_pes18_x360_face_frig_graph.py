@@ -140,8 +140,8 @@ class FaceFrigGraphTests(unittest.TestCase):
         self.assertEqual(constraint["subblock_names"], ["Eyelid", "Mouth", "MirrorL", "MirrorR"])
         self.assertEqual(constraint["root_group_hash_u32_be"], "0x1e7cbe3d")
         masks = {row["name"]: row for row in constraint["masks"]}
-        self.assertEqual(masks["Eyelid"]["active_unit_indices"], [9, 10, 15, 16, 17, 18])
-        self.assertEqual(masks["Mouth"]["active_unit_indices"], [2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])
+        self.assertEqual(masks["Eyelid"]["indices"], [9, 10, 15, 16, 17, 18])
+        self.assertEqual(masks["Mouth"]["indices"], [2, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])
         self.assertEqual(masks["MirrorL"]["active_unit_count"], 12)
         self.assertEqual(masks["MirrorR"]["active_unit_count"], 12)
         self.assertIn("not proven", constraint["semantics"])
