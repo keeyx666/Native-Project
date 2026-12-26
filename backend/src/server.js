@@ -295,7 +295,7 @@ function paypalBaseUrl() {
 }
 function paypalPrice(plan) { return env[`PAYPAL_PRICE_${plan.id.replaceAll('-', '_').toUpperCase()}`]; }
 function midtransConfigured() {
-  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
+  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && env.MIDTRANS_SIGNATURE_SECRET_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
 }
 function midtransSnapBaseUrl() {
   return env.MIDTRANS_ENV === 'production' ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
@@ -347,9 +347,9 @@ async function midtransWebhook(req, res) {
   if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured' });
   const b = await body(req);
   if (!isString(b.order_id, 64) || !isString(b.status_code, 8) || !isString(b.gross_amount, 32) || !isString(b.signature_key, 256)) return send(res, 400, { error: 'invalid_notification' });
-  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`).digest('hex');
-  const supplied = Buffer.from(b.signature_key, 'hex'); const wanted = Buffer.from(expected, 'hex');
-  if (supplied.length !== wanted.length || !timingSafeEqual(supplied, wanted)) return send(res, 401, { error: 'invalid_notification_signature' });
+  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SIGNATURE_SECRET_KEY}`).digest();
+  const supplied = Buffer.from(b.signature_key, 'hex');
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return send(res, 401, { error: 'invalid_notification_signature' });
   const walletQ = await pool.query(`SELECT id,amount,currency,status,provider_order_id FROM wallet_topups WHERE provider_order_id=$1 AND provider='midtrans'`, [b.order_id]);
   if (walletQ.rows[0]) return await settleWalletTopupFromProvider(walletQ.rows[0], res);
   const localQ = await pool.query(`SELECT id,amount,currency,status,provider FROM payment_orders WHERE id=$1 AND provider='midtrans'`, [b.order_id]);
