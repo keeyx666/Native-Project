@@ -125,22 +125,25 @@ const serverSource = readFileSync(new URL('../src/server.js', import.meta.url), 
 const cloudSaveHeadsMigration = readFileSync(
   new URL('../migrations/051_cloud_career_save_heads.sql', import.meta.url), 'utf8'
 );
+const cloudSaveHeadSyncMigration = readFileSync(
+  new URL('../migrations/052_cloud_career_save_head_sync.sql', import.meta.url), 'utf8'
+);
 
-test('cloud-save uploads advance a revision head and append history in one atomic statement', () => {
+test('cloud-save uploads use a locked atomic head compare-and-swap plus history insert', () => {
   const start = serverSource.indexOf('async function putCloudCareerSave(');
   const end = serverSource.indexOf('async function rawBodyLimit(', start);
   assert.ok(start >= 0 && end > start, 'cloud-save upload handler must remain present');
   const handler = serverSource.slice(start, end);
 
+  assert.ok(handler.includes('pg_advisory_lock(hashtextextended($1,0))'));
   assert.ok(handler.includes('WITH advanced AS'));
   assert.ok(handler.includes('INSERT INTO cloud_career_save_heads'));
   assert.ok(handler.includes('WHERE cloud_career_save_heads.revision=$3'));
   assert.ok(handler.includes('INSERT INTO cloud_career_saves'));
   assert.ok(handler.includes('FROM advanced'));
-  assert.ok(handler.includes('RETURNING revision'));
+  assert.ok(handler.includes('pg_advisory_unlock(hashtextextended($1,0))'));
   assert.ok(handler.includes('cloud_save_revision_conflict'));
-  assert.ok(!handler.includes('pg_advisory_lock'));
-  assert.ok(!handler.includes('pg_advisory_xact_lock'));
+  assert.ok(!handler.includes('SELECT COALESCE(MAX(revision)'));
 });
 
 test('cloud-save revision head migration backfills the latest revision for every existing slot', () => {
@@ -148,4 +151,11 @@ test('cloud-save revision head migration backfills the latest revision for every
   assert.match(cloudSaveHeadsMigration, /PRIMARY KEY \(account_id, slot_id\)/);
   assert.match(cloudSaveHeadsMigration, /SELECT account_id, slot_id, MAX\(revision\)/);
   assert.match(cloudSaveHeadsMigration, /ON CONFLICT \(account_id, slot_id\) DO UPDATE/);
+});
+
+test('cloud-save head trigger keeps legacy inserts synchronized with revision heads', () => {
+  assert.match(cloudSaveHeadSyncMigration, /CREATE OR REPLACE FUNCTION sync_cloud_career_save_head/);
+  assert.match(cloudSaveHeadSyncMigration, /AFTER INSERT ON cloud_career_saves/);
+  assert.match(cloudSaveHeadSyncMigration, /GREATEST\(cloud_career_save_heads.revision, EXCLUDED.revision\)/);
+  assert.match(cloudSaveHeadSyncMigration, /SELECT account_id, slot_id, MAX\(revision\)/);
 });
