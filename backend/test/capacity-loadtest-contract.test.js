@@ -63,6 +63,9 @@ test('extended capacity test performs signed cloud-save upload/download roundtri
   assert.match(extendedLoadTest, /x-keeyx-expected-revision/);
   assert.match(extendedLoadTest, /cloud_upload/);
   assert.match(extendedLoadTest, /cloud_download/);
+  assert.match(extendedLoadTest, /cloudSaveStageUserCount/);
+  assert.match(extendedLoadTest, /userOffset/);
+  assert.match(extendedLoadTest, /cloud_save_stage_user_pool_too_small/);
   assert.match(extendedLoadTest, /sha\(downloaded\)/);
   assert.match(extendedLoadTest, /XSAVE_ED25519_PRIVATE_KEY_PATH/);
   assert.match(extendedLoadTest, /keeyx_capacity_test/);
