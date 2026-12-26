@@ -8,7 +8,6 @@ from typing import Any
 EXPECTED_FRIG_SHA256 = "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a"
 EXPECTED_BLOCK_SHA256 = "62e1562c1c761251a139bfb9df55915e47a3d970aa755d5b6274bae577b42be9"
 EXPECTED_CHILD_OFFSETS = [0x1C, 0xAC, 0x13C, 0x1CC, 0x25C]
-EXPECTED_GROUP_HASH = 0x1E7CBE3D
 EXPECTED_GROUPS = {
     "Eye": {"hash": 0x1E7CBE3D, "members": [3, 4, 5, 6, 9, 10, 14, 15, 16, 17, 18]},
     "Eyelid": {"hash": 0x7A65BBF6, "members": [9, 10, 15, 16, 17, 18]},
