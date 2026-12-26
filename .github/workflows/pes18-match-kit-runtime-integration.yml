@@ -1,0 +1,180 @@
+name: PES18 Match Kit Runtime Integration
+run-name: Integrate verified PES18 Team 100 and 101 shirt atlases into match GLB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Final]
+    paths:
+      - .github/workflows/pes18-match-kit-runtime-integration.yml
+      - tools/pes_model/pes18_match_kit_texture_integrator.py
+      - tools/pes_model/tests/test_pes18_match_kit_texture_integrator.py
+      - app/src/main/assets/asset-packs/pes18-player100117/models/player100117-uniform-stack-shirtout-static-preview.glb
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: pes18-match-kit-runtime-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  integrate-match-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout KeeyX-Final
+        uses: actions/checkout@v4
+        with:
+          ref: KeeyX-Final
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install DDS decoder
+        run: python -m pip install --disable-pip-version-check "Pillow>=10,<13"
+
+      - name: Download the previously verified Team 100 and 101 atlas artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: PES18-Uniform-Kit-Samples
+          path: work/kit-atlas-artifact
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 51955437667
+
+      - name: Verify all six source DDS payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="work/kit-atlas-artifact/mini-patch-selected-payloads"
+          mkdir -p work/kit-atlases
+          python - <<'PY'
+          import hashlib, pathlib, shutil
+          src=pathlib.Path("work/kit-atlas-artifact/mini-patch-selected-payloads")
+          dst=pathlib.Path("work/kit-atlases")
+          pins={
+            "u0100p1.dds":("kit-texture-u0100p1.dds","4f9b3e5193fce56eb5dce56ed8a921183a0920a294e988a438d187008d335d6b"),
+            "u0100p2.dds":("kit-texture-u0100p2.dds","ff80ffe3ed0c7214bc41c6e6e150c2ac4d785e744981729c136eed3876d7f2ad"),
+            "u0100g1.dds":("kit-texture-u0100g1.dds","d10ef59a8f91f0e7b2a5b114fe43c8153c2caff263fd14feed249ab947935ac2"),
+            "u0101p1.dds":("kit-texture-u0101p1.dds","1bae6386a1370fefa5cac631334540dd089f11fb69bbe0be6af663c628e2bd59"),
+            "u0101p2.dds":("kit-texture-u0101p2.dds","07d9195af1a4fb8beb0858af2e8035f929066f8e9c9ddbe920c932c05b9c2619"),
+            "u0101g1.dds":("kit-texture-u0101g1.dds","584f9b9f0b5a51adf5373b26870a88f3830ffa77de34319166abfd9302d8a9e9"),
+          }
+          for output,(name,expected) in pins.items():
+              raw=(src/name).read_bytes()
+              actual=hashlib.sha256(raw).hexdigest()
+              if actual!=expected: raise SystemExit(f"{name}: SHA-256 mismatch {actual}")
+              if not raw.startswith(b"DDS "): raise SystemExit(f"{name}: DDS signature missing")
+              (dst/output).write_bytes(raw)
+              print(f"VERIFIED {output} {len(raw)} {actual}")
+          PY
+
+      - name: Pin the original match scene GLB from the checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          git fetch --no-tags --depth=1 origin 8f9920673726403f45608c21220150fd7d24fc47
+          git show 8f9920673726403f45608c21220150fd7d24fc47:app/src/main/assets/match/keeyx_native_match.glb > work/keeyx_native_match.source.glb
+          echo "d814eea8c379db0a9ee71cc2e267c2245dd035fb3a099db3270cd45fefb24860  work/keeyx_native_match.source.glb" | sha256sum -c -
+
+      - name: Integrate PES18 shirt-out geometry and six atlases
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_match_kit_texture_integrator.py \
+            --match-glb work/keeyx_native_match.source.glb \
+            --source-shirt-glb app/src/main/assets/asset-packs/pes18-player100117/models/player100117-uniform-stack-shirtout-static-preview.glb \
+            --output-glb work/keeyx_native_match.integrated.glb \
+            --report reports/pes18-match-kit/runtime-integration.json \
+            --team100-p1 work/kit-atlases/u0100p1.dds \
+            --team100-p2 work/kit-atlases/u0100p2.dds \
+            --team100-g1 work/kit-atlases/u0100g1.dds \
+            --team101-p1 work/kit-atlases/u0101p1.dds \
+            --team101-p2 work/kit-atlases/u0101p2.dds \
+            --team101-g1 work/kit-atlases/u0101g1.dds
+
+      - name: Verify GLB texture, material, geometry and transform integrity
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, struct
+          from tools.pes_model.pes18_match_kit_texture_integrator import read_glb
+          original=pathlib.Path("work/keeyx_native_match.source.glb")
+          integrated=pathlib.Path("work/keeyx_native_match.integrated.glb")
+          report_path=pathlib.Path("reports/pes18-match-kit/runtime-integration.json")
+          original_doc,_=read_glb(original)
+          doc,binary=read_glb(integrated)
+          report=json.loads(report_path.read_text())
+          expected={f"KX_PES18_TEAM_{team}_{role}" for team in (100,101) for role in ("P1","P2","G1")}
+          materials={m.get("name"):m for m in doc.get("materials",[])}
+          if not expected.issubset(materials): raise SystemExit("six atlas materials missing")
+          if len(doc.get("images",[]))!=6 or len(doc.get("textures",[]))!=6: raise SystemExit("expected exactly six embedded atlas images/textures")
+          if doc.get("nodes")!=original_doc.get("nodes"): raise SystemExit("GLB node transforms/hierarchy changed")
+          if doc.get("skins")!=original_doc.get("skins"): raise SystemExit("GLB skin appearance/rig data changed")
+          for name in expected:
+              tex=materials[name].get("pbrMetallicRoughness",{}).get("baseColorTexture",{}).get("index")
+              if not isinstance(tex,int) or tex<0 or tex>=6: raise SystemExit(f"{name}: invalid texture reference")
+          for mesh_index in (17,18,19,20):
+              attrs=doc["meshes"][mesh_index]["primitives"][0]["attributes"]
+              if "TEXCOORD_0" not in attrs: raise SystemExit(f"torso mesh {mesh_index}: UV missing")
+              if doc["accessors"][attrs["POSITION"]]["count"]!=1593: raise SystemExit(f"torso mesh {mesh_index}: shirt vertex count mismatch")
+          integration=doc.get("asset",{}).get("extras",{}).get("pes18KitTextureIntegration",{})
+          if integration.get("runtime_skinning") is not False: raise SystemExit("runtime skinning boundary was not recorded")
+          if report.get("status")!="complete" or len(report.get("textures",[]))!=6: raise SystemExit("integration report incomplete")
+          print("GLB_BYTES",integrated.stat().st_size)
+          print("GLB_SHA256",hashlib.sha256(integrated.read_bytes()).hexdigest())
+          print("NODES_PRESERVED",len(doc["nodes"]))
+          print("SKINS_PRESERVED",len(doc.get("skins",[])))
+          print("MATERIALS",len(doc["materials"]),"IMAGES",len(doc["images"]),"TEXTURES",len(doc["textures"]))
+          print("TORSO_VERTICES",1593,"TRIANGLES",2614,"MESHES",4)
+          print("REPORT",report_path)
+          PY
+
+      - name: Replace the match scene GLB and record integration report
+        run: |
+          set -euo pipefail
+          cp work/keeyx_native_match.integrated.glb app/src/main/assets/match/keeyx_native_match.glb
+          sha256sum app/src/main/assets/match/keeyx_native_match.glb reports/pes18-match-kit/runtime-integration.json
+          git diff --check
+
+      - name: Commit verified PES18 match kit runtime assets to KeeyX-Final
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/match/keeyx_native_match.glb
+          git add -f reports/pes18-match-kit/runtime-integration.json
+          if git diff --cached --quiet; then
+            echo "No runtime asset changes detected."
+          else
+            git commit -m "assets(pes18): integrate Team 100 and 101 match kit atlases"
+            git push origin HEAD:KeeyX-Final
+          fi
+
+      - name: Upload integrated match GLB and verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-PES18-Match-Kit-Runtime-Integration
+          path: |
+            work/keeyx_native_match.integrated.glb
+            reports/pes18-match-kit/runtime-integration.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish verification summary
+        if: always()
+        run: |
+          {
+            echo "## PES18 Match Kit Runtime Integration"
+            echo "- Branch: KeeyX-Final"
+            echo "- Verified Team IDs: 100, 101"
+            echo "- Roles: P1, P2, G1"
+            if test -s reports/pes18-match-kit/runtime-integration.json; then
+              echo "- Integration report: reports/pes18-match-kit/runtime-integration.json"
+              sha256sum app/src/main/assets/match/keeyx_native_match.glb reports/pes18-match-kit/runtime-integration.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

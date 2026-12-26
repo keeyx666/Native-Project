@@ -692,6 +692,125 @@
       "SpecularMap": "./k2011_sr.dds"
     }
   },
+  "boots_edit_model": {
+    "source_path": "common/character0/model/character/boots/k2011/boots_edit.model",
+    "source": {
+      "raw_source_path": "source-wesys/boots_edit.model.wesys",
+      "raw_bytes": 122769,
+      "raw_sha256": "73036296eace48581924ab4edfee997a6eceb3a5aa83a1429174c8cf0063e3eb",
+      "decoded_path": "decoded/boots_edit.model.wesys",
+      "decoded_bytes": 171600,
+      "decoded_sha256": "f79c88c4d45f6ee6fbcb97fe7dfd2d76fefbde95654771f092dcba2eb0882e39"
+    },
+    "rig_status": "unskinned_edit_mesh_candidate",
+    "structural_model_validated": true,
+    "model_version": 19,
+    "bone_name_count": 0,
+    "bone_matrix_count": 0,
+    "geometry_count": 3,
+    "mesh_count": 3,
+    "geometries": [
+      {
+        "geometry_index": 0,
+        "vertex_count": 2447,
+        "triangle_count": 2996,
+        "skinning_present": false,
+        "skinning_descriptor_status": "not_present",
+        "weight_sum_min": null,
+        "weight_sum_max": null
+      },
+      {
+        "geometry_index": 1,
+        "vertex_count": 68,
+        "triangle_count": 60,
+        "skinning_present": false,
+        "skinning_descriptor_status": "not_present",
+        "weight_sum_min": null,
+        "weight_sum_max": null
+      },
+      {
+        "geometry_index": 2,
+        "vertex_count": 168,
+        "triangle_count": 272,
+        "skinning_present": false,
+        "skinning_descriptor_status": "not_present",
+        "weight_sum_min": null,
+        "weight_sum_max": null
+      }
+    ],
+    "meshes": [
+      {
+        "mesh_index": 0,
+        "geometry_index": 0,
+        "bone_group_size": null,
+        "material_pointer_nonzero": true
+      },
+      {
+        "mesh_index": 1,
+        "geometry_index": 1,
+        "bone_group_size": null,
+        "material_pointer_nonzero": true
+      },
+      {
+        "mesh_index": 2,
+        "geometry_index": 2,
+        "bone_group_size": null,
+        "material_pointer_nonzero": true
+      }
+    ],
+    "skinning_descriptor_statuses": [
+      "not_present",
+      "not_present",
+      "not_present"
+    ],
+    "has_active_skin_weights": false,
+    "all_skinning_descriptors_resolved": true,
+    "body_skl_bone_count": null,
+    "model_palette_bones_matching_body_skl": 0,
+    "model_palette_bones_missing_from_body_skl": [],
+    "active_weight_bones": [],
+    "active_weight_bones_missing_from_body_skl": [],
+    "all_active_weight_bones_present_in_body_skl": false,
+    "all_model_palette_bones_present_in_body_skl": false,
+    "model_palette_parent_chain_ancestors_missing": [],
+    "all_model_palette_parent_ancestors_present": false,
+    "body_skl_parent_edges_for_model_palette": [],
+    "gates": {
+      "model_is_unskinned_edit_mesh": true,
+      "rigged_skin_deformation_verified": false,
+      "rigid_foot_joint_attachment_verified": false,
+      "renderer_transform_space_verified": false,
+      "original_animation_deformation_verified": false,
+      "production_asset_approved": false
+    },
+    "limits": "boots_edit.model has no MODEL bone-name palette. It is retained as an unskinned edit-mesh candidate only. A static preview or rigid foot-joint attachment must not be claimed until its local origin, scale, orientation, foot-joint transform and in-match renderer attachment are independently validated."
+  },
+  "boots_edit_material": {
+    "source_path": "common/character0/model/character/boots/k2011/boots_edit.mtl",
+    "source": {
+      "path": "common/character0/model/character/boots/k2011/boots_edit.mtl",
+      "absolute_offset": 8640512,
+      "stored_size": 323,
+      "decoded_size": 2812,
+      "stored_sha256": "69e21decaaa5bc85f3a301649f71add387ef4be4eb10a87469b161ce04bc389a",
+      "decoded_sha256": "180bc927a2ee74fee0824b47d2211f220ee338f545bbbef3b0c733c66523a8a8",
+      "cpk_codec": "raw",
+      "wesys": {
+        "format": "wesys_zlib",
+        "is_wesys": true,
+        "flags_hex": "011001",
+        "compressed_size": 307,
+        "uncompressed_size": 2812,
+        "zlib_header_hex": "78da"
+      }
+    },
+    "raw_source_path": "source-wesys/boots_edit.mtl.wesys",
+    "raw_bytes": 323,
+    "raw_sha256": "69e21decaaa5bc85f3a301649f71add387ef4be4eb10a87469b161ce04bc389a",
+    "decoded_path": "decoded/boots_edit.mtl.wesys",
+    "decoded_bytes": 2812,
+    "decoded_sha256": "180bc927a2ee74fee0824b47d2211f220ee338f545bbbef3b0c733c66523a8a8"
+  },
   "boots_textures": {
     "k2011_c.dds": {
       "source_path": "common/character0/model/character/boots/k2011/k2011_c.dds",
@@ -846,6 +965,12 @@
     "boots_parent_chain_resolves_in_full_body_skl": true,
     "boots_model_local_palette_contains_all_ancestors": false,
     "boots_weight_descriptors_resolved": true,
+    "boots_edit_model_structurally_validated": true,
+    "boots_edit_active_weights_map_to_body_skl": false,
+    "boots_edit_parent_chain_resolves_in_full_body_skl": false,
+    "boots_edit_palette_contains_all_ancestors": false,
+    "boots_edit_weight_descriptors_resolved": true,
+    "boots_edit_inverse_body_reference_candidate": false,
     "boots_shader_equivalent_filament_material_verified": false,
     "original_animation_deformation_verified": false,
     "complete_player_glb_approved": false
@@ -854,6 +979,7 @@
     "The EDIT boots_id is reported but is not equated with the BootsList model code. The authoritative runtime mapping is player ID -> BootsList model code.",
     "The source Boots shader semantics are preserved as MTL evidence; Filament shader equivalence is not claimed.",
     "The original PES18 animation tracks and posed boots deformation are not validated in this report.",
+    "boots_edit.model is separately audited against body.skl but is not approved for renderer use unless its ancestor, bind-transform, shader and animated deformation gates pass.",
     "This report does not create or approve a production player GLB, registry entry, or roster entry."
   ]
 }
