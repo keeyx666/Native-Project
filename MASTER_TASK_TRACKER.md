@@ -70,3 +70,6 @@ Banding pembatasan chat per akun dan peninjauan independen. Migrasi 058, chat-ap
 
 ### F03 T09 • PARTIAL
 Validasi kandang dan tandang terarah di MatchDay. NewCareerTest memeriksa rollover otomatis, arsip setiap pekan, pengulangan dan musim kedua. CI PENDING. Uji perangkat masih dibutuhkan.
+
+### F02 T04 admin • PARTIAL
+Panel Moderasi chat untuk laporan dan banding. backend/admin dan tools/moderation/admin-check.cjs. jsdom 26 lokal PASS dengan API tiruan (dismiss, validasi, pencabutan, logout). Sumber e8a29ad8aa6e61d1f0dcf55c3fee22eea4ce8e3e sebelum panel lulus Native 51972960689 termasuk assembleDebug dan regresi musim F03, Backend 51972960713 Node + PostgreSQL 16. Panel menunggu CI.
