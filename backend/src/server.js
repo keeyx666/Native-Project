@@ -948,7 +948,12 @@ async function adminCatalog(req,res) {
 async function updateAdminCatalog(req,res) {
   const admin=await requireAdmin(req,res,'operator'); if(!admin)return;
   const b=await body(req); if(!Array.isArray(b.plans)||b.plans.length!==PAYMENT_PLANS.length)return send(res,400,{error:'invalid_catalog'});
-  for(const item of b.plans){ const base=PAYMENT_PLANS.find(p=>p.id===item.id); if(!base||item.days!==base.days||!Number.isSafeInteger(item.amount)||item.amount<1000||item.amount>100000000)return send(res,400,{error:'invalid_plan'}); }
+  for (const item of b.plans) {
+    const base = PAYMENT_PLANS.find(p => p.id === item.id);
+    const invalidPlan = !base || item.days !== base.days || !Number.isSafeInteger(item.amount) || item.amount < 1000 || item.amount > 100000000;
+    const annualCapExceeded = item.id === 'vip-365d' && item.amount > 1200000;
+    if (invalidPlan || annualCapExceeded) return send(res, 400, { error: 'invalid_plan' });
+  }
   const c=await pool.connect();
   try { await c.query('BEGIN'); for(const item of b.plans){ await c.query('UPDATE vip_catalog SET amount=$2,updated_at=now() WHERE plan_id=$1',[item.id,item.amount]); } await c.query('COMMIT'); await auditAdmin(admin.id,'catalog.update','vip_catalog',null,{count:b.plans.length}); send(res,200,{updated:true,plans:await paymentPlans()}); }
   catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}
