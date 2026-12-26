@@ -56,6 +56,84 @@ jobs:
             --output-dir reports/mini-patch-selected-payloads \
             --output-report reports/mini-patch-selected-payloads.json
 
+      - name: Build compact logo and kit source index
+        run: |
+          python - <<'PY'
+          import collections
+          import json
+          import pathlib
+
+          source = pathlib.Path("reports/mini-patch-emblema-kit-nested-cpk-inventory.json")
+          report = json.loads(source.read_text(encoding="utf-8"))
+          groups = {}
+          path_terms = {
+              "emblem": ("emblem", "emblema", "crest", "badge", "logo", "symbol"),
+              "club_team": ("club", "team", "clubid", "teamid"),
+              "uniform_kit": ("uniform", "kit", "shirt", "jersey", "strip"),
+              "garment_part": ("collar", "sleeve", "pant", "short", "sock", "glove"),
+              "number_name": ("number", "num", "playername", "backname"),
+          }
+
+          for asset in report.get("assets", []):
+              for member in asset.get("members", []):
+                  for child in member.get("inner_cpk_reports", []):
+                      group = child.get("visual_source_group")
+                      if group not in {"emblema", "kit"}:
+                          continue
+                      entries = child.get("visual_asset_directory_entries", [])
+                      counts = collections.Counter(row.get("extension", "<no-extension>") for row in entries)
+                      matches = {
+                          label: [
+                              row["path"] for row in entries
+                              if any(term in str(row.get("path", "")).casefold() for term in terms)
+                          ]
+                          for label, terms in path_terms.items()
+                      }
+                      groups[group] = {
+                          "member": child.get("member"),
+                          "inner_cpk_sha256": (child.get("inner_cpk_full_hash") or {}).get("sha256"),
+                          "directory_entry_count": child.get("directory_entry_count"),
+                          "indexed_path_count": len(entries),
+                          "extension_counts": dict(sorted(counts.items())),
+                          "keyword_path_matches": {
+                              label: {"count": len(paths), "paths": paths[:2500]}
+                              for label, paths in matches.items()
+                          },
+                          "all_directory_entries": entries,
+                      }
+
+          if set(groups) != {"emblema", "kit"}:
+              raise SystemExit(f"Expected complete emblema and kit indexes, got {sorted(groups)}")
+          output = {
+              "format": "keeyx-pes18-mini-patch-logo-kit-source-index-v1",
+              "release_tag": report.get("release_tag"),
+              "source_asset": "MINI.PATCH.PES18.V1.zip",
+              "source_asset_sha256": "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d",
+              "audit_status": report.get("status"),
+              "groups": groups,
+              "limitations": [
+                  "This is a metadata-only CPK TOC path index; payloads have not been extracted or decoded.",
+                  "File paths and extensions do not establish club IDs, home/away/third assignments, or visual correctness.",
+                  "Runtime activation is intentionally not claimed until payloads and team/kit crosswalks are validated."
+              ]
+          }
+          pathlib.Path("reports/mini-patch-logo-kit-source-index.json").write_text(
+              json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+          )
+          print(json.dumps({
+              "status": output["audit_status"],
+              "groups": {
+                  name: {
+                      "entries": value["indexed_path_count"],
+                      "extensions": value["extension_counts"],
+                      "keyword_matches": {
+                          label: item["count"] for label, item in value["keyword_path_matches"].items()
+                      }
+                  } for name, value in groups.items()
+              }
+          }, indent=2))
+          PY
+
       - name: Build Team.bin to uniform-folder ID crosswalk and validate samples
         run: |
           python - <<'PY'
@@ -222,84 +300,6 @@ jobs:
               "emblem_numeric_ids": len(emblem_ids),
               "sample_payloads": samples,
           }, indent=2, ensure_ascii=False))
-          PY
-
-      - name: Build compact logo and kit source index
-        run: |
-          python - <<'PY'
-          import collections
-          import json
-          import pathlib
-
-          source = pathlib.Path("reports/mini-patch-emblema-kit-nested-cpk-inventory.json")
-          report = json.loads(source.read_text(encoding="utf-8"))
-          groups = {}
-          path_terms = {
-              "emblem": ("emblem", "emblema", "crest", "badge", "logo", "symbol"),
-              "club_team": ("club", "team", "clubid", "teamid"),
-              "uniform_kit": ("uniform", "kit", "shirt", "jersey", "strip"),
-              "garment_part": ("collar", "sleeve", "pant", "short", "sock", "glove"),
-              "number_name": ("number", "num", "playername", "backname"),
-          }
-
-          for asset in report.get("assets", []):
-              for member in asset.get("members", []):
-                  for child in member.get("inner_cpk_reports", []):
-                      group = child.get("visual_source_group")
-                      if group not in {"emblema", "kit"}:
-                          continue
-                      entries = child.get("visual_asset_directory_entries", [])
-                      counts = collections.Counter(row.get("extension", "<no-extension>") for row in entries)
-                      matches = {
-                          label: [
-                              row["path"] for row in entries
-                              if any(term in str(row.get("path", "")).casefold() for term in terms)
-                          ]
-                          for label, terms in path_terms.items()
-                      }
-                      groups[group] = {
-                          "member": child.get("member"),
-                          "inner_cpk_sha256": (child.get("inner_cpk_full_hash") or {}).get("sha256"),
-                          "directory_entry_count": child.get("directory_entry_count"),
-                          "indexed_path_count": len(entries),
-                          "extension_counts": dict(sorted(counts.items())),
-                          "keyword_path_matches": {
-                              label: {"count": len(paths), "paths": paths[:2500]}
-                              for label, paths in matches.items()
-                          },
-                          "all_directory_entries": entries,
-                      }
-
-          if set(groups) != {"emblema", "kit"}:
-              raise SystemExit(f"Expected complete emblema and kit indexes, got {sorted(groups)}")
-          output = {
-              "format": "keeyx-pes18-mini-patch-logo-kit-source-index-v1",
-              "release_tag": report.get("release_tag"),
-              "source_asset": "MINI.PATCH.PES18.V1.zip",
-              "source_asset_sha256": "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d",
-              "audit_status": report.get("status"),
-              "groups": groups,
-              "limitations": [
-                  "This is a metadata-only CPK TOC path index; payloads have not been extracted or decoded.",
-                  "File paths and extensions do not establish club IDs, home/away/third assignments, or visual correctness.",
-                  "Runtime activation is intentionally not claimed until payloads and team/kit crosswalks are validated."
-              ]
-          }
-          pathlib.Path("reports/mini-patch-logo-kit-source-index.json").write_text(
-              json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-          )
-          print(json.dumps({
-              "status": output["audit_status"],
-              "groups": {
-                  name: {
-                      "entries": value["indexed_path_count"],
-                      "extensions": value["extension_counts"],
-                      "keyword_matches": {
-                          label: item["count"] for label, item in value["keyword_path_matches"].items()
-                      }
-                  } for name, value in groups.items()
-              }
-          }, indent=2))
           PY
 
       - name: Upload logo and kit source index
