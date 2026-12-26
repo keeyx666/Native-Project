@@ -265,9 +265,10 @@ export function simulateOnlineLiveMatch(match, eventRows) {
 function sha256(value) {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
-export function createOnlineMatchAttestation({ matchId, match, eventRows, result, signingKey }) {
+export function createOnlineMatchAttestation({ matchId, match, eventRows, result, signingKey, signingKeyId = 'online-result-hmac-v1' }) {
   if (typeof matchId !== 'string' || !/^[0-9a-f-]{36}$/i.test(matchId)) throw new TypeError('invalid_match_id');
   if (!Buffer.isBuffer(signingKey) || signingKey.length < 32) throw new TypeError('online_result_signing_key_invalid');
+  if (typeof signingKeyId !== 'string' || !/^[a-zA-Z0-9._-]{1,64}$/.test(signingKeyId)) throw new TypeError('online_result_signing_key_id_invalid');
   const teamSnapshotSha256 = sha256(canonicalJson({
     home_team: match.home_team,
     away_team: match.away_team
@@ -307,7 +308,7 @@ export function createOnlineMatchAttestation({ matchId, match, eventRows, result
     payloadCanonical,
     resultSha256,
     signatureAlgorithm: 'HMAC-SHA256',
-    signatureKeyId: 'online-result-hmac-v1',
+    signatureKeyId,
     signatureBase64: signature
   };
 }
