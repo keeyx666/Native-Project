@@ -74,14 +74,18 @@ test('rejects malformed, reordered, or forged live event records', () => {
 test('signed result attestation binds match, roster snapshot, event log and score', () => {
   const match = makeMatch(), events = goldenEvents(), result = simulateOnlineLiveMatch(match, events);
   const key = Buffer.alloc(32, 0x5a);
+  const signingKeyId = 'online-result-hmac-2026-12';
   const attestation = createOnlineMatchAttestation({
-    matchId: match.id, match, eventRows: events, result, signingKey: key
+    matchId: match.id, match, eventRows: events, result, signingKey: key, signingKeyId
   });
   assert.equal(attestation.signatureAlgorithm, 'HMAC-SHA256');
+  assert.equal(attestation.signatureKeyId, signingKeyId);
   assert.equal(attestation.homeScore, 2);
   assert.equal(attestation.awayScore, 1);
   assert.equal(attestation.resultSha256.length, 64);
   assert.equal(verifyOnlineMatchAttestation(attestation, key), true);
+  const retainedOldKeyring = new Map([[attestation.signatureKeyId, key]]);
+  assert.equal(verifyOnlineMatchAttestation(attestation, retainedOldKeyring.get(attestation.signatureKeyId)), true);
   assert.equal(verifyOnlineMatchAttestation(attestation, Buffer.alloc(32, 0x6b)), false);
   assert.equal(verifyOnlineMatchAttestation({ ...attestation, payloadCanonical: attestation.payloadCanonical + ' ' }, key), false);
 });
