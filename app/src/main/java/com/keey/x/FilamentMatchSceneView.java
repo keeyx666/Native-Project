@@ -5,6 +5,7 @@ import android.view.Choreographer;
 import android.view.SurfaceView;
 
 import com.google.android.filament.Camera;
+import com.google.android.filament.Filament;
 import com.google.android.filament.MaterialInstance;
 import com.google.android.filament.RenderableManager;
 import com.google.android.filament.TransformManager;
@@ -27,6 +28,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             "torso","shorts","neck","head","arm_l","forearm_l","hand_l",
             "arm_r","forearm_r","hand_r","thigh_l","shin_l","foot_l","thigh_r","shin_r","foot_r"
     };
+
+    private static volatile boolean filamentInitialized;
+
+    private static synchronized void ensureFilamentInitialized() {
+        if (filamentInitialized) return;
+        Filament.init();
+        filamentInitialized = true;
+    }
 
     private ModelViewer viewer;
     private final boolean editorPreview;
@@ -92,12 +101,17 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         }
         loadCameraSettings();
         try {
+            // Filament.init() loads filament-jni before Engine.create() invokes native builders.
+            ensureFilamentInitialized();
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
             viewer.loadModelGlb(ByteBuffer.wrap(readAsset()));
             resolveSceneEntities();
             if (editorPreview) configureEditorPreview();
             else configureCamera();
+        } catch (LinkageError unavailableNativeRuntime) {
+            ready = false;
+            viewer = null; // Keep the native Canvas fallback usable if this device cannot load Filament JNI.
         } catch (Exception ignored) {
             ready = false;
             viewer = null; // Caller can reveal the lightweight Canvas preview if Filament is unavailable.
