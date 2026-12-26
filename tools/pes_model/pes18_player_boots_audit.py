@@ -131,7 +131,7 @@ def validate_dds_mip_chain(data: bytes) -> dict[str, Any]:
     fourcc = data[84:88].decode("ascii", "strict")
     if header_size != 124 or pf_size != 32 or width <= 0 or height <= 0:
         raise BootsAuditError("invalid DDS header constants or dimensions")
-    if fourcc not in ("DXT1", "DXT5"):
+    if fourcc not in ("DXT1", "DXT3", "DXT5"):
         raise BootsAuditError(f"unsupported DDS FourCC {fourcc!r}")
     mip_count = max(1, mip_count)
     block_bytes = 8 if fourcc == "DXT1" else 16
@@ -174,6 +174,103 @@ def _save_source(out: Path, label: str, raw: bytes, decoded: bytes) -> dict[str,
     }
 
 
+def summarize_edit_boot_model(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[str, Any]:
+    """Classify an EDIT MODEL as rigged or static without inventing a skeleton."""
+    if not bool(model.get("validated")) or model.get("model_version") != 19:
+        raise BootsAuditError("boots_edit.MODEL v19 structural validation failed")
+
+    bone_names = model.get("bone_names")
+    if isinstance(bone_names, list) and bone_names:
+        try:
+            from .pes18_face_hair_structural_audit import analyze_hierarchy
+        except ImportError:
+            from pes18_face_hair_structural_audit import analyze_hierarchy
+        return {
+            "rig_status": "body_skl_hierarchy_audited",
+            **analyze_hierarchy(model, skeleton),
+        }
+
+    geometries = model.get("geometries", [])
+    meshes = model.get("meshes", [])
+    descriptor_statuses = [
+        str(row.get("skinning_descriptor_status", "unknown"))
+        for row in geometries if isinstance(row, dict)
+    ]
+    active_histograms = [
+        hist
+        for geometry in geometries if isinstance(geometry, dict)
+        for hist in geometry.get("active_bone_index_histograms", [])
+        if isinstance(hist, dict)
+    ]
+    has_active_weights = any(
+        bool(hist.get("active_local_to_global_bone_counts"))
+        for hist in active_histograms
+    )
+    return {
+        "rig_status": "unskinned_edit_mesh_candidate",
+        "structural_model_validated": True,
+        "model_version": model.get("model_version"),
+        "bone_name_count": 0,
+        "bone_matrix_count": int(model.get("bone_matrix_count", 0)),
+        "geometry_count": int(model.get("geometry_count", len(geometries))),
+        "mesh_count": int(model.get("mesh_count", len(meshes))),
+        "geometries": [
+            {
+                "geometry_index": index,
+                "vertex_count": row.get("vertex_count"),
+                "triangle_count": row.get("triangle_count"),
+                "skinning_present": row.get("skinning_present"),
+                "skinning_descriptor_status": row.get("skinning_descriptor_status", "unknown"),
+                "weight_sum_min": row.get("weight_sum_min"),
+                "weight_sum_max": row.get("weight_sum_max"),
+            }
+            for index, row in enumerate(geometries)
+        ],
+        "meshes": [
+            {
+                "mesh_index": index,
+                "geometry_index": row.get("geometry_index"),
+                "bone_group_size": row.get("bone_group_size"),
+                "material_pointer_nonzero": row.get("material_pointer_nonzero"),
+            }
+            for index, row in enumerate(meshes)
+        ],
+        "skinning_descriptor_statuses": descriptor_statuses,
+        "has_active_skin_weights": has_active_weights,
+        "all_skinning_descriptors_resolved": all(
+            status in ("complete", "not_present") for status in descriptor_statuses
+        ),
+        "body_skl_bone_count": None,
+        "model_palette_bones_matching_body_skl": 0,
+        "model_palette_bones_missing_from_body_skl": [],
+        "active_weight_bones": [],
+        "active_weight_bones_missing_from_body_skl": [],
+        "all_active_weight_bones_present_in_body_skl": False,
+        "all_model_palette_bones_present_in_body_skl": False,
+        "model_palette_parent_chain_ancestors_missing": [],
+        "all_model_palette_parent_ancestors_present": False,
+        "body_skl_parent_edges_for_model_palette": [],
+        "model_vs_inverse_body_skl_matrix_crosswalk": {
+            "all_compared_bones_within_tolerance": False,
+            "hypothesis": "Not applicable because boots_edit.model has no MODEL bone-name palette.",
+        },
+        "gates": {
+            "model_is_unskinned_edit_mesh": True,
+            "rigged_skin_deformation_verified": False,
+            "rigid_foot_joint_attachment_verified": False,
+            "renderer_transform_space_verified": False,
+            "original_animation_deformation_verified": False,
+            "production_asset_approved": False,
+        },
+        "limits": (
+            "boots_edit.model has no MODEL bone-name palette. It is retained as an unskinned "
+            "edit-mesh candidate only. A static preview or rigid foot-joint attachment must not "
+            "be claimed until its local origin, scale, orientation, foot-joint transform and "
+            "in-match renderer attachment are independently validated."
+        ),
+    }
+
+
 def build_audit(
     dt32_cpk: Path,
     dt32_inventory_path: Path,
@@ -206,6 +303,8 @@ def build_audit(
     folder = f"k{code:04d}"
     model_path = f"{BOOT_ROOT}/{folder}/boots.model"
     mtl_path = f"{BOOT_ROOT}/{folder}/boots.mtl"
+    edit_model_path = f"{BOOT_ROOT}/{folder}/boots_edit.model"
+    edit_mtl_path = f"{BOOT_ROOT}/{folder}/boots_edit.mtl"
 
     boots_model_decoded, boots_model_source, boots_model_raw = _extract(dt33_cpk, dt33_inv, model_path)
     if decode_wesys(boots_model_raw, model_path) != boots_model_decoded:
@@ -217,6 +316,24 @@ def build_audit(
         raise BootsAuditError("boots.mtl WESYS wrapper and extracted payload disagree")
     _save_source(output_dir, "boots.mtl.wesys", boots_mtl_raw, boots_mtl_decoded)
     parsed_mtl = parse_boots_mtl(boots_mtl_decoded, code)
+
+    boots_edit_decoded, boots_edit_source, boots_edit_raw = _extract(
+        dt33_cpk, dt33_inv, edit_model_path
+    )
+    if decode_wesys(boots_edit_raw, edit_model_path) != boots_edit_decoded:
+        raise BootsAuditError("boots_edit.model WESYS wrapper and extracted payload disagree")
+    edit_model_info = _save_source(
+        output_dir, "boots_edit.model.wesys", boots_edit_raw, boots_edit_decoded
+    )
+
+    boots_edit_mtl_decoded, boots_edit_mtl_source, boots_edit_mtl_raw = _extract(
+        dt33_cpk, dt33_inv, edit_mtl_path
+    )
+    if decode_wesys(boots_edit_mtl_raw, edit_mtl_path) != boots_edit_mtl_decoded:
+        raise BootsAuditError("boots_edit.mtl WESYS wrapper and extracted payload disagree")
+    edit_mtl_info = _save_source(
+        output_dir, "boots_edit.mtl.wesys", boots_edit_mtl_raw, boots_edit_mtl_decoded
+    )
 
     texture_files = {
         f"k{code:04d}_c.dds": f"{BOOT_ROOT}/{folder}/k{code:04d}_c.dds",
@@ -262,6 +379,11 @@ def build_audit(
     model_data = inspect_model(temp_model)
     hierarchy = analyze_hierarchy(model_data, body_skl_report)
 
+    temp_edit_model = output_dir / "decoded" / "boots_edit.model"
+    temp_edit_model.write_bytes(boots_edit_decoded)
+    edit_model_data = inspect_model(temp_edit_model, allow_incomplete_skinning=True)
+    edit_hierarchy = summarize_edit_boot_model(edit_model_data, body_skl_report)
+
     report = {
         "format": "keeyx-pes18-player-boots-audit-v1",
         "status": "player_boot_model_mapped_and_source_assets_audited",
@@ -286,6 +408,18 @@ def build_audit(
             "source_path": mtl_path, "source": boots_mtl_source,
             **parsed_mtl,
         },
+        "boots_edit_model": {
+            "source_path": edit_model_path,
+            "source": edit_model_info,
+            **edit_hierarchy,
+        },
+        "boots_edit_material": {
+            "source_path": edit_mtl_path,
+            "source": boots_edit_mtl_source,
+            **edit_mtl_info,
+            "decoded_sha256": sha256(boots_edit_mtl_decoded),
+            "decoded_bytes": len(boots_edit_mtl_decoded),
+        },
         "boots_textures": textures,
         "shared_stain_texture": shared_stain,
         "body_skeleton": {
@@ -306,6 +440,19 @@ def build_audit(
             ),
             "boots_model_local_palette_contains_all_ancestors": hierarchy["all_model_palette_parent_ancestors_present"],
             "boots_weight_descriptors_resolved": hierarchy["all_skinning_descriptors_resolved"],
+            "boots_edit_model_structurally_validated": bool(edit_model_data.get("validated")),
+            "boots_edit_active_weights_map_to_body_skl": edit_hierarchy["all_active_weight_bones_present_in_body_skl"],
+            "boots_edit_parent_chain_resolves_in_full_body_skl": (
+                edit_hierarchy["all_model_palette_bones_present_in_body_skl"]
+                and body_skl_report["validation"]["parent_chains_acyclic"]
+            ),
+            "boots_edit_palette_contains_all_ancestors": edit_hierarchy["all_model_palette_parent_ancestors_present"],
+            "boots_edit_weight_descriptors_resolved": edit_hierarchy["all_skinning_descriptors_resolved"],
+            "boots_edit_inverse_body_reference_candidate": (
+                edit_hierarchy.get("model_vs_inverse_body_skl_matrix_crosswalk", {}).get(
+                    "all_compared_bones_within_tolerance", False
+                )
+            ),
             "boots_shader_equivalent_filament_material_verified": False,
             "original_animation_deformation_verified": False,
             "complete_player_glb_approved": False,
@@ -314,6 +461,7 @@ def build_audit(
             "The EDIT boots_id is reported but is not equated with the BootsList model code. The authoritative runtime mapping is player ID -> BootsList model code.",
             "The source Boots shader semantics are preserved as MTL evidence; Filament shader equivalence is not claimed.",
             "The original PES18 animation tracks and posed boots deformation are not validated in this report.",
+            "boots_edit.model is separately audited against body.skl but is not approved for renderer use unless its ancestor, bind-transform, shader and animated deformation gates pass.",
             "This report does not create or approve a production player GLB, registry entry, or roster entry.",
         ],
     }
