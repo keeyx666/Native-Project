@@ -29,9 +29,26 @@ const required = ['DATABASE_URL'];
 const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
 const otpHmacSecret = env.OTP_HMAC_SECRET || randomBytes(32);
-const onlineMatchSigningKey = env.OTP_HMAC_SECRET
-  ? createHmac('sha256', otpHmacSecret).update('KeeyX.online-match-result.key.v1|', 'utf8').digest()
-  : null;
+const onlineResultHmacKeyring = new Map();
+if (env.ONLINE_RESULT_HMAC_KEYRING) {
+  let configuredKeys;
+  try { configuredKeys = JSON.parse(env.ONLINE_RESULT_HMAC_KEYRING); }
+  catch { throw new Error('ONLINE_RESULT_HMAC_KEYRING must be a JSON object of key IDs to 64-character hex keys'); }
+  if (!configuredKeys || typeof configuredKeys !== 'object' || Array.isArray(configuredKeys)) {
+    throw new Error('ONLINE_RESULT_HMAC_KEYRING must be a JSON object');
+  }
+  for (const [keyId, hex] of Object.entries(configuredKeys)) {
+    if (!/^[a-zA-Z0-9._-]{1,64}$/.test(keyId) || typeof hex !== 'string' || !/^[0-9a-fA-F]{64}$/.test(hex)) {
+      throw new Error('ONLINE_RESULT_HMAC_KEYRING entries require safe key IDs and 64-character hex keys');
+    }
+    onlineResultHmacKeyring.set(keyId, Buffer.from(hex, 'hex'));
+  }
+}
+const onlineMatchSigningKeyId = String(env.ONLINE_RESULT_HMAC_ACTIVE_KEY_ID || '');
+if (onlineResultHmacKeyring.size && !onlineResultHmacKeyring.has(onlineMatchSigningKeyId)) {
+  throw new Error('ONLINE_RESULT_HMAC_ACTIVE_KEY_ID must reference a key in ONLINE_RESULT_HMAC_KEYRING');
+}
+const onlineMatchSigningKey = onlineResultHmacKeyring.get(onlineMatchSigningKeyId) || null;
 if (Buffer.from(otpHmacSecret).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
 const pool = new Pool({
@@ -2527,7 +2544,7 @@ async function onlineMatchResult(req, res, id) {
               payloadCanonical: row.payload_canonical,
               signatureBase64: row.signature_base64,
               resultSha256: row.result_sha256
-            }, onlineMatchSigningKey)) {
+            }, onlineResultHmacKeyring.get(row.signature_key_id))) {
           await c.query('COMMIT');
           return send(res, 200, {
             status: 'done',
@@ -2567,7 +2584,8 @@ async function onlineMatchResult(req, res, id) {
           match: m,
           eventRows: liveEventRows,
           result: liveSimulation,
-          signingKey: onlineMatchSigningKey
+          signingKey: onlineMatchSigningKey,
+          signingKeyId: onlineMatchSigningKeyId
         });
       } catch (error) {
         console.warn('online_live_result_rejected', { match_id: id, reason: error?.message || 'invalid_live_result' });
