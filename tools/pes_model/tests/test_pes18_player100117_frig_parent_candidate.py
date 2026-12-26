@@ -127,7 +127,7 @@ class Player100117FrigCandidateTests(unittest.TestCase):
             self.assertFalse(report["production_gates"]["renderer_parent_equivalence_verified"])
             self.assertFalse(report["production_gates"]["production_player_assignment_approved"])
 
-    def test_does_not_guess_missing_parent_nodes(self):
+    def test_does_not_invent_jaw_edge_when_frig_declares_head_parent(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             source, csv_path = root / "merged.glb", root / "frig.csv"
@@ -139,7 +139,8 @@ class Player100117FrigCandidateTests(unittest.TestCase):
             doc, _ = read_glb(output)
             by_name = {node.get("name"): i for i, node in enumerate(doc["nodes"]) if node.get("name")}
             parents = parent_map(doc)
-            self.assertEqual(parents[by_name["skf_jaw"]], 0)
+            self.assertEqual(parents[by_name["skf_jaw"]], by_name["sk_head"])
+            self.assertEqual(parents[by_name["skf_lip_b_l"]], by_name["sk_head"])
             self.assertTrue(any(x["bone"] == "skf_lip_b_l" for x in report["face_hierarchy"]["edges"]))
             self.assertEqual(report["face_hierarchy"]["unresolved_bones"], [])
             
