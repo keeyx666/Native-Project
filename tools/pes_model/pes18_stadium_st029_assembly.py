@@ -7,6 +7,7 @@ native match scene or claim material, texture, lighting, animation, or runtime p
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -216,6 +217,11 @@ def export_stadium_assembly(
     document["extras"]["source_models"] = [path for path, _ in parsed_sources]
     document["extras"]["source_mtl"] = mtl_path.relative_to(source_root).as_posix()
     document["extras"]["material_status"] = material_report["status"]
+    previous_limitations = document["extras"].setdefault("limitations", [])
+    document["extras"]["limitations"] = [
+        item for item in previous_limitations
+        if "Original LightMapG3" not in item and "Neutral material is a visualization placeholder" not in item
+    ]
     write_glb(document, binary, output_path)
     validation = validate_glb(output_path)
     result = {
@@ -238,6 +244,7 @@ def export_stadium_assembly(
         "coordinate_frame_policy": "serialized MODEL positions preserved; no guessed per-component transforms",
         "output_glb": str(output_path),
         "output_bytes": output_path.stat().st_size,
+        "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
         "output_validation": validation,
         "runtime_ready": False,
         "limitations": [
