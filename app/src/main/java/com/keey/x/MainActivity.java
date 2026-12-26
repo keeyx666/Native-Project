@@ -2330,12 +2330,89 @@ public final class MainActivity extends Activity {
             JSONArray params = player.optJSONArray("parameters");
             if (params == null) throw new IllegalStateException("Atribut pemain tidak tersedia.");
 
+            // Cosmetic edit state is read separately from gameplay parameters so the
+            // editor never changes player stats when a visual option is selected.
+            JSONObject savedAppearance = editor.getAppearance(card);
+            JSONArray originalAccessories = editor.getAccessories(card);
+            String rawKit = savedAppearance.optString("kit_id", savedAppearance.optString("kit", "home_red"));
+            String rawBoots = savedAppearance.optString("boot_id", savedAppearance.optString("boots", "classic_black"));
+            String rawHair = savedAppearance.optString("hair_id", savedAppearance.optString("hair", "default"));
+            String rawTattoo = savedAppearance.optString("tattoo_id", savedAppearance.optString("tattoo", "none"));
+            String rawSleeve = savedAppearance.optString("sleeve", "short");
+            String rawSocks = savedAppearance.optString("socks_id", savedAppearance.optString("socks", "middle"));
+            String rawMovement = savedAppearance.optString("movement_style", "natural");
+            boolean hasTattoos = savedAppearance.optBoolean("has_tattoos", !"none".equals(rawTattoo) && !rawTattoo.isEmpty());
+
+            String displayKit = ("home_red".equals(rawKit) || "away_white".equals(rawKit) || "goalkeeper".equals(rawKit))
+                    ? rawKit : "home_red";
+            String displayBoots = ("classic_black".equals(rawBoots) || "white".equals(rawBoots)
+                    || "red".equals(rawBoots) || "blue".equals(rawBoots) || "gold".equals(rawBoots))
+                    ? rawBoots : "classic_black";
+            String displayHair = ("default".equals(rawHair) || "short".equals(rawHair) || "curly".equals(rawHair))
+                    ? rawHair : "default";
+            String displayTattoo = !hasTattoos ? "none"
+                    : (("pattern_01".equals(rawTattoo) || "pattern_02".equals(rawTattoo)) ? rawTattoo : "pattern_01");
+            String displaySleeve = ("short".equals(rawSleeve) || "long".equals(rawSleeve)) ? rawSleeve : "short";
+            String displaySocks = ("middle".equals(rawSocks) || "long".equals(rawSocks)
+                    || "short".equals(rawSocks) || "noguard".equals(rawSocks)) ? rawSocks : "middle";
+            String displayMovement = ("natural".equals(rawMovement) || "power".equals(rawMovement)
+                    || "agile".equals(rawMovement) || "classic".equals(rawMovement)) ? rawMovement : "natural";
+
+            String rawAccessory = originalAccessories.length() > 0
+                    ? originalAccessories.optString(0, "none") : "none";
+            String displayAccessory = rawAccessory;
+            if ("captain_band".equals(rawAccessory)) displayAccessory = "captain_armband";
+            else if ("wrist_tape".equals(rawAccessory)) displayAccessory = "wristband";
+            if (!("none".equals(displayAccessory) || "wristband".equals(displayAccessory)
+                    || "gloves".equals(displayAccessory) || "captain_armband".equals(displayAccessory)
+                    || "face_mask".equals(displayAccessory) || "headband".equals(displayAccessory)
+                    || "ankle_tape".equals(displayAccessory))) displayAccessory = "none";
+
+            KxUi appearanceUi = KxUi.current();
+            if (appearanceUi == null) appearanceUi = new KxUi(this, KxUi.lastColors(this));
+            final String initialAccessoryChoice = displayAccessory;
+            final JSONArray savedAccessorySnapshot = new JSONArray(originalAccessories.toString());
+            final String savedRawKit = rawKit;
+            final String savedRawBoots = rawBoots;
+            final String savedRawHair = rawHair;
+            final String savedRawTattoo = rawTattoo;
+            final String savedRawSleeve = rawSleeve;
+            final String savedRawSocks = rawSocks;
+            final String savedRawMovement = rawMovement;
+            final String initialKitChoice = displayKit;
+            final String initialBootChoice = displayBoots;
+            final String initialHairChoice = displayHair;
+            final String initialTattooChoice = displayTattoo;
+            final String initialSleeveChoice = displaySleeve;
+            final String initialSocksChoice = displaySocks;
+            final String initialMovementChoice = displayMovement;
+
+            KxPlayerAppearancePreview appearancePreview = new KxPlayerAppearancePreview(
+                    this, appearanceUi, card, playerName, currentNumber,
+                    params.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0) == 0,
+                    card,
+                    params.optInt(NativePlayerEditorRepository.PARAM_HEIGHT_CM, 180),
+                    params.optInt(NativePlayerEditorRepository.PARAM_WEIGHT_KG, 75),
+                    new int[]{ACCENT, TEXT},
+                    new KxPlayerAppearancePreview.Listener() {
+                        @Override public void onAppearanceChanged(String kitId, String bootsId,
+                                String hairId, String tattooId, String sleeveId,
+                                String accessoriesId, String socksId, String movementStyleId) {
+                            // Selection state is read atomically when the user presses Save.
+                        }
+                    });
+            appearancePreview.setInitialAppearance(displayKit, displayBoots, displayHair,
+                    displayTattoo, displaySleeve, displayAccessory, displaySocks, displayMovement);
+
             LinearLayout form = new LinearLayout(this);
             form.setOrientation(LinearLayout.VERTICAL);
             form.setPadding(dp(20), dp(8), dp(20), dp(4));
             ScrollView editorScroll = new ScrollView(this);
             editorScroll.setFillViewport(false);
             editorScroll.addView(form);
+
+            form.addView(text("PENAMPILAN PEMAIN", 12, ACCENT, true), margin(0, 10, 0, 4));
+            form.addView(appearancePreview, margin(0, 0, 0, 10));
 
             // The 100117 source assembly is a local diagnostic preview, not a production player assignment.
             if (KxPes18Player100117Preview.matchesPlayer(player)) {
@@ -2431,6 +2508,33 @@ public final class MainActivity extends Activity {
                             repo.setPhysicalProfile(card, height, weight, foot);
                             repo.setAttributes(card, attributeIndexes, attributeValues);
                             repo.setLocked(card, lockedInput.isChecked());
+
+                            String selectedKit = appearancePreview.kitId();
+                            String selectedBoots = appearancePreview.bootsId();
+                            String selectedHair = appearancePreview.hairId();
+                            String selectedTattoo = appearancePreview.tattooId();
+                            String selectedSleeve = appearancePreview.sleeveId();
+                            String selectedSocks = appearancePreview.socksId();
+                            String selectedMovement = appearancePreview.movementStyleId();
+                            // Preserve legacy/unknown IDs when the player did not change that selector.
+                            repo.setAppearance(card,
+                                    selectedKit.equals(initialKitChoice) ? savedRawKit : selectedKit,
+                                    selectedBoots.equals(initialBootChoice) ? savedRawBoots : selectedBoots,
+                                    selectedHair.equals(initialHairChoice) ? savedRawHair : selectedHair,
+                                    !"none".equals(selectedTattoo),
+                                    selectedTattoo.equals(initialTattooChoice) ? savedRawTattoo : selectedTattoo,
+                                    selectedSleeve.equals(initialSleeveChoice) ? savedRawSleeve : selectedSleeve,
+                                    selectedSocks.equals(initialSocksChoice) ? savedRawSocks : selectedSocks,
+                                    selectedMovement.equals(initialMovementChoice) ? savedRawMovement : selectedMovement);
+                            String selectedAccessory = appearancePreview.accessoriesId();
+                            if (!selectedAccessory.equals(initialAccessoryChoice)) {
+                                java.util.ArrayList<String> accessories = new java.util.ArrayList<>();
+                                if (!"none".equals(selectedAccessory)) accessories.add(selectedAccessory);
+                                repo.setAccessories(card, accessories);
+                            } else {
+                                // Preserve multi-slot and legacy accessory IDs when untouched.
+                                repo.setAccessories(card, toStringList(savedAccessorySnapshot));
+                            }
                             KxToast.make(this, uiLabel("Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file."), Toast.LENGTH_LONG).show();
                             showPlayerList();
                         } catch (Exception error) {
@@ -2440,6 +2544,16 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             KxToast.make(this, uiLabel("Editor pemain tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private static java.util.List<String> toStringList(JSONArray values) {
+        java.util.ArrayList<String> result = new java.util.ArrayList<>();
+        if (values == null) return result;
+        for (int i = 0; i < values.length(); i++) {
+            String value = values.optString(i, "");
+            if (!value.isEmpty()) result.add(value);
+        }
+        return result;
     }
 
     private EditText editorTextField(LinearLayout parent, String label, String value) {
