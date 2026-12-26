@@ -58,8 +58,11 @@ def parse_flag_path(path: str) -> dict[str, Any] | None:
     match = FLAG_RE.fullmatch(str(path).replace("\\", "/"))
     if not match:
         return None
+    team_id = int(match.group(1))
+    if team_id <= 0:
+        return None
     return {
-        "team_id": int(match.group(1)),
+        "team_id": team_id,
         "variant": match.group(2).upper(),
         "resolution": "low" if match.group(3) else "full",
         "source_path": str(path),
