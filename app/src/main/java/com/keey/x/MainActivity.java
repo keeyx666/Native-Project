@@ -370,7 +370,7 @@ public final class MainActivity extends Activity {
             return;
         }
         installFloatingMusicControl();
-        if (musicOverlay != null) musicOverlay.show();
+        if (musicOverlay != null) musicOverlay.showFullPlayer();
         else toggleFloatingMusicPopup();
     }
 
