@@ -19,7 +19,7 @@ except ImportError:
     from tools.pes_model.pes2018_model_structarray_probe import inspect as inspect_model
     from tools.pes_model.pes18_stadium_static_glb_export import build_glb_document, write_glb, validate_glb
 
-CORE_MODEL = re.compile(r"^st_(back|center|front|left|right)[1-3]\\.model$", re.IGNORECASE)
+CORE_MODEL = re.compile(r"^st_(back|center|front|left|right)[1-3]\.model$", re.IGNORECASE)
 
 
 def combine_static_models(sources: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
@@ -146,7 +146,7 @@ def export_stadium_assembly(
         ],
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return result
 
 
