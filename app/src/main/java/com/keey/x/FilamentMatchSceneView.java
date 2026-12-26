@@ -34,6 +34,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private float editorPreviewSeconds;
     private long editorPreviewLastNanos;
     private float editorPreviewYaw;
+    private long editorClubId = -1L;
+    private String editorKitId = "home_red";
     private final int[][] appearanceRenderableInstances = new int[PLAYERS][9];
     private final MaterialInstance[][] appearanceBaseMaterials = new MaterialInstance[PLAYERS][9];
     private final MaterialInstance[][] appearanceCustomMaterials = new MaterialInstance[PLAYERS][9];
@@ -241,6 +243,28 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         if (isReady()) renderSnapshot(0f);
     }
 
+    /** The player's career club supplies its own verified PES18 kit atlas in editor mode. */
+    public void setEditorClubId(long clubId) {
+        if (!editorPreview || destroyed) return;
+        editorClubId = clubId;
+        if (isReady()) renderSnapshot(0f);
+    }
+
+    /** Bind the selected P1/P2/G1 atlas only to the preview player's torso primitive. */
+    private void applyEditorPes18KitMaterial() {
+        if (!editorPreview || viewer == null) return;
+        String name = Pes18KitMaterialSelector.materialNameForEditor(editorClubId, editorKitId);
+        MaterialInstance selected = name == null ? null : pes18KitMaterials.get(name);
+        // Keep the pre-existing cosmetic color material for unsupported clubs/selections.
+        if (selected == null) return;
+        int renderable = appearanceRenderableInstances[editorPreviewPlayer][0];
+        if (renderable == 0) return;
+        RenderableManager renderables = viewer.getEngine().getRenderableManager();
+        MaterialInstance current = renderables.getMaterialInstanceAt(renderable, 0);
+        if (current != null && selected.getName().equals(current.getName())) return;
+        renderables.setMaterialInstanceAt(renderable, 0, selected);
+    }
+
     /** Apply only to the torso primitive; sleeves, skin, hair, shorts and socks stay untouched. */
     private void applyPes18KitMaterial(int player, boolean goalkeeper) {
         if (editorPreview || viewer == null) return;
@@ -300,6 +324,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     public void setEditorAppearance(String kitId, String bootsId, String hairId,
             String sleeveId, String socksId, String movementStyleId) {
         if (!editorPreview || destroyed) return;
+        editorKitId = kitId == null ? "" : kitId;
         frame.playerHairStyle[editorPreviewPlayer] = hairStyleIndex(hairId);
         frame.playerSleeveStyle[editorPreviewPlayer] = "long".equalsIgnoreCase(sleeveId) ? 1 : 0;
         frame.playerSocksStyle[editorPreviewPlayer] = socksStyleIndex(socksId);
@@ -489,7 +514,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             applyPlayerAppearanceMaterials(i);
             float speed = finite(frame.playerSpeedMetersPerSecond[i], 0f);
             boolean keeper = frame.playerState[i] == MatchWorldFrame.STATE_GOALKEEPER;
-            applyPes18KitMaterial(i, keeper);
+            if (editorPreview) applyEditorPes18KitMaterial();
+            else applyPes18KitMaterial(i, keeper);
             int celebrationRole = 0;
             int scorer = frame.celebrationPlayer;
             if (scorer >= 0 && scorer < PLAYERS && i / 11 == scorer / 11 && !keeper) {
