@@ -125,7 +125,7 @@ jobs:
               pathlib.Path("work/turf-version-1-ONFIRE06.cpk").write_bytes(data)
               report["turf_version_1"]={"member":info.filename,"size":len(data),"crc32":f"{info.CRC:08x}",
                   "sha256":hashlib.sha256(data).hexdigest(),"magic_hex":data[:16].hex()}
-          pathlib.Path("reports/turf-wrapper-inspection.json").write_text(json.dumps(report,indent=2)+"\\n")
+          pathlib.Path("reports/turf-wrapper-inspection.json").write_text(json.dumps(report,indent=2)+"\n")
           print(json.dumps(report,indent=2))
           PY
           python tools/pes_model/cpk_utf_inventory.py work/turf-version-1-ONFIRE06.cpk --output reports/turf-version-1-ONFIRE06.inventory.json --scan-mb 60

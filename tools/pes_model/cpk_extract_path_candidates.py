@@ -177,7 +177,7 @@ def run(args: argparse.Namespace) -> dict:
         ],
     }
     (args.output / (args.cpk.stem + "-path-extraction-manifest.json")).write_text(
-        json.dumps(result, indent=2, ensure_ascii=False) + "\\n",
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     return result
