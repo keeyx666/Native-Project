@@ -50,11 +50,11 @@ public class NativeContractRepositoryTest {
         JSONObject finance = new JSONObject(meta.getString("iml_finance_v1"));
         assertEquals(1, finance.getJSONObject("renewal_talks").getJSONArray("99").length());
         java.io.ByteArrayOutputStream saved = new java.io.ByteArrayOutputStream();
-        SaveFileCodec.write(doc, saved, "Contract-Test-2026".toCharArray());
-        byte[] encrypted = saved.toByteArray();
-        assertTrue(SaveFileCodec.isEncrypted(encrypted));
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
-                new ByteArrayInputStream(encrypted), "Contract-Test-2026".toCharArray());
+        SaveFileCodec.write(doc, saved);
+        byte[] exported = saved.toByteArray();
+        assertFalse(SaveFileCodec.isEncrypted(exported));
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(exported));
         JSONObject reopenedContract = new NativeContractRepository(reopened)
                 .getContractByCard("99").getJSONObject("contract");
         assertEquals(15.0, reopenedContract.optDouble("wage"), 0.001);

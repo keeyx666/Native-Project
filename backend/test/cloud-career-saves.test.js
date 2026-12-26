@@ -21,6 +21,21 @@ test('rejects encrypted, malformed, and invalid table payloads', () => {
   assert.throws(() => inspectCloudSave(packed({ format: '73ml-save', schema: 1, tables: { x: { cols: ['a'], rows: [[]] } } })), /row_shape_invalid/);
 });
 
+test('rejects legacy 73ml-save payload even when gzip-compressed', () => {
+  const legacy = gzipSync(Buffer.from(JSON.stringify({
+    format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } },
+  })));
+  assert.throws(() => inspectCloudSave(legacy), /envelope_invalid/);
+});
+
+test('rejects envelope with unsupported schema', () => {
+  const invalid = gzipSync(Buffer.from(JSON.stringify({
+    format: 'keeyx-career-save', schema: 2,
+    career: { sourceSave: { format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } } } },
+  })));
+  assert.throws(() => inspectCloudSave(invalid), /envelope_invalid/);
+});
+
 test('validates slot identifiers and rejects path-like values', () => {
   assert.equal(validCloudSaveSlot('career_1'), true);
   assert.equal(validCloudSaveSlot('../career'), false);

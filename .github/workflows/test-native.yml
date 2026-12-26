@@ -35,3 +35,5 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Run cloud .Xsave backend validation tests
         run: node --test backend/test/cloud-career-saves.test.js
+      - name: Run passwordless .Xsave format regressions
+        run: python3 tools/scripts/test_xsave_encryption.py

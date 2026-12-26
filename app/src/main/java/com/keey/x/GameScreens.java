@@ -3928,7 +3928,7 @@ public final class GameScreens implements GameShell.Renderer {
                     leagueExecutor.execute(() -> {
                         try {
                             NativeCloudSaveApiClient.Download download = api.download("career_main");
-                            SaveFileCodec.SaveDocument restored = SaveFileCodec.read(
+                            SaveFileCodec.SaveDocument restored = SaveFileCodec.readXsave(
                                     new java.io.ByteArrayInputStream(download.bytes));
                             leagueMain.post(() -> {
                                 host.loadDocument(restored);

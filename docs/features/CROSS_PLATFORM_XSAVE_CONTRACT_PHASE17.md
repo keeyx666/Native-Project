@@ -6,7 +6,7 @@ Status: specification derived from the current Android `SaveFileCodec`; this doc
 
 - Extension: `.Xsave` for current KeeyX career files.
 - Container: UTF-8 JSON compressed with GZIP when written by the Android codec.
-- GZIP signature: bytes `1F 8B`. The Android reader also accepts uncompressed UTF-8 JSON.
+- GZIP signature: bytes `1F 8B`. Portable `.Xsave` files must be GZIP; uncompressed JSON is rejected by external import.
 - Current outer format identifier: `keeyx-career-save`.
 - Current outer schema: integer `1`.
 - Required career payload: `career.sourceSave`.
@@ -29,15 +29,16 @@ Status: specification derived from the current Android `SaveFileCodec`; this doc
 
 ## 3. Migration and sync safety
 
-- Legacy `.imlsave` / `73ml-save` remains import-compatible on Android.
-- Android currently upgrades a modified legacy payload into the `.Xsave` envelope on export; an untouched legacy import is exported with its original JSON payload inside GZIP.
+- Portable `.Xsave` imports require the password-free GZIP `keeyx-career-save` envelope and a valid `career.sourceSave`.
+- Bare `.imlsave` / `73ml-save` payloads are rejected by external import, even if the filename is changed to `.Xsave`.
+- KeeyX internal autosave, private backup and slot restore retain a separate trusted compatibility reader to preserve existing progress; this reader is not used by the file picker or cloud restore.
 - Cloud sync is not implemented by this codec. A future sync service needs server-side revision IDs, conflict detection, explicit user choice for conflicts, and immutable backups before replacement.
 - Do not use timestamps alone to decide which career save wins.
 - Do not assume that Android's `org.json` serialization is byte-identical to Swift's JSON encoder. Compatibility is semantic JSON preservation, not byte-for-byte output after edits.
 
 ## 4. Current implementation boundaries
 
-The Android codec handles local import/export and structural validation. It does not implement cross-device sync, account identity, encryption-at-rest policy, cloud backup, merge logic, iOS decoding, or server validation. Transfer, finance, and contract repositories in the current source still expose read/preview operations in important paths; a valid save container does not mean every gameplay transaction is implemented.
+The Android codec handles password-free portable `.Xsave` export, strict external import, and structural validation. It does not implement cross-device sync, account identity, password-based portable encryption, encryption-at-rest policy, cloud backup, merge logic, iOS decoding, or server validation. Transfer, finance, and contract repositories in the current source still expose read/preview operations in important paths; a valid save container does not mean every gameplay transaction is implemented.
 
 ## 5. Test coverage added in Phase 17
 

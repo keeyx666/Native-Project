@@ -83,9 +83,9 @@ public class NativePlayerEditorRepositoryTest {
         SaveFileCodec.SaveDocument doc = fixture();
         new NativePlayerEditorRepository(doc).setName("card-test", "Persisten");
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        SaveFileCodec.write(doc, output, "phase80-test-password".toCharArray());
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
-                new ByteArrayInputStream(output.toByteArray()), "phase80-test-password".toCharArray());
+        SaveFileCodec.write(doc, output);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(output.toByteArray()));
         JSONObject rowPlayer = new JSONObject(reopened.getTables().getJSONObject("gameplayers")
                 .getJSONArray("rows").getJSONArray(0).getString(2));
         assertEquals("Persisten", rowPlayer.getString("name"));
