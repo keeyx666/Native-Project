@@ -172,45 +172,94 @@ public final class KxAccount {
         in.setInputType(InputType.TYPE_CLASS_NUMBER);
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
         in.setHint("6 digit");
-        new KxDialog(a).setTitle("Masukkan kode")
-                .setMessage("Kode dikirim ke " + email + ". Gunakan kode paling baru, salin angka dari Gmail, lalu tekan Tempel OTP. Kode berlaku beberapa menit.")
-                .setView(padOtp(a, in))
+
+        LinearLayout form = padOtp(a, in);
+        final android.widget.TextView feedback = new android.widget.TextView(a);
+        feedback.setTextSize(12);
+        feedback.setTextColor(ui == null ? 0xFFFFA7A7 : ui.MUTED);
+        feedback.setVisibility(android.view.View.GONE);
+        int feedbackPad = Math.round(8 * a.getResources().getDisplayMetrics().density);
+        feedback.setPadding(0, feedbackPad, 0, feedbackPad);
+        form.addView(feedback, new LinearLayout.LayoutParams(-1, -2));
+
+        final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        final android.app.AlertDialog dialog = new KxDialog(a).setTitle("Masukkan kode")
+                .setMessage("Kode dikirim ke " + email + ". Gunakan email paling baru. Tempel 6 digit OTP dari Gmail. Kode berlaku beberapa menit.")
+                .setView(form)
                 .setNegativeButton("Batal", null)
                 .setNeutralButton("Kirim ulang kode", (d, w) -> {
-                    final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
                     BG.execute(() -> {
-                        NativeEmailOtpApiClient.Challenge next = null;
+                        NativeEmailOtpApiClient.Challenge renewed = null;
                         String requestError = null;
-                        try { next = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCodeOrThrow(email); }
-                        catch (NativeEmailOtpApiClient.OtpHttpException failure) { requestError = failure.userMessage(); }
-                        catch (Exception failure) {
+                        try {
+                            renewed = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint())
+                                    .requestCodeOrThrow(email);
+                        } catch (NativeEmailOtpApiClient.OtpHttpException failure) {
+                            requestError = failure.userMessage();
+                        } catch (Exception failure) {
                             requestError = failure.getMessage() == null
                                     ? "Tidak dapat menghubungi server OTP. Periksa koneksi internet lalu coba lagi."
                                     : failure.getMessage();
                         }
-                        final NativeEmailOtpApiClient.Challenge renewed = next;
+                        final NativeEmailOtpApiClient.Challenge next = renewed;
                         final String safeError = requestError;
                         MAIN.post(() -> {
                             if (!KxDialog.alive(a)) return;
-                            if (renewed == null) toast(a, safeError == null ? "Kode baru belum terkirim." : safeError);
-                            else askCode(a, email, renewed.challengeId, done);
+                            if (next == null) toast(a, safeError == null ? "Kode baru belum terkirim." : safeError);
+                            else askCode(a, email, next.challengeId, done);
                         });
                     });
                 })
-                .setPositiveButton("Masuk", (d, w) -> {
-                    final String code = in.getText().toString().trim();
-                    final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-                    BG.execute(() -> {
-                        NativeAccountAuthCoordinator.SessionGrant g = null;
-                        try { g = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).verifyCode(challengeId, code); }
-                        catch (RuntimeException ignored) { }
-                        final NativeAccountAuthCoordinator.SessionGrant grant = g;
-                        MAIN.post(() -> {
-                            if (grant == null) toast(a, "Kode tidak cocok atau kedaluwarsa. Periksa kode terbaru, atau tekan Kirim ulang kode.");
-                            else onLoggedIn(a, grant, done);
-                        });
-                    });
-                }).show();
+                // Set null, then replace the button listener after show(). This keeps the dialog
+                // open when a code is wrong so the user can paste again or request a fresh code.
+                .setPositiveButton("Masuk", null)
+                .show();
+
+        final android.widget.Button submit = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        final boolean[] verifying = {false};
+        submit.setOnClickListener(v -> {
+            if (verifying[0] || !KxDialog.alive(a) || !dialog.isShowing()) return;
+            final String code = in.getText().toString().trim();
+            if (!code.matches("[0-9]{6,8}")) {
+                feedback.setText("Masukkan 6–8 digit kode dari email KeeyX.");
+                feedback.setVisibility(android.view.View.VISIBLE);
+                return;
+            }
+            verifying[0] = true;
+            submit.setEnabled(false);
+            feedback.setText("Memeriksa kode dengan server KeeyX…");
+            feedback.setTextColor(ui == null ? 0xFFB7C8DC : ui.MUTED);
+            feedback.setVisibility(android.view.View.VISIBLE);
+            BG.execute(() -> {
+                NativeAccountAuthCoordinator.SessionGrant grant = null;
+                String verifyError = null;
+                try {
+                    grant = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint())
+                            .verifyCodeOrThrow(challengeId, code);
+                } catch (NativeEmailOtpApiClient.OtpHttpException failure) {
+                    verifyError = failure.userMessage();
+                } catch (Exception failure) {
+                    verifyError = failure.getMessage() == null
+                            ? "Tidak dapat memverifikasi kode. Periksa internet lalu coba lagi."
+                            : failure.getMessage();
+                }
+                final NativeAccountAuthCoordinator.SessionGrant verified = grant;
+                final String safeError = verifyError;
+                MAIN.post(() -> {
+                    if (!KxDialog.alive(a) || !dialog.isShowing()) return;
+                    verifying[0] = false;
+                    if (verified != null) {
+                        KxDialog.close(dialog);
+                        onLoggedIn(a, verified, done);
+                    } else {
+                        feedback.setText(safeError == null ? "Verifikasi gagal. Periksa kode atau kirim ulang OTP." : safeError);
+                        feedback.setTextColor(ui == null ? 0xFFFFA7A7 : 0xFFFF8F9D);
+                        feedback.setVisibility(android.view.View.VISIBLE);
+                        submit.setEnabled(true);
+                    }
+                });
+            });
+        });
     }
 
     /** Tempel hanya setelah pengguna menekan tombol; clipboard tidak dibaca di latar belakang. */
