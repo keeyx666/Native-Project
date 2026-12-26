@@ -14,14 +14,14 @@ class BootsIdentityCatalogTests(unittest.TestCase):
     @staticmethod
     def _make_boots_record(boot_id, colorway="Black / White",
                            material="Kangaroo Leather", model_name="WEPES Classic",
-                           opaque=b"\\xD5\\x00"):
+                           opaque=b"\xD5\x00"):
         import struct
         fields = []
         for value in (colorway, material, model_name):
             encoded = value.encode("utf-8")
             if len(encoded) > 100:
                 raise ValueError("fixture field too long")
-            fields.append(encoded + b"\\0" * (100 - len(encoded)))
+            fields.append(encoded + b"\0" * (100 - len(encoded)))
         return struct.pack(">H", boot_id) + opaque + b"".join(fields)
 
     def test_parses_fixed_304_byte_boots_bin_record_and_be16_id(self):
@@ -54,7 +54,7 @@ class BootsIdentityCatalogTests(unittest.TestCase):
 
     def test_boots_bin_rejects_bad_utf8_and_partial_records(self):
         record = bytearray(self._make_boots_record(51))
-        record[4:6] = b"\\xFF\\xFE"
+        record[4:6] = b"\xFF\xFE"
         with self.assertRaisesRegex(BootsIdentityCatalogError, "UTF-8"):
             parse_boots_bin(bytes(record))
         with self.assertRaisesRegex(BootsIdentityCatalogError, "multiple of 304"):

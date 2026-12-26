@@ -135,7 +135,7 @@ def parse_boots_bin(data: bytes) -> dict[str, Any]:
                 raise BootsIdentityCatalogError(
                     f"Boots.bin row {index}: truncated {field_name} field"
                 )
-            terminator = raw.find(b"\\0")
+            terminator = raw.find(b"\0")
             field_bytes = raw if terminator < 0 else raw[:terminator]
             if terminator >= 0 and any(raw[terminator + 1:]):
                 raise BootsIdentityCatalogError(
@@ -229,7 +229,7 @@ def build_identity_crosswalk(
         int(match.group(1))
         for path in dt33_paths
         if (match := re.fullmatch(
-            r"common/character0/model/character/boots/k(\\d{4})/boots\\.model",
+            r"common/character0/model/character/boots/k(\d{4})/boots\.model",
             path,
             re.IGNORECASE,
         ))
@@ -299,7 +299,7 @@ def build_identity_crosswalk(
         "PUMA": {
             "Future": any("FUTURE" in x["model_name"].upper() for x in crosswalk_rows),
             "Ultra": any("ULTRA" in x["model_name"].upper() for x in crosswalk_rows),
-            "King": any(re.search(r"\\bKING\\b", x["model_name"].upper()) for x in crosswalk_rows),
+            "King": any(re.search(r"\bKING\b", x["model_name"].upper()) for x in crosswalk_rows),
             "Other PES18 lines": any(x["brand"] == "PUMA" for x in crosswalk_rows),
         },
         "Mizuno": {
