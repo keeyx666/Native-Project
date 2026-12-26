@@ -28,3 +28,5 @@ body{background:radial-gradient(ellipse at 82% -8%,#12345a55 0,transparent 34%),
 @media(max-width:760px){.hero{padding:70px 24px 50px;min-height:0;grid-template-columns:1fr;gap:4px}.hero h1{font-size:clamp(46px,11vw,68px)}.hero-visual{min-height:310px;margin-top:12px}.hero-ball{width:min(76vw,340px)}.stadium-ring{width:75%}.visual-caption{left:4%;right:4%;bottom:4px}}
 @media(max-width:420px){.hero h1{font-size:clamp(43px,12vw,56px)}.hero-visual{min-height:270px}}
 @media(prefers-reduced-motion:reduce){.hero-ball{animation:none}}
+
+/* deployment checkpoint: refreshed Indonesian and English legal contact references */
