@@ -68,8 +68,8 @@ public class KxSplashAssetTest {
     @Test public void splashUsesCanonicalKeeyxSlogansAndVipThemeAccent() throws Exception {
         String source = new String(Files.readAllBytes(Paths.get("src/main/java/com/keey/x/KxSplash.java")),
                 StandardCharsets.UTF_8);
-        assertTrue(source.contains("\"Three Worlds, One Universe\""));
-        assertTrue(source.contains("\"Your Football, Your Control.\""));
+        assertTrue(source.contains("\"Three Worlds. One Football Universe.\""));
+        assertTrue(source.contains("\"Your Football Career, Your Control.\""));
         assertFalse(source.contains("\".Corp\""));
         assertTrue(source.contains("KxTheme.get(c, \"ac\")"));
         assertTrue(source.contains("R.drawable.keeyx_icon_vip"));
