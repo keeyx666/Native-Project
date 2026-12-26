@@ -3,7 +3,7 @@ name: Backend isolated capacity staging
 on:
   push:
     branches:
-      - KeeyX-Resend-OTP
+      - KeeyX-Resend-OTP-Staging
     paths:
       - "backend/src/**"
       - "backend/migrations/**"
@@ -77,7 +77,7 @@ jobs:
       - name: Checkout selected branch
         uses: actions/checkout@v4
         with:
-          ref: KeeyX-Resend-OTP
+          ref: KeeyX-Resend-OTP-Staging
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
