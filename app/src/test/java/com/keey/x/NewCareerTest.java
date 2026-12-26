@@ -26,6 +26,25 @@ public class NewCareerTest {
         return o;
     }
 
+    @Test public void localMatchPreservesLastBenchSlotAndExcludesReserves() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(doc(NewCareer.build(opts(0, 2))));
+        JSONObject team = LocalMatch.teamPayload(repo, "KeeyX", 1, "Coach");
+        LocalMatch.validateTeamPayload(team);
+        assertEquals(11, team.getJSONArray("xi").length());
+        JSONArray bench = team.getJSONArray("bench");
+        assertEquals(13, bench.length());
+        NativeCareerRepository.SquadView squad = repo.squad();
+        assertEquals("c" + squad.cardOf(squad.listIndexOfSlot(23)), bench.getJSONObject(12).getString("k"));
+
+        bench.put(new JSONObject().put("k", "extra").put("g", "MF").put("ca", 120));
+        try {
+            LocalMatch.validateTeamPayload(team);
+            fail("A fourteenth substitute must be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("13"));
+        }
+    }
+
     @Test public void everyLeaguePlaysAFullSeason() throws Exception {
         for (int lg = 0; lg < NewCareer.LEAGUES.length; lg++) {
             NativeCareerRepository r = new NativeCareerRepository(doc(NewCareer.build(opts(lg, 2))));

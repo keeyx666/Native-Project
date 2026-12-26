@@ -1530,7 +1530,7 @@ public final class GameScreens implements GameShell.Renderer {
                 if (card.equals(sv.cardOf(k))) { listIndex = k; break; }
             }
             int slot = listIndex < 0 ? -1 : sv.slotOf(listIndex);
-            if (slot >= 11 && slot < 23) substitutes.add(i);
+            if (slot >= MatchDay.STARTER_SLOTS && slot < MatchDay.SQUAD_SLOTS) substitutes.add(i);
             else reserves.add(i);
         }
         final boolean gameDesc = gameSortDesc != null ? gameSortDesc
@@ -1560,7 +1560,7 @@ public final class GameScreens implements GameShell.Renderer {
                 return sx - sy;
             });
         }
-        bench.addView(ui.header("SUBSTITUTES  " + substitutes.size() + "/12", "OVR  ·  Status  ·  Lelah"));
+        bench.addView(ui.header("SUBSTITUTES  " + substitutes.size() + "/" + MatchDay.BENCH_SLOTS, "OVR  ·  Status  ·  Lelah"));
         bench.addView(chipRow(new String[]{"Slot", "OVR", "Posisi", "Nama", "Usia", "Lelah"},
                 gameSort, it -> { gameSort = it; gameSortDesc = null; shell.refresh(); }),
                 ui.margins(0, 0, 0, 8));
@@ -1574,7 +1574,7 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject formX = null;
         try { JSONObject fm = repo.metaObject("iml_form_v1"); formX = fm == null ? null : fm.optJSONObject("x"); } catch (JSONException ignored) { }
         if ("Slot".equals(gameSort)) {
-            for (int slot = 11; slot < 23; slot++) {
+            for (int slot = MatchDay.STARTER_SLOTS; slot < MatchDay.SQUAD_SLOTS; slot++) {
                 int listIndex = sv.listIndexOfSlot(slot);
                 if (listIndex >= 0) {
                     String card = sv.cardOf(listIndex);
@@ -1599,7 +1599,7 @@ public final class GameScreens implements GameShell.Renderer {
             }
         } else {
             for (int i : substitutes) addGameSquadRow(bench, i, formX);
-            for (int slot = 11; slot < 23; slot++) if (sv.listIndexOfSlot(slot) < 0) {
+            for (int slot = MatchDay.STARTER_SLOTS; slot < MatchDay.SQUAD_SLOTS; slot++) if (sv.listIndexOfSlot(slot) < 0) {
                 final int emptySlot = slot;
                 TextView empty = ui.text("＋  Slot cadangan kosong  ·  " + (slot - 10), 11, ui.MUTED, false);
                 empty.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
@@ -1617,7 +1617,7 @@ public final class GameScreens implements GameShell.Renderer {
             }
         }
         if (!reserves.isEmpty()) {
-            bench.addView(ui.header("RESERVES  " + reserves.size(), "Pemain di luar 23 slot"));
+            bench.addView(ui.header("RESERVES  " + reserves.size(), "Pemain di luar " + MatchDay.SQUAD_SLOTS + " slot"));
             for (int i : reserves) addGameSquadRow(bench, i, formX);
         }
         if (pitchSel != null) {
@@ -2200,7 +2200,7 @@ public final class GameScreens implements GameShell.Renderer {
                 if (card.equals(sv.cardOf(k))) {
                     num = sv.list.optJSONObject(k).optInt("uniform_number", -1);
                     int sl = sv.slotOf(k);
-                    if (sl >= 0 && sl < 23) { slot = sl * 100 + k; grp = sl < 11 ? 0 : 1; }
+                    if (sl >= 0 && sl < MatchDay.SQUAD_SLOTS) { slot = sl * 100 + k; grp = sl < 11 ? 0 : 1; }
                     else slot = 50000 + k;
                     break;
                 }

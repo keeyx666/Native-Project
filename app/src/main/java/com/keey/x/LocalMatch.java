@@ -99,7 +99,6 @@ public final class LocalMatch {
         if (xi.length() < 7) throw new IllegalStateException("Susunan utama belum lengkap (minimal 7 pemain).");
         JSONArray bench = new JSONArray();
         for (int i : MatchDay.benchIndexes(repo)) {
-            if (bench.length() >= 12) break;
             MatchEngine.Player p = MatchDay.enginePlayer(repo, i, online);
             bench.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca))
                     .put("n", repo.displayName(i)).put("profile", p.profile.toWire()));
@@ -143,7 +142,7 @@ public final class LocalMatch {
         JSONArray xi = team.optJSONArray("xi"), bench = team.optJSONArray("bench");
         if (xi == null || xi.length() < 7 || xi.length() > 11)
             throw new IllegalArgumentException("Paket harus berisi 7–11 pemain utama.");
-        if (bench == null || bench.length() > 13)
+        if (bench == null || bench.length() > MatchDay.BENCH_SLOTS)
             throw new IllegalArgumentException("Daftar cadangan harus berisi maksimal 13 pemain.");
         java.util.Set<String> keys = new java.util.HashSet<>();
         validatePlayers(xi, keys, "utama");
@@ -224,7 +223,7 @@ public final class LocalMatch {
     static List<MatchEngine.Player> benchPlayers(JSONObject team, String prefix, Map<String, String> names) {
         List<MatchEngine.Player> out = new ArrayList<>();
         JSONArray bench = team.optJSONArray("bench");
-        for (int i = 0; bench != null && i < bench.length() && out.size() < 13; i++) {
+        for (int i = 0; bench != null && i < bench.length() && out.size() < MatchDay.BENCH_SLOTS; i++) {
             JSONObject p = bench.optJSONObject(i);
             if (p == null) continue;
             String key = prefix + p.optString("k", "b" + i);

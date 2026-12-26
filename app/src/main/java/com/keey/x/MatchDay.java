@@ -20,6 +20,10 @@ import java.util.Map;
  * tidak disentuh. Save ditandai MATCH_SIMULATED (tidak layak mode kompetitif/online).
  */
 public final class MatchDay {
+    static final int STARTER_SLOTS = 11;
+    static final int BENCH_SLOTS = 13;
+    static final int SQUAD_SLOTS = STARTER_SLOTS + BENCH_SLOTS;
+
     private MatchDay() { }
 
     public static final class Report {
@@ -531,7 +535,7 @@ public final class MatchDay {
         for (int i = 0; i < repo.playerCount(); i++) idx.put(repo.cardAt(i), i);
         NativeCareerRepository.SquadView sv = repo.squad();
         List<Integer> out = new ArrayList<>();
-        for (int s = 0; s < 11; s++) {
+        for (int s = 0; s < STARTER_SLOTS; s++) {
             int k = sv.listIndexOfSlot(s);
             String c = k < 0 ? null : sv.cardOf(k);
             Integer i = c == null ? null : idx.get(c);
@@ -546,7 +550,7 @@ public final class MatchDay {
         for (int i = 0; i < repo.playerCount(); i++) idx.put(repo.cardAt(i), i);
         NativeCareerRepository.SquadView sv = repo.squad();
         List<Integer> out = new ArrayList<>();
-        for (int s = 11; s < 24; s++) {
+        for (int s = STARTER_SLOTS; s < SQUAD_SLOTS; s++) {
             int k = sv.listIndexOfSlot(s);
             String c = k < 0 ? null : sv.cardOf(k);
             Integer i = c == null ? null : idx.get(c);
