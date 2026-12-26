@@ -816,6 +816,10 @@ test('Live Match finalization replays server-owned events and ignores client-aut
   assert.ok(nonLivePath.includes('sameReport(home, away)'));
   assert.ok(handler.includes('INSERT INTO online_match_results'));
   assert.ok(handler.includes('verifyOnlineMatchAttestation'), 'completed Live retries must return only a verified saved receipt');
+  assert.ok(handler.includes('ONLINE_RESULT_HMAC_KEYRING'));
+  assert.ok(handler.includes('onlineResultHmacKeyring.get(row.signature_key_id)'), 'retry verification must use the key ID stored with the historical receipt');
+  assert.ok(handler.includes('signingKeyId: onlineMatchSigningKeyId'), 'new receipts must record the active key ID');
+  assert.ok(!handler.includes('otpHmacSecret).update(\'KeeyX.online-match-result.key'), 'result signing key must be independent from OTP secret rotation');
 
   const client = await readFile(new URL('../app/src/main/java/com/keey/x/NativeOnlineApiClient.java', root), 'utf8');
   assert.ok(client.includes('reportLive(String token, String matchId)'));
