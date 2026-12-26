@@ -36,6 +36,8 @@ const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIA
 let firebaseClientPromise = null;
 const smtpConfigured = ['SMTP_HOST','SMTP_USER','SMTP_PASS','SMTP_FROM'].every(key => !!env[key]);
 const mailer = smtpConfigured ? nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }) : null;
+const emailConfigured = Boolean(env.RESEND_API_KEY || mailer);
+const emailFrom = env.RESEND_FROM || env.SMTP_FROM || 'onboarding@resend.dev';
 let vipPrivateKey = env.VIP_RSA_PRIVATE_KEY || (env.VIP_RSA_PRIVATE_KEY_PATH ? await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8') : null);
 let vipPublicKeyBase64 = vipPrivateKey
   ? createPublicKey(vipPrivateKey).export({ type: 'spki', format: 'der' }).toString('base64')
@@ -125,7 +127,7 @@ async function route(req, res) {
   if (req.method === 'GET' && req.url === '/v1/meta/capabilities') {
     return send(res, 200, {
       google_login: Boolean(google),
-      email_otp: Boolean(mailer && env.OTP_HMAC_SECRET),
+      email_otp: Boolean(emailConfigured && env.OTP_HMAC_SECRET),
       vip_signing: Boolean(vipPrivateKey && vipPublicKeyBase64),
       midtrans_checkout: midtransConfigured(),
       midtrans_environment: midtransConfigured() ? (env.MIDTRANS_ENV || 'sandbox') : null,
@@ -817,7 +819,7 @@ async function adminSecurityAlerts(req,res){const admin=await requireAdmin(req,r
 async function updateAdminSecurityAlertConfig(req,res){const admin=await requireAdmin(req,res,'owner');if(!admin)return;const b=await body(req);if(!Array.isArray(b.rules)||b.rules.length!==2)return send(res,400,{error:'two_severity_rules_required'});for(const r of b.rules){if(!['warning','critical'].includes(r.severity)||!Number.isInteger(r.threshold)||r.threshold<2||r.threshold>1000||!Number.isInteger(r.window_minutes)||r.window_minutes<1||r.window_minutes>1440||typeof r.enabled!=='boolean')return send(res,400,{error:'invalid_alert_rule'});}const c=await pool.connect();try{await c.query('BEGIN');for(const r of b.rules)await c.query(`INSERT INTO admin_alert_config(severity,threshold,window_minutes,enabled,updated_by,updated_at) VALUES($1,$2,$3,$4,$5,now()) ON CONFLICT(severity) DO UPDATE SET threshold=EXCLUDED.threshold,window_minutes=EXCLUDED.window_minutes,enabled=EXCLUDED.enabled,updated_by=EXCLUDED.updated_by,updated_at=now()`,[r.severity,r.threshold,r.window_minutes,r.enabled,admin.id]);await c.query('COMMIT');await auditAdmin(admin.id,'security.alert_config.updated','security',null,{rules:b.rules});send(res,200,{updated:true});}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
 async function adminSecurityIncidents(req,res){const admin=await requireAdmin(req,res,'auditor');if(!admin)return;const q=await pool.query(`SELECT i.*,a.email AS acknowledged_by_email FROM admin_security_incidents i LEFT JOIN accounts a ON a.id=i.acknowledged_by ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END,i.last_event_at DESC LIMIT 100`);send(res,200,{incidents:q.rows});}
 async function updateAdminSecurityIncident(req,res,id,action){const admin=await requireAdmin(req,res,'operator');if(!admin)return;const status=action==='acknowledge'?'acknowledged':'resolved';const q=await pool.query(`UPDATE admin_security_incidents SET status=$2,acknowledged_by=CASE WHEN $2='acknowledged' THEN $3 ELSE acknowledged_by END,acknowledged_at=CASE WHEN $2='acknowledged' THEN now() ELSE acknowledged_at END,resolved_by=CASE WHEN $2='resolved' THEN $3 ELSE resolved_by END,resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,updated_at=now() WHERE id=$1 AND status<> 'resolved' RETURNING id,status`,[id,status,admin.id]);if(!q.rowCount)return send(res,404,{error:'incident_not_found_or_resolved'});await auditAdmin(admin.id,`security.incident.${action}`,'security_incident',String(id),{});send(res,200,{incident:q.rows[0]});}
-async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS || !mailer)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
+async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS || !emailConfigured)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await sendEmail({to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
 setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
 startPromoSync(pool, env.PROMO_JSON_URL, globalThis.fetch, env.PROMO_JSON_TOKEN || ''); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
 
@@ -1004,8 +1006,25 @@ async function googleSession(req, res) {
     const grant = await issueSession(c, q.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
+async function sendEmail({to,subject,text}) {
+  if (env.RESEND_API_KEY) {
+    const response = await globalThis.fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: emailFrom, to: [to], subject, text })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      console.error('resend_delivery_failed', response.status, detail.slice(0, 300));
+      throw new Error('email_delivery_failed');
+    }
+    return response.json();
+  }
+  if (mailer) return mailer.sendMail({ from: emailFrom, to, subject, text });
+  throw new Error('email_delivery_not_configured');
+}
 async function otpRequest(req, res) {
-  if (!mailer) return send(res, 503, { error: 'email_auth_not_configured' });
+  if (!emailConfigured) return send(res, 503, { error: 'email_auth_not_configured' });
   const b = await body(req); const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!validEmail(email)) return send(res, 400, { error: 'invalid_email' });
   const recent = await pool.query(`SELECT count(*)::int AS n FROM otp_challenges WHERE email=$1 AND created_at > now()-interval '1 hour'`, [email]);
@@ -1013,7 +1032,7 @@ async function otpRequest(req, res) {
   const code = String(randomInt(0, 1000000)).padStart(6, '0'); const id = randomUUID(); const expires = epoch() + otpTtl;
   const digest = otpDigest(id, email, code);
   await pool.query('INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)', [id, email, digest, expires]);
-  try { await mailer.sendMail({ from: env.SMTP_FROM, to: email, subject: 'Kode verifikasi KeeyX', text: `Kode verifikasi KeeyX: ${code}\nBerlaku ${Math.floor(otpTtl/60)} menit. Jangan bagikan kode ini.` }); }
+  try { await sendEmail({ to: email, subject: 'Kode verifikasi KeeyX', text: `Kode verifikasi KeeyX: ${code}\nBerlaku ${Math.floor(otpTtl/60)} menit. Jangan bagikan kode ini.` }); }
   catch { await pool.query('DELETE FROM otp_challenges WHERE id=$1', [id]); return send(res, 503, { error: 'delivery_unavailable' }); }
   send(res, 200, { challenge_id: id, expires_at: expires });
 }
