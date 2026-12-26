@@ -2389,13 +2389,13 @@ public final class MainActivity extends Activity {
 
             // Load the source-verified PES18 catalogue independently of the legacy colour swatches.
             // A selected model is persisted as metadata only until its skin/renderer rig is approved.
-            final Pes18BootCatalogRepository bootCatalog;
+            Pes18BootCatalogRepository loadedBootCatalog = null;
             try {
-                bootCatalog = Pes18BootCatalogRepository.load(getAssets());
+                loadedBootCatalog = Pes18BootCatalogRepository.load(getAssets());
             } catch (Exception catalogError) {
                 // Keep the rest of the player editor usable when the optional catalogue is unavailable.
-                bootCatalog = null;
             }
+            final Pes18BootCatalogRepository bootCatalog = loadedBootCatalog;
             final Pes18BootCatalogRepository.BootModel[] selectedBootModel =
                     new Pes18BootCatalogRepository.BootModel[1];
             if (bootCatalog != null) {
