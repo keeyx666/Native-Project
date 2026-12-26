@@ -34,7 +34,7 @@ The API uses one PostgreSQL pool per Node.js process. Configure `PG_POOL_MAX`, `
 2. Create a Google OAuth **Web application** client. Set `GOOGLE_WEB_CLIENT_ID` to its client ID; do not put a client secret in the APK.
 3. Generate a 2048-bit-or-stronger RSA key pair. Keep the private key in a secret manager / mounted secret file. Configure the matching public key (X.509 SubjectPublicKeyInfo DER, Base64) in Android build property `KEEYX_VIP_PUBLIC_KEY_BASE64`.
 4. Copy `.env.example` to `.env` and set every required value. Generate `OTP_HMAC_SECRET` from a cryptographically secure random source (at least 32 bytes). Configure a real SMTP sender.
-5. Apply `migrations/001_initial.sql` and `migrations/002_payments.sql` using a migration-capable database role. The runtime DB role should have only the permissions required by this schema.
+5. Apply the complete ordered migration chain using `npm run migrate` with a migration-capable database role. The current runner registers migrations 001–054 and tracks applied files in `keeyx_schema_migrations`; do not apply only the first two files or replay migrations manually. The runtime DB role should have only the permissions required by the schema.
 6. Install dependencies with `npm ci` after creating and committing a lockfile in your deployment repository; run `npm test`, then `npm start` behind HTTPS.
 7. Configure Android build with the public API origin only: `-PkeeyxApiBaseUrl=https://api.your-domain.example` and `-PkeeyxVipPublicKeyBase64="$KEEYX_VIP_PUBLIC_KEY_BASE64"`.
 
