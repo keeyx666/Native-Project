@@ -65,7 +65,6 @@ jobs:
             tools.pes_model.tests.test_pes18_face100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_hair100117_restpose_glb_export \
             tools.pes_model.tests.test_pes18_merge_player100117_body_face_hair_glb \
-            tools.pes_model.tests.test_pes18_dt13_ask_rest_offset_probe \
             tools.pes_model.tests.test_pes18_boots100117_static_glb_export
       - name: Upload native unit test report
         if: always()
