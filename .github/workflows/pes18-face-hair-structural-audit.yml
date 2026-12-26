@@ -54,7 +54,7 @@ jobs:
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes2018_wesys_skl_parser.py \
             tools/pes_model/cpk_model_asset_census.py \
-            tools/pes_model/pes18_dt13_animation_extract.py
+            tools/pes_model/pes18_dt13_animation_extract.py \
             tools/pes_model/pes18_face100117_restpose_glb_export.py \
             tools/pes_model/tests/test_pes18_face100117_restpose_glb_export.py
           python -m unittest -v \
