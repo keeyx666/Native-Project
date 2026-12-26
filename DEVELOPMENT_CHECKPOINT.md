@@ -1,5 +1,15 @@
 # DEVELOPMENT CHECKPOINT — aktif
 
+## Verifikasi lanjutan website — 27 Desember 2026 (WIB)
+
+- HEAD sumber yang diverifikasi: `421cb14914cb31d59950c90d025fc24f0c280c7b` pada `keeyx-gptx` (commit perbaikan landing ID/EN); audit riset mendalam membaca SHA lama `6b8d87ce`, bukan HEAD saat ini. Tidak ulang perbaikan karena sudah ada.
+- PASS source: kedua halaman merujuk hero-stadium.webp, memuat tepat empat fitur unik, kedua slogan, dan katalog VIP tetap; CSS breakpoint 1050/860/460px serta reduced-motion tersedia. WebP asli: hero 76.818 B (blob `7dd36994ce18b0dbe56146aabf3f717801cee669`), feature 32.868 B (blob `64b1c7eb3ba8dc16435f6a105fb64c8bf0cf4485`); actual length dan header RIFF/WEBP cocok. Total gambar 109.686 B. Tes statis lokal sebelumnya PASS.
+- PASS deployment pipeline **sebelumnya** (yang telah diizinkan user): [Pages run 52007377189](https://github.com/keeyx666/Native-Project/actions/runs/52007377189), job 160801400483; checkout, upload dan deploy SUCCESS. `.github/workflows/website-pages.yml` menerbitkan direktori website melalui GitHub Pages jika push mengubah website/** atau workflow tersebut. Batch saat ini dokumentasi saja, tidak memicu deploy website baru.
+- PASS Native CI pada source tersebut: [run 52007377177](https://github.com/keeyx666/Native-Project/actions/runs/52007377177) job 160801400796; JVM, fixture, Data Pack tooling, debug compile/identity dan pemeriksaan backend SUCCESS; menggantikan FAIL compile Filament lama. Tidak ada build baru pada batch ini; bukan bukti runtime atau signed release.
+- PARTIAL visual: riset read-only setelah commit sebelumnya melaporkan domain publik memiliki 4 kartu dan WebP bola stadion; belum mencocokkan screenshot desktop/mobile dengan referensi. Pembacaan ulang domain melalui web tool tidak tersedia dalam batch ini, jadi kesamaan exact deploy/live dan performa Android tetap NOT VERIFIED. Jangan mengklaim visual final.
+- Next: verifikasi manual tampilan di domain publik dari desktop dan Android portrait/landscape, tanpa deploy atau mengubah Cloudflare, main, branch lain, versi 1.0.0 maupun workflow.
+
+
 ## Audit aktif — 27 Desember 2026 (WIB) • 1.0.0 • NOT READY
 
 Source snapshot: `6b8d87ce254bc143e3099a8b1468ae0d565aac2f` (keeyx-gptx). Guarded update hanya ke keeyx-gptx, tanpa merge/branch baru, perubahan main, KeeyX-Final atau KeeyX-Resend-OTP. Versi tetap 1.0.0; pertandingan simulasi-only, kompetisi poin tanpa taruhan.
