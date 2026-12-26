@@ -913,6 +913,7 @@ public final class GameScreens implements GameShell.Renderer {
             }
             @Override public void openTab(String t) { shell.open("ml", t); }
             @Override public void showClubSwitch() { host.career().showClubSwitch(); }
+            @Override public void playMatch() { playCareerFixture(); }
         });
         return ml.page(tab);
     }
@@ -8596,6 +8597,79 @@ public final class GameScreens implements GameShell.Renderer {
                 })
                 .setNegativeButton("Tutup", null)
                 .show();
+    }
+
+    /** Play the next Offline career fixture with direct player controls, then commit the real result. */
+    private void playCareerFixture() {
+        try {
+            if (repo.readOnlyReason() != null) {
+                toast(repo.readOnlyReason());
+                return;
+            }
+            final int round = MatchDay.nextRound(repo);
+            if (round < 0) {
+                toast("Tidak ada pertandingan tersisa untuk dimainkan.");
+                return;
+            }
+            host.career().backup("sebelum mainkan pertandingan pekan " + round);
+            final Tactics tactics = TacticsStore.current(a, repo);
+            final MatchDay.Fixture fixture = MatchDay.nextFixture(repo);
+            if (fixture.round != round) {
+                throw new IllegalStateException("Jadwal berubah. Buka ulang halaman Master League.");
+            }
+
+            final long userTeamId = sd.myTeam();
+            final long opponentTeamId = fixture.mineIsHome ? fixture.away : fixture.home;
+            final String homeName = sd.clubName(fixture.home);
+            final String awayName = sd.clubName(fixture.away);
+            final PlayMatch game = new PlayMatch(
+                    fixture.mine, fixture.opponent, fixture.names, fixture.seed, tactics, fixture.bench);
+            final MatchReplay.Recorder recorder = new MatchReplay.Recorder(
+                    homeName, awayName, fixture.seed, fixture.mineIsHome, game);
+            game.setReplayRecorder(recorder);
+            final boolean[] committed = {false};
+
+            final Runnable commitResult = () -> {
+                if (committed[0]) return;
+                committed[0] = true;
+                try {
+                    // The in-game exit confirmation explicitly promises that KeeyX will calculate the final result.
+                    if (!game.finished) game.finishNow();
+                    MatchEngine.Result result = game.toResult(fixture.mineIsHome, fixture.seed);
+                    JSONObject stats = game.statisticsSnapshot(userTeamId, opponentTeamId, fixture.mineIsHome);
+                    MatchDay.Report report = MatchDay.playNextRound(repo, result, tactics, stats);
+                    shell.refresh();
+                    showSkipResult(report);
+
+                    final android.content.Context replayContext = a.getApplicationContext();
+                    new Thread(() -> {
+                        try {
+                            final String replayId = MatchReplay.Store.save(replayContext, recorder);
+                            a.runOnUiThread(() -> {
+                                if (!a.isFinishing() && !a.isDestroyed())
+                                    offerMatchReplay(replayId, homeName, awayName);
+                            });
+                        } catch (java.io.IOException replayError) {
+                            final String message = GameLabels.msg(replayError);
+                            a.runOnUiThread(() -> {
+                                if (!a.isFinishing() && !a.isDestroyed())
+                                    toast("Hasil pertandingan tersimpan, tetapi replay gagal disimpan: " + message);
+                            });
+                        }
+                    }, "KeeyX-PlayableMatch-Replay").start();
+                } catch (Exception saveError) {
+                    toast("Gagal menyimpan hasil pertandingan: " + GameLabels.msg(saveError));
+                }
+            };
+
+            PlayMatchView.show(a, game, homeName, awayName, fixture.mineIsHome,
+                    new PlayMatchView.Callback() {
+                        @Override public void finished(PlayMatch completed) { commitResult.run(); }
+                        @Override public void quit(PlayMatch current) { commitResult.run(); }
+                    });
+        } catch (Exception e) {
+            toast("Pertandingan tidak dapat dimulai: " + GameLabels.msg(e));
+        }
     }
 
     private void confirmSkip() {

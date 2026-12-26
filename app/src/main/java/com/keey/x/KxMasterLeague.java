@@ -280,6 +280,8 @@ public final class KxMasterLeague {
         void openTab(String tab);
         /** Buka alur pindah klub yang sama dengan dashboard karier, termasuk backup. */
         void showClubSwitch();
+        /** Mulai laga berikutnya dengan kontrol pemain langsung. */
+        default void playMatch() { }
     }
 
     private final Activity a;
@@ -542,16 +544,28 @@ public final class KxMasterLeague {
             if (i > 0) cl.leftMargin = ui.dp(10);
             strip.addView(c, cl);
         }
-        TextView go = label(a, "Lanjut", 13, ON_BTN, true);
-        go.setLetterSpacing(0.1f);
-        go.setGravity(Gravity.CENTER);
-        go.setPadding(ui.dp(18), ui.dp(9), ui.dp(18), ui.dp(9));
-        go.setBackground(ui.ripple(rect(ui, BLUE_HI, 4, 0), 4));
-        go.setOnClickListener(v -> { GameShell sh2 = shellRef; if (sh2 != null && sh2.mlNext != null) sh2.mlNext.run(); });
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, -2);
-        gl.leftMargin = ui.dp(12);
-        strip.addView(go, gl);
         box.addView(strip);
+
+        LinearLayout actions = new LinearLayout(a);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
+        TextView play = blueButton(a, ui, "▶  Mainkan Pertandingan", true);
+        play.setMinHeight(ui.dp(44));
+        play.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+        play.setOnClickListener(v -> act.playMatch());
+        actions.addView(play, new LinearLayout.LayoutParams(0, ui.dp(44), 1.25f));
+
+        TextView next = whiteButton(a, ui, "Simulasi / Lanjut");
+        next.setMinHeight(ui.dp(44));
+        next.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
+        next.setOnClickListener(v -> {
+            GameShell sh2 = shellRef;
+            if (sh2 != null && sh2.mlNext != null) sh2.mlNext.run();
+        });
+        LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(0, ui.dp(44), 0.85f);
+        nextLp.leftMargin = ui.dp(8);
+        actions.addView(next, nextLp);
+        box.addView(actions);
         return box;
     }
 
