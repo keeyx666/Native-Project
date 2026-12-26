@@ -134,6 +134,7 @@ public final class KxMusicOverlay {
     private ViewGroup installedDecor;
     private final View.OnLayoutChangeListener decorLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
         if (r - l != or - ol || b - t != ob - ot) {
+            closeInlineDockPanel();
             place();
             // adjustResize changes the decor bounds when the keyboard opens/closes.
             // Keep the music panel alive and let checkIme resize it instead of closing it.
@@ -205,6 +206,7 @@ public final class KxMusicOverlay {
 
     /** Keep the full player panel installed while the single system overlay owns the visible button. */
     public void installPanelOnly() {
+        closeInlineDockPanel();
         ViewGroup target = decor();
         if (installedDecor == target && disc == null) return;
         if (installedDecor != null) installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
@@ -798,6 +800,20 @@ public final class KxMusicOverlay {
         if (onClose != null) onClose.run();
     }
 
+    private void refreshDockButtons() {
+        for (FrameLayout button : new FrameLayout[]{dockVolumeButton, dockMusicButton}) {
+            if (button == null) continue;
+            GradientDrawable bg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{KxUi.mix(dockAccent(), 0xFF17243A, 0.42f), 0xFF07101E});
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(dockAccent(), 0.82f));
+            button.setBackground(bg);
+            if (button.getChildAt(0) instanceof KxIconView)
+                ((KxIconView) button.getChildAt(0)).setColor(0xFFF2F7FF);
+        }
+    }
+
     private void toggleDockPlayback() {
         if (activeQueueSize() <= 0) {
             if ("online".equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
@@ -1113,6 +1129,7 @@ public final class KxMusicOverlay {
 
     /** Tombol Kembali Android menutup panel dulu. */
     public boolean handleBack() {
+        if (inlineDockPanel != null) { closeInlineDockPanel(); return true; }
         if (open) { close(); return true; }
         return false;
     }
@@ -2800,7 +2817,8 @@ public final class KxMusicOverlay {
     }
 
     private void update() {
-        if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
+        if (dockRoot != null && !open && imeShown <= 0
+                && (dockRoot.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         KxMusicAnimationClock.setPlaying(playing);
@@ -2829,6 +2847,7 @@ public final class KxMusicOverlay {
             disc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
             disc.setArt(has ? s.art : null);
             disc.setPlaying(playing);
+            refreshDockButtons();
         }
         if (panelDisc != null) {
             panelDisc.setAccent(artworkAccent);
