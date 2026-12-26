@@ -26,11 +26,6 @@ on:
       - 'gradle/**'
   workflow_dispatch:
     inputs:
-      versi:
-        description: "Isi versi aplikasi sendiri setiap build, contoh 1.0.0 atau 1.2.3-beta"
-        type: string
-        default: ""
-        required: true
       varian:
         description: "Build APK Release bertanda tangan resmi"
         type: string
@@ -105,7 +100,7 @@ jobs:
 
       - name: Atur versi aplikasi
         env:
-          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '1.0.0' }}
+          VERSI_INPUT: '1.0.0'
         run: |
           VERSION_NAME="$(printf '%s' "$VERSI_INPUT" | xargs)"
           if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._+-]{0,30}$'; then
