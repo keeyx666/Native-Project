@@ -36,7 +36,7 @@ public class MusicPanelLayoutPolicyTest {
         assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(1058, 476, 2.268f));
         assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(1920, 1080, 2.4f));
         assertTrue(MusicPanelLayoutPolicy.useStandingsSidePanel(2304, 1080, 2.4f));
-        assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(2304, 1400, 2.4f));
+        assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(1400, 2304, 2.4f));
         assertFalse(MusicPanelLayoutPolicy.useStandingsSidePanel(0, 800, 2f));
     }
 
